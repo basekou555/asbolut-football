@@ -22,7 +22,12 @@
    Emporter deux fois est donc sans danger. */
 
 const ADRESSE_ANCIENNE = 'bouge-tes-fesses-by-vaness.vercel.app';
-const ADRESSE_NOUVELLE = 'https://absolute-foot.vercel.app/v2/';
+/* PLUSIEURS NOMS CANDIDATS, et le premier qui sert ce jeu gagne. Vercel refuse un nom de
+   `.vercel.app` déjà pris par un autre projet (« Project not found » pour absolute-foot, le
+   06/12/2026), et on ne peut pas savoir d'ici lequel est libre : le propriétaire ajoute celui
+   que Vercel accepte, et le bandeau le trouve sans qu'on ait à toucher au code. */
+const ADRESSES_NOUVELLES = ['absolute-foot', 'absolute-foot-basek', 'absolutefoot', 'absolute-foot-game']
+  .map(n => `https://${n}.vercel.app/v2/`);
 const ANCRE_COLIS = '#demenagement=';
 
 function versBase64(u8){
@@ -83,16 +88,18 @@ async function recevoirDemenagement(){
 /* ---------- le départ (ancienne adresse) ---------- */
 async function annoncerDemenagement(){
   if (location.hostname !== ADRESSE_ANCIENNE) return;
-  let vivante = false;
-  try {
-    const r = await fetch(ADRESSE_NOUVELLE + 'manifest.webmanifest', { cache:'no-store' });
-    vivante = r.ok && (await r.json()).name === 'Absolut Coach';
-  } catch(e){}
-  if (!vivante) return;
-  const nom = ADRESSE_NOUVELLE.replace(/^https:\/\//, '').replace(/\/v2\/$/, '');
+  let cible = null;
+  for (const a of ADRESSES_NOUVELLES){
+    try {
+      const r = await fetch(a + 'manifest.webmanifest', { cache:'no-store' });
+      if (r.ok && (await r.json()).name === 'Absolut Coach'){ cible = a; break; }
+    } catch(e){}
+  }
+  if (!cible) return;
+  const nom = cible.replace(/^https:\/\//, '').replace(/\/v2\/$/, '');
   const partie = lireCle('ac2-demenagee');
   if (!lireCle('ac2'))
-    return poserBandeau(`<b>Le jeu a déménagé</b> sur ${nom}.`, 'Y aller →', () => { location.href = ADRESSE_NOUVELLE; });
+    return poserBandeau(`<b>Le jeu a déménagé</b> sur ${nom}.`, 'Y aller →', () => { location.href = cible; });
   const txt = partie
     ? `<b>Ta carrière est partie</b> sur ${nom} le ${partie}. Ce que tu joues encore ici n'y sera que si tu la renvoies.`
     : `<b>Le jeu a déménagé</b> sur ${nom}. Ta carrière est ici : emporte-la avant de jouer là-bas.`;
@@ -102,7 +109,7 @@ async function annoncerDemenagement(){
       const colis = await emballer(lireCle('ac2'));
       const d = new Date();
       try { localStorage.setItem('ac2-demenagee', d.toLocaleDateString('fr-FR') + ' à ' + d.toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' })); } catch(e){}
-      location.href = ADRESSE_NOUVELLE + ANCRE_COLIS + colis;
+      location.href = cible + ANCRE_COLIS + colis;
     } catch(e){ b.disabled = false; b.textContent = 'Réessayer →'; }
   });
 }

@@ -3811,7 +3811,10 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
 - **LE JEU CHANGE D'ADRESSE, ET LA CARRIÈRE SUIT** (le propriétaire, 06/12/2026 : « on peut
   changer l'URL mdrr »). L'adresse était celle d'un autre projet (`bouge-tes-fesses-by-vaness`),
   et elle s'affiche désormais sur l'écran d'accueil d'un téléphone. Nouvelle adresse, choisie par lui :
-  **`absolute-foot.vercel.app`** (il avait d'abord tapé `absolute_foot_by_basek.app` des tirets bas et `.app` seul : Vercel refuse
+  **`absolute-foot.vercel.app`**, que Vercel a refusé (« Project not found » : le nom est très
+  probablement pris par un autre projet). Le bandeau essaie donc **quatre noms candidats** et prend le
+  premier qui sert ce jeu (`ADRESSES_NOUVELLES`) — absolute-foot, absolute-foot-basek, absolutefoot,
+  absolute-foot-game (il avait d'abord tapé `absolute_foot_by_basek.app` des tirets bas et `.app` seul : Vercel refuse
   les tirets bas, et un `.app` sans `.vercel` est un domaine à acheter). L'ancienne reste servie : on ne supprime rien.
   - **Je n'ai pas pu ajouter le domaine** : le connecteur Vercel est en lecture seule sur ce
     projet (403 « You don't have permission to update the project »), et il n'y a pas de CLI
