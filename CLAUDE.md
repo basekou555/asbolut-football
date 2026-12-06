@@ -3808,6 +3808,37 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   - **Comment il l'installe** : ouvrir **/v2/** dans Safari ou Chrome, puis « Ajouter à l'écran
     d'accueil ». L'app s'ouvre ensuite en plein écran, démarre sans réseau, et garde sa carrière.
 
+- **LE JEU CHANGE D'ADRESSE, ET LA CARRIÈRE SUIT** (le propriétaire, 06/12/2026 : « on peut
+  changer l'URL mdrr »). L'adresse était celle d'un autre projet (`bouge-tes-fesses-by-vaness`),
+  et elle s'affiche désormais sur l'écran d'accueil d'un téléphone. Nouvelle adresse visée :
+  **`absolut-coach.vercel.app`**. L'ancienne reste servie : on ne supprime rien.
+  - **Je n'ai pas pu ajouter le domaine** : le connecteur Vercel est en lecture seule sur ce
+    projet (403 « You don't have permission to update the project »), et il n'y a pas de CLI
+    `vercel` dans la session. C'est au propriétaire de l'ajouter (Settings → Domains).
+  - **CHANGER D'ADRESSE, C'EST CHANGER DE STOCKAGE** — le vrai sujet du lot. `localStorage`
+    appartient à une origine : sur la nouvelle, le jeu démarrerait vide. `v2/demenagement.js`
+    emporte la carrière : sur l'ancienne adresse un bandeau propose « Emporter ma carrière », la
+    sauvegarde part **compressée dans l'ancre de l'URL** (`#demenagement=…`, jamais envoyée au
+    serveur, effacée de la barre d'adresse dès qu'elle est lue) et se range sur la nouvelle
+    **avant** que `demarrer()` ne lise quoi que ce soit.
+  - **On ne perd jamais rien** : si la nouvelle adresse a déjà une carrière au moins aussi avancée
+    (longueur du journal, qui ne fait que s'allonger), elle est gardée ; sinon l'ancienne est
+    rangée sous `ac2-avant-demenagement`. Emporter deux fois est sans danger.
+  - **Le code peut être en ligne avant le domaine** : le bandeau n'apparaît que si la nouvelle
+    adresse répond **et** sert ce jeu (le `name` de son manifeste). Un nom pris par quelqu'un
+    d'autre n'afficherait rien. Si le propriétaire choisit un autre nom, c'est la constante
+    `ADRESSE_NOUVELLE` à changer.
+  - **Mesuré** avec Playwright en servant les deux vraies adresses depuis les fichiers locaux
+    (donc deux stockages distincts, comme en vrai), sur une carrière de treize saisons : la
+    sauvegarde de **314 Ko** voyage dans **49 Ko** d'URL (19 %), arrive **identique à l'octet**,
+    au même écran ; pas de bandeau tant que la nouvelle adresse n'existe pas ; renvoyer une
+    carrière moins avancée ne remplace rien ; un colis abîmé ne change rien et le dit ; un
+    chargement ordinaire n'affiche rien ; zéro erreur JS.
+  - **Le piège à connaître** : un service worker sert la page de la veille au premier lancement
+    après une livraison — le bandeau apparaît donc au **deuxième** chargement de l'ancienne
+    adresse. Et le déménagement se fait **depuis le navigateur** : une app déjà installée depuis
+    l'ancienne adresse a son propre stockage sur iPhone.
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.

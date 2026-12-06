@@ -26,7 +26,7 @@ const CACHE = 'absolut-coach';
    premier coup. Le reste (labo, icônes, polices) se range au fur et à mesure. */
 const COQUILLE = [
   './', './index.html', './style.css',
-  './moteur.js', './coach.js', './ecrans.js', './ecransCoach.js',
+  './moteur.js', './coach.js', './ecrans.js', './ecransCoach.js', './demenagement.js',
   '../eras.js',
   './manifest.webmanifest', './icone-192.png', './icone-512.png',
   /* La même URL que celle du `<link>` de la page : elle doit correspondre au caractère

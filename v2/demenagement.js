@@ -1,0 +1,129 @@
+/* ========== LE DÉMÉNAGEMENT ==========
+   « On peut changer l'URL mdrr » (le propriétaire, 06/12/2026). L'adresse du jeu était
+   celle d'un autre projet (bouge-tes-fesses-by-vaness), et elle se lisait à l'écran
+   d'accueil d'un téléphone.
+
+   CHANGER D'ADRESSE, C'EST CHANGER DE STOCKAGE. La sauvegarde vit dans `localStorage`,
+   qui appartient à une adresse et à une seule : sur la nouvelle, le jeu démarrerait
+   vide. Une carrière qui ne suit pas, c'est exactement ce que ce jeu ne doit pas faire.
+   D'où ce fichier, qui fait deux choses et rien d'autre :
+
+   1. SUR L'ANCIENNE ADRESSE, un bandeau propose d'emporter la carrière. Il ne s'affiche
+      que si la nouvelle adresse répond vraiment, et répond avec CE jeu (le nom du
+      manifeste) : le code peut donc être en ligne avant que l'adresse existe, et un
+      nom pris par quelqu'un d'autre n'afficherait rien.
+   2. SUR LA NOUVELLE, la sauvegarde arrive dans l'ancre de l'URL (`#demenagement=…`),
+      compressée. L'ancre n'est jamais envoyée au serveur, et elle est effacée de la
+      barre d'adresse dès qu'elle est lue.
+
+   ON NE PERD JAMAIS RIEN : si la nouvelle adresse a déjà une carrière AU MOINS AUSSI
+   AVANCÉE (on compte les lignes du journal, qui ne font que s'allonger), on la garde ;
+   sinon l'ancienne est rangée sous `ac2-avant-demenagement` avant d'être remplacée.
+   Emporter deux fois est donc sans danger. */
+
+const ADRESSE_ANCIENNE = 'bouge-tes-fesses-by-vaness.vercel.app';
+const ADRESSE_NOUVELLE = 'https://absolut-coach.vercel.app/v2/';
+const ANCRE_COLIS = '#demenagement=';
+
+function versBase64(u8){
+  let s = '';
+  for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function deBase64(b){
+  b = b.replace(/-/g, '+').replace(/_/g, '/');
+  while (b.length % 4) b += '=';
+  const s = atob(b), u = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+  return u;
+}
+/* `z` = compressé (une carrière de vingt saisons pèse quatre cents kilo-octets, et une
+   URL n'est pas faite pour ça), `j` = texte brut pour un navigateur qui ne sait pas
+   compresser. */
+async function emballer(texte){
+  const octets = new TextEncoder().encode(texte);
+  if (typeof CompressionStream !== 'function') return 'j' + versBase64(octets);
+  const flux = new Blob([octets]).stream().pipeThrough(new CompressionStream('gzip'));
+  return 'z' + versBase64(new Uint8Array(await new Response(flux).arrayBuffer()));
+}
+async function deballer(colis){
+  const u = deBase64(colis.slice(1));
+  if (colis[0] === 'j') return new TextDecoder().decode(u);
+  if (colis[0] !== 'z' || typeof DecompressionStream !== 'function') throw new Error('format');
+  const flux = new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return await new Response(flux).text();
+}
+
+const lireCle = k => { try { return localStorage.getItem(k); } catch(e){ return null; } };
+const longueurJournal = d => (d && Array.isArray(d.journal)) ? d.journal.length : -1;
+const decrire = d => [d && d.club && d.club.nom, d && d.annee].filter(Boolean).join(', ');
+
+/* ---------- l'arrivée (nouvelle adresse) ---------- */
+async function recevoirDemenagement(){
+  if (!location.hash.startsWith(ANCRE_COLIS)) return null;
+  const colis = location.hash.slice(ANCRE_COLIS.length);
+  history.replaceState(null, '', location.pathname + location.search);
+  try {
+    const texte = await deballer(colis);
+    const arrivee = JSON.parse(texte);
+    if (!arrivee || typeof arrivee.v !== 'number') throw new Error('pas une carrière');
+    const brut = lireCle('ac2');
+    let ici = null; try { ici = JSON.parse(brut || 'null'); } catch(e){}
+    if (ici && longueurJournal(ici) >= longueurJournal(arrivee))
+      return { ok:false, txt:"Il y a déjà ici une carrière au moins aussi avancée : je la garde, rien n'a été remplacé." };
+    if (brut) localStorage.setItem('ac2-avant-demenagement', brut);
+    localStorage.setItem('ac2', texte);
+    const ou = decrire(arrivee);
+    return { ok:true, txt:'Ta carrière a suivi' + (ou ? ' — ' + ou : '') + '. Tu peux installer l’app depuis cette adresse.' };
+  } catch(e){
+    return { ok:false, txt:"La carrière est arrivée abîmée : rien n'a été changé ici. Retourne sur l'ancienne adresse et recommence." };
+  }
+}
+
+/* ---------- le départ (ancienne adresse) ---------- */
+async function annoncerDemenagement(){
+  if (location.hostname !== ADRESSE_ANCIENNE) return;
+  let vivante = false;
+  try {
+    const r = await fetch(ADRESSE_NOUVELLE + 'manifest.webmanifest', { cache:'no-store' });
+    vivante = r.ok && (await r.json()).name === 'Absolut Coach';
+  } catch(e){}
+  if (!vivante) return;
+  const nom = ADRESSE_NOUVELLE.replace(/^https:\/\//, '').replace(/\/v2\/$/, '');
+  const partie = lireCle('ac2-demenagee');
+  if (!lireCle('ac2'))
+    return poserBandeau(`<b>Le jeu a déménagé</b> sur ${nom}.`, 'Y aller →', () => { location.href = ADRESSE_NOUVELLE; });
+  const txt = partie
+    ? `<b>Ta carrière est partie</b> sur ${nom} le ${partie}. Ce que tu joues encore ici n'y sera que si tu la renvoies.`
+    : `<b>Le jeu a déménagé</b> sur ${nom}. Ta carrière est ici : emporte-la avant de jouer là-bas.`;
+  poserBandeau(txt, partie ? 'La renvoyer →' : 'Emporter ma carrière →', async b => {
+    b.disabled = true; b.textContent = 'Emballage…';
+    try {
+      const colis = await emballer(lireCle('ac2'));
+      const d = new Date();
+      try { localStorage.setItem('ac2-demenagee', d.toLocaleDateString('fr-FR') + ' à ' + d.toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' })); } catch(e){}
+      location.href = ADRESSE_NOUVELLE + ANCRE_COLIS + colis;
+    } catch(e){ b.disabled = false; b.textContent = 'Réessayer →'; }
+  });
+}
+
+function poserBandeau(html, libelle, action){
+  const hote = document.querySelector('.wrap') || document.body;
+  const vieux = document.getElementById('demenagement'); if (vieux) vieux.remove();
+  const el = document.createElement('div');
+  el.id = 'demenagement'; el.className = 'demenagement';
+  el.innerHTML = `<p>${html}</p><div class="dem-act"></div>`;
+  const zone = el.querySelector('.dem-act');
+  if (libelle){
+    const b = document.createElement('button');
+    b.className = 'btn'; b.type = 'button'; b.textContent = libelle;
+    b.addEventListener('click', () => action(b));
+    zone.append(b);
+  }
+  const x = document.createElement('button');
+  x.className = 'dem-x'; x.type = 'button'; x.setAttribute('aria-label', 'Fermer'); x.textContent = '✕';
+  x.addEventListener('click', () => el.remove());
+  zone.append(x);
+  hote.prepend(el);
+}
+function annoncerArrivee(r){ if (r) poserBandeau(r.ok ? `<b>Bienvenue.</b> ${r.txt}` : r.txt, null); }

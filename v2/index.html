@@ -30,7 +30,18 @@
 <script src="coach.js"></script>
 <script src="ecrans.js"></script>
 <script src="ecransCoach.js"></script>
-<script>demarrer();</script>
+<script src="demenagement.js"></script>
+<script>
+  /* Une carrière qui arrive de l'ancienne adresse se range AVANT que le jeu ne lise sa
+     sauvegarde. Sans colis, le démarrage reste exactement ce qu'il était, et si ce
+     fichier manquait, le jeu démarrerait quand même. */
+  if (typeof recevoirDemenagement === 'function' && location.hash.startsWith('#demenagement='))
+    recevoirDemenagement().catch(() => null).then(r => { demarrer(); annoncerArrivee(r); });
+  else {
+    demarrer();
+    if (typeof annoncerDemenagement === 'function') annoncerDemenagement().catch(() => {});
+  }
+</script>
 <script>
   /* Enregistré après le démarrage : le jeu ne dépend pas de lui pour s'afficher, et un
      navigateur qui ne connaît pas les service workers joue exactement comme avant. */
