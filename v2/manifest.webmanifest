@@ -1,0 +1,19 @@
+{
+  "name": "Absolut Coach",
+  "short_name": "Absolut",
+  "description": "Vivre une carrière, dans un contexte de football.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "id": "/v2/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1210",
+  "theme_color": "#0b1210",
+  "categories": ["games", "sports"],
+  "icons": [
+    { "src": "icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icone-512-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

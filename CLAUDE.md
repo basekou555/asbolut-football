@@ -3748,6 +3748,58 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     à la trêve, **le même choix sur les neuf lignes**, donc il ne biaise pas la comparaison des
     semaines, qui est la seule chose qu'il mesure.
 
+- **LE JEU S'INSTALLE ET SE JOUE HORS LIGNE** (le propriétaire, 06/12/2026 : « tu peux faire une
+  web app du jeu »). Le jeu **était** déjà une web app : une page statique, sans serveur, sans
+  dépendance, dont toute la mémoire tient dans `localStorage`. Ce qui lui manquait, c'est les deux
+  choses qui font qu'on l'ouvre comme une application : **s'ajouter à l'écran d'accueil** et
+  **marcher sans réseau**. Deux fichiers (`v2/manifest.webmanifest`, `v2/sw.js`), quatre icônes, et
+  huit lignes dans l'en-tête de `v2/index.html`.
+  - **Le manifeste** : `display: standalone` (plus de barre d'adresse), `scope` et `start_url` à
+    `./` — donc l'app est **/v2/**, pas la racine, et la 1.0 n'est pas embarquée avec elle. Fond et
+    couleur de thème repris de `--bg` (`#0b1210`), pour que l'écran de lancement soit celui du jeu.
+  - **Les icônes sont rendues par Chromium**, pas par une bibliothèque : un SVG (le rond central et
+    la ligne médiane, en or sur le vert du jeu) photographié en 192, 512, 512 masquable et 180 pour
+    iOS. Le projet n'a toujours **aucune dépendance**.
+  - **LA STRATÉGIE DU CACHE EST UN CHOIX, PAS UN RÉGLAGE PAR DÉFAUT.** « On sert le cache, on
+    rafraîchit derrière » (*stale-while-revalidate*) : le jeu s'ouvre instantanément et marche dans
+    le métro, et une mise en ligne est prise **au lancement suivant**. L'autre voie — un numéro de
+    version dans le nom du cache — oblige à le changer à chaque livraison, et **un numéro qu'on
+    oublie sert une version périmée pour toujours**. C'est le vrai risque d'un service worker, et la
+    seule façon sûre de le fermer est de ne pas dépendre de ma mémoire. Mesuré sur le build réel :
+    on modifie un fichier, **lancement A = l'ancienne version, lancement B = la nouvelle**.
+  - **LES POLICES NE SE RANGEAIENT PAS, ET C'EST LA MESURE QUI L'A DIT.** Premier jet : le cache
+    d'exécution attrape tout ce qui passe, donc les trois polices Google aussi. Faux au premier
+    lancement — **0 entrée distante après un passage, 4 après deux** : au premier, la page n'est pas
+    encore contrôlée par le service worker, donc la feuille de style et ses woff2 passent à côté.
+    Quelqu'un qui ouvre le jeu une fois, l'ajoute à son écran d'accueil et prend l'avion aurait donc
+    perdu Bebas Neue et Libre Baskerville. `rangerPolices()` va les chercher **à l'installation** :
+    la feuille d'abord, puis les fichiers qu'elle nomme. Mesuré après : **25 entrées dont 14
+    distantes après UN seul lancement**, et — cache HTTP du navigateur **explicitement vidé**, donc
+    le service worker seul — les trois polices répondent `true` hors ligne.
+  - **La portée ne limite pas ce qu'on peut intercepter.** `scope` vaut `/v2/`, mais un service
+    worker intercepte toutes les requêtes de ses pages, y compris hors de sa portée et hors de son
+    origine. Vérifié plutôt que supposé : `../eras.js` (hors portée) répond **21 133 octets et
+    contient bien `ERAS`** hors ligne, et les polices (autre origine) aussi.
+  - **LA SAUVEGARDE N'EST PAS CONCERNÉE, et c'était la seule chose à ne pas casser.** Elle est dans
+    `localStorage`, qu'un service worker ne voit même pas : vider le cache ne peut pas effacer une
+    carrière. Vérifié de bout en bout — une partie jouée jusqu'à la 5ᵉ journée survit au passage
+    hors ligne, à quatre journées jouées **sans réseau**, à une mise à jour du code et à deux
+    rechargements : 9ᵉ journée, 6 matchs, le même nom.
+  - **Le jeu ne dépend pas du service worker pour s'afficher** : il est enregistré après
+    `demarrer()`, dans un `addEventListener('load')`, et l'échec est avalé. Un navigateur qui ne
+    les connaît pas joue exactement comme avant.
+  - **L'écart connu, et je ne le maquille pas** : un fichier **nouveau** (ajouté par une livraison)
+    n'est pas dans le cache, donc il est pris sur le réseau et peut se retrouver à côté de ses
+    voisins de la veille, le temps d'un lancement. Ça se répare tout seul au lancement d'après.
+  - **Vérifié** : le build de `vercel.json` rejoué pour de vrai, les six fichiers nouveaux présents
+    dans `dist/v2/` ; service worker actif avec la bonne portée ; manifeste valide, **les quatre
+    icônes répondent 200** ; rechargement en ligne servi par le cache ; **rechargement complet hors
+    ligne** → le jeu démarre à la bonne journée avec la bonne carrière ; quatre journées jouées hors
+    ligne ; le chemin de mise à jour (A ancienne / B nouvelle) ; relu à l'écran hors ligne, cache
+    HTTP vidé, avec toute sa typographie ; zéro erreur JS ; `tests/simulate.js` → `ERRORS: none`.
+  - **Comment il l'installe** : ouvrir **/v2/** dans Safari ou Chrome, puis « Ajouter à l'écran
+    d'accueil ». L'app s'ouvre ensuite en plein écran, démarre sans réseau, et garde sa carrière.
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.
