@@ -22,7 +22,7 @@
    Emporter deux fois est donc sans danger. */
 
 const ADRESSE_ANCIENNE = 'bouge-tes-fesses-by-vaness.vercel.app';
-const ADRESSE_NOUVELLE = 'https://absolute-foot-by-basek.vercel.app/v2/';
+const ADRESSE_NOUVELLE = 'https://absolute-foot.vercel.app/v2/';
 const ANCRE_COLIS = '#demenagement=';
 
 function versBase64(u8){
