@@ -3797,6 +3797,14 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     ligne** → le jeu démarre à la bonne journée avec la bonne carrière ; quatre journées jouées hors
     ligne ; le chemin de mise à jour (A ancienne / B nouvelle) ; relu à l'écran hors ligne, cache
     HTTP vidé, avec toute sa typographie ; zéro erreur JS ; `tests/simulate.js` → `ERRORS: none`.
+  - **LE BUILD DE VERCEL A UNE LIMITE DE 256 CARACTÈRES, et mes six noms de fichiers l'ont fait
+    déborder** : le premier déploiement est revenu en `ERROR` avec « `buildCommand` should NOT be
+    longer than 256 characters ». La commande nommait ses seize fichiers un par un — donc chaque
+    fichier nouveau demandait deux modifications (ici et dans le workflow Pages) à ne pas oublier,
+    et le seizième faisait tomber le build. On copie maintenant les **dossiers**, et on retire la
+    seule chose qu'on ne veut pas servir : `cp v2/* dist/v2/ && rm -f dist/v2/coquilles.html`.
+    107 caractères, et plus rien à penser au prochain fichier. Vérifié en rejouant le build :
+    onze fichiers à la racine, treize dans `v2/`, les maquettes exclues.
   - **Comment il l'installe** : ouvrir **/v2/** dans Safari ou Chrome, puis « Ajouter à l'écran
     d'accueil ». L'app s'ouvre ensuite en plein écran, démarre sans réseau, et garde sa carrière.
 

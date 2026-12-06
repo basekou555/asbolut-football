@@ -21,8 +21,8 @@ jobs:
       - name: Prepare static site
         run: |
           mkdir -p _site/v2
-          cp index.html styles.css profile.js players.js eras.js content.js core.js match.js coach.js player.js ui.js _site/
-          cp v2/index.html v2/labo.html v2/style.css v2/moteur.js v2/coach.js v2/ecrans.js v2/ecransCoach.js v2/manifest.webmanifest v2/sw.js v2/icone-192.png v2/icone-512.png v2/icone-512-mask.png v2/apple-touch-icon.png _site/v2/
+          cp index.html styles.css *.js _site/
+          cp v2/* _site/v2/ && rm -f _site/v2/coquilles.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
