@@ -499,11 +499,39 @@ const minuscule = t => t ? t.charAt(0).toLowerCase() + t.slice(1) : t;
 /* `pq` est la conséquence de la jauge, écrite sous la phrase : c'est la seule
    chose qu'on laisse passer en HTML ici, et elle est construite par le moteur, pas
    par une saisie. Tout le reste est échappé comme avant. */
+let SIT_COLLECT = null;
 function celSit(ico, nom, txt, cle, pq){
+  if (SIT_COLLECT) SIT_COLLECT.push({ ico, nom, txt, cle });
   return `<div${cle ? ' class="cle"' : ''}><span class="k">${ico} ${esc(nom)}</span>
     <span class="v">${esc(txt)}${pq ? `<i class="pq">${esc(pq)}</i>` : ''}</span></div>`;
 }
+/* « TA SITUATION » NE MONTRE PLUS QUE CE QUI A BOUGÉ (le propriétaire, 19/12/2026 :
+   « il faut absolument alléger cette page-là, la page d'accueil il y a beaucoup
+   d'infos »). Mesuré sur un téléphone : seize cases et trois lignes, 1 460 px avant le
+   seul choix de la semaine, en entraîneur·euse — et d'une semaine sur l'autre, la plupart
+   disent la même chose. On garde la photo des phrases de la semaine passée (`S.sitVu`,
+   une fois par journée) et on ne remonte que celles qui ont changé, sans leur ligne
+   d'explication ; tout le reste est replié, intact, sous « Toute ta situation ». */
+function sitCourte(complet){
+  const cases = SIT_COLLECT || []; SIT_COLLECT = null;
+  const cle = `${S.annee}-${S.journee}`;
+  const now = {}; cases.forEach(c => { now[c.nom] = c.txt; });
+  if (S.sitVuJ !== cle){ S.sitPrec = S.sitVu || null; S.sitVu = now; S.sitVuJ = cle; }
+  const prec = S.sitPrec;
+  const bouge = prec ? cases.filter(c => prec[c.nom] !== c.txt) : cases.slice(0, 4);
+  const vus = bouge.slice(0, 6);
+  const tete = !prec ? "Où tu en es" : vus.length ? "Ce qui a bougé depuis la semaine dernière"
+    : "Rien n'a bougé depuis la semaine dernière.";
+  return `<div class="card sit-court">
+    <div class="step">Ta situation</div>
+    <p class="sub" style="margin:0 0 8px">${esc(tete)}</p>
+    ${vus.length ? `<div class="sit">${vus.map(c => `<div${c.cle ? ' class="cle"' : ''}><span class="k">${c.ico} ${esc(c.nom)}</span>
+      <span class="v">${esc(c.txt)}</span></div>`).join('')}</div>` : ''}
+    <details class="fold sit-tout"><summary>Toute ta situation</summary>${complet}</details>
+  </div>`;
+}
 function situationHTML(ouvert){
+  SIT_COLLECT = [];
   const gens = liensVus().map(k => celSit(LIEN_ICO[k], LIEN_NOM[k], dire(k), false, pourquoiLien(k))).join('')
     /* Les tiens : la seule case de cette section qui ne parle pas de football, et
        celle qui décide de ce que ta tête encaisse. */
@@ -564,14 +592,13 @@ function situationHTML(ouvert){
         .filter(Boolean).join(' · '), true) : '')
     + (chs.length ? celSit('\u{1F3D7}\ufe0f', "Ce que tu as bâti", chs.map(x =>
         `${x.nom.toLowerCase()} (${x.annee})`).join(' · '), true) : '');
-  return `<details class="fold sit-fold"${ouvert ? ' open' : ''}><summary>Ta situation</summary>
+  return sitCourte(`
     <h3>Autour de toi</h3><div class="sit">${gens}${maLigne}${grp}</div>
     ${concurrenceHTML()}
     <h3>Toi</h3><div class="sit">${toi}${tire}</div>
     <h3>En dehors du terrain</h3><div class="sit">${hors}</div>
     <p class="narr" style="margin-top:12px">${esc(direStaff())}</p>
-    <p class="sub">${S.stats.matchs} match${S.stats.matchs > 1 ? 's' : ''} jou\u00e9${S.stats.matchs > 1 ? 's' : ''}${S.stats.titus ? `, dont ${S.stats.titus} comme titulaire` : ''}${S.stats.buts ? ` \u00b7 ${S.stats.buts} but${S.stats.buts > 1 ? 's' : ''}` : ''}${S.stats.notes.length ? ` \u00b7 moyenne ${virg(moyenneNotes())}` : ''}.</p>
-  </details>`;
+    <p class="sub">${S.stats.matchs} match${S.stats.matchs > 1 ? 's' : ''} jou\u00e9${S.stats.matchs > 1 ? 's' : ''}${S.stats.titus ? `, dont ${S.stats.titus} comme titulaire` : ''}${S.stats.buts ? ` \u00b7 ${S.stats.buts} but${S.stats.buts > 1 ? 's' : ''}` : ''}${S.stats.notes.length ? ` \u00b7 moyenne ${virg(moyenneNotes())}` : ''}.</p>`);
 }
 
 /* L'effectif, rang\u00e9 par ligne et en tuiles. Le propri\u00e9taire, 27/09/2026 :

@@ -34,6 +34,7 @@ const CLIEN_ICO = { president:'🏛️', direction:'💼', presse:'📰', suppor
 const CLIEN_NOM = { president:"Le président", direction:"La direction",
   presse:"La presse", supporters:"Le stade" };
 function cSituationHTML(ouvert){
+  SIT_COLLECT = [];
   const gens = CLIENS_VUS.map(k => celSit(CLIEN_ICO[k], CLIEN_NOM[k], cDire(k), k, cPourquoi(k))).join('');
   const maLigne = k => `${LIGNE_NOM[k]} : ${minuscule(direLigne(k))} ${direTendance(k)}`;
   /* « LE VESTIAIRE » NE PEUT PAS ÊTRE DEUX CASES (le propriétaire, 05/10/2026 :
@@ -94,7 +95,7 @@ function cSituationHTML(ouvert){
     tr.length ? celSit('🏗️', "Ce que tu as bâti", tr.map(x => x.nom).join(' · '), 'ch',
       "C'est la seule chose du parcours qui te survit.") : '',
   ].filter(Boolean).join('');
-  return `<details class="fold"${ouvert ? ' open' : ''}><summary>Ta situation</summary>
+  return sitCourte(`
     <div class="sitHead">Autour de toi</div><div class="sit">${gens}</div>
     <div class="sitHead">Ton équipe</div><div class="sit">${equipe}</div>
     <div class="sitHead">Ton métier</div><div class="sit">${toi}</div>
@@ -103,8 +104,7 @@ function cSituationHTML(ouvert){
     <div class="lineHead">Les trois lignes<span>Leur moyenne est l'entente du vestiaire, et elle entre dans la force de l'équipe.</span></div>
     <div class="sit">${LIGNES.map(k => celSit(
       { def:'🛡️', mil:'🧭', att:'🎯' }[k], LIGNE_NOM[k], maLigne(k), k,
-      ENJEU_LIGNE_COACH[k])).join('')}</div>
-  </details>`;
+      ENJEU_LIGNE_COACH[k])).join('')}</div>`);
 }
 const ENJEU_LIGNE_COACH = {
   def:"Plus ils se trouvent, moins vous encaissez.",

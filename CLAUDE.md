@@ -3873,6 +3873,29 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   - **Mesuré après** : 0 départ muet, 0 arrivée inexpliquée sur 110 étés ; groupe de 21 à 22 ;
     `tests/simulate.js` → `ERRORS: none` ; aucune migration (`S.eteClub` manquant vaut « rien à dire »).
 
+- **LA PAGE D'ACCUEIL S'ALLÈGE, ET UNE PRESTATION A UN PRIX** (le propriétaire, 19/12/2026 :
+  « il faut absolument alléger cette page-là, la page d'accueil il y a beaucoup d'infos » ; « les
+  montants, ça dépend des clubs, d'un club à l'autre je vais payer le triple ; étant donné que mon
+  salaire monte, le prix des prestations monte aussi, alors que c'est censé être les mêmes
+  prestations. C'est incohérent »).
+  - **« Ta situation » ne remonte que ce qui a bougé.** Mesuré sur un téléphone : 16 cases et 3
+    lignes, **1 460 px avant le seul choix de la semaine** en entraîneur·euse. `sitCourte()` garde la
+    photo des phrases de la semaine passée (`S.sitVu`, une fois par journée) et n'affiche en tête que
+    celles qui ont changé (six au plus, sans leur ligne d'explication) ; le reste est replié, intact,
+    sous « Toute ta situation ». `celSit()` alimente la photo par `SIT_COLLECT`. Écran de la semaine :
+    **2 670 → 1 662 px** (entraîneur·euse), **2 507 → 1 459 px** (joueur·euse), et le choix est dans
+    le premier écran. Mesuré : 2 à 4 cases en tête d'habitude en joueur·euse, 4 à 6 en entraîneur·euse.
+  - **Un prix fixe par prestation.** Tout coûtait un multiple du **meilleur salaire** (« deux ans de
+    salaire » pour un kiné) : trente fois plus cher pour une star que pour un débutant, et différent
+    d'un club à l'autre. Chaque article porte maintenant `prix`, en millions de 2015 comme tout l'argent
+    du jeu ; `money()` le met à l'échelle de l'époque, c'est la seule chose qui le fait bouger. Les
+    prestations communes aux deux modes ont le même prix (maison 3, attaché de presse 0,6, agent 1,
+    analyste 0,5). L'échelle, mesurée sur un joueur qui épargne : un petit achat à portée une fois sur
+    deux à 18 ans, un staff entre 20 et 23 ans, tout à portée seulement à partir de 32 ans (le rachat du
+    club, 40, est le dernier barreau). Les pastilles « 💰 X ans de salaire » disent ce que ça coûte
+    d'autre (« et son salaire, chaque année », « cette saison seulement »).
+  - **Aucune migration** : les achats déjà faits restent, l'entretien se recalcule sur le prix fixe.
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.

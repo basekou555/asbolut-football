@@ -4655,6 +4655,18 @@ function direProches(){
   return t.join(' ');
 }
 
+/* UNE MÊME PRESTATION COÛTE LE MÊME PRIX, QUEL QUE SOIT TON SALAIRE (le propriétaire,
+   19/12/2026 : « les montants, ça dépend des clubs, d'un club à l'autre je vais payer le
+   triple ; étant donné que mon salaire monte, le prix des prestations monte aussi, alors
+   que c'est censé être les mêmes prestations. C'est incohérent »). Chaque prix était un
+   multiple de ton meilleur salaire : un kiné valait « deux ans de salaire », donc il
+   coûtait trente fois plus cher à une star qu'à un débutant. Les prix sont maintenant
+   fixes, en millions de 2015 comme tout l'argent du jeu ; `money()` les met à l'échelle
+   de l'époque, et c'est la seule chose qui les fait bouger. L'échelle va d'un petit
+   achat abordable à la première trêve jusqu'au rachat d'un club, que seule une carrière
+   qui a épargné peut s'offrir. Les deux modes partagent les prix des prestations
+   communes (la maison, l'attaché de presse, l'agent, l'analyste). */
+function prixFixe(c){ return c.prix; }
 /* LES CHANTIERS : ce qu'on construit avec l'argent, et qui reste après. Chacun coûte
    un multiple de ton salaire du moment — donc un jeune n'achète rien, et une star ne
    les achète pas tous. Chacun donne quelque chose pendant la carrière **et** une
@@ -4662,18 +4674,18 @@ function direProches(){
 const CHANTIERS = [
   { id:'maison', ico:'🏠', nom:"La maison des tiens",
     sub:"Celle où tu as grandi, rachetée et refaite. Ta mère n'a rien dit, elle a pleuré.",
-    cout: 3, trace:"Tu as sorti les tiens de là où tu es né.",
-    dit:[{c:'vie',t:"🏡 les tiens, pour toujours"},{c:'risk',t:"💰 trois ans de salaire"}] },
+    prix:3, trace:"Tu as sorti les tiens de là où tu es né.",
+    dit:[{c:'vie',t:"🏡 les tiens, pour toujours"},{c:'risk',t:"💰 un gros chèque"}] },
   { id:'diplome', ico:'🎓', nom:"Reprendre les études",
     sub:"Deux soirs par semaine, un dossier à rendre. Personne au club ne comprend.",
-    cout: 1.2, trace:"Tu avais un métier le jour où le football s'est arrêté.",
+    prix:1.2, trace:"Tu avais un métier le jour où le football s'est arrêté.",
     dit:[{c:'vie',t:"🎓 quelque chose après"},{c:'risk',t:"🎯 tu as la tête ailleurs cette saison"}] },
   { id:'ecole', ico:'⚽', nom:"Une école de foot dans ton quartier",
     sub:"Deux terrains, un éducateur payé, et des gamins qui portent ton nom sur le dos.",
     /* 6,5 fois le meilleur salaire : jamais construite une seule fois sur dix carrières,
        parce que la boutique passait devant. À 5 elle reste la plus chère de loin, et elle
        devient atteignable pour qui renonce à se payer un staff. */
-    cout: 5, trace:"Des centaines de gamins ont appris à jouer là où tu as appris.",
+    prix:20, trace:"Des centaines de gamins ont appris à jouer là où tu as appris.",
     dit:[{c:'foot',t:"📣 ton nom, partout"},{c:'vie',t:"🏡 les tiens en sont fiers"},{c:'risk',t:"💰 très cher"}] },
   /* LE HAUT DE L'ÉCHELLE MANQUAIT AUSSI. Mesuré sans jamais rien dépenser : à partir
      de vingt-six ans **les neuf articles sont tous à portée** (compte médian 14,6 pour
@@ -4682,19 +4694,18 @@ const CHANTIERS = [
      s'étant payé un staff, et c'est le seul moyen de s'en souvenir. */
   { id:'club', ico:'🏟️', nom:"Racheter le club de tes débuts",
     sub:"Celui qui t'a formé. Il descend tous les trois ans et le président ne répond plus au téléphone.",
-    cout: 9, trace:"Le club qui t'a appris à jouer existe encore, et c'est grâce à toi.",
-    dit:[{c:'vie',t:"🏡 les tiens y sont tous les dimanches"},{c:'foot',t:"📣 personne n'oubliera ton nom là-bas"},{c:'risk',t:"💰 neuf ans de salaire"}] },
+    prix:40, trace:"Le club qui t'a appris à jouer existe encore, et c'est grâce à toi.",
+    dit:[{c:'vie',t:"🏡 les tiens y sont tous les dimanches"},{c:'foot',t:"📣 personne n'oubliera ton nom là-bas"},{c:'risk',t:"💰 le plus cher de tous"}] },
   { id:'commerce', ico:'🏪', nom:"Monter une affaire",
     sub:"Un restaurant, une salle, une concession. Ton beau-frère dit que c'est béton.",
-    cout: 4.5, trace:"Ton affaire tournait encore quand tu as raccroché.",
+    prix:6, trace:"Ton affaire tournait encore quand tu as raccroché.",
     dit:[{c:'foot',t:"💰 ça rapporte chaque année"},{c:'risk',t:"🎲 un jour, peut-être, ça coulera"}] },
 ];
 /* Le prix se compte en années de ton **meilleur** salaire, pas de celui du moment :
    sinon une école de foot devenait bon marché à trente-sept ans, quand ton salaire
    s'effondre et que ton compte est plein. Une chose vaut ce qu'elle vaut. */
 function coutChantier(c){
-  const ref = Math.max(.05, (S.vie && S.vie.salaireMax) || S.salaire || .05);
-  return Math.round(c.cout * ref * 1000) / 1000;
+  return prixFixe(c);
 }
 function poserSalaire(v){
   S.salaire = Math.round(v * 1000) / 1000;
@@ -4718,24 +4729,24 @@ function chantierFait(id){ return (S.vie && S.vie.chantiers || []).some(x => x.i
 const BOUTIQUE = [
   { id:'kine', ico:'🩹', nom:"Un kiné à toi",
     sub:"Il te suit, il te connaît, il te voit avant que ça casse.",
-    cout: 2.2, quoi:"tu te blesses beaucoup moins",
-    dit:[{c:'foot',t:"🩼 un tiers de blessures en moins"},{c:'risk',t:"💰 deux ans de salaire"}] },
+    prix:0.8, quoi:"tu te blesses beaucoup moins",
+    dit:[{c:'foot',t:"🩼 un tiers de blessures en moins"},{c:'risk',t:"💰 et son salaire, chaque année"}] },
   { id:'prepa', ico:'💪', nom:"Un préparateur personnel",
     sub:"Il vient chez toi le dimanche, et il ne parle que de récupération.",
-    cout: 1.8, quoi:"tu récupères plus vite entre deux journées",
-    dit:[{c:'foot',t:"🫁 récupération d'un cran"},{c:'risk',t:"💰 deux ans de salaire"}] },
+    prix:0.6, quoi:"tu récupères plus vite entre deux journées",
+    dit:[{c:'foot',t:"🫁 récupération d'un cran"},{c:'risk',t:"💰 et son salaire, chaque année"}] },
   { id:'video', ico:'🎥', nom:"Ton analyste vidéo",
     sub:"Il découpe tes matchs image par image et t'attend le lundi avec trois séquences.",
-    cout: 1.6, quoi:"tu fais plus souvent le bon geste au bon moment",
-    dit:[{c:'foot',t:"⚽ les faits de match réussissent plus"},{c:'risk',t:"💰 un an et demi de salaire"}] },
+    prix:0.5, quoi:"tu fais plus souvent le bon geste au bon moment",
+    dit:[{c:'foot',t:"⚽ les faits de match réussissent plus"},{c:'risk',t:"💰 et son salaire, chaque année"}] },
   { id:'presse', ico:'📣', nom:"Un attaché de presse",
     sub:"Il choisit ce qui sort de toi, et il décroche ce que ton agent n'ose pas demander.",
-    cout: 2, quoi:"les marques viennent plus souvent, et elles paient mieux",
-    dit:[{c:'foot',t:"📣 le stade et les sponsors"},{c:'risk',t:"💰 deux ans de salaire"}] },
+    prix:0.6, quoi:"les marques viennent plus souvent, et elles paient mieux",
+    dit:[{c:'foot',t:"📣 le stade et les sponsors"},{c:'risk',t:"💰 et son salaire, chaque année"}] },
   { id:'agentPro', ico:'🤝', nom:"L'agent qui compte",
     sub:"Celui dont les présidents prennent les appels. Il ne travaille pas pour rien.",
-    cout: 2.6, quoi:"les clubs te regardent de plus haut en juin",
-    dit:[{c:'foot',t:"📞 ta cote aux offres"},{c:'risk',t:"💰 deux ans et demi de salaire"}] },
+    prix:1, quoi:"les clubs te regardent de plus haut en juin",
+    dit:[{c:'foot',t:"📞 ta cote aux offres"},{c:'risk',t:"💰 et son salaire, chaque année"}] },
 ];
 /* L'ENTRETIEN, CALIBRÉ EN DEUX PASSES. À 30 % du prix par an, **plus rien ne tenait** :
    mesuré sur dix carrières, zéro achat possédé à la fin, le compte à sec et aucun
@@ -4759,25 +4770,24 @@ const ENTRETIEN = .12;
 const PETITES = [
   { id:'tiensLa', ico:'✈️', nom:"Faire venir les tiens à chaque match",
     sub:"Le train, l'hôtel, les places. Ta mère n'a jamais vu ce stade.",
-    cout:.25, quoi:"les tiens sont là toute la saison",
-    dit:[{c:'vie',t:"🏡 ils se rapprochent"},{c:'vie',t:"🏡 la saison ne les éloigne pas"},{c:'risk',t:"💰 un quart de salaire"}] },
+    prix:0.03, quoi:"les tiens sont là toute la saison",
+    dit:[{c:'vie',t:"🏡 ils se rapprochent"},{c:'vie',t:"🏡 la saison ne les éloigne pas"},{c:'risk',t:"⏳ cette saison seulement"}] },
   { id:'logement', ico:'🚗', nom:"Un logement à côté du centre",
     sub:"Dix minutes à pied, au lieu d'une heure de route deux fois par jour.",
-    cout:.35, quoi:"tu récupères mieux entre deux journées",
-    dit:[{c:'foot',t:"🫁 récupération, cette saison"},{c:'risk',t:"💰 un tiers de salaire"}] },
+    prix:0.06, quoi:"tu récupères mieux entre deux journées",
+    dit:[{c:'foot',t:"🫁 récupération, cette saison"},{c:'risk',t:"⏳ cette saison seulement"}] },
   { id:'tete', ico:'🧠', nom:"Un préparateur mental pour la saison",
     sub:"Une heure le mardi, à parler de ce dont on ne parle pas au vestiaire.",
-    cout:.45, quoi:"ta tête se recharge deux fois plus vite",
-    dit:[{c:'foot',t:"🧠 la réserve remonte, cette saison"},{c:'risk',t:"💰 un demi-salaire"}] },
+    prix:0.1, quoi:"ta tête se recharge deux fois plus vite",
+    dit:[{c:'foot',t:"🧠 la réserve remonte, cette saison"},{c:'risk',t:"⏳ cette saison seulement"}] },
   { id:'images', ico:'🎬', nom:"Les images de l'adversaire, chaque semaine",
     sub:"Un étudiant te monte vingt minutes sur celui qui te marquera samedi.",
-    cout:.55, quoi:"tu fais un peu plus souvent le bon geste",
-    dit:[{c:'foot',t:"⚽ les faits de match, cette saison"},{c:'risk',t:"💰 un demi-salaire"}] },
+    prix:0.02, quoi:"tu fais un peu plus souvent le bon geste",
+    dit:[{c:'foot',t:"⚽ les faits de match, cette saison"},{c:'risk',t:"⏳ cette saison seulement"}] },
 ];
 function aPetite(id){ return !!(S.vie && (S.vie.petites || []).includes(id)); }
 function coutPetite(c){
-  const ref = Math.max(.05, (S.vie && S.vie.salaireMax) || S.salaire || .05);
-  return Math.round(c.cout * ref * 1000) / 1000;
+  return prixFixe(c);
 }
 function acheterPetite(id){
   const c = PETITES.find(x => x.id === id); if (!c || aPetite(id)) return;
@@ -4795,8 +4805,7 @@ function acheterPetite(id){
 function aAchat(id){ return !!(S.vie && (S.vie.achats || []).includes(id)); }
 function aChantier(id){ return !!(S.vie && (S.vie.chantiers || []).some(x => x.id === id && !x.coule)); }
 function coutAchat(c){
-  const ref = Math.max(.05, (S.vie && S.vie.salaireMax) || S.salaire || .05);
-  return Math.round(c.cout * ref * 1000) / 1000;
+  return prixFixe(c);
 }
 function acheter(id){
   const c = BOUTIQUE.find(x => x.id === id); if (!c || aAchat(id)) return;

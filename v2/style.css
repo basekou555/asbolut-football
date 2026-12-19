@@ -219,8 +219,10 @@ button.chip.on{border-color:var(--gold);color:var(--gold);background:color-mix(i
 /* Ce que la jauge change, sous la phrase qui la dit : une conséquence écrite, sinon
    la jauge n'existe pas pour le joueur. */
 .sit .pq{display:block;margin-top:3px;font-size:11px;font-style:normal;color:var(--muted)}
-.sit-fold h3{margin:14px 0 7px}
-.sit-fold h3:first-of-type{margin-top:4px}
+.sit-fold h3,.sit-tout h3{margin:14px 0 7px}
+.sit-fold h3:first-of-type,.sit-tout h3:first-of-type{margin-top:4px}
+.sit-court details.sit-tout{margin:12px 0 0;background:transparent}
+.sit-court > .sit{margin-bottom:0}
 
 /* ---- l'effectif : trois blocs de tuiles, un par ligne ---- */
 .lineHead{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;
