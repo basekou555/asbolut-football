@@ -1065,7 +1065,8 @@ function mvtHTML(l, sens){
   return `<div class="mvts">${l.map(m => `<div class="${sens}">
     <span class="i">${sens === 'in' ? '⬅' : '➡'}</span>
     <span><b>${esc(m.nom)}</b> <i>${esc(POSTES.find(p => p.id === (m.poste || m.p)) ? POSTES.find(p => p.id === (m.poste || m.p)).nom.toLowerCase() : '')}${m.age ? `, ${m.age} ans` : ''} — ${sens === 'in'
-      ? (m.de ? `arrive de ${esc(m.de)}${m.div && m.div !== (S.division || 1) ? ` (${esc(abrDivision(m.div))})` : ''}` : 'sort du centre de formation')
+      ? (m.de ? `arrive de ${esc(m.de)}${m.div && m.div !== (S.division || 1) ? ` (${esc(abrDivision(m.div))})` : ''}`
+        : m.etranger ? "arrive de l'étranger" : 'sort du centre de formation')
       : (m.vers ? `part à ${esc(m.vers)}${m.div && m.div !== (S.division || 1) ? ` (${esc(abrDivision(m.div))})` : ''}`
         : m.age >= 33 ? 'raccroche' : "part à l'étranger")}</i></span>
   </div>`).join('')}</div>`;
@@ -1099,7 +1100,7 @@ function ecranMercato(){
         ${(M.descendent || []).length ? ` Descendent : ${esc((M.descendent || []).join(', '))}.` : ''}</p>` : ''}
     ${(M.ailleurs || []).length ? `<details class="fold"><summary>Le mercato des autres</summary>
       <div class="mvts">${M.ailleurs.map(m => `<div>
-        <span class="i">🔁</span><span><b>${esc(m.nom)}</b> <i>${m.age} ans — ${esc(m.de)} → ${esc(m.vers)}</i></span></div>`).join('')}</div>
+        <span class="i">🔁</span><span><b>${esc(m.nom)}</b> <i>${m.age} ans — ${esc(m.de || "l'étranger")} → ${esc(m.vers || "l'étranger")}</i></span></div>`).join('')}</div>
       </details>` : ''}
     ${fait ? `<div class="btn-row"><button class="btn" onclick="finirMercato()">La saison qui vient →</button></div>`
       : `<h3>Ce que tu fais de juillet</h3>

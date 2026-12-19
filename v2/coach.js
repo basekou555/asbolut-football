@@ -1703,12 +1703,34 @@ function cOuvrirEte(){
   if (S.moi.age >= C_FIN) return cFinCarriere("l'âge");
   noterRangs();
   cSyncEffectif();
+  const avantEte = (S.equipe || []).map(j => ({ nom:j.nom, poste:j.poste, age:j.age }));
   promotionsRelegations();
   faireVivreLigue();
   cLireEffectif(true);
+  cNoterEte(avantEte);
   cGenererOffres();
   S.raccroche = 0;
   S.ecran = 'coffres'; sauver(); rendre();
+}
+/* CE QUE L'ÉTÉ A FAIT À TON GROUPE, AVANT LE MERCATO (le propriétaire, 19/12/2026 :
+   « il y a des joueurs de mon équipe qui disparaissent, et des jeunes du centre qui
+   apparaissent un peu au hasard »). `faireVivreLigue()` vieillit tous les effectifs,
+   le tien compris : les fins de carrière, les contrats qui ne sont pas renouvelés, et
+   le centre qui comble. Le mode joueur·euse le lisait déjà (il compare le groupe de
+   mai à celui d'août) ; ici `cLireEffectif()` l'avalait sans un mot. On garde la
+   différence, pour l'écran du mercato et pour le journal. */
+function cNoterEte(avant){
+  const ici = new Set((S.equipe || []).map(j => j.nom));
+  const avantNoms = new Set(avant.map(j => j.nom));
+  const partis = avant.filter(j => !ici.has(j.nom)).map(j => ({ ...j, age: j.age + 1 }));
+  const arrivees = (S.equipe || []).filter(j => !avantNoms.has(j.nom))
+    .map(j => ({ nom:j.nom, poste:j.poste, age:j.age }));
+  S.eteClub = { club: S.club.nom, partis, arrivees };
+  partis.forEach(j => jrn('mercato', j.age >= 33
+    ? `${j.nom} met fin à sa carrière, à ${j.age} ans.`
+    : `${j.nom} était en fin de contrat : il part à l'étranger.`));
+  if (arrivees.length) jrn('mercato', `${etListe(arrivees.map(j => `${j.nom} (${j.age} ans)`))} ${
+    arrivees.length > 1 ? 'montent' : 'monte'} du centre de formation.`);
 }
 /* QUI T'APPELLE. Une proposition à la fois, comme pour le joueur·euse : refuser la
    fait disparaître, et la suivante peut être pire ou ne pas venir. Ta cote, c'est

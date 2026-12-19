@@ -3830,8 +3830,8 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     rangée sous `ac2-avant-demenagement`. Emporter deux fois est sans danger.
   - **Le code peut être en ligne avant le domaine** : le bandeau n'apparaît que si la nouvelle
     adresse répond **et** sert ce jeu (le `name` de son manifeste). Un nom pris par quelqu'un
-    d'autre n'afficherait rien. Si le propriétaire choisit un autre nom, c'est la constante
-    `ADRESSE_NOUVELLE` à changer.
+    d'autre n'afficherait rien. Si le propriétaire choisit un autre nom, c'est la liste
+    `ADRESSES_NOUVELLES` à compléter.
   - **Mesuré** avec Playwright en servant les deux vraies adresses depuis les fichiers locaux
     (donc deux stockages distincts, comme en vrai), sur une carrière de treize saisons : la
     sauvegarde de **314 Ko** voyage dans **49 Ko** d'URL (19 %), arrive **identique à l'octet**,
@@ -3842,6 +3842,36 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     après une livraison — le bandeau apparaît donc au **deuxième** chargement de l'ancienne
     adresse. Et le déménagement se fait **depuis le navigateur** : une app déjà installée depuis
     l'ancienne adresse a son propre stockage sur iPhone.
+
+- **DES JOUEURS DISPARAISSAIENT DE TON GROUPE, ET DES JEUNES APPARAISSAIENT SANS RAISON**
+  (le propriétaire, 19/12/2026, en mode entraîneur·euse : « il y a des joueurs de mon équipe qui
+  disparaissent, et des jeunes du centre qui apparaissent un peu au hasard », puis : « vérifie bien
+  s'il n'y a pas d'autres cas »).
+  - **La cause : l'usure de l'été passait par ton club en silence.** `faireVivreLigue()` vieillit tous
+    les effectifs avant les offres : fins de carrière (37 ans, une chance sur cinq dès 33), contrats
+    non renouvelés (2 % par joueur et par an), puis le centre qui comble. Le mode joueur·euse le
+    lisait déjà (il compare le groupe de mai à celui d'août) ; `cLireEffectif()` l'avalait sans un
+    mot. Mesuré sur la version en ligne, 45 étés : **54 départs muets sur 111** et **105 arrivées sur
+    129 sans explication**, et un groupe qui pouvait monter à **23** pour un plafond de 22.
+  - **Et la règle du 05/10 n'y était pas appliquée** (« ton club garde la place libre ») :
+    `combleLeTrou()` n'était lu que dans `mercato()`. `vieillirEffectif()` le lit maintenant, avec un
+    remplaçant garanti par poste.
+  - **`cNoterEte()`** garde la différence avant/après l'été ; l'écran du mercato a une section
+    **Pendant l'été** (qui raccroche, qui part à l'étranger, qui monte du centre) et le journal écrit
+    chaque mouvement. Le gamin que la branche d'achat de `mercato()` donnait à un vendeur est inscrit
+    dans les mouvements, comme celui de la branche des ventes forcées.
+  - **Les autres pistes, vérifiées une par une** (sa remarque était juste, il fallait le prouver) :
+    rechargement de la page — `demarrer()` reconstruit ton groupe depuis l'effectif du club, donc une
+    désynchronisation y ferait disparaître des joueurs —, mercato d'hiver, cours de saison, recrues,
+    ventes, rechargement en plein mercato, changement de club. Sonde sur 10 carrières : **0
+    désynchronisation, 0 perte sur 573 rechargements et 235 rechargements au mercato, 0 mouvement en
+    cours de saison ou en hiver**, sur la version en ligne comme sur celle-ci. L'été était la seule
+    cause.
+  - **Trouvé au passage, en mode joueur·euse** : un joueur importé de l'étranger s'écrivait « prend X
+    à null » au journal, « sort du centre de formation » à l'écran, et le mercato des autres laissait
+    l'origine vide (« — → Club »). Les imports portent `etranger:true`, et les trois textes le disent.
+  - **Mesuré après** : 0 départ muet, 0 arrivée inexpliquée sur 110 étés ; groupe de 21 à 22 ;
+    `tests/simulate.js` → `ERRORS: none` ; aucune migration (`S.eteClub` manquant vaut « rien à dire »).
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).

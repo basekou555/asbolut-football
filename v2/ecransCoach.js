@@ -528,6 +528,11 @@ function ecranCMercato(){
   /* QUI SONT CES JOUEURS QUI ARRIVENT TOUT SEULS. Le centre comble les départs que tu
      n'as pas décidés ; sans cette ligne, un inconnu apparaissait dans ton effectif. */
   const duCentre = (S.mercatoVu || []).filter(x => x.centre && x.vers === S.club.nom);
+  /* Et ce que l'été avait déjà fait avant que le marché s'ouvre : les fins de carrière,
+     les fins de contrat, et le centre. C'était la moitié des départs, et elle était muette. */
+  const ete = !m.hiver && S.eteClub && S.eteClub.club === S.club.nom
+    && (S.eteClub.partis.length || S.eteClub.arrivees.length) ? S.eteClub : null;
+  const libres = C_CAP_EFFECTIF - (S.equipe || []).length;
   return `<div class="card no-sticky">
     <div class="step">Mercato ${m.hiver ? "d'hiver" : "d'été"} · ${esc(S.club.nom)}${m.deck.length
       ? ` · dossier ${m.idx + 1} sur ${m.deck.length}` : ''}</div>
@@ -546,6 +551,11 @@ function ecranCMercato(){
     <p class="sub">${reste > 0
       ? `Il te reste ${esc(sous(reste))} de masse salariale avant le plafond.`
       : `Tu es au-dessus du plafond de ${esc(sous(-reste))}. Le président compte les journées.`}</p>
+    ${ete ? `<h3>Pendant l'été</h3>
+      ${ete.partis.length ? mvtHTML(ete.partis, 'out') : ''}
+      ${ete.arrivees.length ? mvtHTML(ete.arrivees, 'in') : ''}
+      ${!mien.length && libres > 0 ? `<p class="sub">${libres === 1 ? 'Une place est libre'
+        : `${libres} places sont libres`} dans ton groupe : à toi de ${libres === 1 ? 'la' : 'les'} remplir.</p>` : ''}` : ''}
     ${mien.length ? `<div class="lack"><b>On est venu te prendre ${mien.length === 1 ? 'un joueur' : `${mien.length} joueurs`}${
       m.vendu ? ` \u2014 ${esc(sous(m.vendu))} dans le budget` : ''}.</b>
       <span class="sub">${mien.map(x => `${esc(x.nom)} \u2192 ${esc(x.vers || "l'\u00e9tranger")}`).join(' \u00b7 ')}</span>${
@@ -568,7 +578,7 @@ function ecranCMercato(){
       ? `<details class="fold"><summary>Le mercato des autres</summary><div class="mvts">${
         (S.mercatoVu || []).filter(x => !x.centre && x.de !== S.club.nom && x.vers !== S.club.nom).slice(0, 25)
         .map(x => `<div><span class="i">🔁</span><span><b>${esc(x.nom)}</b>
-          <i>${x.age} ans — ${esc(x.de)} → ${esc(x.vers || "l'étranger")}</i></span></div>`).join('')}</div></details>` : ''}
+          <i>${x.age} ans — ${esc(x.de || "l'étranger")} → ${esc(x.vers || "l'étranger")}</i></span></div>`).join('')}</div></details>` : ''}
     <div class="btn-row"><button class="btn" onclick="cFermerMercato()">Fermer le mercato →</button></div>
   </div>
   ${cVendreHTML()}${classementHTML()}`;

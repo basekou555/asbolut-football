@@ -523,8 +523,16 @@ function vieillirEffectif(e, pris){
      plus faible qu'avant (elle valait 10 % par joueur et par an) — sinon l'écran du
      mercato affiche huit départs muets et huit gamins du centre, et on n'y lit rien. */
   e.sq = e.sq.filter(j => j.moi || (j.a < 37 && !(j.a >= 33 && Math.random() < .2) && Math.random() > .02));
+  /* LA RÈGLE DU 05/10 VALAIT AUSSI ICI, ET ELLE N'Y ÉTAIT PAS (le propriétaire,
+     19/12/2026 : « il y a des joueurs de mon équipe qui disparaissent, et des jeunes
+     du centre qui apparaissent un peu au hasard »). `combleLeTrou()` laissait la place
+     libre dans `mercato()`, mais cette usure-ci, qui tourne juste avant, remplissait
+     ton groupe d'office. En mode entraîneur·euse, le centre ne comble plus qu'en
+     dessous du plancher, et toujours un remplaçant par poste. */
   Object.entries(EFFECTIF).forEach(([po, n]) => {
-    while (e.sq.filter(j => j.p === po).length < n) e.sq.push(jeuneDuCentre(po, e, pris));
+    while (e.sq.filter(j => j.p === po).length < n
+      && (combleLeTrou(e) || e.sq.filter(j => j.p === po).length <= FORMATION[po]))
+      e.sq.push(jeuneDuCentre(po, e, pris));
   });
   e.force = forceEffectif(e.sq);
 }
@@ -1002,7 +1010,7 @@ function mercato(){
       ach.force = forceEffectif(ach.sq);
       ach.nIn++;
       mouv.push({ nom:venu.n, poste:po, age:venu.a, niv: Math.round(venu.v),
-        de:null, vers:ach.nom });
+        de:null, vers:ach.nom, etranger:true });
       continue;
     }
     /* On veut le meilleur possible, mais un club plus fort que l'acheteur ne lâche
@@ -1014,8 +1022,13 @@ function mercato(){
     ach.sq.push(c.j);
     // le vendeur comble son trou s'il n'a plus assez de monde
     Object.entries(EFFECTIF).forEach(([p2, n]) => {
-      while (c.vend.sq.filter(j => j.p === p2).length < n && combleLeTrou(c.vend))
-        c.vend.sq.push(jeuneDuCentre(p2, c.vend, pris));
+      while (c.vend.sq.filter(j => j.p === p2).length < n && combleLeTrou(c.vend)){
+        const gamin = jeuneDuCentre(p2, c.vend, pris);
+        c.vend.sq.push(gamin);
+        // inscrit, comme dans la branche des ventes forcées : sinon il apparaît sans raison
+        mouv.push({ nom:gamin.n, poste:p2, age:gamin.a, niv: Math.round(gamin.v),
+          de:null, vers:c.vend.nom, centre:true });
+      }
     });
     // et l'acheteur laisse partir son plus faible à ce poste s'il est en surnombre
     pousserDehors(ach, po, mouv);
@@ -5243,8 +5256,10 @@ function ouvrirMercato(reste){
   S.ligneRef = { ...S.lignes };
   /* Ce qui se voit d'un mercato, de l'intérieur : ce que ton club a fait, et les
      trois ou quatre mouvements dont tout le monde parle ailleurs. */
-  const nous = mouv.filter(m => m.vers === S.club.nom || m.de === S.club.nom);
-  const ailleurs = mouv.filter(m => m.vers !== S.club.nom && m.de !== S.club.nom)
+  /* Un gamin du centre n'est pas un achat : il est déjà dans les arrivées (la différence
+     entre mai et août), et compté comme achat il s'écrivait « prend X à null ». */
+  const nous = mouv.filter(m => !m.centre && (m.vers === S.club.nom || m.de === S.club.nom));
+  const ailleurs = mouv.filter(m => !m.centre && m.vers !== S.club.nom && m.de !== S.club.nom)
     .sort((a, b) => b.niv - a.niv).slice(0, 4);
   const div = nom => ((S.ligue.equipes || []).some(e => e.nom === nom) ? (S.division || 1) : ((S.division || 1) === 1 ? 2 : 1));
   S.mercato = { reste: !!reste, total: mouv.length, arrivees: r.arrivees, partis: r.partis,
@@ -5254,7 +5269,8 @@ function ouvrirMercato(reste){
     montent: (S.mouvDiv || {}).montent || [], descendent: (S.mouvDiv || {}).descendent || [] };
   if (S.mercato.partis.length)
     jrn('mercato', `${S.mercato.partis.length} départ${S.mercato.partis.length > 1 ? 's' : ''} : ${S.mercato.partis.slice(0, 4).map(x => x.nom).join(', ')}.`);
-  S.mercato.achats.forEach(m => jrn('mercato', `${S.club.nom} prend ${m.nom} à ${m.de}.`));
+  S.mercato.achats.forEach(m => jrn('mercato', m.de ? `${S.club.nom} prend ${m.nom} à ${m.de}.`
+    : `${S.club.nom} fait venir ${m.nom} de l'étranger.`));
   S.ecran = 'mercato'; sauver(); rendre();
 }
 /* Où tu en es à ton poste, maintenant que le marché est passé. C'est la seule
