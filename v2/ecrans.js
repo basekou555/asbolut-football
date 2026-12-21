@@ -1079,6 +1079,25 @@ function raccrocherHTML(fn){
     <div class="btn-row">
       <button class="btn danger" onclick="${fn}()">🏁 Oui, j'arrête ma carrière</button></div>`;
 }
+/* LA NÉGOCIATION, À L'ÉCRAN — partagée par les deux modes. Avant : ce que ton agent
+   lit, et les deux demandes possibles. Après : la réponse du club, qui reste affichée
+   tant qu'on regarde cette offre. Une seule tentative par offre. */
+function negoDitHTML(){
+  return S.negoDit ? `<p class="narr" style="border-left:3px solid var(--red, #c0533a);padding-left:10px">📵 ${esc(S.negoDit)}</p>` : '';
+}
+function negoHTML(o){
+  if (o.nego) return `<p class="narr" style="border-left:3px solid var(--gold);padding-left:10px">🤝 ${esc(o.nego.t)}</p>`;
+  const cl = clauseNego();
+  const plus = Math.round(o.salaire * (1 + NEGO_PLUS) * 1000) / 1000;
+  /* La clause du coach fait doublon avec une promesse « carte blanche » : on ne la propose pas. */
+  const clauseOk = !(S.mode === 'coach' && o.promesse === 'budget');
+  return `<h3>Négocier</h3>
+    <p class="sub">🤝 ${esc(motAgentNego(o))} Une seule tentative.</p>
+    ${optHTML('💰', "Demander plus", `${sous(plus)} par an au lieu de ${sous(o.salaire)}`,
+      [{c:'foot',t:"💰 jusqu'à 20 % de plus"},{c:'risk',t:"📵 ils peuvent raccrocher"},
+       {c:'risk',t: S.mode === 'coach' ? "🏛️ le président s'en souviendra" : "🏟️ le club s'en souviendra"}], "negocier('plus')")}
+    ${clauseOk ? optHTML(cl.ico, cl.t, cl.sub, cl.dit.concat([{c:'risk',t:"📵 ils peuvent raccrocher"}]), "negocier('clause')") : ''}`;
+}
 function ecranOffres(){
   const o = offreCourante();
   const reste = (S.offres || []).length - (S.offreIdx || 0);
@@ -1086,7 +1105,8 @@ function ecranOffres(){
     <div class="step">Mercato ${S.annee} · ${S.moi.age} ans</div>
     <div class="big-ico">📞</div>
     <h2>${S.libre ? "Plus personne n'appelle" : "Le téléphone n'a pas sonné"}</h2>
-    <p class="narr">${S.libre
+    ${negoDitHTML()}
+    <p class="narr">${S.negoDit ? `Il n'y a plus d'autre proposition. Tu restes à ${esc(S.club.nom)}.` : S.libre
       ? `${esc(S.club.nom)} n'a pas prolongé, et aucun club n'est venu. Il va falloir trouver autre chose.`
       : `Aucune proposition cet été. Tu restes à ${esc(S.club.nom)}, et tu as une saison pour changer ça.`}</p>
     ${situationTete()}
@@ -1102,8 +1122,10 @@ function ecranOffres(){
     <p class="sub">${o.pays ? `${PAYS[o.pays].dr} ${esc(nomChampionnat(o.pays, S.annee))}` : esc(nomDivision(o.div))}${o.salaire ? ` · ${esc(sous(o.salaire))} par an sur ${o.ans} ans` : ''}</p>
     ${o.pays ? `<p class="narr" style="border-left:3px solid var(--gold-dim);padding-left:10px">
       <b>Changer de pays.</b> ${esc(motEtranger(o))}</p>` : ''}
+    ${negoDitHTML()}
     <p class="narr">${esc(motClub(o))} ${esc(motPlace(o.force))}${o.salaire ? ` ${esc(motSalaire(o.salaire))}` : ''}</p>
     ${situationTete()}
+    ${negoHTML(o)}
     ${S.libre ? `<p class="sub">${esc(S.club.nom)} n'a pas prolongé : tu n'as pas de club si tu refuses tout.</p>`
       : `<p class="sub">Refuser la fait disparaître. La suivante peut être pire, ou ne pas venir.</p>`}
     <div class="btn-row">

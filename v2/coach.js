@@ -1385,18 +1385,29 @@ const CARRETS = [
      range dans `S.dossierDS`, que la prochaine fenêtre de mercato pose sur la table à
      coup sûr. Il est cher (×1,3, c'est le mot du texte) et il est à ton poste le plus
      faible, ce qui est la seule chose que le dossier promettait déjà. */
+  /* CHOISIR LE PROFIL, PAS DIRE OUI (le propriétaire, 21/12/2026 : « je mets tout le
+     temps garder la proposition… l'intérêt à dire non est très minime. Ce qui pourrait
+     être cool, c'est de choisir quel type de dossier : un attaquant ou un défenseur, un
+     jeune ou un vieux »). Il avait raison : le refus ne coûtait rien d'utile, donc ce
+     n'était pas une décision. Le directeur sportif vient maintenant demander **quel
+     profil** chercher, et chaque profil a son prix ailleurs : le confirmé est cher, le
+     jeune ne t'aidera pas samedi, le briscard pèse sur la masse salariale et décline.
+     Le joueur est trouvé au clic, et la suite le nomme. */
   { id:'direction', quand: () => S.journee >= 6 && !S.dossierDS,
     titre:"Le directeur sportif",
-    cible: () => cCandidatDS(),
-    texte: (s, c) => c
-      ? `« J'ai un dossier : ${c.nom}, ${c.age} ans, ${C_POSTE_NOM[c.poste]}. Cher, mais disponible ${cMotFenetre()}. »`
-      : `« J'ai un dossier. Un joueur à ton poste faible, cher, disponible ${cMotFenetre()}. »`,
+    cible: () => { const p = cPostesFaibles(); return { faible: p[0], second: p[1] || p[0] }; },
+    texte: () => `« Pour le mercato ${cMotFenetre() === "en janvier" ? "de janvier" : "de cet été"}, je cherche qui ? Donne-moi un profil, et je t'apporte un nom. »`,
     options:[
-      { l:"Lui dire oui, et porter le dossier", dossier:true, axes:{ reseau:1 },
-        liens:{ direction:6, president:-3 },
-        dits:[{c:'foot', t:"🤝 il sera sur la table au mercato"}, {c:'risk', t:"🏛️ le président verra la facture"}] },
-      { l:"« On fera avec ce qu'on a »", liens:{ president:5, direction:-5 }, ligne:1.6,
-        dits:[{c:'foot', t:"🏛️ le président te trouve raisonnable"}, {c:'risk', t:"🤝 on ne te proposera plus rien"}] },
+      { l: (s, c) => `Un ${C_POSTE_NOM[(c || {}).faible || 'M']} confirmé`, dossier:'confirme',
+        axes:{ reseau:1 }, liens:{ direction:5, president:-3 },
+        dits:[{c:'foot', t:"⚽ il jouera tout de suite, à ton poste le plus faible"}, {c:'risk', t:"💰 cher, et le président verra la facture"}] },
+      { l: (s, c) => `Un ${C_POSTE_NOM[(c || {}).second || 'D']} confirmé`, dossier:'second',
+        axes:{ reseau:1 }, liens:{ direction:5, president:-3 },
+        dits:[{c:'foot', t:"⚽ il renforce ta deuxième ligne la plus fragile"}, {c:'risk', t:"💰 cher, et le président verra la facture"}] },
+      { l:"Un jeune à faire grandir", dossier:'jeune', liens:{ direction:3, supporters:2 },
+        dits:[{c:'foot', t:"🌱 un vrai potentiel, pas trop cher"}, {c:'risk', t:"⏳ il ne t'aidera pas samedi"}] },
+      { l:"Un briscard, pour tout de suite", dossier:'briscard', liens:{ direction:3, president:1 },
+        dits:[{c:'foot', t:"⚽ fort et peu cher à l'achat"}, {c:'risk', t:"💸 gros salaire, et il décline"}] },
     ] },
   /* LA BOUTIQUE VIENT AU COACH AUSSI (le propriétaire, 21/12/2026 : « pas assez de
      propositions pour le coach »). Deux familles, une fois par saison chacune. */
@@ -1506,7 +1517,7 @@ function cOuvrirArrets(){
      sauvegarde — jamais un pointeur. */
   const cible = a.cible ? a.cible() : null;
   S.arret = { id:a.id, titre:a.titre, texte:a.texte(sujet, cible), sujet, cible,
-    options: a.options.map(o => ({ l:o.l, dits:o.dits })) };
+    options: a.options.map(o => ({ l: typeof o.l === 'function' ? o.l(sujet, cible) : o.l, dits:o.dits })) };
   S.ecran = 'carret'; sauver(); rendre();
 }
 /* RIEN N'AMORTISSAIT LA RÉPÉTITION (le propriétaire, 13/10/2026, son journal à
@@ -1548,9 +1559,10 @@ function cChoisirArret(i){
   const cle = `${a.id}/${i}`;
   const suite = cAppliquer(o, sujet, S.arret.cible, cle);
   cNoterOption(cle);
-  S.semaineArret = { titre: a.titre, choix: o.l, suite: suite || null };
+  const lib = ((S.arret.options || [])[i] || {}).l || (typeof o.l === 'function' ? '' : o.l);
+  S.semaineArret = { titre: a.titre, choix: lib, suite: suite || null };
   S.stats.decisions++;
-  jrn('arret', `${a.titre} — « ${o.l} ».`);
+  jrn('arret', `${a.titre} — « ${lib} ».`);
   cLancerMatch();
 }
 function cAppliquer(o, sujet, cible, cle){
@@ -1603,9 +1615,13 @@ function cAppliquer(o, sujet, cible, cle){
   if (o.dossier){
     /* Une sauvegarde arrêtée sur cet écran avant ce lot n'a pas de `cible` : on en
        fabrique une. C'est cohérent, puisque son texte ne nommait personne. */
-    S.dossierDS = cible || cCandidatDS();
-    const cible2 = S.dossierDS;
-    suite = `${cible2.nom} sera sur la table ${cMotFenetre()}. Le directeur sportif s'en occupe.`;
+    /* Une sauvegarde arrêtée sur cet écran avant ce lot porte un joueur déjà nommé dans
+       `cible` (l'ancien oui / non) : on le garde tel quel. */
+    const profil = typeof o.dossier === 'string' ? o.dossier : 'confirme';
+    S.dossierDS = cible && cible.nom ? cible
+      : cCandidatDS(profil, profil === 'second' ? (cible || {}).second : (cible || {}).faible);
+    const d = S.dossierDS;
+    suite = `${d.nom}, ${d.age} ans, ${C_POSTE_NOM[d.poste]} : il sera sur la table ${cMotFenetre()}.`;
   }
   return suite;
 }
@@ -2340,7 +2356,7 @@ function cGenererOffres(){
        que c'était la règle et non l'exception. */
     const promesse = envie > .62 && Math.random() < envie * .7 ? pick(C_PROMESSES).id : null;
     l.push({ nom:e.nom, force:e.force, division:d2, rang, pays: e.pays || null,
-      envie: Math.round(envie * 100) / 100, promesse,
+      envie: Math.round(envie * 100) / 100, promesse, bruit: Math.round(rnd(-.35, .35) * 100) / 100,
       objectif: clamp(rang - 2 + (promesse === 'jeunes' ? 3 : 0), 1, Math.max(1, nDiv - MONTEES)),
       salaire: Math.round(cSalaireDe(e.force, d2, S.liens.presse, e.pays)
         * (C_ENVIE_SAL + envie * C_ENVIE_AMP) * (aCAchat('avocat') ? 1.1 : 1) * 1000) / 1000,
@@ -2390,13 +2406,14 @@ function cOffreCourante(){ return (S.offres || [])[S.offreIdx || 0] || null; }
 /* Sous contrat, on feuillette sans rien perdre. */
 function cVoirOffre(i){
   if (S.libre || !(S.offres || [])[i]) return;
-  S.raccroche = 0; S.offreIdx = i; sauver(); rendre();
+  S.raccroche = 0; S.negoDit = null; S.offreIdx = i; sauver(); rendre();
 }
-function cPasserOffre(){ S.raccroche = 0; S.offreIdx = (S.offreIdx || 0) + 1;
+function cPasserOffre(){ S.raccroche = 0; S.negoDit = null; S.offreIdx = (S.offreIdx || 0) + 1;
   if (!cOffreCourante() && S.libre) return cFinCarriere("personne n'a rappelé");
   sauver(); rendre(); }
 function cSignerOffre(){
   const o = cOffreCourante(); if (!o) return;
+  S.negoDit = null;
   const clubQuitte = S.club.nom;   // lu avant la signature : c'est là qu'ils ont joué pour toi
   /* Le club étranger n'existe pas encore : on fabrique son championnat d'abord (ou on
      ressort celui qu'on avait quitté), puis on le cherche dedans. */
@@ -2423,6 +2440,10 @@ function cSignerOffre(){
   S.liens.president = 58; S.liens.direction = 50; S.liens.supporters = 46; S.liens.presse = clamp(S.liens.presse);
   S.douce = 0; S.envBonus = 0;   // ce que tu avais lâché sur ton salaire restait à l'ancien club
   if (o.promesse) cPoserPromesse(o.promesse);
+  /* La clause négociée : la direction s'est engagée sur le mercato. */
+  if (o.clause === 'budget') S.liens.direction = clamp(S.liens.direction + 12);
+  /* Voir `signerOffre()` : avoir fait monter les enchères se paie auprès du président. */
+  if (o.nego && o.nego.type === 'plus') S.liens.president = clamp(S.liens.president - 5);
   S.saisonsClub = 0;
   poserSalaire(o.salaire);
   S.clubDescendu = false;
@@ -2437,6 +2458,7 @@ function cResterAuClub(){
      plus, et elle a sa phrase dans le bilan. */
   if (S.clubDescendu && !(S.ligue.equipes || []).some(e => e.nom === S.club.nom))
     return cFinCarriere("ton club a quitté l'élite, et personne n'a rappelé");
+  S.negoDit = null;
   /* Rester, c'est renégocier : ce que le club lâche dépend de ce qu'il pense de toi. */
   const v = cSalaire() * clamp(1 + (S.liens.president - 50) * .006, .8, 1.25);
   poserSalaire(Math.round(v * 1000) / 1000);
@@ -2471,6 +2493,7 @@ function cDemarrerSaison(){
   const partis = mv.filter(x => x.de === S.club.nom);
   const brut = partis.reduce((a, x) => a + cValeur(x.niv, x.age) * .9, 0);
   cLireEffectif(true);
+  S.demandes = cTirerDemandes();
   S.mercatoVu = mv;
   S.annee++;
   const e = monClub();
@@ -2664,9 +2687,8 @@ function cMotFenetre(){
 /* TON POSTE LE PLUS FAIBLE : celui dont le dernier titulaire est le plus loin de ce
    que vaut le club. C'est l'étalon que `cMonOnze()` sert déjà au mercato, donc le
    dossier du directeur sportif parle du même trou que les dossiers de la table. */
-function cPosteFaible(){
-  return Object.keys(EFFECTIF).sort((a, b) => cMonOnze(a) - cMonOnze(b))[0] || 'M';
-}
+function cPosteFaible(){ return cPostesFaibles()[0] || 'M'; }
+function cPostesFaibles(){ return Object.keys(EFFECTIF).sort((a, b) => cMonOnze(a) - cMonOnze(b)); }
 /* LE CANDIDAT DU DIRECTEUR SPORTIF — ET IL SE CONSTRUIT SUR LE BUDGET, PAS SUR LE
    NIVEAU. Première version : son niveau était tiré à `cMonOnze + 4 à 11` et son prix
    en découlait. Mesuré sur 150 dossiers, c'était une promesse intenable —
@@ -2683,8 +2705,22 @@ function cPosteFaible(){
    **jamais** hors de portée (contre 0 / 7 / 93 avant). Témoin mesuré en même temps :
    les dossiers de club ordinaires sont payables à 100 %, donc celui-là est bien la
    seule vraie dépense de la table. */
-function cCandidatDS(){
-  const poste = cPosteFaible();
+function cCandidatDS(profil, posteVoulu){
+  const poste = posteVoulu || cPosteFaible();
+  const pris = nomsPris();
+  /* Les deux profils qui ne sont pas « confirmés » se construisent autrement : le
+     jeune est en dessous de ton onze avec beaucoup de marge, le briscard au-dessus,
+     peu cher à l'achat (sa valeur s'effondre après trente ans) mais payé cher. */
+  if (profil === 'jeune'){
+    const age = ri(19, 21), niv = Math.round(clamp(cMonOnze(poste) - ri(2, 6), 38, 82));
+    return { nom: nomAdverse(pris), poste, age, niv, pot: Math.min(92, niv + ri(10, 16)),
+      de: null, cle:'ds', profil, prix: Math.round(cValeur(niv, age) * 1.15 * 1000) / 1000 };
+  }
+  if (profil === 'briscard'){
+    const age = ri(31, 33), niv = Math.round(clamp(cMonOnze(poste) + ri(3, 6), 42, 88));
+    return { nom: nomAdverse(pris), poste, age, niv, pot: niv, de: null, cle:'ds', profil, salMult: 1.3,
+      prix: Math.round(cValeur(niv, age) * .9 * 1000) / 1000 };
+  }
   const age = ri(23, 29);
   const cible = Math.max(.004, cBudget(false) * rnd(.5, .95)) / 1.3;
   let niv = clamp(cMonOnze(poste) + 1, 42, 86), ecart = Infinity;
@@ -2692,7 +2728,7 @@ function cCandidatDS(){
     const e = Math.abs(cValeur(v, age) - cible);
     if (e < ecart){ ecart = e; niv = v; } else break;
   }
-  return { nom: nomAdverse(nomsPris()), poste, age, niv: Math.round(niv),
+  return { nom: nomAdverse(nomsPris()), poste, age, niv: Math.round(niv), profil: profil || 'confirme',
     pot: potDe(Math.round(niv), age), de: null, cle:'ds',
     prix: Math.round(cValeur(niv, age) * 1.3 * 1000) / 1000 };
 }
@@ -2986,13 +3022,64 @@ function cOuvrirMercato(hiver){
      recréditerait l'indemnité de l'été passé. */
   S.venduAuto = 0; S.venduBrut = 0; S.venduPlaf = false;
   const b = Math.round((cBudget(hiver) + vendu) * 1000) / 1000;
+  const demandes = hiver ? [] : (S.demandes || []);
+  S.demandes = null;
   S.marche = { hiver: !!hiver, budget: b, budget0: b, idx: 0, vendu, venduBrut, venduPart, venduPlaf,
-    deck: cCibles(b, hiver), in: [], out: [], fini: false };
+    deck: cCibles(b, hiver), in: [], out: [], fini: false, demandes,
+    plafVente: Math.round(cPlafondBase() * .40 * C_PLAF_VENTE * 1000) / 1000 };
   S.ecran = 'cmercato'; sauver(); rendre();
 }
 function cCibleCourante(){ const m = S.marche; return m && m.deck[m.idx] || null; }
-function cCibleSuivante(){ if (S.marche && S.marche.idx < S.marche.deck.length - 1){ S.marche.idx++; sauver(); rendre(); } }
-function cCiblePrecedente(){ if (S.marche && S.marche.idx > 0){ S.marche.idx--; sauver(); rendre(); } }
+function cCibleSuivante(){ if (S.marche && S.marche.idx < S.marche.deck.length - 1){ S.marche.dit = null; S.marche.idx++; sauver(); rendre(); } }
+/* LES ONGLETS DU MERCATO (le propriétaire, 21/12/2026 : « comme pour les offres de
+   contrat, avoir les onglets pour passer d'un joueur à l'autre, plutôt que de changer
+   de page à chaque fois »). On saute directement au dossier qu'on veut. */
+function cVoirDossier(i){ if (S.marche && S.marche.deck[i]){ S.marche.dit = null; S.marche.idx = i; sauver(); rendre(); } }
+function cCiblePrecedente(){ if (S.marche && S.marche.idx > 0){ S.marche.dit = null; S.marche.idx--; sauver(); rendre(); } }
+/* PROPOSER MOINS (le propriétaire, 21/12/2026 : « de la négociation… pour signer des
+   joueurs »). Une seule tentative par dossier : son club accepte 20 % de moins, fait un
+   pas (10 %), ou **raccroche** — et le joueur ira ailleurs. Ce qui pèse : ton carnet et
+   la direction (`cRelais()`, borné pour qu'un bon réseau réduise le risque sans
+   l'effacer), et un ancien joueur qui veut te suivre pousse son club à lâcher.
+   Négocier peut aussi **débloquer** un dossier trop cher : c'est souvent là que ça sert.
+   Mesuré, réseau moyen : accepté une fois sur quatre, un pas une fois sur deux,
+   raccroché un peu plus d'une fois sur quatre — 10 % d'économie en moyenne contre un
+   dossier sur quatre perdu. */
+function cProposerMoins(){
+  const m = S.marche, x = cCibleCourante();
+  if (!m || !x || !x.prix || x.nego) return;
+  const r = clamp(.45 + cRelais() * .12 + (x.cle === 'ancien' ? .15 : 0) + rnd(-.3, .3), 0, 1);
+  const qui = x.de || "Son club";
+  const r3 = v => Math.round(v * 1000) / 1000;
+  m.dit = null;
+  if (r >= .6){ x.prix = r3(x.prix * .8); x.nego = { issue:'ok', t:`${qui} accepte : ${sous(x.prix)}.` }; }
+  else if (r >= .32){ x.prix = r3(x.prix * .9); x.nego = { issue:'pas', t:`${qui} fait un pas : ${sous(x.prix)}, pas un centime de moins.` }; }
+  else {
+    const t = `${qui} a raccroché. ${x.nom} ira ailleurs.`;
+    jrn('mercato', t);
+    m.deck.splice(m.idx, 1);
+    if (m.idx >= m.deck.length) m.idx = Math.max(0, m.deck.length - 1);
+    m.dit = t;
+    return (sauver(), rendre());
+  }
+  jrn('mercato', `${x.nom} : ${x.nego.t}`);
+  m.deck.forEach(y => { y.faisable = y.prix <= m.budget && cMasse() + y.sal <= cPlafond() * 1.14; });
+  sauver(); rendre();
+}
+/* LE JOUEUR NÉGOCIE AUSSI. Au moment de signer, il peut réclamer un meilleur salaire :
+   un joueur qui arrive pour être titulaire, ou un joueur libre (il n'a rien coûté à
+   acheter, il le sait), le fait plus souvent. C'est une décision : accepter la nouvelle
+   ligne de masse salariale, ou passer. Un ancien et un gamin du centre ne discutent pas. */
+function cDemandeSalaire(x){
+  if (x.demandeVue || x.cle === 'ancien' || x.cle === 'centre') return false;
+  x.demandeVue = true;
+  const p = .22 + (x.gain >= 4 ? .15 : 0) + (x.cle === 'libre' ? .1 : 0);
+  if (Math.random() >= p) return false;
+  x.salAvant = x.sal;
+  x.sal = Math.round(x.sal * rnd(1.12, 1.25) * 1000) / 1000;
+  x.demande = true;
+  return true;
+}
 /* CE QUI BLOQUE, DIT AVANT LE CLIC ET **AU CENTIME** — avec la vente qui suffirait.
    C'est la seule chose que la coquille validée demandait et que le moteur ne faisait
    pas : « ce qui bloque est écrit au centime avec la vente qui suffirait — c'est ton
@@ -3029,6 +3116,9 @@ function cBlocages(x){
 function cRecruter(){
   const m = S.marche, x = cCibleCourante();
   if (!m || !x || cBlocages(x).length) return;
+  m.dit = null;
+  if (cDemandeSalaire(x)){ jrn('mercato', `${x.nom} réclame ${sous(x.sal)} par an avant de signer.`);
+    return (sauver(), rendre()); }
   const pris = nomsPris();
   // il part vraiment de chez eux, et ils comblent le trou
   if (x.de){
@@ -3090,8 +3180,114 @@ function cVendre(nom){
   sauver(); rendre();
 }
 /* Ce que la fenêtre a produit, et ce qu'elle coûtera. */
+/* ================== ON VIENT TE DEMANDER TES JOUEURS ==================
+   Le propriétaire, 21/12/2026 : « tu peux rajouter la vente forcée ». Les départs que
+   le marché décidait pour toi (en moyenne un par été, mesuré le 04/10) deviennent des
+   **demandes** : un club, un joueur, un prix. Tu acceptes, tu fais monter, ou tu
+   refuses. Et le joueur a son avis : un plus grand club ou l'étranger, il veut y aller ;
+   un club plus petit, il n'en a pas envie. Refuser un joueur qui veut partir le fait
+   bouder une douzaine de journées (le coach le choisit moins) ; refuser un joueur qui
+   voulait rester le remercie. L'argent suit la règle du 05/10 : le club garde sa part,
+   et il y a un plafond à ce qui entre dans l'enveloppe. */
+function cTirerDemandes(){
+  if (S.mode !== 'coach') return [];
+  const n = Math.random() < .6 ? (Math.random() < .55 ? 2 : 1) : 0;
+  const out = [], pris = new Set();
+  const eqs = toutesLesEquipes().filter(e => e.nom !== S.club.nom);
+  for (let k = 0; k < n; k++){
+    const postes = Object.keys(EFFECTIF).filter(po =>
+      (S.equipe || []).filter(j => j.poste === po && !pris.has(j.nom)).length > FORMATION[po]);
+    if (!postes.length) break;
+    const po = pick(postes);
+    const l = S.equipe.filter(j => j.poste === po && !pris.has(j.nom)).sort((a, b) => b.niv - a.niv);
+    const star = Math.random() < .33;
+    const j = star ? l[0] : (l[FORMATION[po]] || l[0]);
+    if (!j) continue;
+    const tit = j === l[0] || l.indexOf(j) < FORMATION[po];
+    const preneurs = eqs.filter(e => j.niv > (e.sq.filter(y => y.p === po)
+      .sort((a, b) => b.v - a.v)[FORMATION[po] - 1] || { v:99 }).v);
+    let vers = preneurs.length ? tirerPoids(preneurs, e => Math.max(1, e.force - 35)) : null;
+    if (tit && Math.random() < .5) vers = null;   // un titulaire part souvent à l'étranger
+    const veut = vers ? vers.force > S.club.force + 1 || Math.random() < .3 : Math.random() < .7;
+    pris.add(j.nom);
+    out.push({ nom:j.nom, poste:po, age:j.age, niv:j.niv, tit,
+      vers: vers ? vers.nom : null, veut,
+      prix: Math.round(cValeur(j.niv, j.age) * .9 * rnd(.9, 1.15) * 1000) / 1000 });
+  }
+  return out;
+}
+function cDemandeVendre(d, t){
+  const m = S.marche;
+  const j = (S.equipe || []).find(x => x.nom === d.nom);
+  if (j){
+    const vers = d.vers ? toutesLesEquipes().find(e => e.nom === d.vers) : null;
+    if (vers){ vers.sq.push({ n:j.nom, p:j.poste, a:j.age, v:j.niv, t:j.pot || potDe(j.niv, j.age) });
+      vers.force = forceEffectif(vers.sq); }
+    S.equipe.splice(S.equipe.indexOf(j), 1);
+    cBougerLigne(LIGNE_DU_POSTE[j.poste], d.tit ? -3.2 : -.8);
+    if (d.tit) S.liens.supporters = clamp(S.liens.supporters - 4);
+    /* Le plancher du groupe : sous vingt, le centre fait monter quelqu'un. */
+    const e = monClub();
+    if (e && S.equipe.length < PLANCHER_GROUPE){
+      cSyncEffectif();
+      const g = jeuneDuCentre(j.poste, e, nomsPris());
+      S.equipe.push({ nom:g.n, poste:g.p, age:g.a, niv: Math.round(g.v), pot:g.t,
+        forme:0, blesse:0, susp:0, prog:0, note:null });
+      m.centre = (m.centre || []).concat([{ nom:g.n, age:g.a }]);
+    }
+    cSyncEffectif();
+  }
+  const part = cPartVente();
+  const reste = Math.max(0, (m.plafVente || Infinity) - (m.vendu || 0));
+  const credit = Math.round(Math.min(d.prix * part, reste) * 1000) / 1000;
+  if (d.prix * part > reste) m.venduPlaf = true;
+  m.vendu = Math.round(((m.vendu || 0) + credit) * 1000) / 1000;
+  m.venduBrut = Math.round(((m.venduBrut || 0) + d.prix) * 1000) / 1000;
+  m.venduPart = part;
+  m.budget = Math.round((m.budget + credit) * 1000) / 1000;
+  m.out.push({ nom:d.nom, poste:d.poste, age:d.age, niv:d.niv, prix:d.prix, vers:d.vers, titulaire:d.tit });
+  m.dit = t || `${d.nom} part ${d.vers ? `à ${d.vers}` : "à l'étranger"} pour ${sous(d.prix)} : ${sous(credit)} entrent dans ton budget.`;
+  jrn('mercato', m.dit);
+  m.deck.forEach(y => { y.faisable = y.prix <= m.budget && cMasse() + y.sal <= cPlafond() * 1.14; });
+}
+function cDemandeRefuser(d, doux){
+  const j = (S.equipe || []).find(x => x.nom === d.nom);
+  let t;
+  if (d.veut){
+    if (j){ j.frustre = doux ? 6 : 12; j.rancune = Math.max(j.rancune || 0, 2); }
+    if (!doux) cBougerLigne(LIGNE_DU_POSTE[d.poste], -1.5);
+    t = `${d.nom} voulait partir. Il reste, et il te le fera sentir quelques semaines.`;
+  } else {
+    if (j) j.forme = clamp((j.forme || 0) + 2, -5, 5);
+    t = `${d.nom} n'avait pas envie de partir : il est resté, et il s'en souviendra.`;
+  }
+  return t;
+}
+function cDemande(i, act){
+  const m = S.marche; if (!m || !m.demandes || !m.demandes[i]) return;
+  const d = m.demandes[i];
+  m.dit = null;
+  if (act === 'ok'){ m.demandes.splice(i, 1); cDemandeVendre(d); }
+  else if (act === 'non'){ m.demandes.splice(i, 1); m.dit = cDemandeRefuser(d, false); jrn('mercato', m.dit); }
+  else if (act === 'plus' && !d.nego){
+    const r = clamp(.5 + (d.veut ? .08 : 0) + rnd(-.3, .3), 0, 1);
+    const qui = d.vers || "Le club étranger";
+    if (r >= .62){ d.prix = Math.round(d.prix * 1.25 * 1000) / 1000; m.demandes.splice(i, 1);
+      cDemandeVendre(d, `${qui} accepte de monter : ${d.nom} part pour ${sous(d.prix)}.`); }
+    else if (r >= .38){ d.prix = Math.round(d.prix * 1.12 * 1000) / 1000;
+      d.nego = `${qui} monte à ${sous(d.prix)}, et pas plus.`; m.dit = d.nego; jrn('mercato', `${d.nom} : ${d.nego}`); }
+    else { m.demandes.splice(i, 1);
+      m.dit = `${qui} a laissé tomber. ` + cDemandeRefuser(d, true); jrn('mercato', m.dit); }
+  }
+  sauver(); rendre();
+}
 function cFermerMercato(){
   S.bonusDossiers = 0;
+  /* Les demandes laissées sans réponse valent un refus : on n'a pas rappelé. */
+  if (S.marche && (S.marche.demandes || []).length){
+    S.marche.demandes.forEach(d => jrn('mercato', cDemandeRefuser(d, false)));
+    S.marche.demandes = [];
+  }
   /* Le dossier du directeur sportif a été sur la table : il ne revient pas une
      deuxième fenêtre, qu'on l'ait pris ou non. C'est le compteur de carrière que le
      lot du 02/10 avait appris à ses dépens — une porte qui compose se vide. */

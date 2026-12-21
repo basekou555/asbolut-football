@@ -915,7 +915,9 @@ function mercato(){
      besoin si l'un se présente, à l'étranger sinon, et c'est un jeune du centre qui
      prend la place. C'est ce que faisait l'ancien « on se fait piller par le haut ». */
   for (let k = 0; k < MOUVEMENTS_ETE; k++){
-    const vendeurs = eqs.filter(e => e.force - e.vise > 1 && e.nOut < MOUV_SORTIES);
+    /* En mode entraîneur·euse, ton club ne vend plus tout seul : on vient te demander
+       tes joueurs, et c'est toi qui réponds (`cTirerDemandes()`, 21/12/2026). */
+    const vendeurs = eqs.filter(e => !achetePasSeul(e) && e.force - e.vise > 1 && e.nOut < MOUV_SORTIES);
     if (!vendeurs.length) break;
     const vend = tirerPoids(vendeurs, e => Math.pow(e.force - e.vise, 1.3));
     const postes = Object.keys(EFFECTIF).filter(po => vend.sq.filter(j => j.p === po).length > FORMATION[po]);
@@ -978,7 +980,7 @@ function mercato(){
     // qui est sur le marché, et à qui
     const cand = [];
     eqs.forEach(vend => {
-      if (vend === ach) return;
+      if (vend === ach || achetePasSeul(vend)) return;
       if (vend.nOut >= MOUV_SORTIES) return;            // il a déjà fait son été
       const l = vend.sq.filter(j => j.p === po).sort((a, b) => b.v - a.v);
       if (l.length <= FORMATION[po]) return;            // il n'a personne à perdre
@@ -2143,6 +2145,9 @@ function vivreEquipe(){
        cours, et un tirage qui l'écrase chaque journée lui retirait ce rôle. */
     j.forme = clamp((j.forme || 0) * .82 + rnd(-1.4, 1.4), -5, 5);
     j.rancune = (j.rancune || 0) * .55;      // on s'en remet en deux ou trois journées
+    /* Un joueur qu'on a empêché de partir ne s'en remet pas en deux journées : tant que
+       ça dure, il boude, et le coach le choisit moins. */
+    if (j.frustre > 0){ j.frustre--; j.rancune = Math.max(j.rancune, 2); }
     if (j.blesse <= 0 && Math.random() < .028) j.blesse = ri(1, 5);
     else if (j.susp <= 0 && Math.random() < .013) j.susp = ri(1, 2);
   });
@@ -5355,8 +5360,16 @@ function genererOffres(){
     /* Le salaire est dans l'offre, et il ne suit pas la force du club : un club
        moyen qui te veut vraiment paie plus qu'un grand qui hésite. C'est ça,
        l'arbitrage — jouer ou gagner sa vie. */
+    /* `envie` est ce que ce club est prêt à mettre pour t'avoir. Elle est **lue** sur le
+       tirage du salaire, qui existait déjà, et non tirée à part : l'économie ne bouge pas
+       d'un centime, et un club qui paie bien est un club qui te veut — c'est la même
+       chose vue de deux côtés. Un club en dessous de ta cote te veut davantage. C'est
+       elle qui répond quand tu négocies. */
+    const mult = rnd(.8, 1.45);
     return { nom:e.nom, force:e.force, div, pays: e.pays || null,
-      salaire: Math.round(salaireDe(n, S.moi.age, e.force, div, e.pays) * rnd(.8, 1.45) * 1000) / 1000,
+      salaire: Math.round(salaireDe(n, S.moi.age, e.force, div, e.pays) * mult * 1000) / 1000,
+      envie: Math.round(clamp((mult - .8) / .65 + (ref - e.force) * .022, 0, 1) * 100) / 100,
+      bruit: Math.round(rnd(-.35, .35) * 100) / 100,
       ans: ri(2, 4) };
   });
   S.offreIdx = 0;
@@ -5376,8 +5389,88 @@ function genererOffres(){
   return S.offres;
 }
 function offreCourante(){ return (S.offres || [])[S.offreIdx || 0] || null; }
+
+/* ================== LA NÉGOCIATION ==================
+   Le propriétaire, 21/12/2026 : « et si on mettait un peu de négociation dans le jeu,
+   par exemple sur le contrat pour les clubs ou pour signer des joueurs ». On prenait ou
+   on laissait. Maintenant, devant une offre, on peut **demander plus** ou **demander
+   autre chose**, une fois — c'est une décision, pas un marchandage qu'on opère.
+   Le club répond avec son `envie` (ce qu'il est prêt à mettre pour t'avoir) et un peu
+   d'humeur du jour : il accepte, il coupe la poire en deux, ou **il raccroche**. C'est
+   ce dernier cas qui en fait un arbitrage : pousser rapporte en moyenne, et coûte
+   parfois le club. Ton agent te dit avant le clic jusqu'où aller — clairement s'il est
+   bon, à moitié s'il l'est moins, pas du tout sinon. */
+const NEGO_PLUS = .2;
+/* La clause qu'on peut demander à la place de l'argent : une par mode, et chacune pose
+   une jauge qui existe déjà, donc elle vaut exactement ce que cette jauge vaut. */
+const NEGO_CLAUSES = {
+  joueur: { id:'place', ico:'🎽', t:"Une place promise",
+    sub:"Que le coach sache, avant ton arrivée, qu'on t'a fait venir pour jouer.",
+    dit:[{c:'foot',t:"🎽 le coach part de plus haut avec toi"}] },
+  coach: { id:'budget', ico:'💳', t:"De l'argent pour le mercato",
+    sub:"Que la direction s'engage, par écrit, sur ce qu'elle mettra cet été.",
+    dit:[{c:'foot',t:"💳 la direction part de plus haut avec toi"}] },
+};
+function clauseNego(){ return NEGO_CLAUSES[S.mode === 'coach' ? 'coach' : 'joueur']; }
+/* Ce que vaut la lecture de ton agent, de 0 (aveugle) à 1 (formel). */
+function lectureAgent(){
+  return S.mode === 'coach'
+    ? clamp((cAxe('reseau') - 40) / 40 + (aCAchat('agentPro') ? .3 : 0), 0, 1)
+    : clamp(((S.liens.agent || 50) - 35) / 45 + (aAchat('agentPro') ? .3 : 0), 0, 1);
+}
+/* Un agent flou ne ment pas, il se trompe : sa lecture porte un écart propre à l'offre,
+   le même à chaque fois qu'on la regarde, d'autant plus grand qu'il est mauvais. */
+function motAgentNego(o){
+  const c = lectureAgent();
+  const qui = S.mode === 'coach' ? "Ton carnet" : "Ton agent";
+  if (c < .25) return `${qui} n'en sait rien : tu négocies à l'aveugle.`;
+  const lu = clamp((o.envie == null ? .5 : o.envie) + (o.bruit || 0) * (1 - c), 0, 1);
+  const sur = c >= .7;
+  if (lu >= .62) return sur ? `${qui} est formel : ils te veulent vraiment, tu peux pousser.`
+    : `${qui} croit qu'ils te veulent vraiment — sans en être sûr.`;
+  if (lu >= .35) return sur ? `${qui} est formel : ils te veulent, sans plus. Pousse un peu, pas trop.`
+    : `${qui} pense qu'ils iront un peu plus loin, peut-être.`;
+  return sur ? `${qui} est formel : ils hésitent. Pousser, c'est risquer de les perdre.`
+    : `${qui} les sent hésitants — mais il n'en mettrait pas sa main au feu.`;
+}
+function negocier(type){
+  const coach = S.mode === 'coach';
+  const o = coach ? cOffreCourante() : offreCourante();
+  if (!o || o.nego) return;
+  S.raccroche = 0; S.negoDit = null;
+  const r = clamp((o.envie == null ? .5 : o.envie) + rnd(-.18, .18), 0, 1);
+  const r3 = v => Math.round(v * 1000) / 1000;
+  if (type === 'plus'){
+    if (r >= .6){ o.salaire = r3(o.salaire * (1 + NEGO_PLUS));
+      o.nego = { type, issue:'ok', t:`${o.nom} accepte : ${sous(o.salaire)} par an.` }; }
+    else if (r >= .27){ o.salaire = r3(o.salaire * (1 + NEGO_PLUS / 2));
+      o.nego = { type, issue:'moitie', t:`${o.nom} coupe la poire en deux : ${sous(o.salaire)} par an, pas plus.` }; }
+    else return negoRetire(o, `${o.nom} a raccroché. Tu as demandé trop, et ils ont appelé quelqu'un d'autre.`);
+  } else {
+    const cl = clauseNego();
+    if (r >= .55){ o.clause = cl.id;
+      o.nego = { type, issue:'ok', t:`${o.nom} accepte : ${cl.t.toLowerCase()}, écrit dans le contrat.` }; }
+    else if (r >= .3) o.nego = { type, issue:'non', t:`${o.nom} refuse la clause. L'offre reste telle quelle.` };
+    else return negoRetire(o, `${o.nom} a raccroché. Ils n'aiment pas qu'on leur pose des conditions.`);
+  }
+  jrn('offre', o.nego.t);
+  sauver(); rendre();
+}
+/* Le club retire son offre : elle disparaît comme une offre refusée. Libre et sans plus
+   rien derrière, c'est la fin, exactement comme quand on refuse la dernière. */
+function negoRetire(o, t){
+  jrn('offre', t);
+  const L = S.offres || [], i = L.indexOf(o);
+  if (i >= 0) L.splice(i, 1);
+  S.negoDit = t;
+  if (S.mode === 'coach'){
+    if (S.libre){ if ((S.offreIdx || 0) >= L.length) return cFinCarriere("personne n'a rappelé"); }
+    else S.offreIdx = Math.max(0, Math.min(S.offreIdx || 0, L.length - 1));
+  } else if ((S.offreIdx || 0) >= L.length && S.libre) return finCarriere("personne");
+  sauver(); rendre();
+}
 function passerOffre(){
-  S.raccroche = 0;
+  S.raccroche = 0; S.negoDit = null;
   S.offreIdx = (S.offreIdx || 0) + 1;
   if (S.offreIdx >= (S.offres || []).length && S.libre) return finCarriere("personne");
   sauver(); rendre();
@@ -5397,6 +5490,7 @@ function signerOffre(){
   const rentre = loin && o.pays === (S.natal || 'FR');
   bougerProches(rentre ? 10 : loin ? -12 : -4);
   rejoindre(o);
+  S.negoDit = null;
   if (loin){
     S.liens.supporters = 46;
     if (!rentre) coutMental(2.2, "une ville que tu ne connais pas, une langue que tu ne parles pas");
@@ -5415,10 +5509,17 @@ function signerOffre(){
       jrn('selection', `Partir à l'étranger, en ${S.annee} : le sélectionneur te verra moins.`);
     }
   }
+  /* La clause négociée : le coach sait qu'on t'a fait venir pour jouer. */
+  if (o.clause === 'place') S.liens.coach = clamp(S.liens.coach + 10);
+  /* Faire monter les enchères a un prix même quand ça marche : tu arrives comme celui
+     qui a négocié dur, et le club s'en souvient. Sans ça, avec un bon agent, demander
+     plus ne coûtait rien. */
+  if (o.nego && o.nego.type === 'plus') S.liens.club = clamp(S.liens.club - 5);
   ouvrirMercato(false);
 }
 function resterAuClub(){
   if (S.libre) return;
+  S.negoDit = null;
   const e = monClub();
   if (e) S.club = { nom: e.nom, force: e.force };
   /* Rester, c'est renégocier : ton salaire suit ce que tu es devenu, en bien

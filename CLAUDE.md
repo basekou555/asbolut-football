@@ -4071,6 +4071,52 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     des sauvegardes en ligne ; `tests/simulate.js` → `ERRORS: none` ; écrans relus à 430 px.
     **Aucune migration** (`S.anciens`, `S.envBonus` manquants valent « rien »).
 
+- **LA NÉGOCIATION, ET UN DIRECTEUR SPORTIF QUI DEMANDE UN PROFIL** (le propriétaire, 21/12/2026 :
+  « et si on mettait un peu de négociation, sur le contrat pour les clubs ou pour signer des
+  joueurs » ; il a écarté l'échange de joueurs — « le joueur est censé accepter le club, le club
+  accepter le joueur, les salaires… » — et validé les ventes forcées). Règle tenue : une
+  négociation est **une décision, une seule tentative**, jamais un marchandage qu'on opère.
+  - **Ton contrat, dans les deux modes** (`negocier()`, `negoHTML()`). Devant une offre : signer,
+    **demander plus** (+20 %) ou **demander une clause** (joueur·euse : une place promise, le coach
+    part 10 points plus haut ; coach : de l'argent pour le mercato, la direction +12). Le club
+    répond avec son `envie` — côté joueur·euse elle est **lue sur le tirage du salaire qui existait
+    déjà**, donc l'économie ne bouge pas d'un centime — et accepte, coupe la poire en deux, ou
+    **raccroche** (l'offre disparaît comme une offre refusée). Demander plus, même réussi, coûte
+    5 points de confiance au club (ou au président) : sans ça, avec un bon agent, c'était gratuit.
+    **L'agent lit le club avant le clic** (`motAgentNego()`) : formel, flou ou aveugle selon sa
+    jauge (le réseau pour le coach), avec un écart propre à l'offre quand il est flou.
+    Mesuré, 96 saisons de joueur·euse et 72 de coach : demander plus → **50 % accepté / 31 % la
+    moitié / 19 % raccroche** (coach 40 / 41 / 19), +15 % de salaire en moyenne quand l'offre
+    tient ; la clause → 57 % / 22 % refusée / 21 % raccroche. Et l'agent dit vrai : quand il est
+    formel et dit « ils te veulent vraiment », **0 %** de raccrochés ; quand il dit « ils
+    hésitent », **64 à 83 %**.
+  - **Proposer moins pour une recrue** (`cProposerMoins()`) : −20 % accepté, −10 % « pas un
+    centime de moins », ou son club raccroche et le joueur part ailleurs. Le réseau et la direction
+    (`cRelais()`) réduisent le risque sans l'effacer, un ancien joueur pousse son club à lâcher.
+    Mesuré sur 657 tentatives : **31 / 48 / 21 %**. Ça peut **débloquer** un dossier trop cher.
+    Puis **le joueur peut réclamer plus de salaire** au moment de signer (+12 à 25 %, plus souvent
+    un titulaire ou un joueur libre ; jamais un ancien ni un gamin du centre) : accepter ou passer.
+  - **Les ventes forcées deviennent des demandes** (`cTirerDemandes()`, `cDemande()`). En mode
+    entraîneur·euse le marché ne vend plus ton joueur tout seul (`achetePasSeul()` exclut aussi ton
+    club comme vendeur) : un club, un joueur, un prix — **accepter, faire monter (+25 % / +12 % /
+    ils laissent tomber), refuser**. Le joueur a son avis : un plus grand club ou l'étranger, il
+    veut partir ; un plus petit, non. Refuser quelqu'un qui veut partir le fait bouder douze
+    journées (`j.frustre`, le coach le choisit moins) ; refuser quelqu'un qui voulait rester lui
+    rend de la forme. L'argent suit la règle du 05/10 (la part du club et le plafond). Une demande
+    sans réponse à la fermeture vaut un refus. Mesuré : **0,8 demande par été**, 45 % veulent
+    partir ; faire monter → 33 % vendu plus cher, 45 % contre-offre, 22 % abandon. Le groupe ne
+    descend pas sous vingt : le centre comble, et l'écran le dit.
+  - **Le directeur sportif demande un profil** (« je mets tout le temps garder la proposition… il
+    n'y a aucun intérêt à dire non ») : un confirmé à ton poste le plus faible, un confirmé au
+    deuxième, **un jeune à faire grandir** (sous ton onze, dix à seize points de marge), **un
+    briscard** (au-dessus de ton onze, peu cher à l'achat, salaire ×1,3, il décline). Le joueur est
+    trouvé au clic et la suite le nomme. Les libellés d'option peuvent désormais être des fonctions
+    (`o.l(sujet, cible)`).
+  - **Des onglets au mercato** (« comme pour les offres de contrat ») : un par dossier, ⛔ sur ceux
+    qui sont bloqués, et on saute directement à celui qu'on veut (`cVoirDossier()`).
+  - **Aucune migration** (`VERSION` reste à 15) : une offre sans `envie` vaut 0,5, une sauvegarde
+    arrêtée sur l'ancien arrêt du directeur sportif garde le joueur qu'il nommait.
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.
