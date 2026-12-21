@@ -139,7 +139,7 @@ const C_MATCH_FR = 11, C_MERCREDI_FR = 7, C_RECUP_FR = 10.5;
 const C_ATHLE_MAX = 6, C_ATHLE_OUBLI = .82;
 function cCondition(){ return clamp(S.grp.athle || 0, 0, C_ATHLE_MAX); }
 function cRecup(){ return C_RECUP_FR * (1 + cCondition() * .05)
-  * (aCAchat('prepaPhys') ? 1.14 : 1) * (aCPetite('avion') ? 1.09 : 1); }
+  * (aCStaff('prepaPhys') ? 1.14 : 1) * (aCPetite('avion') ? 1.09 : 1); }
 
 function cNouvellePartie(c){
   const base = {}; CAXES.forEach(a => base[a] = 50);
@@ -392,7 +392,9 @@ function cChoisirSemaine(id){
     txt = l.length ? `Une heure de plus avec ${liste(l.map(j => j.nom))}. Ils sont sortis plus légers.` : '';
   } else S.semaineIndiv = null;
   if (s.ligne){ cBougerVestiaire(s.ligne); txt = `Deux heures à parler. Les lignes se sont reparlé.`; }
-  if (s.ligneDown){ cBougerVestiaire(-s.ligneDown); txt = `Tu as avancé des dossiers. Sur le terrain, l'adjoint a tenu la séance.`; }
+  if (s.ligneDown){ cBougerVestiaire(-s.ligneDown * (aCStaff('adjoint') ? .4 : 1));
+    txt = aCStaff('adjoint') ? `Tu as avancé des dossiers. Ton adjoint a tenu la séance comme toi.`
+      : `Tu as avancé des dossiers. Sur le terrain, la séance a tourné sans toi.`; }
   if (s.id === 'repos') txt = `Ils sont rentrés chez eux. Jeudi, ils avaient des jambes.`;
   /* La trace : le rendement baisse près du plafond, et c'est le compte rendu qui
      l'apprend — exactement comme pour le joueur·euse. */
@@ -761,8 +763,8 @@ function cSuiteMatch(){
       // la consigne ne s'arrête que si le match se joue encore
       if (!cSeJoue(m, co.min) || !cRevient(m, co)){ co.fait = true; co.saute = true; continue; }
       cPreparerConsigne(m, co);
-      // sans changement possible, il n'y a rien à décider : on ne s'arrête pas
-      if (!co.opts.length){ co.fait = true; co.saute = true; continue; }
+      // une seule option n'est pas une décision : on ne s'arrête pas
+      if (co.opts.length < 2){ co.fait = true; co.saute = true; continue; }
       S.ecran = 'cconsigne'; sauver(); rendre(); return;
     }
     if (mo){ S.ecran = 'cmoment'; sauver(); rendre(); return; }
@@ -861,10 +863,32 @@ function cAvancables(m, t){
   return (m.chg || []).filter(c => c.min > t + 4 && !c.gardien && c.sortant && c.entrant
     && !cBlessureLiee(m, c) && cLibre(m, c.sortant.nom, t)).slice(0, 3);
 }
+/* Du sang frais quand aucun changement prévu ne peut être avancé : un nouveau, poste
+   pour poste. Sans lui, 42 % des arrêts de la 65ᵉ n'avaient qu'une option à montrer. */
+function cPaireNeuve(m, t){
+  const chg = m.chg || [];
+  if (chg.filter(c => !c.gardien).length >= 5 && !chg.some(c => cAnnulable(m, c, t))) return null;
+  const entrent = new Set(chg.map(c => c.entrant && c.entrant.nom));
+  const sortent = new Set(chg.map(c => c.sortant && c.sortant.nom));
+  const sur = cSurTerrain(m, t);
+  for (const po of ['M', 'A', 'D']){
+    const e = (m.banc || []).filter(x => x.poste === po && !entrent.has(x.nom)).sort((a, b) => b.niv - a.niv)[0];
+    if (!e) continue;
+    const s = sur.filter(x => x.poste === po && !sortent.has(x.nom) && !entrent.has(x.nom) && cLibre(m, x.nom, t))
+      .sort((a, b) => a.niv - b.niv)[0];
+    if (s) return { e: e.nom, s: s.nom };
+  }
+  return null;
+}
 function cPreparerConsigne(m, co){
   if (co.k === 'mt'){ co.opts = ['attaquer', 'fermer']; return; }
   co.paires = { att: cPaire(m, co.min, 'A'), def: cPaire(m, co.min, 'D') };
   co.frais = cAvancables(m, co.min).map(c => ({ e: c.entrant.nom, s: c.sortant.nom }));
+  co.fraisNeuf = null;
+  if (!co.frais.length){
+    const p = cPaireNeuve(m, co.min);
+    if (p){ co.frais = [p]; co.fraisNeuf = p; }
+  }
   co.opts = [co.paires.att ? 'att' : null, co.frais.length ? 'frais' : null,
     co.paires.def ? 'def' : null].filter(Boolean);
 }
@@ -875,7 +899,7 @@ function cSousConsigne(co, id){
     return co.frais.map(x => `${x.e} pour ${x.s}`).join(' · ');
   return null;
 }
-function cFaireTactique(m, t, paire){
+function cFaireTactique(m, t, paire, tactique = true){
   if (!paire) return [];
   const tous = [...(m.onze || []), ...(m.banc || [])];
   const e = (m.banc || []).find(x => x.nom === paire.e), s = tous.find(x => x.nom === paire.s);
@@ -885,7 +909,8 @@ function cFaireTactique(m, t, paire){
     if (!an) return [];
     m.chg.splice(m.chg.indexOf(an), 1);
   }
-  m.chg.push({ min: Math.min(89, t + ri(1, 3)), entrant: e, sortant: s, tactique: true });
+  m.chg.push({ min: Math.min(89, t + ri(1, 3)), entrant: e, sortant: s, tactique });
+  if (!tactique && s.ref) s.ref.rancune = Math.min(6, (s.ref.rancune || 0) + 1.2);
   m.chg.sort((a, b) => a.min - b.min);
   return [paire];
 }
@@ -940,10 +965,10 @@ function cChoisirConsigne(id){
   if (o.id !== 'rien'){
     let faits = [];
     if (o.tact) faits = cFaireTactique(m, co.min, co.paires && co.paires[o.id]);
-    if (o.frais) faits = cFaireFrais(m, co.min);
+    if (o.frais) faits = co.fraisNeuf ? cFaireTactique(m, co.min, co.fraisNeuf, false) : cFaireFrais(m, co.min);
     /* TON BANC DÉCIDE DE CE QUE LA CONSIGNE RAPPORTE : il grossit l'effet voulu et
        amortit le prix. Depuis la tribune, tu passes moins bien. */
-    const k = clamp(1 + (cAxe('banc') - 50) * .012, .7, 1.35) * (S.tribune ? .8 : 1);
+    const k = clamp(1 + (cAxe('banc') - 50) * .012, .7, 1.35) * (S.tribune ? (aCStaff('adjoint') ? .93 : .8) : 1);
     const fn = o.n > 1 ? 1 + (o.n - 1) * k : 1 - (1 - o.n) / k;
     const fe = o.e < 1 ? 1 - (1 - o.e) * k : 1 + (o.e - 1) / k;
     m.fac = m.fac || { n:1, e:1 };
@@ -1012,8 +1037,8 @@ function cChoisirMoment(i){
   const ent = o.ligneCle ? (S.lignes[o.ligneCle] - 50) * .004 : 0;
   const cle = `${def.id}/${i}`;
   const usee = Math.min(C_LASSE_PMAX, C_LASSE_P * cFoisVu(cle));
-  const p = clamp(o.p + (cAxe('banc') - 50) * C_BANC + ent + (S.tribune ? -.08 : 0) - usee
-    + (aCAchat('analyste') ? .06 : 0) + (aCPetite('images') ? .035 : 0), .1, .93);
+  const p = clamp(o.p + (cAxe('banc') - 50) * C_BANC + ent + (S.tribune ? (aCStaff('adjoint') ? -.03 : -.08) : 0) - usee
+    + (aCStaff('analyste') ? .06 : 0) + (aCPetite('images') ? .035 : 0), .1, .93);
   const reussi = Math.random() < p;
   cNoterOption(cle);
   const iss = reussi ? o.ok : o.ko;
@@ -1140,7 +1165,7 @@ function cApresMatch(){
      assez vite, il se blesse ») : ici elle vaut pour vingt-deux personnes. */
   if (S.grp.fr < 48){
     const r = (48 - S.grp.fr) * .0007 * (1 - cCondition() * .085)
-      * (aCAchat('prepaPhys') ? .7 : 1);
+      * (aCStaff('prepaPhys') ? .7 : 1);
     S.equipe.forEach(j => { if (dispoDe(j) && Math.random() < r) j.blesse = ri(1, 4); });
   }
   // les jambes reviennent, et c'est la condition du groupe qui dit à quelle vitesse
@@ -1720,6 +1745,7 @@ function cEncaisserLaSaison(){
      entretien, les cinq achats étaient pris dans dix carrières sur dix et aucune des
      deux grosses traces n'était construite. Un recruteur, un préparateur, un attaché de
      presse sont des salaires : le jour où tu ne peux plus payer, ils vont ailleurs. */
+  cStaff();
   const garde = [];
   (S.vie.achats || []).forEach(id => {
     const c = CBOUTIQUE.find(x => x.id === id); if (!c) return;
@@ -1735,6 +1761,8 @@ function cEncaisserLaSaison(){
      année l'essentiel de ce que le métier leur prend. C'est sa seule conséquence en
      cours de parcours, et elle passe par la porte qui existe déjà. */
   if (aCChantier('club')) bougerProches(5);
+  if (aCChantier('clubEnfant')) bougerProches(3);
+  if (aCChantier('voiture')) bougerProches(1.2);
   S.lectureDure = false;   // le livre est sorti, la saison est passée
   /* Le métier éloigne les tiens tout seul, et un entraîneur déménage plus qu'un
      joueur. C'est la même usure que côté joueur·euse, pour la même raison. */
@@ -1784,6 +1812,14 @@ const CCHANTIERS = [
     sub:"Quatrième division, deux cents personnes le dimanche, et ton nom sur la buvette.",
     prix:8, trace:"Le club où tu as appris existe encore, et c'est grâce à toi.",
     dit:[{c:'vie',t:"🏡 les tiens y sont tous les dimanches"},{c:'risk',t:"💰 le plus cher de tous"}] },
+  { id:'voiture', ico:'🚗', nom:"La voiture dont tu rêvais à seize ans",
+    sub:"Tu avais sa photo au-dessus du lit. Tu la conduis toi-même, le dimanche, pour rentrer.",
+    prix:0.3, trace:"Elle ne roule presque plus, et tu ne la vendras jamais.",
+    dit:[{c:'vie',t:"🏡 tu rentres chez toi plus souvent"},{c:'risk',t:"💰 l'achat d'une vie"}] },
+  { id:'clubEnfant', ico:'🧒', nom:"Le club de ton enfant",
+    sub:"Des maillots neufs, un minibus, un vrai terrain. Les autres parents ne savent pas que c'est toi.",
+    prix:1.5, trace:"Le club où ton enfant a joué porte encore les maillots que tu as payés.",
+    dit:[{c:'vie',t:"🏡 tu es au bord du terrain le samedi matin"},{c:'risk',t:"💰 un bel effort"}] },
   { id:'commerce', ico:'🏪', nom:"Monter une affaire",
     sub:"Un restaurant près du stade. Ton beau-frère dit que c'est béton.",
     prix:6, trace:"Ton affaire tournait encore quand tu as raccroché.",
@@ -1821,19 +1857,76 @@ const CPETITES = [
     prix:0.06, quoi:"ton jeune progresse plus vite",
     dit:[{c:'foot',t:"🌱 le gamin qui monte"},{c:'risk',t:"⏳ cette saison seulement"}] },
 ];
-const CBOUTIQUE = [
-  { id:'recruteur', ico:'🔍', nom:"Un recruteur à toi",
-    sub:"Il dort dans les hôtels de province et il t'appelle à minuit. Il n'est pas sur la liste du club.",
-    prix:0.5, quoi:"on te sort beaucoup plus de dossiers au mercato",
-    dit:[{c:'foot',t:"📋 la table du mercato s'allonge"},{c:'risk',t:"💰 et son salaire, chaque année"}] },
-  { id:'prepaPhys', ico:'💪', nom:"Ton préparateur physique",
-    sub:"Celui qui te suit de club en club et qui connaît les corps avant les noms.",
-    prix:0.6, quoi:"le groupe récupère vite et se blesse moins",
-    dit:[{c:'foot',t:"🫁 récupération"},{c:'foot',t:"🩼 moins de blessures"},{c:'risk',t:"💰 et son salaire, chaque année"}] },
-  { id:'analyste', ico:'🎥', nom:"Ton analyste vidéo",
+/* LE STAFF TECHNIQUE EST PAYÉ PAR LE CLUB (le propriétaire, 19/12/2026 : « le coach
+   paye son staff, alors que normalement c'est pris en charge par le club »). Il quitte
+   donc la boutique : le club te donne une **enveloppe staff** qui grandit avec lui, et
+   tu choisis qui y faire entrer, à la préparation de chaque été — c'est là que tu
+   reconduis ou non. Un petit club paie un adjoint, un grand paie les quatre. Ton
+   salaire, lui, ne sert plus qu'à ta vie et aux deux personnes qui travaillent pour
+   toi et non pour le club : l'attaché de presse et l'agent. */
+const C_STAFF = [
+  { id:'adjoint', ico:'🧢', nom:"Un adjoint de confiance", sal:0.25,
+    sub:"Il tient la séance quand tu es au bureau, et le banc quand tu es en tribune.",
+    quoi:"le bureau coûte moins aux lignes, et la tribune moins au match",
+    dit:[{c:'foot',t:"✊ le bureau ne défait plus les lignes"},{c:'foot',t:"🎯 suspendu, tu restes sur le match"}] },
+  { id:'prepaPhys', ico:'💪', nom:"Un préparateur physique", sal:0.3,
+    sub:"Celui qui connaît les corps avant les noms.",
+    quoi:"le groupe récupère vite et se blesse moins",
+    dit:[{c:'foot',t:"🫁 récupération"},{c:'foot',t:"🩼 moins de blessures"}] },
+  { id:'analyste', ico:'🎥', nom:"Un analyste vidéo", sal:0.2,
     sub:"Il est derrière toi sur le banc, l'oreillette branchée, et il voit ce que tu ne vois pas.",
-    prix:0.5, quoi:"tes décisions en cours de match réussissent plus",
-    dit:[{c:'foot',t:"🎯 les situations de match"},{c:'risk',t:"💰 et son salaire, chaque année"}] },
+    quoi:"tes décisions en cours de match réussissent plus",
+    dit:[{c:'foot',t:"🎯 les situations de match"}] },
+  { id:'recruteur', ico:'🔍', nom:"Un recruteur", sal:0.2,
+    sub:"Il dort dans les hôtels de province et il t'appelle à minuit.",
+    quoi:"on te sort beaucoup plus de dossiers au mercato",
+    dit:[{c:'foot',t:"📋 la table du mercato s'allonge"}] },
+];
+/* Une sauvegarde d'avant avait payé ce staff de sa poche : il passe sur l'enveloppe,
+   et si elle ne le couvre pas, la prochaine préparation dira qui part. */
+function cStaff(){
+  if (!S.cstaff){
+    const ids = C_STAFF.map(c => c.id);
+    S.cstaff = ((S.vie || {}).achats || []).filter(id => ids.includes(id));
+    if (S.vie) S.vie.achats = (S.vie.achats || []).filter(id => !ids.includes(id));
+  }
+  return S.cstaff;
+}
+function aCStaff(id){ return !!S && S.mode === 'coach' && cStaff().includes(id); }
+function cEnveloppeStaff(){
+  const f = (S.club && S.club.force) || 50;
+  return Math.round(clamp(.2 + (f - 42) * .035, .2, 1.4) * ((S.division || 1) > 1 ? .75 : 1) * 100) / 100;
+}
+function cMasseStaff(){
+  return Math.round(cStaff().reduce((a, id) => a + ((C_STAFF.find(c => c.id === id) || {}).sal || 0), 0) * 100) / 100;
+}
+function cEmbaucher(id){
+  const c = C_STAFF.find(x => x.id === id); if (!c || aCStaff(id)) return;
+  if (cMasseStaff() + c.sal > cEnveloppeStaff() + 1e-9) return;
+  S.cstaff = cStaff().concat(id);
+  S.staffNote = `${c.nom} commence lundi.`;
+  jrn('club', `${c.nom} entre dans ton staff.`);
+  sauver(); rendre();
+}
+function cRenvoyerStaff(id){
+  const c = C_STAFF.find(x => x.id === id); if (!c) return;
+  S.cstaff = cStaff().filter(x => x !== id);
+  S.staffNote = `Tu ne reconduis pas ${c.nom.toLowerCase()}. La place est libre sur l'enveloppe.`;
+  jrn('club', `${c.nom} n'est pas reconduit.`);
+  sauver(); rendre();
+}
+/* Chaque été : si l'enveloppe a baissé (un club plus petit, une descente), le dernier
+   arrivé part le premier, et l'écran le dit. */
+function cRevoirStaff(){
+  const partis = [];
+  while (cStaff().length && cMasseStaff() > cEnveloppeStaff() + 1e-9){
+    const id = S.cstaff[S.cstaff.length - 1]; S.cstaff = S.cstaff.slice(0, -1);
+    partis.push((C_STAFF.find(c => c.id === id) || {}).nom || id);
+  }
+  S.staffNote = partis.length ? `L'enveloppe du club ne couvre plus tout le monde : ${liste(partis.map(x => x.toLowerCase()))} ${partis.length > 1 ? 'sont partis' : 'est parti'}.` : '';
+  partis.forEach(n => jrn('club', `${n} part : l'enveloppe ne le couvre plus.`));
+}
+const CBOUTIQUE = [
   { id:'presse', ico:'📣', nom:"Un attaché de presse",
     sub:"Il choisit ce qui sort de toi, et il place ton nom là où on cherche un entraîneur.",
     prix:0.6, quoi:"plus de clubs t'appellent en juin",
@@ -1891,6 +1984,10 @@ function cChoisirVie(id){
       suite = `${sous(q)}. Les premiers gamins arrivent en septembre.`; }
     else if (ch.id === 'club'){ bougerProches(14);
       suite = `${sous(q)}. Les tiens y seront tous les dimanches, et toi dès que tu pourras.`; }
+    else if (ch.id === 'voiture'){ bougerProches(4);
+      suite = `${sous(q)}. Tu l'as conduite toi-même jusque chez tes parents.`; }
+    else if (ch.id === 'clubEnfant'){ bougerProches(8);
+      suite = `${sous(q)}. Samedi matin, au bord du terrain, avec les autres parents.`; }
     else { suite = `${sous(q)}. On verra bien.`; }
     jrn('vie', `${ch.nom}.`);
     /* Un chantier s'achète aussi depuis la boutique de la trêve : c'est là qu'il faut
@@ -2320,6 +2417,7 @@ const CPREPA = [
 ];
 function cOuvrirPrepa(){
   S.prepa = null; S.prepaSuite = '';
+  cRevoirStaff();
   S.ecran = 'cprepa'; sauver(); rendre();
 }
 function cChoisirPrepa(id){
@@ -2482,7 +2580,7 @@ function cCandidatDS(){
    voit** dans ce qu'on te propose. */
 function cRelais(){
   return clamp(((cAxe('reseau') - 50) * .6 + ((S.liens.direction || 50) - 50) * .4) / 28
-    + (aCAchat('recruteur') ? .35 : 0), -1, 1);
+    + (aCStaff('recruteur') ? .35 : 0), -1, 1);
 }
 /* ET ÇA SE DIT, sinon ça n'existe pas : une table longue ou courte sans raison
    affichée serait un chiffre de plus. La phrase nomme les deux jauges qui la font. */

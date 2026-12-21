@@ -3994,6 +3994,40 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     = film 0 écart, 0 but hors du terrain, 0 erreur.
   - **Ce qui reste** : un cas ancien, une fois sur 6 000 matchs — un groupe de coach si décimé
     qu'il aligne dix joueurs sans remplaçant.
+  - **UNE SEULE OPTION N'EST PAS UNE DÉCISION** (le propriétaire, 21/12/2026, capture à l'appui :
+    « j'ai qu'une proposition » à la 65ᵉ). Mesuré : **42 % des arrêts de la 65ᵉ** n'avaient qu'une
+    option, parce qu'il n'y avait aucun changement prévu à avancer. `cPaireNeuve()` propose alors un
+    changement neuf poste pour poste (« Du sang frais »), et un arrêt à moins de deux options est
+    sauté. Mesuré après : **0 sur 317 arrêts**, score = film 0 écart, 0 but hors du terrain.
+
+- **LA BOUTIQUE REFAITE** (le propriétaire, 21/12/2026 : « vas-y pour la refonte de la boutique »,
+  sur la proposition du 19/12).
+  - **Joueur·euse : quatre métiers à trois niveaux** (kiné, préparateur physique, préparateur
+    mental, diététicien puis chef). On commence par une personne, on finit avec un cabinet. Le prix
+    monte avec la qualité, jamais avec le salaire ; l'entretien (12 %) se compte sur tout ce qu'on a
+    payé (`coutTenu()`). Effets par niveau : blessures ×.66/.55/.46, récupération ×1,14/1,22/1,30,
+    recharge de la tête ×1,5/1,9/2,3, et la cible du corps relevée de 1,6/3/4,4 (`cibleCorpsSoigne()`,
+    donc on vieillit moins vite). Une sauvegarde d'avant qui a un kiné a un kiné de niveau 1
+    (`nivStaff()`).
+  - **La boutique vient à toi pendant la saison** : l'arrêt `staffUp` propose le cran suivant d'un
+    métier quand il est à ta portée, une fois par saison au plus. Mesuré : **0,5 proposition par
+    saison** quand on dit non.
+  - **Entraîneur·euse : le staff technique est payé par le club.** Adjoint (nouveau : le bureau ne
+    défait plus les lignes, la tribune coûte moins au match), préparateur, analyste et recruteur
+    quittent la boutique et entrent sur une **enveloppe staff** qui grandit avec le club
+    (`cEnveloppeStaff()`, 0,2 à 1,4 par an, ×.75 en D2). On les choisit et on les reconduit **à la
+    préparation de chaque été** (`cStaffHTML()`) ; si l'enveloppe baisse, le dernier arrivé part et
+    l'écran le dit (`cRevoirStaff()`). Ton salaire ne paie plus que l'attaché de presse, l'agent, les
+    petites choses et ta vie. Une sauvegarde qui avait payé ce staff de sa poche le voit passer sur
+    l'enveloppe (`cStaff()`, migration paresseuse). Mesuré, un coach qui prend tout ce qu'il peut :
+    1,8 personne sur 4 en moyenne, toujours sous l'enveloppe.
+  - **Deux achats de vie, dans les deux modes** : la voiture (on rentre plus souvent, l'usure
+    annuelle des tiens baisse de 1,2) et le club de ton enfant (+3 aux tiens chaque année).
+  - **Vérifié** : 15 carrières de joueur·euse et 12 d'entraîneur·euse avec tous les écrans, zéro
+    erreur et zéro rendu douteux ; invariants du coach à zéro ; migration des sauvegardes de la
+    version en ligne ; `tests/simulate.js` → `ERRORS: none`. **Aucune migration de version.**
+  - **Ce qui reste à décider** : un coach n'a pas encore de proposition de staff en cours de
+    saison (le joueur·euse oui), et le chef / diététicien n'existe pas côté coach.
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).

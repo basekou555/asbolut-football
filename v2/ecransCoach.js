@@ -84,15 +84,19 @@ function cSituationHTML(ouvert){
      payé de sa poche et les chantiers n'apparaissaient **nulle part**. Un achat
      invisible neuf mois sur douze n'existe pas. */
   const st = ((S.vie || {}).achats || []).map(id => CBOUTIQUE.find(x => x.id === id)).filter(Boolean);
+  const sc = C_STAFF.filter(c => aCStaff(c.id));
   const pt = ((S.vie || {}).petites || []).map(id => CPETITES.find(x => x.id === id)).filter(Boolean);
   const tr = ((S.vie || {}).chantiers || []).filter(x => !x.coule);
   const hors = [
     celSit('💰', "Ton compte", `${sous(S.argent || 0)} de côté${(S.vie || {}).entretien
       ? ` · ${sous(S.vie.entretien)} par an pour ton staff` : ''}.`, 'arg',
       "Il se dépense à la trêve d'hiver et en juin, et ce qu'on garde se paie chaque année."),
-    st.length || pt.length ? celSit('🧑‍🏫', "Ton staff",
-      st.concat(pt).map(c => `${c.ico} ${minuscule(c.quoi)}`).join(' · '), 'stf',
-      "Chacun branche quelque chose : la récupération, tes décisions de match, la table du mercato.") : '',
+    sc.length ? celSit('🧑‍🏫', "Ton staff",
+      sc.map(c => `${c.ico} ${minuscule(c.quoi)}`).join(' · '), 'stf',
+      `Payé par le club, sur une enveloppe de ${sous(cEnveloppeStaff())} par an. Tu le choisis à la préparation de l'été.`) : '',
+    st.length || pt.length ? celSit('🛎️', "Payé de ta poche",
+      st.concat(pt).map(c => `${c.ico} ${minuscule(c.quoi)}`).join(' · '), 'poche',
+      "Ce que tu t'offres à toi : l'attaché de presse, l'agent, et ce qui ne vaut que la saison.") : '',
     tr.length ? celSit('🏗️', "Ce que tu as bâti", tr.map(x => x.nom).join(' · '), 'ch',
       "C'est la seule chose du parcours qui te survit.") : '',
   ].filter(Boolean).join('');
@@ -637,6 +641,7 @@ function ecranCPrepa(){
       "C'est ce que tu d\u00e9penses chaque semaine, et la seule chose qu'un calendrier charg\u00e9 ne pardonne pas.")}
       ${celSit('\ud83c\udfcb\ufe0f', "La condition", cDireCondition(), 'condition',
       "Elle d\u00e9cide de la vitesse \u00e0 laquelle ils r\u00e9cup\u00e8rent, et elle s'en va si on ne l'entretient pas.")}</div>
+    ${cStaffHTML()}
     ${f ? `<div class="btn-row"><button class="btn ghost" onclick="ouvrirJournal()">\ud83d\udcd3 Le journal</button>
         <button class="btn" onclick="cFinirPrepa()">La premi\u00e8re journ\u00e9e \u2192</button></div>`
       : `<h3>Ce que tu fais de l'\u00e9t\u00e9</h3>
@@ -644,6 +649,24 @@ function ecranCPrepa(){
   </div>`;
 }
 
+/* ========== TON STAFF, SUR L'ENVELOPPE DU CLUB ==========
+   À la préparation de chaque été : ceux qui sont là (et qu'on peut ne pas reconduire),
+   puis ceux qu'on peut faire venir si l'enveloppe le permet. Le club paie, toi tu
+   choisis. */
+function cStaffHTML(){
+  const env = cEnveloppeStaff(), masse = cMasseStaff(), libre = Math.round((env - masse) * 100) / 100;
+  const la = C_STAFF.filter(c => aCStaff(c.id)), pas = C_STAFF.filter(c => !aCStaff(c.id));
+  return `<h3>Ton staff — payé par le club</h3>
+    <p class="sub">L'enveloppe du club : ${esc(sous(env))} par an, dont ${esc(sous(masse))} engagés.
+      ${la.length ? "Ceux qui sont là restent si tu ne dis rien." : "Personne pour l'instant."}</p>
+    ${S.staffNote ? `<p class="narr" style="border-left:3px solid var(--gold);padding-left:10px">${esc(S.staffNote)}</p>` : ''}
+    ${la.map(c => `<div class="mvts"><div class="in"><span class="i">${esc(c.ico)}</span>
+      <span><b>${esc(c.nom)}</b> <i>${esc(c.quoi)} — ${esc(sous(c.sal))} par an</i></span>
+      <button class="btn ghost mini" onclick="cRenvoyerStaff('${c.id}')">Ne pas le reconduire</button></div></div>`).join('')}
+    ${pas.map(c => optHTML(c.ico, c.nom, `${c.sub} — ${sous(c.sal)} par an, sur l'enveloppe`, c.dit,
+      c.sal <= libre + 1e-9 ? `cEmbaucher('${c.id}')` : null,
+      c.sal <= libre + 1e-9 ? '' : `L'enveloppe est pleine : il faudrait ${sous(Math.round((c.sal - libre) * 100) / 100)} de plus.`)).join('')}`;
+}
 /* ========== LA BOUTIQUE, À L'ÉCRAN ==========
    Un seul bloc, deux endroits : la trêve d'hiver et l'écran de la vie en juin. Il
    montre ce qu'on a déjà, puis ce qui est en vente — et il **grise** ce qu'on ne peut
@@ -669,7 +692,8 @@ function cBoutiqueHTML(){
     <h4 class="sub" style="margin:10px 0 4px">Les petites choses — seulement cette saison</h4>
     ${CPETITES.map(c => ligne(c, cCout(c), aCPetite(c.id), `cAcheterPetite('${c.id}')`,
       aCPetite(c.id) ? `${c.quoi} — jusqu'en juin` : null)).join('')}
-    <h4 class="sub" style="margin:12px 0 4px">Ton staff — ça te suit de club en club, et ça se paie chaque année</h4>
+    <h4 class="sub" style="margin:12px 0 4px">Ceux qui travaillent pour toi, pas pour le club — ça se paie chaque année</h4>
+    <p class="sub">Ton adjoint, ton préparateur, ton analyste et ton recruteur sont payés par le club : tu les choisis à la préparation de l'été.</p>
     ${CBOUTIQUE.map(c => ligne(c, cCout(c), aCAchat(c.id), `cAcheter('${c.id}')`)).join('')}
     <h4 class="sub" style="margin:12px 0 4px">Ce qui restera après — la seule chose qui survit au parcours</h4>
     ${CCHANTIERS.map(c => { const d = ch.find(x => x.id === c.id);

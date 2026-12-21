@@ -451,13 +451,17 @@ function rapportDetail(){
       + ` · fraîcheur ${Math.round(S.etats.fraicheur)} · corps ${Math.round(S.etats.corps)}`);
     l.push(`  compte ${S.argent} · salaire ${S.salaire} (max ${(S.vie || {}).salaireMax})`
       + ` · entretien ${(S.vie || {}).entretien || 0}`);
-    l.push(`  staff : ${((S.vie || {}).achats || []).join(', ') || 'rien'}`
-      + ` · prix : ${BOUTIQUE.map(c => `${c.id} ${coutAchat(c)}`).join(', ')}`);
+    l.push(`  staff : ${((S.vie || {}).achats || []).map(id => id + ' n' + nivStaff(id)).join(', ') || 'rien'}`
+      + ` · prix : ${BOUTIQUE.map(c => `${c.id} ${c.niv ? c.niv.map(x => x.prix).join('/') : coutAchat(c)}`).join(', ')}`);
     l.push(`  cette saison : ${((S.vie || {}).petites || []).join(', ') || 'rien'}`
       + ` · prix : ${PETITES.map(c => `${c.id} ${coutPetite(c)}`).join(', ')}`
       + ` · avance versée ${S.avance || 0}`);
     l.push(`  chantiers : ${((S.vie || {}).chantiers || []).map(x => x.id).join(', ') || 'rien'}`
       + ` · prix : ${CHANTIERS.map(c => `${c.id} ${coutChantier(c)}`).join(', ')}`);
+  }
+  else if (S.ecran === 'cprepa'){
+    l.push(`préparation : ${S.prepa ? S.prepa.id : 'pas encore choisie'} · staff du club : ${cStaff().join(', ') || 'personne'}`
+      + ` · enveloppe ${cEnveloppeStaff()} · engagé ${cMasseStaff()} · ${S.staffNote || ''}`);
   }
   else if (S.ecran === 'vie' || S.ecran === 'cvie' || S.ecran === 'ctreve'){
     const v = S.vie || {};
@@ -585,7 +589,7 @@ function situationHTML(ouvert){
       + (S.vie && S.vie.entretien ? `Ton staff coûte ${sous(S.vie.entretien)} par an.`
         : `La boutique ouvre à la trêve d'hiver et en juin.`))
     + (ach.length ? celSit('\u{1F6CE}\ufe0f', "Ton staff", ach.map(id => {
-        const c = BOUTIQUE.find(x => x.id === id); return c ? `${c.ico} ${c.nom.toLowerCase()} — ${c.quoi}` : ''; })
+        const c = BOUTIQUE.find(x => x.id === id); return c ? `${c.ico} ${nomStaff(c).toLowerCase()} — ${quoiStaff(c)}` : ''; })
         .filter(Boolean).join(' · '), true) : '')
     + (pet.length ? celSit('\u{1F5D3}\ufe0f', "Cette saison", pet.map(id => {
         const c = PETITES.find(x => x.id === id); return c ? `${c.ico} ${c.nom.toLowerCase()} — ${c.quoi}` : ''; })
@@ -1192,7 +1196,17 @@ function boutiqueHTML(){
     ${PETITES.map(c => ligne(c, coutPetite(c), aPetite(c.id), `acheterPetite('${c.id}')`,
       aPetite(c.id) ? `${c.quoi} — jusqu'en juin` : null)).join('')}
     <h4 class="sub" style="margin:12px 0 4px">Pour le football — ça dure toute la carrière</h4>
-    ${BOUTIQUE.map(c => ligne(c, coutAchat(c), aAchat(c.id), `acheter('${c.id}')`)).join('')}
+    ${BOUTIQUE.map(c => {
+      /* Un métier à niveaux qu'on a déjà : ce qu'on a, puis le cran suivant. */
+      const n = nivStaff(c.id), x = c.niv ? niveauDe(c, n + 1) : null;
+      if (!n) return ligne(c, coutAchat(c), false, `acheter('${c.id}')`);
+      const tenu = `<div class="mvts"><div class="in"><span class="i">${esc(c.ico)}</span>
+        <span><b>${esc(nomStaff(c))}</b> <i>${esc(quoiStaff(c))}${c.niv ? ` — niveau ${n} sur ${c.niv.length}` : ''}</i></span></div></div>`;
+      return tenu + (x ? optHTML('⬆️', x.nom, `${x.sub || ''} — ${sous(x.prix)}`,
+        [{c:'foot',t:`✨ ${x.quoi}`},{c:'risk',t:"💰 un entretien plus lourd"}],
+        peut(x.prix) ? `monterStaffBoutique('${c.id}')` : null,
+        peut(x.prix) ? '' : `Il te manque ${sous(Math.round((x.prix - (S.argent || 0)) * 1000) / 1000)}.`) : '');
+    }).join('')}
     <h4 class="sub" style="margin:12px 0 4px">Ce qui restera après — la seule chose qui survit à la carrière</h4>
     ${CHANTIERS.map(c => { const d = ch.find(x => x.id === c.id);
       return ligne(c, coutChantier(c), !!d, `choisirVie('${c.id}')`,
