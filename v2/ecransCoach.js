@@ -702,7 +702,6 @@ function ecranCMercato(){
   if (!m){ cOuvrirMercato(false); return ''; }
   const vue = m.vue || 'recruter';
   const masse = cMasse(), plafond = cPlafond();
-  const part = Math.min(140, Math.round(masse / plafond * 100));
   const reste = Math.round((plafond - masse) * 1000) / 1000;
   const mien = (S.mercatoVu || []).filter(x => x.de === S.club.nom);
   const duCentre = (S.mercatoVu || []).filter(x => x.centre && x.vers === S.club.nom);
@@ -715,8 +714,7 @@ function ecranCMercato(){
       <span>💰 <b class="money">${esc(sous(m.budget))}</b></span>
       <span class="mmasse">🧾 ${reste >= 0
         ? `<b class="money">${esc(sous(reste))}</b><i class="sub"> dispo</i>`
-        : `<b class="money" style="color:var(--red)">${esc(sous(-reste))}</b><i class="sub"> de trop</i>`}
-        <span class="bar"><i class="${part > 100 ? 'hot' : ''}" style="width:${Math.min(100, part)}%"></i></span></span>
+        : `<b class="money" style="color:var(--red)">${esc(sous(-reste))}</b><i class="sub"> de trop</i>`}</span>
       <span>👥 <b>${(S.equipe || []).length}</b><i class="sub">/${C_CAP_EFFECTIF}</i></span>
     </div>
     <details class="fold mdetail"><summary>Le détail du budget</summary>
