@@ -303,3 +303,8 @@ button.chip.on{border-color:var(--gold);color:var(--gold);background:color-mix(i
 .demenagement .dem-act{display:flex;align-items:center;gap:8px}
 .demenagement .dem-x{background:none;border:0;color:var(--muted);font-size:16px;cursor:pointer;padding:6px}
 .demenagement .dem-x:hover,.demenagement .dem-x:focus-visible{color:var(--cream)}
+
+/* la forme des cinq derniers, dans le classement (19/12/2026) */
+.rank .fo{display:inline-flex;gap:2px;margin-left:6px;vertical-align:1px}
+.rank .fo i{font-style:normal;font-size:8.5px;font-weight:700;width:12px;height:12px;line-height:12px;text-align:center;border-radius:3px;color:var(--bg)}
+.rank .fo .fV{background:var(--sage)}.rank .fo .fN{background:var(--muted)}.rank .fo .fD{background:var(--red)}

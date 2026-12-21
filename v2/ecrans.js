@@ -49,7 +49,7 @@ function rendre(){
     /* Le mode entraîneur·euse a ses écrans, pas ses copies : tout ce qui est
        commun (le classement, l'effectif, le film du match, les notes, le journal)
        est appelé par eux. */
-    csemaine:ecranCSemaine, carret:ecranCArret, cmoment:ecranCMoment,
+    csemaine:ecranCSemaine, carret:ecranCArret, cmoment:ecranCMoment, cconsigne:ecranCConsigne,
     cresultat:ecranCResultat, cbilan:ecranCBilan, cvire:ecranCVire,
     coffres:ecranCOffres, cmercato:ecranCMercato, cvie:ecranCVie,
     cprepa:ecranCPrepa, ctreve:ecranCTreve, ccarriere:ecranCCarriere }[S.ecran];
@@ -383,7 +383,7 @@ function rapportDetail(){
     if (m.notes && m.notes.length) l.push(`  notes : ${m.notes.map(n =>
       `${n.nom} ${n.note}${n.min != null ? '/' + n.min + "'" : ''}`).join(' · ')}`);
   };
-  if (S.ecran === 'moment' || S.ecran === 'cmoment'){
+  if (S.ecran === 'moment' || S.ecran === 'cmoment' || S.ecran === 'cconsigne'){
     faitDit(m && m.moments ? m.moments[S.momentIdx] : null);
     if (S.faitAnnexe) l.push("  (fait de mercredi : coupe ou Europe)");
     matchDit();
@@ -593,7 +593,7 @@ function situationHTML(ouvert){
     + (chs.length ? celSit('\u{1F3D7}\ufe0f', "Ce que tu as bâti", chs.map(x =>
         `${x.nom.toLowerCase()} (${x.annee})`).join(' · '), true) : '');
   return sitCourte(`
-    <h3>Autour de toi</h3><div class="sit">${gens}${maLigne}${grp}</div>
+    <h3>Autour de toi</h3><div class="sit">${gens}${maLigne}${grp}${celSit('\u{1F4C8}', "La dynamique", direDynamique(S.club.nom), false, POURQUOI_DYN)}</div>
     ${concurrenceHTML()}
     <h3>Toi</h3><div class="sit">${toi}${tire}</div>
     <h3>En dehors du terrain</h3><div class="sit">${hors}</div>
@@ -690,12 +690,36 @@ function statsJoueurHTML(x){
 }
 const virg = v => (Math.round(v * 10) / 10).toFixed(1).replace('.', ',');
 
+/* LA FORME DES CINQ DERNIERS, DANS LE CLASSEMENT (19/12/2026). Elle entre dans la
+   force de chaque club : on doit pouvoir lire qui arrive lancé et qui doute. */
+function formeHTML(f){
+  if (!f) return '';
+  return `<span class="fo">${[...f].map(r => `<i class="f${r}">${r}</i>`).join('')}</span>`;
+}
+function direDynamique(nom){
+  const f = formeDe(nom), d = dynDe(nom);
+  if (!f.length) return "La saison commence : personne n'a encore d'élan.";
+  const v = (f.match(/V/g) || []).length, dd = (f.match(/D/g) || []).length;
+  const serie = `${v} victoire${v > 1 ? 's' : ''} et ${dd} défaite${dd > 1 ? 's' : ''} sur les ${f.length} derniers matchs`;
+  return d >= 1.2 ? `Tout vous sourit : ${serie}, bien mieux que ce que vous valez.`
+    : d >= .45 ? `Ça tourne bien : ${serie}, mieux que prévu.`
+    : d > -.45 ? `Ni élan ni doute : ${serie}, à peu près ce que vous valez.`
+    : d > -1.2 ? `Ça coince : ${serie}, moins que ce que vous valez.`
+    : `Plus rien ne passe : ${serie}, bien en dessous de ce que vous valez.`;
+}
+const POURQUOI_DYN = "Elle entre dans la force de l'équipe à chaque match, pour tous les clubs.";
+function attitudeHTML(){
+  const a = attitudeDe();
+  return `<h3>Ton attitude samedi</h3>
+  <div class="tris">${ATTITUDES.map(x => `<button class="tri${x.id === a.id ? ' on' : ''}" onclick="choisirAttitude('${x.id}')">${x.ico} ${esc(x.nom)}</button>`).join('')}</div>
+  <p class="sub" style="margin:-4px 0 0">${esc(a.dit)}${a.id === 'normal' ? '' : " Elle reste jusqu'à ce que tu la changes."}</p>`;
+}
 function classementHTML(){
   const t = classementTrie();
   const N = t.length;
   return `<details class="fold"><summary>Le classement · ${esc(nomDivision())}</summary><div class="rank">
     ${t.map((e, i) => `<div${e.nom === S.club.nom ? ' style="border-color:var(--gold-dim)"' : ''}>
-      <span class="m">${i + 1}</span><span>${esc(e.nom)}</span>
+      <span class="m">${i + 1}</span><span>${esc(e.nom)}${formeHTML(e.f)}</span>
       <span class="tag">${e.pts} pts · ${e.j} j · ${e.v || 0}V ${e.n || 0}N ${e.d || 0}D · ${e.bp - e.bc > 0 ? '+' : ''}${e.bp - e.bc}</span></div>`).join('')}
   </div><p class="sub">${(S.pays || 'FR') !== 'FR'
     ? `Les ${MONTEES} derniers quittent l'élite. Si c'est ton club, il n'y a pas de division en dessous pour toi.`
@@ -721,7 +745,8 @@ function ecranSemaine(){
     ${direMercredi() ? `<p class="narr" style="margin:0 0 8px"><b>${esc(direMercredi())}</b> Ce que tu travailles se paiera deux fois cette semaine.</p>` : ''}
     ${empeche === 'blessure' ? `<div class="lack"><b>Tu es à l'infirmerie.</b> Encore ${S.etats.blessure} journée${S.etats.blessure > 1 ? 's' : ''}. Ce que tu fais de la semaine compte quand même.</div>` : ''}
     ${empeche === 'suspension' ? `<div class="lack"><b>Tu es suspendu.</b> Encore ${S.etats.suspension} match${S.etats.suspension > 1 ? 's' : ''}. Tu t'entraînes sans jouer.</div>` : ''}
-    <h3>Ce que tu travailles</h3>
+    ${attitudeHTML()}
+    <h3 style="margin-top:14px">Ce que tu travailles</h3>
     ${SEMAINES.map(s => optHTML(s.ico, s.nom, s.sub, s.dit, `choisirSemaine('${s.id}')`)).join('')}
   </div>
   ${effectifHTML()}${classementHTML()}${liensJournal()}`;
@@ -857,6 +882,7 @@ function ecranResultat(){
            dire : une prime tombée, un salaire renégocié, un poste qui change. */
         m.arret.suite ? ` ${esc(m.arret.suite)}` : ''}</p>` : ''}
       ${m.seance ? `<p class="narr">${esc(m.seance.texte)}</p>` : ''}` : ''}
+    ${m.attitude && m.attitude !== 'normal' && m.minutes ? `<p class="sub">Ton attitude : ${esc((ATTITUDES.find(a => a.id === m.attitude) || {}).nom || '')}.</p>` : ''}
     <h3>Le film du match</h3>
     <div class="tl">${filmHTML(m)}</div>
     ${m.notes && m.notes.length > 1 ? `<h3>Les notes du match</h3>

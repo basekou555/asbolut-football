@@ -62,6 +62,7 @@ function cSituationHTML(ouvert){
     celSit('🫁', "Les jambes", cDireJambes(), 'fit',
       "C'est ce que l'équipe produira samedi — et ce qu'une semaine chargée coûte."),
     celSit('🏥', "Le groupe", cDireInfirmerie(), 'grp', null),
+    celSit('📈', "La dynamique", direDynamique(S.club.nom), 'dyn', POURQUOI_DYN),
     celSit('🏋️', "La condition", cDireCondition(), 'cond',
       "C'est ce que la semaine athlétique construit : la vitesse de récupération et les blessures."),
     celSit('📋', "L'objectif", cDireObjectif(), 'obj',
@@ -129,10 +130,20 @@ function ecranCSemaine(){
     <h2>Ta semaine</h2>
     ${merc ? `<p class="narr" style="margin:0 0 8px"><b>${esc(merc)}</b> Les jambes de mercredi seront celles de samedi.</p>` : ''}
     ${S.tribune ? `<div class="lack"><b>Tu es suspendu de banc.</b> Tu suivras le match depuis la tribune : tes décisions passeront moins bien.</div>` : ''}
-    <h3>Ce que tu fais de la semaine</h3>
+    ${cApprocheHTML(adv)}
+    <h3 style="margin-top:14px">Ce que tu fais de la semaine</h3>
     ${CSEMAINES.map(s => optHTML(s.ico, s.nom, s.sous, s.dits, `cChoisirSemaine('${s.id}')`)).join('')}
   </div>
   ${effectifHTML()}${classementHTML()}${liensJournal()}`;
+}
+/* L'APPROCHE DE SAMEDI (19/12/2026) : elle reste jusqu'à ce qu'on la change, donc
+   elle ne coûte pas de clic, et « comme d'habitude » est l'option de ne rien faire. */
+function cApprocheHTML(adv){
+  const a = cApprocheDe();
+  return `<h3>Ton approche samedi</h3>
+  <p class="sub" style="margin:-2px 0 6px">${esc(cDireFavori(adv))}</p>
+  <div class="tris">${CAPPROCHES.map(x => `<button class="tri${x.id === a.id ? ' on' : ''}" onclick="cChoisirApproche('${x.id}')">${x.ico} ${esc(x.nom)}</button>`).join('')}</div>
+  <p class="sub" style="margin:-4px 0 0">${esc(a.dit)}${a.id === 'equilibre' ? '' : " Elle reste jusqu'à ce que tu la changes."}</p>`;
 }
 function cDireMercredi(){
   const info = matchAnnexe(S.journee);
@@ -169,6 +180,23 @@ function ecranCMoment(){
     <p class="narr">${esc(f.texte)}</p>
     ${f.opts.map((o, i) => optHTML('⚡', o.l, null, o.dits, `cChoisirMoment(${i})`,
       cDireLasse(`${f.id}/${i}`))).join('')}
+  </div>`;
+}
+
+/* ---------------- une consigne : la mi-temps, les changements ---------------- */
+function ecranCConsigne(){
+  const m = S.match, co = (m.consignes || []).find(c => !c.fait);
+  if (!co) return ecranCMoment();
+  const def = CCONSIGNES[co.k], sc = cScoreA(m, co.min);
+  const ctx = sc.d < 0 ? (sc.d === -1 ? "Vous êtes menés d'un but." : "Vous êtes menés de deux buts.")
+    : sc.d === 0 ? "C'est à égalité." : "Vous menez d'un but.";
+  return `<div class="card">
+    <div class="step">${co.min}ᵉ minute · ${esc(S.club.nom)} ${sc.n} – ${sc.e} ${esc(m.adv.nom)}</div>
+    <div class="big-ico">${def.ico}</div>
+    <h2>${esc(def.titre)}</h2>
+    <p class="narr">${esc(ctx + ' ' + def.texte(co, m))}</p>
+    ${(co.opts || []).map(id => { const o = def.opts.find(x => x.id === id);
+      return optHTML(o.ico, o.l, cSousConsigne(co, id), o.dits, `cChoisirConsigne('${id}')`); }).join('')}
   </div>`;
 }
 
@@ -227,7 +255,7 @@ function ecranCResultat(){
         m.arret.suite ? ` ${esc(m.arret.suite)}` : ''}</p>` : ''}
       ${m.seance ? `<p class="narr">${esc(m.seance.texte)}</p>` : ''}` : ''}
     ${m.faits && m.faits.length ? `<h3>Ce que tu as décidé</h3>
-      ${m.faits.map(f => `<div class="bloc ${f.ok ? 'gagne' : 'perdu'}"><span class="i">${f.ok ? '✅' : '❌'}</span><div>
+      ${m.faits.map(f => `<div class="bloc${f.consigne ? '' : f.ok ? ' gagne' : ' perdu'}"><span class="i">${f.consigne ? '📋' : f.ok ? '✅' : '❌'}</span><div>
         <h4>${f.min}ᵉ · ${esc(f.titre)} — « ${esc(f.choix)} »</h4>
         <p class="narr" style="margin:0">${esc(f.t)}</p></div></div>`).join('')}` : ''}
     <h3>Le film du match</h3>

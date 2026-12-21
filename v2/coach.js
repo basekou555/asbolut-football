@@ -640,16 +640,25 @@ function cLancerMatch(){
   const eq = cEquipeDuJourLue();
   const nous = cForce(eq.ecart);
   const porte = adv.dom ? clamp((S.liens.supporters - 50) * .034, -1.2, 1.2) : 0;
-  const diff = nous - adv.force + (adv.dom ? 2.4 : -2.4) + porte;
-  const bn = poisson(tameXG(1.35 * Math.exp(diff / 19)));
+  const dyn = dynMatch(S.club.nom, adv.nom);
+  const diff = nous - adv.force + (adv.dom ? 2.4 : -2.4) + porte + dyn;
+  /* L'APPROCHE (19/12/2026) : plus de buts des deux côtés, ou moins. Ça ne fait
+     pas gagner tout seul — ça sert celui qui vaut plus quand on ouvre, et celui qui
+     vaut moins quand on ferme. C'est une lecture de l'adversaire, pas un bonus. */
+  const ap = cApprocheDe();
+  const lamN = tameXG(1.35 * Math.exp(diff / 19)) * ap.n;
   /* « Les laisser venir et frapper dans le dos » ouvre vraiment des espaces : sans
      cette ligne, l'option annonçait un risque qui n'existait pas. */
-  const be = poisson(tameXG(1.35 * Math.exp(-diff / 19)) * (1 + (S.grp.ouvert || 0)));
+  const lamE = tameXG(1.35 * Math.exp(-diff / 19)) * (1 + (S.grp.ouvert || 0)) * ap.e;
+  const bn = poisson(lamN);
+  const be = poisson(lamE);
   const m = { adv, statut:'coach', bn, be, minutes:0, note:null, buts:0, passes:0,
     faits:[], moments:[], jaune:0, blessure:0,
     onze: eq.onze, banc: eq.banc, reserve: eq.reserve,
     absents: eq.absents.map(x => ({ nom:x.nom, poste:x.poste, raison: x.ref.susp > 0 ? 'susp' : 'blesse' })),
-    ecartOnze: eq.ecart, porte, force: nous,
+    ecartOnze: eq.ecart, porte, force: nous, dyn, approche: ap.id, esp: espResultat(diff - dyn),
+    lam: { n: lamN, e: lamE }, fac: { n:1, e:1 },
+    consignes: [{ k:'mt', min:45 }, { k:'chg', min:65 }],
     detail: cDetailForce(eq.ecart),
     ecartForce: (S.club.force + eq.ecart) - adv.force };
 
@@ -703,23 +712,31 @@ function cLancerMatch(){
    le même garde-fou que pour les arrêts, parce que c'est le même défaut (« le
    kiné apparaît un peu tout le temps »). La mi-temps est la plus fréquente, et
    c'est normal — elle arrive à tous les matchs. */
-function cTirerMoments(m){
-  const score = min => { let n = 0, e = 0;
-    (m.evs || []).forEach(x => { if (x.type === 'but' && x.min < min) x.nous ? n++ : e++; });
-    return { nous:n, eux:e }; };
+/* Ce qu'une situation de match sait du match à sa minute : le score, l'expulsion,
+   le blessé, le cadre. Extrait pour être relu quand une consigne a réécrit la suite —
+   une situation tirée au coup d'envoi ne doit pas parler d'un score qui n'existe plus. */
+function cCx(m, min){
+  let n = 0, e = 0;
+  (m.evs || []).forEach(x => { if (x.type === 'but' && x.min < min) x.nous ? n++ : e++; });
   const cadre = S.equipe.filter(j => dispoDe(j)).sort((a, b) => b.niv - a.niv)[0];
   const jeune = S.equipe.find(j => j.monte);
+  return { min, nous:n, eux:e, dom: m.adv.dom, journee: S.journee,
+    rouge: (m.expulses || []).some(x => x.min <= min),
+    blesse: (m.evs || []).some(e => e.type === 'blessure' && e.nous && Math.abs(e.min - min) <= 12),
+    blesseNom: ((m.evs || []).find(e => e.type === 'blessure' && e.nous) || {}).qui || (cadre && cadre.nom) || "Ton joueur",
+    penalty: (m.evs || []).some(e => e.type === 'penalty' && e.nous && Math.abs(e.min - min) <= 10),
+    cadre: !!cadre, cadreNom: cadre ? cadre.nom : '', sujet: cadre ? cadre.nom : '',
+    jeuneNom: jeune ? jeune.nom : '' };
+}
+/* La mi-temps n'est plus une situation tirée au sort : c'est la consigne `mt`, qui
+   arrive à chaque match où le score se joue encore. */
+const MOMENTS_REMPLACES = ['mitemps_mene', 'mitemps_devant'];
+function cTirerMoments(m){
   const dispo = [];
   CMOMENTS.forEach(mo => {
+    if (MOMENTS_REMPLACES.includes(mo.id)) return;
     const min = mo.min[0] === mo.min[1] ? mo.min[0] : ri(mo.min[0], mo.min[1]);
-    const s = score(min);
-    const cx = { min, nous:s.nous, eux:s.eux, dom: m.adv.dom, journee: S.journee,
-      rouge: (m.expulses || []).some(x => x.min <= min),
-      blesse: (m.evs || []).some(e => e.type === 'blessure' && e.nous && Math.abs(e.min - min) <= 12),
-      blesseNom: ((m.evs || []).find(e => e.type === 'blessure' && e.nous) || {}).qui || (cadre && cadre.nom) || "Ton joueur",
-      penalty: (m.evs || []).some(e => e.type === 'penalty' && e.nous && Math.abs(e.min - min) <= 10),
-      cadre: !!cadre, cadreNom: cadre ? cadre.nom : '', sujet: cadre ? cadre.nom : '',
-      jeuneNom: jeune ? jeune.nom : '' };
+    const cx = cCx(m, min);
     let ok = false; try { ok = mo.quand(cx); } catch(e){ ok = false; }
     if (ok) dispo.push({ mo, min, cx });
   });
@@ -737,15 +754,242 @@ function cTirerMoments(m){
 }
 function cSuiteMatch(){
   const m = S.match;
-  if (m.moments && S.momentIdx < m.moments.length){ S.ecran = 'cmoment'; sauver(); rendre(); return; }
+  for (;;){
+    const mo = m.moments && S.momentIdx < m.moments.length ? m.moments[S.momentIdx] : null;
+    const co = (m.consignes || []).find(c => !c.fait);
+    if (co && (!mo || co.min <= mo.min)){
+      // la consigne ne s'arrête que si le match se joue encore
+      if (!cSeJoue(m, co.min) || !cRevient(m, co)){ co.fait = true; co.saute = true; continue; }
+      cPreparerConsigne(m, co);
+      S.ecran = 'cconsigne'; sauver(); rendre(); return;
+    }
+    if (mo){ S.ecran = 'cmoment'; sauver(); rendre(); return; }
+    break;
+  }
   cFinirMatch();
+}
+
+/* ================== LES CONSIGNES : LA MI-TEMPS ET LES CHANGEMENTS ==================
+   Le propriétaire, 19/12/2026 : « peu importe mes choix, le match il était voué à être
+   perdu… faut que je puisse faire plus de choix au cours du match, des changements pour
+   influencer la dynamique du match », puis : « ajoute l'option ne rien faire aussi ».
+   Mesuré avant : 39 % des matchs n'avaient **aucune** décision, et une décision ne
+   changeait le résultat que dans un match sur six.
+   Deux rendez-vous par match, à la mi-temps et vers la 65ᵉ, et **seulement quand le
+   match se joue encore** (mené de deux buts au plus, ou un but d'avance au plus) : un
+   4-0 à la pause ne demande rien. Choisir réécrit la suite du match à partir de cette
+   minute — le score jusque-là ne bouge pas, la suite se rejoue avec la consigne.
+   « Ne rien changer » ne rejoue rien : c'est vraiment ne rien faire.
+   Les changements sont de **vrais** changements : le film, les minutes et les notes
+   les comptent comme les autres. */
+const CCONSIGNES = {
+  mt: { titre:"La mi-temps", ico:'🗣️',
+    texte: () => "Dans le vestiaire, ils te regardent. Qu'est-ce que tu leur demandes pour la deuxième mi-temps ?",
+    opts:[
+      { id:'attaquer', ico:'⚔️', l:"Monter d'un cran", n:1.4, e:1.32, cout:{ fr:-2.5 },
+        dits:[{c:'foot', t:"⚽ plus d'occasions pour vous"}, {c:'risk', t:"🚪 plus d'espaces dans votre dos"}, {c:'risk', t:"🫁 des jambes en moins samedi"}],
+        ok:"Tu les as fait monter d'un cran." },
+      { id:'fermer', ico:'🧱', l:"Resserrer les lignes", n:.68, e:.64, cout:{ supporters:-1.5, presse:-1 },
+        dits:[{c:'foot', t:"🧱 ils trouveront moins d'espaces"}, {c:'risk', t:"⚽ moins d'occasions"}, {c:'risk', t:"📣 le stade n'aime pas ça"}],
+        ok:"Tu as resserré les lignes." },
+      { id:'rien', ico:'😐', l:"Ne rien changer", n:1, e:1,
+        dits:[{c:'neutre', t:"la suite ressemblera à ce que tu viens de voir"}],
+        ok:"Tu n'as rien changé." },
+    ] },
+  chg: { titre:"Les changements", ico:'🔄',
+    texte: () => "Le quatrième arbitre attend ton papier. Il reste vingt-cinq minutes.",
+    opts:[
+      { id:'att', ico:'⚔️', l:"Un attaquant de plus", n:1.55, e:1.45, tact:'A', rancune:2,
+        dits:[{c:'foot', t:"⚽ trois devant pour aller la chercher"}, {c:'risk', t:"🚪 un homme de moins derrière"}, {c:'risk', t:"😤 celui qui sort le prend mal"}],
+        ok:"Tu as tout mis devant." },
+      { id:'frais', ico:'🫁', l:"Du sang frais, poste pour poste", n:1.06, e:.95, frais:true,
+        dits:[{c:'foot', t:"🫁 des jambes neuves sur le terrain"}, {c:'risk', t:"😤 ceux qui sortent tôt t'en voudront"}],
+        ok:"Tu as fait tes changements tout de suite." },
+      { id:'def', ico:'🧱', l:"Un défenseur de plus", n:.58, e:.55, tact:'D', rancune:1.5, cout:{ supporters:-1 },
+        dits:[{c:'foot', t:"🧱 on ferme derrière"}, {c:'risk', t:"⚽ plus grand monde devant"}, {c:'risk', t:"📣 le stade siffle"}],
+        ok:"Tu as fermé la boutique." },
+      { id:'rien', ico:'😐', l:"Ne rien changer", n:1, e:1,
+        dits:[{c:'neutre', t:"les changements prévus se feront à leur heure"}],
+        ok:"Tu as gardé ton plan." },
+    ] },
+};
+function cScoreA(m, t){
+  let n = 0, e = 0;
+  (m.evs || []).forEach(x => { if (x.type === 'but' && x.min <= t) x.nous ? n++ : e++; });
+  return { n, e, d: n - e };
+}
+function cSeJoue(m, t){ const d = cScoreA(m, t).d; return d >= -2 && d <= 1; }
+/* LES CHANGEMENTS NE REVIENNENT PAS SI RIEN N'A BOUGÉ. Mesuré avec deux arrêts
+   systématiques : 1,8 par match, soixante clics de plus par saison. Si tu as déjà
+   parlé à la pause et que le score n'a pas changé depuis, le plan tient. */
+function cRevient(m, co){
+  if (co.k !== 'chg') return true;
+  const mt = (m.consignes || []).find(c => c.k === 'mt');
+  if (!mt || mt.saute) return true;
+  return cScoreA(m, co.min).d !== cScoreA(m, mt.min).d;
+}
+// personne n'a de carton, de blessure ou d'expulsion à son nom après cette minute
+function cLibre(m, nom, t){ return !(m.evs || []).some(e => e.qui === nom && e.min > t && e.type !== 'but'); }
+function cBlessureLiee(m, c){
+  return (m.evs || []).some(e => e.type === 'blessure' && e.sortie && c.sortant && e.qui === c.sortant.nom && e.min === c.min);
+}
+function cAnnulable(m, c, t){
+  return c.min > t && !c.gardien && c.entrant && c.sortant && !cBlessureLiee(m, c) && cLibre(m, c.entrant.nom, t);
+}
+function cSurTerrain(m, t){
+  return surLeTerrainA(m, t).filter(x => !(m.expulses || []).some(z => z.nom === x.nom && z.min <= t));
+}
+/* Le changement tactique : un attaquant pour un défenseur, ou l'inverse. Une ligne
+   ne descend pas sous trois défenseurs, trois milieux ou un attaquant. */
+function cPaire(m, t, poste){
+  const chg = m.chg || [];
+  const nb = chg.filter(c => !c.gardien).length;
+  if (nb >= 5 && !chg.some(c => cAnnulable(m, c, t))) return null;
+  const entrent = new Set(chg.map(c => c.entrant && c.entrant.nom));
+  const sortent = new Set(chg.map(c => c.sortant && c.sortant.nom));
+  const sur = cSurTerrain(m, t);
+  const e = (m.banc || []).filter(x => x.poste === poste && !entrent.has(x.nom)).sort((a, b) => b.niv - a.niv)[0];
+  if (!e) return null;
+  const cnt = po => sur.filter(x => x.poste === po).length;
+  const cibles = poste === 'A' ? [['D', 4], ['M', 4]] : [['A', 2], ['M', 4]];
+  for (const [po, mini] of cibles){
+    if (cnt(po) < mini) continue;
+    const s = sur.filter(x => x.poste === po && !sortent.has(x.nom) && cLibre(m, x.nom, t))
+      .sort((a, b) => a.niv - b.niv)[0];
+    if (s) return { e: e.nom, s: s.nom };
+  }
+  return null;
+}
+// les changements prévus qu'on peut avancer : ni blessure, ni carton à venir pour celui qui sort
+function cAvancables(m, t){
+  return (m.chg || []).filter(c => c.min > t + 4 && !c.gardien && c.sortant && c.entrant
+    && !cBlessureLiee(m, c) && cLibre(m, c.sortant.nom, t)).slice(0, 3);
+}
+function cPreparerConsigne(m, co){
+  if (co.k === 'mt'){ co.opts = ['attaquer', 'fermer', 'rien']; return; }
+  co.paires = { att: cPaire(m, co.min, 'A'), def: cPaire(m, co.min, 'D') };
+  co.frais = cAvancables(m, co.min).map(c => ({ e: c.entrant.nom, s: c.sortant.nom }));
+  co.opts = [co.paires.att ? 'att' : null, co.frais.length ? 'frais' : null,
+    co.paires.def ? 'def' : null, 'rien'].filter(Boolean);
+}
+function cSousConsigne(co, id){
+  const p = co.paires && co.paires[id];
+  if (p) return `${p.e} entre, ${p.s} sort`;
+  if (id === 'frais' && co.frais && co.frais.length)
+    return co.frais.map(x => `${x.e} pour ${x.s}`).join(' · ');
+  return null;
+}
+function cFaireTactique(m, t, paire){
+  if (!paire) return [];
+  const tous = [...(m.onze || []), ...(m.banc || [])];
+  const e = (m.banc || []).find(x => x.nom === paire.e), s = tous.find(x => x.nom === paire.s);
+  if (!e || !s) return [];
+  if (m.chg.filter(c => !c.gardien).length >= 5){
+    const an = m.chg.filter(c => cAnnulable(m, c, t)).sort((a, b) => b.min - a.min)[0];
+    if (!an) return [];
+    m.chg.splice(m.chg.indexOf(an), 1);
+  }
+  m.chg.push({ min: Math.min(89, t + ri(1, 3)), entrant: e, sortant: s, tactique: true });
+  m.chg.sort((a, b) => a.min - b.min);
+  return [paire];
+}
+function cFaireFrais(m, t){
+  const l = cAvancables(m, t);
+  l.forEach(c => {
+    c.min = t + ri(1, 4);
+    // sortir à l'heure de jeu, c'est une vexation
+    if (c.sortant.ref) c.sortant.ref.rancune = Math.min(6, (c.sortant.ref.rancune || 0) + 1.2);
+  });
+  m.chg.sort((a, b) => a.min - b.min);
+  return l.map(c => ({ e: c.entrant.nom, s: c.sortant.nom }));
+}
+/* LA SUITE SE REJOUE À PARTIR DE CETTE MINUTE. Les buts déjà marqués restent, ceux
+   qu'une situation de match a créés aussi ; les autres buts d'après sont retirés et
+   retirés au sort avec la consigne. Puis les buteurs sont repris parmi ceux qui sont
+   **réellement** sur le terrain, puisque les changements ont pu bouger. */
+function cRejouerApres(m, t){
+  const lam = m.lam || { n:1.35, e:1.35 }, fac = m.fac || { n:1, e:1 };
+  const reste = (90 - t) / 90;
+  m.evs = m.evs.filter(e => !(e.type === 'but' && !e.moment && e.min > t));
+  const pris = new Set(m.evs.map(e => e.min));
+  const minute = () => { for (let k = 0; k < 30; k++){ const x = ri(t + 1, 90); if (!pris.has(x)){ pris.add(x); return x; } } return ri(t + 1, 90); };
+  const bn = poisson(lam.n * reste * fac.n), be = poisson(lam.e * reste * fac.e);
+  for (let i = 0; i < bn; i++) m.evs.push({ min: minute(), type:'but', nous:true });
+  for (let i = 0; i < be; i++) m.evs.push({ min: minute(), type:'but', nous:false, qui: buteurAdverse(m.adv) || m.adv.nom });
+  m.evs.sort((a, b) => a.min - b.min);
+  m.evs.forEach(e => {
+    if (e.type !== 'but' || !e.nous || e.min <= t) return;
+    e.qui = surLeBanc(m, e.min, 'but'); delete e.passe;
+    if (Math.random() < .55){ const p = surLeBanc(m, e.min, 'passe'); if (p !== e.qui) e.passe = p; }
+  });
+  m.bn = m.evs.filter(e => e.type === 'but' && e.nous).length;
+  m.be = m.evs.filter(e => e.type === 'but' && !e.nous).length;
+  // une situation tirée au coup d'envoi ne doit pas parler d'un score qui n'existe plus
+  for (let i = (m.moments || []).length - 1; i >= S.momentIdx; i--){
+    const v = m.moments[i]; if (v.min <= t) continue;
+    const d = CMOMENTS.find(x => x.id === v.id); if (!d) continue;
+    const cx = cCx(m, v.min);
+    let ok = false; try { ok = d.quand(cx); } catch(e){ ok = false; }
+    if (!ok) m.moments.splice(i, 1); else { v.cx = cx; v.texte = d.texte(cx); }
+  }
+}
+function cChoisirConsigne(id){
+  const m = S.match, co = (m.consignes || []).find(c => !c.fait);
+  if (!co) return cSuiteMatch();
+  const def = CCONSIGNES[co.k];
+  const o = def.opts.find(x => x.id === id && (co.opts || []).includes(id)) || def.opts[def.opts.length - 1];
+  co.fait = true; co.choix = o.id;
+  let txt = o.ok;
+  if (o.id !== 'rien'){
+    let faits = [];
+    if (o.tact) faits = cFaireTactique(m, co.min, co.paires && co.paires[o.id]);
+    if (o.frais) faits = cFaireFrais(m, co.min);
+    /* TON BANC DÉCIDE DE CE QUE LA CONSIGNE RAPPORTE : il grossit l'effet voulu et
+       amortit le prix. Depuis la tribune, tu passes moins bien. */
+    const k = clamp(1 + (cAxe('banc') - 50) * .012, .7, 1.35) * (S.tribune ? .8 : 1);
+    const fn = o.n > 1 ? 1 + (o.n - 1) * k : 1 - (1 - o.n) / k;
+    const fe = o.e < 1 ? 1 - (1 - o.e) * k : 1 + (o.e - 1) / k;
+    m.fac = m.fac || { n:1, e:1 };
+    if (o.cout){
+      if (o.cout.fr) S.grp.fr = clamp(S.grp.fr + o.cout.fr, 0, 100);
+      ['supporters', 'presse'].forEach(k => { if (o.cout[k]) S.liens[k] = clamp((S.liens[k] || 50) + o.cout[k]); });
+    }
+    if (o.rancune && faits.length){
+      const s = [...(m.onze || []), ...(m.banc || [])].find(x => x.nom === faits[0].s);
+      if (s && s.ref) s.ref.rancune = Math.min(6, (s.ref.rancune || 0) + o.rancune);
+    }
+    m.fac.n *= fn; m.fac.e *= fe;
+    cRejouerApres(m, co.min);
+    if (faits.length) txt += ' ' + faits.map(x => `${x.e} entre, ${x.s} sort`).join(' · ') + '.';
+  }
+  m.faits.push({ min: co.min, titre: def.titre, choix: o.l, t: txt, consigne: true });
+  S.stats.decisions++;
+  jrn('moment', `${co.min}ᵉ — ${def.titre} : « ${o.l} ».`);
+  cSuiteMatch();
+}
+
+/* ---------------- l'approche ---------------- */
+const CAPPROCHES = [
+  { id:'equilibre', ico:'⚖️', nom:"Comme d'habitude", dit:"Ni plus ni moins que ce que l'équipe vaut.", n:1, e:1 },
+  { id:'attaquer', ico:'⚔️', nom:"Aller les chercher", dit:"Plus de buts des deux côtés. Ça sert l'équipe qui vaut plus que l'autre.", n:1.2, e:1.2 },
+  { id:'fermer', ico:'🧱', nom:"Fermer le jeu", dit:"Moins de buts des deux côtés. Ça sert l'équipe qui vaut moins que l'autre.", n:.8, e:.78 },
+];
+function cApprocheDe(){ return CAPPROCHES.find(a => a.id === S.approche) || CAPPROCHES[0]; }
+function cChoisirApproche(id){ S.approche = id; sauver(); rendre(); }
+// sur le papier, sans un chiffre : qui vaut plus, ce samedi
+function cDireFavori(adv){
+  const ecart = cForce(0) - adv.force + (adv.dom ? 2.4 : -2.4) + dynMatch(S.club.nom, adv.nom);
+  return ecart > 4 ? "Sur le papier, vous êtes favoris." : ecart < -4 ? "Sur le papier, ils sont plus forts que vous."
+    : "Sur le papier, ça se vaut.";
 }
 /* L'ISSUE N'ÉCRIT JAMAIS LE SCORE : elle crée un événement, et le score se recompte
    depuis les événements. C'est la seule façon d'avoir un film qui ne mente pas, et
    c'est la leçon du 27/09 (« un 3-0 dont le film ne montrait que deux buts »). */
 function cEcrireMoment(m, min, o){
-  if (o.but){ const qui = surLeBanc(m, min, 'but');
-    m.evs.push({ min: Math.min(90, min + ri(1, 8)), type:'but', nous:true, qui, moment:true }); }
+  /* Le buteur est choisi à la minute du but, pas à celle de la décision : entre les
+     deux, il a pu sortir — mesuré, un but sur deux cents d'un joueur déjà remplacé. */
+  if (o.but){ const mb = Math.min(90, min + ri(1, 8));
+    m.evs.push({ min: mb, type:'but', nous:true, qui: surLeBanc(m, mb, 'but'), moment:true }); }
   if (o.butEux){ m.evs.push({ min: Math.min(90, min + ri(1, 8)), type:'but', nous:false,
     qui: buteurAdverse(m.adv) || m.adv.nom, moment:true }); }
   m.evs.sort((a, b) => a.min - b.min);
@@ -778,6 +1022,8 @@ function cChoisirMoment(i){
   const iss = reussi ? o.ok : o.ko;
   cEcrireMoment(m, vue.min, iss);
   m.faits.push({ min: vue.min, titre: vue.titre, choix: o.l, t: iss.t, ok: reussi });
+  // le film du match lit ces trois champs : sans eux, la ligne s'écrivait « 💨 — »
+  vue.choix = o.l; vue.txt = iss.t; vue.reussi = reussi;
   S.stats.decisions++;
   jrn('moment', `${vue.titre} — « ${o.l} » : ${reussi ? 'ça marche' : 'ça ne marche pas'}.`);
   S.momentIdx++;
@@ -796,6 +1042,7 @@ function cFinirMatch(){
   c[m.adv.nom].j++; c[m.adv.nom].bp += m.be; c[m.adv.nom].bc += m.bn;
   c[m.adv.nom].pts += res === 'D' ? 3 : res === 'N' ? 1 : 0;
   c[m.adv.nom][res === 'D' ? 'v' : res === 'N' ? 'n' : 'd']++;
+  noterForme(S.club.nom, res, m.esp); noterForme(m.adv.nom, res === 'V' ? 'D' : res === 'D' ? 'V' : 'N', -(m.esp || 0));
   /* LES AUTRES MATCHS DE LA JOURNÉE SE JOUENT ICI, PAS UN ÉCRAN PLUS TARD (le
      propriétaire, 05/10/2026 : « des fois je suis à une position du classement, je
      gagne un match, et je descends au classement… j'ai l'impression que le classement

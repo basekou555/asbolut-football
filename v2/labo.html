@@ -321,6 +321,8 @@ function uneSaisonCoach(iOrig, cyc){
     }
     else if (e === 'carret') cChoisirArret(Math.floor(Math.random() * S.arret.options.length));
     else if (e === 'cmoment') cChoisirMoment(Math.floor(Math.random() * S.match.moments[S.momentIdx].opts.length));
+    // les consignes du match : le banc ne change rien, pour ne mesurer que la semaine
+    else if (e === 'cconsigne') cChoisirConsigne('rien');
     else if (e === 'cresultat') cApresMatch();
     /* LE MERCATO OUVRE LA SAISON, et il la coupe en deux. Sans cette branche, le
        banc cassait au premier écran et annonçait « remercié 100 % » sur les neuf

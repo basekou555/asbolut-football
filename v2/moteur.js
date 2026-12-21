@@ -41,7 +41,12 @@ const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
 const PLANCHER_FR = -35;
 const clampFr = v => clamp(v, PLANCHER_FR, 100);
 const pick = a => a[Math.floor(Math.random() * a.length)];
-const shuffle = a => [...a].sort(() => Math.random() - .5);
+/* UN VRAI MÉLANGE (19/12/2026). Trier avec un comparateur au hasard ne mélange pas :
+   les éléments restent près de leur place. Mesuré, les minutes des buts tirées dans
+   la fin du tableau tombaient en deuxième mi-temps 55 % du temps au lieu de 50 % —
+   donc trop de buts tardifs, et rejouer la suite d'un match à la mi-temps donnait
+   16 % de buts en moins que le premier tirage. Fisher-Yates. */
+const shuffle = a => { const r = [...a]; for (let i = r.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
 function poisson(l){ let k = 0, p = Math.exp(-l), s = p, u = Math.random();
   while (u > s && k < 12) { k++; p *= l / k; s += p; } return k; }
 /* La saturation des scores, reprise de la version précédente : les matchs
@@ -2798,6 +2803,23 @@ function direMercredi(){
     : `Mercredi, l'Europe — ${TOURS_EURO[info.t]}.`;
 }
 
+/* TON ATTITUDE DANS LE MATCH (le propriétaire, 19/12/2026 : « jouer plus offensif,
+   jouer plus défensif, en tant que joueur, il y a des choses à faire »). Elle se
+   choisit sur l'écran de la semaine, elle reste jusqu'à ce qu'on la change — donc
+   elle ne coûte pas un clic de plus — et « comme d'habitude » est l'option de ne
+   rien faire. Chacune coûte quelque chose : on ne marque pas pour soi en jouant pour
+   les autres, et on expose l'équipe en allant tout chercher. */
+const ATTITUDES = [
+  { id:'normal', ico:'⚖️', nom:"Comme d'habitude", dit:"Rien ne change.", n:1, e:1, but:1, passe:1, faits:0 },
+  { id:'equipe', ico:'🤝', nom:"Pour l'équipe", dit:"Plus de passes, moins de buts pour toi. Ta ligne s'entend mieux.",
+    n:1.04, e:.97, but:.7, passe:1.35, faits:0 },
+  { id:'risques', ico:'🔥', nom:"Prendre des risques", dit:"Plus de buts et de faits de match pour toi, mais l'équipe s'expose.",
+    n:1.03, e:1.07, but:1.35, passe:.85, faits:.35 },
+  { id:'place', ico:'🧱', nom:"Tenir ta place", dit:"Moins de buts pour toi, l'équipe encaisse moins, et le coach aime ça.",
+    n:.97, e:.94, but:.85, passe:.9, faits:0 },
+];
+function attitudeDe(){ return ATTITUDES.find(a => a.id === S.attitude) || ATTITUDES[0]; }
+function choisirAttitude(id){ S.attitude = id; sauver(); rendre(); }
 function lancerMatch(){
   const adv = adversaire(S.journee);
   const eq = equipeDuJourLue();
@@ -2811,7 +2833,8 @@ function lancerMatch(){
      lui-même vaut 2,4. À l'extérieur le stade n'est pas le tien : elle ne fait
      rien. C'est un demi-avantage du terrain qu'on gagne ou qu'on perd. */
   const porte = adv.dom ? clamp((S.liens.supporters - 50) * .034, -1.2, 1.2) : 0;
-  const diff = nous - eux + (adv.dom ? 2.4 : -2.4) + porte;
+  const dyn = dynMatch(S.club.nom, adv.nom);
+  const diff = nous - eux + (adv.dom ? 2.4 : -2.4) + porte + dyn;
   /* L'ENTENTE DE TA LIGNE CHANGE TON FOOTBALL, pas seulement une jauge — c'est la
      condition que posait le propriétaire, et sans elle la ligne ne serait qu'un
      nombre de plus. Derrière (gardien, défenseur) : on encaisse moins quand on se
@@ -2820,8 +2843,11 @@ function lancerMatch(){
   const ent = S.lignes[LIGNE_CLE[S.moi.poste]] - 50;
   const monDerriere = S.moi.poste === 'G' || S.moi.poste === 'D';
   const aide = monDerriere && statut === 'titulaire' ? ent * .08 : 0;
-  const bn = poisson(tameXG(1.35 * Math.exp(diff / 19)));
-  const be = poisson(tameXG(1.35 * Math.exp(-(diff + aide) / 19)));
+  /* TON ATTITUDE (19/12/2026) ne pèse sur le score que si tu commences : un
+     remplaçant ne décide pas de la manière dont l'équipe aborde le match. */
+  const att = statut === 'titulaire' ? attitudeDe() : ATTITUDES[0];
+  const bn = poisson(tameXG(1.35 * Math.exp(diff / 19)) * att.n);
+  const be = poisson(tameXG(1.35 * Math.exp(-(diff + aide) / 19)) * att.e);
 
   /* LA PHOTO D'AVANT-MATCH SE PREND AU COUP D'ENVOI. Elle était prise dans
      `finirMatch()`, c'est-à-dire **après** que les faits de match ont appliqué leurs
@@ -2834,7 +2860,8 @@ function lancerMatch(){
     av: photoAvantMatch(),
     onze: eq.onze, banc: eq.banc, reserve: eq.reserve,
     absents: eq.absents.map(x => ({ nom:x.nom, poste:x.poste,
-      raison: (x.ref.susp > 0 ? 'susp' : 'blesse') })), ecartOnze: eq.ecart, porte,
+      raison: (x.ref.susp > 0 ? 'susp' : 'blesse') })), ecartOnze: eq.ecart, porte, dyn, attitude: attitudeDe().id,
+    esp: espResultat(diff - dyn),
     /* La difficulté est celle de **l'équipe**, pas la tienne : `nous` contient ton
        propre apport (`(niveauJour() − force) × .12` quand tu es titulaire), et le
        laisser dedans voulait dire que mieux tu t'entraînais, moins tes victoires
@@ -2934,9 +2961,9 @@ function lancerMatch(){
      est ce qu'on voit dans un vrai championnat. */
   const chance = { G:0, D:.055, M:.155, A:.28 }[S.moi.poste]
     * (S.moi.poste === 'A' ? 1 + ent * .012 : 1)
-    * clamp(1 + (S.moi.base.spec - 50) * .006, .7, 1.3);
+    * clamp(1 + (S.moi.base.spec - 50) * .006, .7, 1.3) * attitudeDe().but;
   const chancePasse = { G:0, D:.10, M:.24, A:.18 }[S.moi.poste]
-    * (S.moi.poste === 'M' ? 1 + ent * .012 : 1);
+    * (S.moi.poste === 'M' ? 1 + ent * .012 : 1) * attitudeDe().passe;
   evs.filter(e => e.type === 'but' && e.nous).forEach(e => {
     const surLeTerrain = m.minutes && e.min >= entree && e.min <= sortie;
     if (surLeTerrain && Math.random() < chance){ e.moi = true; m.buts++; }
@@ -3531,7 +3558,9 @@ function tirerMoments(m, entree, sortie){
      pour les faits à 3 »). Le rendement décroissant de `POIDS_FAIT` empêche le
      triplé de faits de faire un 10 ; ce qu'il rend, c'est le relief. */
   const t = Math.random();
-  const n = t < .35 ? 0 : t < .77 ? 1 : t < .94 ? 2 : 3;
+  let n = t < .35 ? 0 : t < .77 ? 1 : t < .94 ? 2 : 3;
+  // prendre des risques, c'est aller chercher le ballon qui décide
+  if (n < 3 && Math.random() < attitudeDe().faits) n++;
   /* UN ROUGE DANS TON CAMP EST LE MOMENT DU MATCH. Une fois le fait ancré sur une
      vraie expulsion, il lui fallait l'événement **et** le tirage : mesuré, 3 sorties
      sur 1 878 faits, autant dire une famille morte. Quand l'événement a vraiment eu
@@ -3981,6 +4010,14 @@ function finirMatch(){
   c[m.adv.nom].j++; c[m.adv.nom].bp += m.be; c[m.adv.nom].bc += m.bn;
   c[m.adv.nom].pts += res === 'D' ? 3 : res === 'N' ? 1 : 0;
   c[m.adv.nom][res === 'D' ? 'v' : res === 'N' ? 'n' : 'd']++;
+  noterForme(S.club.nom, res, m.esp); noterForme(m.adv.nom, res === 'V' ? 'D' : res === 'D' ? 'V' : 'N', -(m.esp || 0));
+  /* Ce que ton attitude laisse après le match, quand tu as joué : jouer pour les
+     autres soude ta ligne, tenir ta place rassure le coach. Prendre des risques ne
+     laisse rien ici : son prix et son gain sont dans le match lui-même. */
+  if (m.minutes){
+    if (m.attitude === 'equipe') bougerLigne(LIGNE_DU_POSTE[S.moi.poste], .3);
+    if (m.attitude === 'place') S.liens.coach = clamp(S.liens.coach + .3);
+  }
   /* `m.res` était posé APRÈS `notesEquipe(m)`, qui le lit : le bonus de victoire
      sur les notes des coéquipiers valait donc toujours zéro. */
   m.res = res;
@@ -4060,7 +4097,9 @@ function surLeTerrainA(m, min){
   (m.chg || []).forEach(c => { if (c.min <= min && c.sortant) dehors.add(c.sortant); });
   const l = (m.onze || []).filter(x => !dehors.has(x));
   (m.chg || []).forEach(c => { if (c.min <= min && c.entrant && !dehors.has(c.entrant)) l.push(c.entrant); });
-  return l;
+  // un expulsé ne marque plus, ne passe plus et ne prend plus de carton
+  const rouges = (m.expulses || []).filter(x => x.min < min).map(x => x.nom);
+  return rouges.length ? l.filter(x => !rouges.includes(x.nom)) : l;
 }
 /* Qui marque, qui prend le carton, qui sort blessé : quelqu'un qui est vraiment
    sur le terrain. `coequipier()` tirait un nom au hasard dans la liste des noms,
@@ -4253,17 +4292,59 @@ function effectifTrie(){
   }
   return l.sort((a, b) => (b.moy == null ? -1 : b.moy) - (a.moy == null ? -1 : a.moy));
 }
+/* LA DYNAMIQUE D'UNE ÉQUIPE (le propriétaire, 19/12/2026 : « je peux pas capitaliser
+   sur une tendance négative, positive… je peux enchaîner 5 victoires de suite et ne
+   pas monter au classement »). Mesuré avant d'y toucher, 2 456 matchs : on gagnait
+   **38 % après une victoire et 37 % après une défaite** — aucun élan, chaque match
+   était un tirage neuf. Une équipe qui gagne joue libérée, une équipe qui perd doute :
+   les cinq derniers résultats, le plus récent pesant le plus, entrent dans la force
+   de **tous** les clubs, le tien compris, donc tes rivaux ont leur série aussi. Elle
+   repart de zéro chaque saison, avec le classement.
+   ELLE COMPTE CE QU'ON FAIT DE MIEUX QUE PRÉVU, PAS LES RÉSULTATS BRUTS. Première
+   version sur les résultats bruts : mesuré, elle enfonçait les petits (qui perdent
+   souvent, donc doutent, donc perdent) et lançait les gros — ton club de départ, en
+   bas de tableau, perdait 0,15 point par match. Un nul arraché chez plus fort donne
+   de l'élan ; une victoire attendue n'en donne presque pas. */
+const DYN_POIDS = 1.2;
+const DYN_PAS = [1, .8, .6, .45, .3];
+const ESP_CACHE = new Map();
+// ce qu'on attend d'un match : P(victoire) − P(défaite), pour un écart de force
+function espResultat(d){
+  const k = Math.round(d * 2) / 2;
+  if (ESP_CACHE.has(k)) return ESP_CACHE.get(k);
+  const l1 = tameXG(1.35 * Math.exp(k / 19)), l2 = tameXG(1.35 * Math.exp(-k / 19));
+  const pp = (l, n) => { let f = 1; for (let i = 2; i <= n; i++) f *= i; return Math.exp(-l) * l ** n / f; };
+  let v = 0, dd = 0;
+  for (let i = 0; i < 12; i++) for (let j = 0; j < 12; j++){ const q = pp(l1, i) * pp(l2, j); if (i > j) v += q; else if (i < j) dd += q; }
+  ESP_CACHE.set(k, v - dd); return v - dd;
+}
+function formeDe(nom){ const e = S.ligue && S.ligue.classement && S.ligue.classement[nom]; return (e && e.f) || ''; }
+function dynDe(nom){
+  const e = S.ligue && S.ligue.classement && S.ligue.classement[nom];
+  const fs = (e && e.fs) || []; let s = 0;
+  for (let i = 0; i < fs.length; i++) s += DYN_PAS[i] * fs[fs.length - 1 - i];
+  return s;
+}
+function noterForme(nom, r, esp){
+  const e = S.ligue.classement[nom]; if (!e) return;
+  e.f = ((e.f || '') + r).slice(-5);
+  const ecart = (r === 'V' ? 1 : r === 'D' ? -1 : 0) - (esp || 0);
+  e.fs = [...(e.fs || []), Math.round(ecart * 100) / 100].slice(-5);
+}
+function dynMatch(nous, eux){ return (dynDe(nous) - dynDe(eux)) * DYN_POIDS; }
 function autresMatchs(){
   const eq = S.ligue.equipes.filter(e => e.nom !== S.club.nom && e.nom !== S.match.adv.nom);
   const m = shuffle(eq);
   for (let i = 0; i + 1 < m.length; i += 2){
     const a = m[i], b = m[i + 1];
-    const d = a.force - b.force + 2.4;
+    const base = a.force - b.force + 2.4, esp = espResultat(base);
+    const d = base + dynMatch(a.nom, b.nom);
     const ga = poisson(tameXG(1.35 * Math.exp(d / 19))), gb = poisson(tameXG(1.35 * Math.exp(-d / 19)));
     const c = S.ligue.classement;
     c[a.nom].j++; c[b.nom].j++; c[a.nom].bp += ga; c[a.nom].bc += gb; c[b.nom].bp += gb; c[b.nom].bc += ga;
     c[a.nom].pts += ga > gb ? 3 : ga === gb ? 1 : 0; c[b.nom].pts += gb > ga ? 3 : ga === gb ? 1 : 0;
     c[a.nom][ga > gb ? 'v' : ga === gb ? 'n' : 'd']++; c[b.nom][gb > ga ? 'v' : ga === gb ? 'n' : 'd']++;
+    noterForme(a.nom, ga > gb ? 'V' : ga === gb ? 'N' : 'D', esp); noterForme(b.nom, gb > ga ? 'V' : ga === gb ? 'N' : 'D', -esp);
   }
 }
 /* La qualité et le défaut se révèlent sur un match qui leur ressemble,
@@ -5827,6 +5908,23 @@ function direStaff(){
 /* ---------- journal, sauvegarde ---------- */
 const nb = v => (Math.round(v * 100) / 100).toString().replace('.', ',');
 function jrn(type, txt){ S.journal.push({ j: S.journee + 1, annee: S.annee, type, txt }); }
+/* UN MATCH RECHARGÉ EN PLEIN MILIEU GARDE SES LIENS. La sauvegarde copie chaque
+   joueur du onze, du banc et des changements : au rechargement, « celui qui sort »
+   n'était plus le même objet que « celui qui joue », donc un remplacé pouvait encore
+   marquer et ses notes partaient sur une copie. On relie tout par le nom. */
+function relierMatch(d){
+  const m = d && d.match; if (!m || !m.onze) return;
+  const pool = [...(d.equipe || []), ...(d.concurrents || [])];
+  const parNom = new Map();
+  [...(m.onze || []), ...(m.banc || []), ...(m.reserve || [])].forEach(x => {
+    if (!parNom.has(x.nom)) parNom.set(x.nom, x);
+    if (x.ref){ const r = pool.find(j => j.nom === x.nom); if (r) x.ref = r; }
+  });
+  (m.chg || []).forEach(c => {
+    if (c.entrant && parNom.has(c.entrant.nom)) c.entrant = parNom.get(c.entrant.nom);
+    if (c.sortant && parNom.has(c.sortant.nom)) c.sortant = parNom.get(c.sortant.nom);
+  });
+}
 function sauver(){ if (SIM) return; try { localStorage.setItem('ac2', JSON.stringify(S)); } catch(e){} }
 function charger(){
   try {
@@ -5971,6 +6069,7 @@ function charger(){
        montrerait. On les lui donne. */
     if (d.moi && d.moi.qual){ d.moi.qual.vu = true; d.moi.def.vu = true; }
     if (d.v !== VERSION) return null;
+    relierMatch(d);
     return d;
   } catch(e){ return null; }
 }

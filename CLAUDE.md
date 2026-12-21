@@ -3896,6 +3896,101 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     d'autre (« et son salaire, chaque année », « cette saison seulement »).
   - **Aucune migration** : les achats déjà faits restent, l'entretien se recalcule sur le prix fixe.
 
+- **LE MATCH SE JOUE AUSSI PENDANT LE MATCH, ET UNE SÉRIE COMPTE** (le propriétaire,
+  19/12/2026 : « peu importe mes choix, le match il était voué à être perdu… je peux pas
+  capitaliser sur une tendance… je peux enchaîner 5 victoires de suite et ne pas monter au
+  classement », puis : « faut que je puisse faire plus de choix au cours du match… des
+  changements pour influencer la dynamique du match… jouer plus offensif, plus défensif, en
+  tant que joueur », et sur la proposition : « ça me va, ajoute l'option ne rien faire
+  aussi »). Mesuré avant, 2 456 matchs de coach : **39 % des matchs sans aucune décision**,
+  une décision qui ne change le résultat qu'**un match sur six**, et **38 % de victoires
+  après une victoire contre 37 % après une défaite** — aucun élan. Le classement, lui,
+  était juste (1,20 point par match obtenu contre 1,16 pour les autres clubs ; une série
+  de cinq victoires fait monter de deux places en médiane).
+  - **La dynamique d'équipe, pour tous les clubs** (`dynDe()`, `noterForme()`,
+    `DYN_POIDS` = 1,2). Les cinq derniers matchs, le plus récent pesant le plus, entrent
+    dans la force de chaque club, le tien compris, dans `autresMatchs()` comme dans tes
+    matchs. **Elle compte ce qu'on fait de mieux que prévu, pas les résultats bruts**
+    (`espResultat()`, l'espérance P(V) − P(D) à l'écart de force du match) : la première
+    version sur les résultats bruts enfonçait les petits et lançait les gros — ton club de
+    départ perdait 0,15 point par match. Mesuré après : le match qui suit une bonne
+    surprise est meilleur de **0,12 à 0,13** (en V − D) que celui qui suit une mauvaise,
+    contre **0,01** sans dynamique ; le classement s'étire un peu (écart-type des points
+    finaux **14,1 → 15,6-16,6**), parce qu'il y a plus de séries dans les deux sens. Les
+    cinq phrases de `direDynamique()` sortent toutes. Elle repart de zéro chaque saison,
+    avec le classement.
+  - **La forme au classement** : cinq pastilles V/N/D à côté de chaque club
+    (`formeHTML()`), et une case **La dynamique** dans les deux fiches, qui dit si l'équipe
+    joue au-dessus ou en dessous de ce qu'elle vaut.
+  - **L'approche du coach** (`CAPPROCHES`, sur l'écran de la semaine) : aller les chercher
+    (plus de buts des deux côtés), fermer le jeu (moins), ou comme d'habitude. Elle sert
+    le favori quand on ouvre, l'outsider quand on ferme — c'est une lecture de
+    l'adversaire, donc l'écran dit qui est favori, sans un chiffre (`cDireFavori()`).
+    Elle reste jusqu'à ce qu'on la change : **aucun clic de plus**.
+  - **Deux consignes en cours de match** (`CCONSIGNES`, écran `cconsigne`) : à la
+    **mi-temps** (monter d'un cran, resserrer, ne rien changer) et vers la **65ᵉ** (un
+    attaquant de plus, du sang frais poste pour poste, un défenseur de plus, ne rien
+    changer). **Seulement quand le match se joue** (mené de deux buts au plus, un but
+    d'avance au plus), et la 65ᵉ seulement si le score a bougé depuis la pause ou si la
+    pause ne s'est pas arrêtée : avec deux arrêts systématiques c'était 1,8 par match.
+    Mesuré après : **0,85 mi-temps et 0,31 changements par match**, soit **73 → 100
+    décisions par saison** pour le coach.
+  - **Choisir réécrit la suite** (`cRejouerApres()`) : le score jusqu'à la minute ne
+    bouge pas, les buts d'après sont retirés au sort avec la consigne, et les buteurs sont
+    repris parmi ceux qui sont réellement sur le terrain. « Ne rien changer » ne rejoue
+    rien. **Les changements sont de vrais changements** (`cFaireTactique()`,
+    `cFaireFrais()`) : le film, les minutes et les notes les comptent, et l'écran nomme
+    qui entre et qui sort avant le clic. Ton **banc** grossit l'effet voulu et amortit le
+    prix ; depuis la tribune, tu passes moins bien. Chaque consigne coûte ailleurs que
+    dans le score : des jambes (monter), le stade et la presse (fermer), la rancune de
+    celui qui sort (changements).
+  - **Mesuré sur le même match rejoué**, chaque politique 4 758 fois (la seule mesure qui
+    ne se noie pas dans le bruit des carrières) : lire le match (attaquer mené, fermer
+    devant) rapporte **+0,09 point par match** sur « ne rien changer », le faire à
+    contresens **−0,02**. Mener d'un but et fermer : **+0,28** ; être favori et attaquer :
+    **+0,31** ; mené d'un but et fermer : **−0,08**. « Ne rien changer » reste le choix
+    neutre. Premier réglage asymétrique (attaquer +35 % pour nous, +20 % pour eux) :
+    **toute** consigne battait « ne rien changer », même à contresens — ce n'était plus
+    une lecture, c'était un réflexe. Les effets sont presque symétriques.
+  - **L'attitude du joueur·euse** (`ATTITUDES`, sur l'écran de la semaine, aucun clic de
+    plus) : pour l'équipe, prendre des risques, tenir ta place, comme d'habitude. Elle ne
+    pèse sur le score que si tu commences. Mesuré, 30 saisons par ligne : un milieu qui
+    joue pour l'équipe passe de **2,8 à 5,6 passes décisives** ; un attaquant qui prend
+    des risques de **5,2 à 7,6 buts** et de 15,7 à 24,4 faits de match, mais son équipe
+    encaisse **1,69 au lieu de 1,42** quand il est titulaire ; tenir sa place fait encaisser
+    moins et rassure le coach. Premier réglage trop fort sur la durée (entente +0,6 et
+    coach +0,5 par match : l'entente d'un défenseur montait de 73 à 90 en une saison, et
+    son effet sur les buts encaissés avec elle) : ramené à +0,3 et +0,3.
+  - **Quatre défauts anciens trouvés en mesurant**, tous dans la version en ligne :
+    1. **`shuffle()` ne mélangeait pas** : un tri avec un comparateur au hasard laisse les
+       éléments près de leur place. Les minutes des buts tombaient en deuxième mi-temps
+       **55 % du temps au lieu de 50 %**, et rejouer la suite d'un match donnait 16 % de
+       buts de moins que le premier tirage — c'est ce qui faisait passer toutes les
+       consignes devant « ne rien changer ». Fisher-Yates. Mesuré sur 60 saisons par
+       poste : matchs joués et buts inchangés, notes 0,1 plus basses (à peine plus que
+       le bruit).
+    2. **Un but né d'une décision de coach** était attribué à la minute de la décision et
+       placé jusqu'à huit minutes plus tard : **3 à 7 buts pour mille matchs** marqués par
+       un joueur déjà remplacé. Le buteur est choisi à la minute du but.
+    3. **Un expulsé pouvait encore marquer** : `surLeTerrainA()` ne retirait pas les
+       expulsés. C'est fait, pour les deux modes.
+    4. **Le film du coach écrivait « 💨 — »** à chaque décision de match : la ligne
+       attendait les champs d'un fait de joueur·euse. `cChoisirMoment()` les pose.
+    Et **un match rechargé en plein milieu perdait ses liens** (« celui qui sort »
+    n'était plus le même objet que « celui qui joue ») : `relierMatch()` les refait par
+    le nom au chargement.
+  - **Vérifié** : 200 saisons de coach (6 472 matchs) avec consignes au hasard, **score =
+    film 0 écart, 0 but marqué hors du terrain, 0 erreur** ; 360 saisons de joueur·euse,
+    même contrôle ; la page rechargée **pendant** une consigne reprend au bon écran et le
+    nombre de notes est juste ; quatre vraies sauvegardes de la version en ligne (coach et
+    joueur·euse, en semaine et en plein match) reprises et deux saisons jouées ;
+    `tests/simulate.js` → `ERRORS: none` ; **aucune migration** (`VERSION` reste à 15 : un
+    classement sans `fs` vaut une dynamique nulle, un match sans `consignes` n'en a pas).
+  - **Ce qui reste** : « ne rien faire » n'existe que sur les décisions nouvelles — les
+    trente et un faits de match et les arrêts gardent leur règle du 30/09 (chaque option
+    coûte et gagne). Et un cas ancien, une fois sur 6 000 matchs : un groupe de coach si
+    décimé qu'il aligne dix joueurs sans remplaçant.
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.
