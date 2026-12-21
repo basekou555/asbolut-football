@@ -381,8 +381,17 @@ function ecranCOffres(){
     <div class="btn-row"><button class="btn" onclick="cFinCarriere('personne n\'a rappelé')">Voir ce qu'il restera</button></div>
   </div>`;
   const reste = (S.offres || []).length - (S.offreIdx || 0) - 1;
+  /* SOUS CONTRAT, TOUTES LES OFFRES SE VOIENT (le propriétaire, 21/12/2026 : « j'ai
+     qu'une seule offre de club à l'intersaison »). L'écran montrait la première avec
+     « Rester » ou « Signer », et rester fermait la fenêtre : les autres clubs (2,9 par
+     été en moyenne, mesuré) n'étaient jamais vus. On peut maintenant passer de l'une
+     à l'autre. Libre, la règle reste celle du joueur·euse : refuser fait disparaître. */
+  const toutes = S.offres || [];
+  const onglets = !S.libre && toutes.length > 1 ? `<div class="tris">${toutes.map((x, i) =>
+    `<button class="tri${i === (S.offreIdx || 0) ? ' on' : ''}" onclick="cVoirOffre(${i})">${x.pays ? (PAYS[x.pays] || {}).dr + ' ' : ''}${esc(x.nom)}</button>`).join('')}</div>` : '';
   return `<div class="card">
-    <div class="step">L'été · une proposition</div>
+    <div class="step">L'été · ${!S.libre && toutes.length > 1 ? `${toutes.length} clubs t'ont appelé` : 'une proposition'}</div>
+    ${onglets}
     <div class="big-ico">📞</div>
     <h2>${o.pays ? (PAYS[o.pays] || {}).dr + ' ' : ''}${esc(o.nom)}</h2>
     <p class="narr">${esc(cMotClub(o))} ${esc(cMotObjectif(o))}</p>
@@ -422,7 +431,7 @@ function cMotObjectif(o){
 }
 function cMotEffectif(o){
   const e = toutesLesEquipes().find(x => x.nom === o.nom);
-  if (!e || !e.sq) return '—';
+  if (!e || !e.sq) return "Un groupe que tu ne connais pas encore : tu le découvriras en juillet.";
   const jeunes = e.sq.filter(j => j.a <= 22).length, vieux = e.sq.filter(j => j.a >= 32).length;
   return jeunes >= 7 ? `Un groupe très jeune : tout est à construire.`
     : vieux >= 6 ? `Un groupe vieillissant : ça va falloir reconstruire vite.`
@@ -447,6 +456,7 @@ function cSousTitreDossier(x){
   const po = POSTES.find(p => p.id === x.poste);
   const d = [po ? po.nom : x.poste, `${x.age} ans`];
   if (x.de) d.push(`${x.de}${x.div && x.div !== (S.division || 1) ? ` (${abrDivision(x.div)})` : ''}`);
+  if (x.cle === 'ancien') d.push(`il a joué pour toi à ${x.ancien}`);
   else if (x.cle === 'centre') d.push("ton centre de formation");
   else if (x.cle === 'libre') d.push(x.age >= 29 ? "libre, son club ne l'a pas prolongé" : "libre, on l'a laissé partir");
   else if (x.cle === 'ds') d.push("le dossier du directeur sportif");
@@ -466,7 +476,8 @@ function cDossierHTML(){
     <div class="pills"><i class="pill foot">${esc(cMotNiveau(x))}</i>${cMotPotentiel(x)
       ? `<i class="pill neutre">${esc(cMotPotentiel(x))}</i>` : ''}${x.cle === 'centre'
       ? `<i class="pill vie">Il sort de chez toi, et il est libre</i>` : ''}${x.cle === 'libre'
-      ? `<i class="pill vie">Aucune indemnité \u2014 mais il se paie sur le salaire</i>` : ''}${x.cle === 'ds'
+      ? `<i class="pill vie">Aucune indemnité \u2014 mais il se paie sur le salaire</i>` : ''}${x.cle === 'ancien'
+      ? `<i class="pill vie">Il veut te suivre</i><i class="pill vie">un cinquième moins cher</i>` : ''}${x.cle === 'ds'
       ? `<i class="pill vie">Celui que tu as accepté de porter en cours de saison</i>` : ''}</div>
     <div class="sheet">
       <div><span class="l">Indemnité de transfert</span><span class="v money">${x.prix ? esc(sous(x.prix)) : 'libre'}</span></div>
@@ -690,7 +701,7 @@ function cBoutiqueHTML(){
           ch.length ? `${ch.length} chantier${ch.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(', ')}.`
       : `Rien d'acheté pour l'instant.`}</p>
     <h4 class="sub" style="margin:10px 0 4px">Les petites choses — seulement cette saison</h4>
-    ${CPETITES.map(c => ligne(c, cCout(c), aCPetite(c.id), `cAcheterPetite('${c.id}')`,
+    ${CPETITES.filter(c => c.id !== 'langue' || cAEtranger() || aCPetite(c.id)).map(c => ligne(c, cCout(c), aCPetite(c.id), `cAcheterPetite('${c.id}')`,
       aCPetite(c.id) ? `${c.quoi} — jusqu'en juin` : null)).join('')}
     <h4 class="sub" style="margin:12px 0 4px">Ceux qui travaillent pour toi, pas pour le club — ça se paie chaque année</h4>
     <p class="sub">Ton adjoint, ton préparateur, ton analyste et ton recruteur sont payés par le club : tu les choisis à la préparation de l'été.</p>

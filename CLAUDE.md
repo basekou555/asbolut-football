@@ -4029,6 +4029,48 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   - **Ce qui reste à décider** : un coach n'a pas encore de proposition de staff en cours de
     saison (le joueur·euse oui), et le chef / diététicien n'existe pas côté coach.
 
+- **LE COACH : PLUS À ACHETER, TOUTES SES OFFRES, ET SES ANCIENS JOUEURS** (le propriétaire,
+  21/12/2026, quatre messages : « pas assez de propositions pour le coach, les propositions
+  d'achat en boutique surtout » ; « j'ai qu'une seule offre de club à l'intersaison… ça met
+  beaucoup de temps avant d'avoir des propositions de clubs internationaux ou à ce niveau-là » ;
+  « des joueurs qui nous suivent de nos anciens clubs » ; « t'aurais pas supprimé les joueurs que
+  les autres clubs m'achètent ? »).
+  - **La boutique du coach passe de 13 à 23 articles**, chacun branché sur une mécanique qui
+    existe. Quatre personnes payées de ta poche : un mentor (tes séances rendent 12 % de plus), un
+    préparateur mental pour toi (le métier use moitié moins les tiens), un conseiller en
+    communication (une défaite coûte moitié moins avec la presse), un avocat (chaque offre paie
+    10 % de plus). Quatre petites choses pour la saison : un chef au centre (blessures ×.85,
+    récupération ×1,04 — le chef/diététicien qui manquait), un dîner par mois avec le président,
+    les cars des supporters, des cours de langue (les lignes montent d'un quart de plus, et
+    seulement à l'étranger, sinon l'article ne s'affiche pas). Deux chantiers : la maison au bord
+    de la mer (+2,5 aux tiens chaque année) et une fondation à ton nom.
+  - **Deux propositions pendant la saison**, une fois par saison chacune : `achat` (quelqu'un pour
+    toi, à ta portée) et `enveloppe` (« je le prends sur ton salaire, tant que tu es chez nous » :
+    un homme de staff de plus contre une baisse de salaire, `S.envBonus`, remis à zéro quand on
+    change de club). Mesuré, 20 carrières : **19 à 23 articles en vente par ouverture, au moins un
+    à portée 99,6 % du temps**, 0,64 proposition `achat` par saison quand on dit non, zéro erreur.
+  - **Sous contrat, on ne voyait qu'une offre.** L'écran montrait la première avec « Rester » ou
+    « Signer », et rester fermait la fenêtre — alors qu'il y en avait **2,9 en moyenne** (mesuré :
+    une seule offre dans 4 % des étés seulement). Des onglets (`cVoirOffre()`) montrent maintenant
+    tous les clubs qui ont appelé. Libre, la règle du joueur·euse reste : refuser fait disparaître.
+  - **Un cran au-dessus quand tu as tenu ton objectif** : si aucune offre ne monte, un club trois
+    à dix points au-dessus du tien appelle en plus. Mesuré, 228 étés : l'écart de ton club au
+    sommet du monde passe de **−13,1 à −8,8** entre la 4ᵉ et la 7ᵉ saison et de **−8,6 à −5,5**
+    entre la 8ᵉ et la 12ᵉ. 85 à 90 % des étés ont déjà au moins une offre de l'étranger : elles
+    existaient, elles étaient cachées derrière la première.
+  - **Tes anciens joueurs te suivent** (`S.anciens`) : en partant, on retient les huit meilleurs de
+    moins de 33 ans ; tant qu'ils jouent dans ton championnat, jusqu'à trois reviennent sur la
+    table du mercato (famille `ancien`, garantie par `cComposerDeck()`), un cinquième moins chers
+    et sans discuter leur salaire, avec « il a joué pour toi à … ». Mesuré : **89 % des tables**
+    après un changement de club en ont au moins un. *Défaut vu à l'écran avant de livrer* : le
+    nom du club était lu après la signature, donc le dossier nommait le nouveau club.
+  - **Les ventes n'avaient pas disparu** : mesuré sur 140 étés, avant et après la correction du
+    19/12, les autres clubs te prennent **1,06 puis 1,13 joueur par été**, dans 59 puis 62 % des
+    étés. Quatre étés sur dix sans départ, c'est le tirage, pas un défaut.
+  - **Vérifié** : invariants du coach à zéro (score = film, buts hors terrain, notes) ; migration
+    des sauvegardes en ligne ; `tests/simulate.js` → `ERRORS: none` ; écrans relus à 430 px.
+    **Aucune migration** (`S.anciens`, `S.envBonus` manquants valent « rien »).
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.
