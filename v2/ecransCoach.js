@@ -526,56 +526,68 @@ function cDossierHTML(){
    appuie. Son état vit hors de la sauvegarde, comme `triEff` : c'est une façon de
    regarder, pas une donnée de carrière. */
 const ORDRE_POSTE = { G:0, D:1, M:2, A:3 };
-let triVendre = { cle:'moy', sens:-1 };
-/* `sens` −1 = du plus grand au plus petit, comme les pastilles de l'effectif. Pour le
-   poste on trie sur l'ordre du terrain (gardien d'abord) et non sur la lettre, sinon
-   on lirait A · D · G · M. */
+/* L'EFFECTIF DU MERCATO EST CELUI DE LA SEMAINE (le propriétaire, 21/12/2026 : « il
+   faudrait que je puisse voir les stats de mes joueurs… remettre la fenêtre d'effectif
+   comme celle de la page des entraînements, avec les éléments plus adaptés au format
+   Mercato »). Le tableau ne montrait que l'âge, la moyenne, le salaire et la valeur :
+   pour décider qui vendre, il manquait ce que chacun a fait de sa saison. Ce sont donc
+   les mêmes tuiles que l'effectif de la semaine — rangées par ligne, ou à plat une fois
+   triées — avec ce que le mercato ajoute : le salaire, ce que la vente rapporterait et
+   le bouton. `triVendre` vit hors de la sauvegarde, comme `triEff`. */
+let triVendre = { cle:'ligne', sens:-1 };
 const TRIS_VENDRE = [
-  { cle:'poste', nom:"Poste",   v: x => -(ORDRE_POSTE[x.poste] || 0) },
-  { cle:'nom',   nom:"Joueur",  v: x => x.nom, txt:true },
-  { cle:'age',   nom:"Âge",     v: x => x.age },
-  { cle:'moy',   nom:"Moy.",    r:true, v: x => x.moy == null ? -1 : x.moy },
-  { cle:'sal',   nom:"Salaire", r:true, v: x => x.sal },
-  { cle:'val',   nom:"Valeur",  r:true, v: x => x.val },
+  { cle:'ligne',  nom:"par ligne" },
+  { cle:'note',   nom:"note",    v: x => x.moy == null ? (x.res == null ? -1 : x.res - 2) : x.moy },
+  { cle:'buts',   nom:"buts",    v: x => (x.b || 0) * 100 + (x.p || 0) },
+  { cle:'min',    nom:"minutes", v: x => x.min || 0 },
+  { cle:'age',    nom:"âge",     v: x => -x.age },
+  { cle:'sal',    nom:"salaire", v: x => x.sal },
+  { cle:'val',    nom:"valeur",  v: x => x.vente },
 ];
 function cTrierVendre(cle){
-  if (triVendre.cle === cle) triVendre.sens = -triVendre.sens;
+  if (triVendre.cle === cle && cle !== 'ligne') triVendre.sens = -triVendre.sens;
   else triVendre = { cle, sens:-1 };
   rendre();
 }
 function cVendreHTML(){
-  /* On fabrique la ligne une fois — salaire et valeur comprise — pour que le tri lise
-     exactement les nombres affichés. La valeur est celle d'une vente (×.9), celle que
-     `cVendre()` te créditera. Le salaire passe sous le nom : le tableau tient sur un
-     téléphone sans défiler de côté. */
+  /* La valeur affichée est celle d'une vente (×.9), celle que `cVendre()` créditera. */
   const l = effectifTrie().map(x => {
     const j = (S.equipe || []).find(y => y.nom === x.nom);
     return j ? Object.assign({}, x, { j, sal: cSalDe(j),
-      val: Math.round(cValeur(j.niv, j.age) * .9 * 1000) / 1000 }) : null;
+      vente: Math.round(cValeur(j.niv, j.age) * .9 * 1000) / 1000 }) : null;
   }).filter(Boolean).filter(x => !filtreVendre || x.j.poste === filtreVendre);
-  const t = TRIS_VENDRE.find(x => x.cle === triVendre.cle) || TRIS_VENDRE[3];
-  l.sort((a, b) => t.txt
-    ? String(t.v(a)).localeCompare(String(t.v(b)), 'fr') * -triVendre.sens
-    : (t.v(b) - t.v(a)) * -triVendre.sens);
-  const th = c => `<th${c.r ? ' class="r"' : ''}><button class="thtri${
-    triVendre.cle === c.cle ? ' on' : ''}" onclick="cTrierVendre('${c.cle}')">${esc(c.nom)}${
-    triVendre.cle === c.cle ? (triVendre.sens < 0 ? ' \u2193' : ' \u2191') : ''}</button></th>`;
+  const t = TRIS_VENDRE.find(x => x.cle === triVendre.cle) || TRIS_VENDRE[0];
+  const plat = t.cle !== 'ligne';
+  const tuile = x => {
+    const j = x.j;
+    const peut = (S.equipe || []).filter(y => y.poste === j.poste).length > FORMATION[j.poste];
+    const marque = j.recrue ? ' · recrue' : x.monte ? ' · il monte' : '';
+    const etat = x.blesse ? ' · \u{1FA7C}' : x.susp ? ' · \u{1F7E5}' : x.boude ? ' · \u{1F624}' : '';
+    return `<div class="${x.blesse || x.susp ? 'out' : ''}">
+        <b>${esc(x.nom)}</b><span class="n">${x.moy == null ? (x.res == null ? '—' : virg(x.res)) : virg(x.moy)}</span>
+        <span class="s">${plat ? `${esc(x.poste)} · ` : ''}${x.age} ans · ${x.nb} m${x.nbR ? ` · ${x.nbR} rés.` : ''}${marque}${etat}</span>
+        ${statsJoueurHTML(Object.assign({}, x, { val:null }))}
+        <span class="m"><span class="money">${esc(sous(x.sal))}/an<br><b>${esc(sous(x.vente))}</b> à la vente</span>${peut
+          ? `<button class="mini" onclick="cVendre('${j.nom.replace(/'/g, "\\'")}')">Vendre</button>`
+          : `<span class="sub">le onze</span>`}</span>
+      </div>`;
+  };
+  const corps = plat
+    ? `<div class="lineup">${l.slice().sort((a, b) => (t.v(b) - t.v(a)) * -triVendre.sens).map(tuile).join('')}</div>`
+    : GROUPES.map(([po, nom, ico, k]) => {
+        const j = l.filter(x => x.poste === po);
+        return j.length ? `<div class="lineHead">${ico} ${esc(nom)}<span>${k ? esc(direLigne(k)) : ''}</span></div>
+          <div class="lineup">${j.map(tuile).join('')}</div>` : '';
+      }).join('');
   const filtres = [null, 'G', 'D', 'M', 'A'].map(po => `<button class="tri${filtreVendre === po ? ' on' : ''}" onclick="cFiltrerVendre(${po ? `'${po}'` : 'null'})">${po ? ({ G:'Gardiens', D:'Défenseurs', M:'Milieux', A:'Attaquants' })[po] : 'Tous'}</button>`).join('');
-  return `<div class="tris">${filtres}</div>
-    <div class="scrollx"><table class="sq">
-      <thead><tr>${TRIS_VENDRE.filter(c => c.cle !== 'sal').map(th).join('')}<th></th></tr></thead>
-      <tbody>${l.map(x => {
-        const j = x.j;
-        const peut = (S.equipe || []).filter(y => y.poste === j.poste).length > FORMATION[j.poste];
-        return `<tr><td><span class="pos">${esc(j.poste)}</span></td>
-          <td>${esc(j.nom)}${j.recrue ? ' <i class="sub">recrue</i>' : ''}<span class="sub money" style="display:block">${esc(sous(x.sal))} par an</span></td>
-          <td>${j.age}</td><td class="r">${x.moy == null ? '—' : virg(x.moy)}</td>
-          <td class="r money">${esc(sous(x.val))}</td>
-          <td class="r">${peut ? `<button class="mini" onclick="cVendre('${j.nom.replace(/'/g, "\\'")}')">Vendre</button>`
-            : `<span class="sub">le onze</span>`}</td></tr>`;
-      }).join('')}</tbody>
-    </table></div>
-    <p class="sub">Appuie sur une colonne pour trier, une deuxième fois pour renverser le sens.
+  const tris = TRIS_VENDRE.map(c => `<button class="tri${triVendre.cle === c.cle ? ' on' : ''}" onclick="cTrierVendre('${c.cle}')">${
+    esc(c.nom)}${triVendre.cle === c.cle && c.cle !== 'ligne' ? (triVendre.sens < 0 ? ' \u2193' : ' \u2191') : ''}</button>`).join('');
+  return `<div class="tris defile">${filtres}</div>
+    <div class="tris defile">${tris}</div>
+    ${corps}
+    <p class="sub">Pour chacun, sa moyenne, ses matchs, puis sa saison : \u26bd buts · \u{1F45F} passes décisives ·
+      \u{1F7E8}\u{1F7E5} cartons · minutes jouées ; son salaire et ce que sa vente te rapporterait.<br>
+      Appuie sur un bouton pour trier, une deuxième fois pour renverser le sens.
       Vendre un titulaire casse sa ligne — pas un remplaçant.</p>`;
 }
 /* Une demande d'un autre club : qui, combien, ce qu'en pense le joueur, et trois réponses. */

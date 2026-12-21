@@ -273,6 +273,10 @@ button.chip.on{border-color:var(--gold);color:var(--gold);background:color-mix(i
   font-variant-numeric:tabular-nums;letter-spacing:.2px;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lineup .me{outline:1px solid var(--gold-dim)}
+/* au mercato : le salaire, la vente et le bouton */
+.lineup .m{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;
+  gap:6px;margin-top:5px;padding-top:5px;border-top:1px solid var(--line);font-size:10.5px;color:var(--muted);line-height:1.35}
+.lineup .m b{font-size:11px;color:var(--cream)}
 .lineup .out{opacity:.5}
 
 /* ---- le tirage de la qualité et du défaut ---- */
@@ -318,6 +322,10 @@ button.chip.on{border-color:var(--gold);color:var(--gold);background:color-mix(i
 /* Les boutons de tri de l'effectif : des pastilles, pas des colonnes — les tuiles
    n'en ont pas. Celui qui est actif porte son sens (↓ ou ↑). */
 .tris{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+/* une rangée qui défile plutôt que deux qui s'empilent */
+.tris.defile{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:4px -2px 8px;padding:0 2px}
+.tris.defile::-webkit-scrollbar{display:none}
+.tris.defile .tri{flex:none}
 .tris .tri,.mgroupe .tri{font:inherit;font-size:11.5px;letter-spacing:.02em;padding:5px 9px;border-radius:999px;
   border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}
 .tris .tri.on,.mgroupe .tri.on{border-color:var(--gold-dim);color:var(--gold);background:rgba(201,162,77,.08)}

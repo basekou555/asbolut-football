@@ -4171,6 +4171,15 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   - **Vérifié** : invariants du coach à zéro (score = film, buts hors terrain, notes) ; migration des
     sauvegardes en ligne (coach et joueur·euse, en semaine et en plein match) ; `tests/simulate.js`
     → `ERRORS: none`. Le mode joueur·euse n'est pas touché par la forme du onze.
+- **L'ONGLET « VENDRE » DU MERCATO REPREND LES TUILES DE L'EFFECTIF** (le propriétaire, 21/12/2026 :
+  « il faudrait que je puisse voir les stats de mes joueurs… remettre la fenêtre d'effectif comme
+  celle de la page des entraînements, adaptée au format Mercato »). Le tableau ne montrait que l'âge,
+  la moyenne, le salaire et la valeur. `cVendreHTML()` rend désormais les tuiles de `effectifHTML()`
+  (par ligne, ou à plat une fois trié) avec buts, passes, cartons, minutes, puis le salaire, ce que la
+  vente rapporterait (×.9) et le bouton. Tris : par ligne, note, buts, minutes, âge, salaire, valeur ;
+  le filtre par poste reste (le lien « ce qui bloque » y renvoie). Les deux rangées de boutons défilent
+  au lieu de s'empiler (`.tris.defile`). Vérifié à 430 px : 22 tuiles, rien ne déborde, aucun texte
+  cassé ; `tests/simulate.js` → `ERRORS: none`.
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
