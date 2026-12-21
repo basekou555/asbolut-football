@@ -124,10 +124,10 @@ p{ margin:0 0 10px; }
   align-items:center; justify-content:space-between; background:var(--panel-2); border:1px solid var(--line);
   border-radius:12px; padding:8px 12px; font-size:13.5px; font-variant-numeric:tabular-nums; }
 .mbandeau .money, .mbandeau .sub{ white-space:nowrap; }
-.mbandeau{ align-items:flex-start; }
+.mbandeau{ align-items:flex-start; justify-content:flex-start; gap:6px 22px; }
 .mbandeau .mcase{ display:flex; flex-direction:column; gap:1px; }
 .mbandeau .mcase .ml{ font-style:normal; font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
-.mbandeau .mmasse{ flex:1 1 auto; }
+.mbandeau .mmasse{ flex:none; }
 .mbandeau .mtol{ display:block; font-size:11px; }
 .mbandeau .sub{ font-style:normal; }
 .mdetail{ margin:6px 0 4px; }
