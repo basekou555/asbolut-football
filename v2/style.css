@@ -123,6 +123,7 @@ p{ margin:0 0 10px; }
 .mbandeau{ position:sticky; top:env(safe-area-inset-top, 0px); z-index:5; display:flex; flex-wrap:wrap; gap:6px 14px;
   align-items:center; justify-content:space-between; background:var(--panel-2); border:1px solid var(--line);
   border-radius:12px; padding:8px 12px; font-size:13.5px; font-variant-numeric:tabular-nums; }
+.mbandeau .money, .mbandeau .sub{ white-space:nowrap; }
 .mbandeau .mmasse{ display:flex; align-items:center; gap:6px; flex:1 1 150px; }
 .mbandeau .mmasse .bar{ flex:1; min-width:40px; margin:0; }
 .mbandeau .sub{ font-style:normal; }

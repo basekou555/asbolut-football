@@ -712,7 +712,9 @@ function ecranCMercato(){
   const autres = (S.mercatoVu || []).filter(x => !x.centre && x.de !== S.club.nom && x.vers !== S.club.nom);
   const bandeau = `<div class="mbandeau">
       <span>💰 <b class="money">${esc(sous(m.budget))}</b></span>
-      <span class="mmasse">🧾 <b class="money">${esc(sous(masse))}</b><i class="sub"> / ${esc(sous(plafond))}</i>
+      <span class="mmasse">🧾 ${reste >= 0
+        ? `<b class="money">${esc(sous(reste))}</b><i class="sub"> dispo</i>`
+        : `<b class="money" style="color:var(--red)">${esc(sous(-reste))}</b><i class="sub"> de trop</i>`}
         <span class="bar"><i class="${part > 100 ? 'hot' : ''}" style="width:${Math.min(100, part)}%"></i></span></span>
       <span>👥 <b>${(S.equipe || []).length}</b><i class="sub">/${C_CAP_EFFECTIF}</i></span>
     </div>
