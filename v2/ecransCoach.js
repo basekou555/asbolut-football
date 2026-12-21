@@ -96,7 +96,7 @@ function cSituationHTML(ouvert){
       `Payé par le club, sur une enveloppe de ${sous(cEnveloppeStaff())} par an. Tu le choisis à la préparation de l'été.`) : '',
     st.length || pt.length ? celSit('🛎️', "Payé de ta poche",
       st.map(c => `${c.ico} ${minuscule(c.quoi)}`)
-        .concat(pt.map(c => `${c.ico} ${minuscule(c.quoi)} (${motReste(c.id)})`)).join(' · '), 'poche',
+        .concat(pt.map(c => `${c.ico} ${minuscule(c.quoi)}`)).join(' · '), 'poche',
       "Ce que tu t'offres à toi : l'attaché de presse, l'agent, et ce qui ne dure que six mois.") : '',
     tr.length ? celSit('🏗️', "Ce que tu as bâti", tr.map(x => x.nom).join(' · '), 'ch',
       "C'est la seule chose du parcours qui te survit.") : '',

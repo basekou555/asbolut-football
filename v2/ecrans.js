@@ -619,7 +619,7 @@ function situationHTML(ouvert){
         const c = BOUTIQUE.find(x => x.id === id); return c ? `${c.ico} ${nomStaff(c).toLowerCase()} — ${quoiStaff(c)}` : ''; })
         .filter(Boolean).join(' · '), true) : '')
     + (pet.length ? celSit('\u{1F5D3}\ufe0f', "Pour six mois", pet.map(id => {
-        const c = PETITES.find(x => x.id === id); return c ? `${c.ico} ${c.nom.toLowerCase()} — ${c.quoi} (${motReste(id)})` : ''; })
+        const c = PETITES.find(x => x.id === id); return c ? `${c.ico} ${c.nom.toLowerCase()} — ${c.quoi}` : ''; })
         .filter(Boolean).join(' · '), true) : '')
     + (chs.length ? celSit('\u{1F3D7}\ufe0f', "Ce que tu as bâti", chs.map(x =>
         `${x.nom.toLowerCase()} (${x.annee})`).join(' · '), true) : '');

@@ -4376,6 +4376,13 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   construit en icônes. Il remplace les trois tuiles, la liste « Ce que tu as déjà construit » et la
   phrase d'ouverture de la boutique, qui disaient la même chose. Sur l'écran de la vie, **le choix
   de l'année passe avant la boutique**.
+- **LE DÉCOMPTE QUITTE « TA SITUATION »** (le propriétaire, 21/12/2026, capture à l'appui : « Payé
+  de ta poche, faut retirer les encore x journées pour qu'elle disparaisse »). « Encore 15 journées »
+  changeait chaque semaine, donc la case remontait **toutes les semaines** dans « Ce qui a bougé »
+  (`sitCourte()` compare les phrases). Le décompte est retiré des cases « Payé de ta poche »
+  (entraîneur·euse) et « Pour six mois » (joueur·euse) ; il reste dans la boutique, où l'on décide
+  d'acheter. Mesuré, 14 semaines par mode après un achat : la case n'est en tête **qu'une fois**, la
+  semaine de l'achat.
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
