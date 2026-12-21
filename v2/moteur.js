@@ -4417,6 +4417,7 @@ function apresMatch(){
   if (S.brassard > 0) S.brassard--;
   if (S.reprise > 0) S.reprise--;
   S.eqJour = null;                 // le groupe de samedi ne vaut que pour samedi
+  userPetites(PETITES);
   vivreConcurrents(); vivreEquipe();
   S.equipe.forEach(j => { if (j.monte) j.niv = Math.min(j.niv + .35, S.club.force + 12); });
   /* Une entente qui ne bouge pas n'existe pas — mais elle ne doit pas s'échapper
@@ -4925,21 +4926,57 @@ const PETITES = [
   { id:'tiensLa', ico:'✈️', nom:"Faire venir les tiens à chaque match",
     sub:"Le train, l'hôtel, les places. Ta mère n'a jamais vu ce stade.",
     prix:0.03, quoi:"les tiens sont là toute la saison",
-    dit:[{c:'vie',t:"🏡 ils se rapprochent"},{c:'vie',t:"🏡 la saison ne les éloigne pas"},{c:'risk',t:"⏳ cette saison seulement"}] },
+    dit:[{c:'vie',t:"🏡 ils se rapprochent"},{c:'vie',t:"🏡 la saison ne les éloigne pas"},{c:'risk',t:"⏳ six mois"}] },
   { id:'logement', ico:'🚗', nom:"Un logement à côté du centre",
     sub:"Dix minutes à pied, au lieu d'une heure de route deux fois par jour.",
     prix:0.06, quoi:"tu récupères mieux entre deux journées",
-    dit:[{c:'foot',t:"🫁 récupération, cette saison"},{c:'risk',t:"⏳ cette saison seulement"}] },
+    dit:[{c:'foot',t:"🫁 récupération"},{c:'risk',t:"⏳ six mois"}] },
   { id:'tete', ico:'🧠', nom:"Un préparateur mental pour la saison",
     sub:"Une heure le mardi, à parler de ce dont on ne parle pas au vestiaire.",
     prix:0.1, quoi:"ta tête se recharge deux fois plus vite",
-    dit:[{c:'foot',t:"🧠 la réserve remonte, cette saison"},{c:'risk',t:"⏳ cette saison seulement"}] },
+    dit:[{c:'foot',t:"🧠 la réserve remonte"},{c:'risk',t:"⏳ six mois"}] },
   { id:'images', ico:'🎬', nom:"Les images de l'adversaire, chaque semaine",
     sub:"Un étudiant te monte vingt minutes sur celui qui te marquera samedi.",
     prix:0.02, quoi:"tu fais un peu plus souvent le bon geste",
-    dit:[{c:'foot',t:"⚽ les faits de match, cette saison"},{c:'risk',t:"⏳ cette saison seulement"}] },
+    dit:[{c:'foot',t:"⚽ les faits de match"},{c:'risk',t:"⏳ six mois"}] },
 ];
 function aPetite(id){ return !!(S.vie && (S.vie.petites || []).includes(id)); }
+/* SIX MOIS, QUEL QUE SOIT LE MOMENT OÙ ON L'ACHÈTE (le propriétaire, 21/12/2026 :
+   « c'est soit la moitié du championnat, soit toute l'année, c'est un peu bizarre »).
+   Une petite chose valait jusqu'en juin : achetée l'été elle durait trente-quatre
+   journées, achetée à la trêve dix-sept. Elle dure maintenant `DUREE_PETITE`
+   journées de championnat, et passe l'été si elle a été prise en hiver. Les deux
+   modes passent par ces trois fonctions. Une petite chose d'une sauvegarde d'avant
+   n'a pas de durée : elle garde l'ancienne règle et s'arrête en juin. */
+const DUREE_PETITE = 17;
+function poserPetite(id){
+  S.vie.petites = (S.vie.petites || []).concat(id);
+  (S.vie.duree = S.vie.duree || {})[id] = DUREE_PETITE;
+}
+function restePetite(id){ const d = S.vie && S.vie.duree; return d && d[id] != null ? d[id] : null; }
+/* Une journée de championnat de plus : rend la liste de celles qui s'arrêtent. */
+function userPetites(liste){
+  if (!S.vie || !(S.vie.petites || []).length) return;
+  const d = S.vie.duree || (S.vie.duree = {});
+  S.vie.petites = S.vie.petites.filter(id => {
+    if (d[id] == null) return true;
+    if (--d[id] > 0) return true;
+    delete d[id];
+    const c = liste.find(x => x.id === id);
+    if (c) jrn('vie', `${c.nom} : les six mois sont passés.`);
+    return false;
+  });
+}
+/* En juin, seules celles d'avant (sans durée) s'arrêtent. */
+function finSaisonPetites(){
+  if (!S.vie) return;
+  const d = S.vie.duree || {};
+  S.vie.petites = (S.vie.petites || []).filter(id => d[id] != null);
+}
+function motReste(id){
+  const r = restePetite(id);
+  return r == null ? "jusqu'en juin" : r <= 1 ? 'dernière journée' : `encore ${r} journées`;
+}
 function coutPetite(c){
   return prixFixe(c);
 }
@@ -4948,10 +4985,10 @@ function acheterPetite(id){
   const q = coutPetite(c);
   if (q > S.argent) return;
   S.argent = Math.round((S.argent - q) * 1000) / 1000;
-  S.vie.petites = (S.vie.petites || []).concat(id);
+  poserPetite(id);
   /* Celle-ci agit tout de suite, les trois autres au fil de la saison. */
   if (id === 'tiensLa') bougerProches(12);
-  const suite = `${c.nom} : ${sous(q)}. Jusqu'en juin, ${c.quoi} — et pas une journée de plus.`;
+  const suite = `${c.nom} : ${sous(q)}. Pendant six mois de championnat, ${c.quoi} — et pas une journée de plus.`;
   if (S.ecran === 'treve' && S.treve) S.treve.suiteAchat = suite; else if (S.vie) S.vie.suiteAchat = suite;
   jrn('vie', `${c.nom} — ${sous(q)}.`);
   sauver(); rendre();
@@ -5793,7 +5830,7 @@ function demarrerSaison(club, reste){
   /* La trêve est une fois par saison, et le soin d'hiver ne passe pas l'été. */
   S.treveFaite = false; S.treveSoin = false; S.treve = null;
   /* L'avance de la trêve et les petites choses ne valent que l'année écoulée. */
-  S.avance = 0; if (S.vie) S.vie.petites = [];
+  S.avance = 0; finSaisonPetites();
   /* Tout ce qui concerne le monde s'est déjà joué : les divisions se sont échangées,
      les deux championnats ont vieilli, le marché est passé et ton vestiaire a été
      relu. Ici on ne fait plus que remettre à zéro ce qui ne dure qu'une saison. */

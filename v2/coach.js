@@ -98,15 +98,19 @@ const CSEMAINES = [
   { id:'indiv', nom:"Les individuels", ico:'🎯',
     sous:"Trois joueurs, une heure de plus chacun",
     fit:-5, axe:'banc', indiv:3, formeIndiv:3.4,
-    dits:[{c:'foot', t:"👤 trois joueurs nommés retrouvent la forme"}, {c:'foot', t:"🪑 ton banc : la trace"}, {c:'risk', t:"🫁 des jambes en moins"}] },
+    dits:[{c:'foot', t:"👤 trois titulaires retrouvent la forme : +de force samedi, et ça dure"}, {c:'foot', t:"🪑 ton banc : la trace"}, {c:'risk', t:"🫁 des jambes en moins"}] },
   { id:'vestiaire', nom:"Le vestiaire", ico:'✊',
     sous:"Une réunion, des quatre-z-yeux, du temps",
     fit:-4, axe:'groupe', ligne:2.6,
     dits:[{c:'foot', t:"✊ les trois lignes se resserrent"}, {c:'foot', t:"🧩 ton vestiaire : la trace"}, {c:'risk', t:"🫁 une séance en moins"}] },
   { id:'bureau', nom:"Le bureau", ico:'📞',
-    sous:"Des coups de fil, un déjeuner, des dossiers",
+    sous:"Des coups de fil, un déjeuner — la séance se fait sans toi",
     fit:0, axe:'reseau', ligneDown:2.6,
-    dits:[{c:'foot', t:"🤝 ton réseau : la trace"}, {c:'risk', t:"✊ tu n'es pas sur le terrain, ils le sentent"}] },
+    /* « Je sais pas si les joueurs s'entraînent ou si c'est comme deux jours de
+       repos » (le propriétaire, 21/12/2026). Ni l'un ni l'autre : une séance
+       normale, sans toi. Leurs jambes ne bougent pas (`fit:0`), rien ne se
+       construit pour eux, et les lignes se relâchent. La carte le dit. */
+    dits:[{c:'foot', t:"🤝 ton réseau : la trace, et ton mercato"}, {c:'neutre', t:"🦵 séance normale sans toi : jambes inchangées"}, {c:'risk', t:"✊ les lignes se relâchent"}] },
   { id:'repos', nom:"Deux jours de repos", ico:'🌿',
     sous:"On rentre chez soi, on revient jeudi",
     fit:11,
@@ -139,7 +143,7 @@ const C_MATCH_FR = 11, C_MERCREDI_FR = 7, C_RECUP_FR = 10.5;
 const C_ATHLE_MAX = 6, C_ATHLE_OUBLI = .82;
 function cCondition(){ return clamp(S.grp.athle || 0, 0, C_ATHLE_MAX); }
 function cRecup(){ return C_RECUP_FR * (1 + cCondition() * .05)
-  * (aCStaff('prepaPhys') ? 1.14 : 1) * (aCPetite('avion') ? 1.09 : 1) * (aCPetite('chef') ? 1.04 : 1); }
+  * (aCStaff('prepaPhys') ? 1.14 : 1); }
 
 function cNouvellePartie(c){
   const base = {}; CAXES.forEach(a => base[a] = 50);
@@ -355,14 +359,30 @@ function cSalaire(){
 /* La force de ton équipe un samedi. C'est la seule formule, et tout l'écran en
    découle : quatre contributions nommées, pour qu'aucun chiffre affiché n'existe
    sans conséquence. L'avantage du terrain vaut 2,40 — c'est l'étalon. */
-function cForce(ecart){
-  return S.club.force + (ecart || 0)
+/* LA FORME DU ONZE (le propriétaire, 21/12/2026 : « les entraînements
+   individuels… leur utilisation elle avait plus trop d'impact sur les
+   joueurs »). Il avait raison, et c'était pire qu'il ne le pensait : la forme
+   d'un joueur ne servait **qu'à choisir le onze**, jamais à la force de
+   l'équipe. Les individuels montaient la forme de trois joueurs de +3,4 et
+   samedi n'en savait rien — mesuré, 0,99 point par match en ne faisant que ça,
+   contre 1,05 pour la vidéo, c'est-à-dire du bruit. La forme moyenne du onze
+   entre maintenant dans la force, centrée sur ce qu'un onze porte d'habitude
+   (0,4 : le coach choisit déjà ceux qui vont bien). À .55, des individuels
+   chaque semaine valent en régime ce que vaut la vidéo chaque semaine. */
+const C_FORME_ONZE = .3, C_FORME_REF = .4;
+function cFormeOnze(onze){
+  if (!onze || !onze.length) return 0;
+  const f = onze.map(x => ((x.ref || x).forme) || 0);
+  return (f.reduce((a, b) => a + b, 0) / f.length - C_FORME_REF) * C_FORME_ONZE;
+}
+function cForce(ecart, fo){
+  return S.club.force + (ecart || 0) + (fo || 0)
     + (vestiaire() - 50) * .04
     + (cAxe('jeu') - 50) * C_JEU
     + (S.grp.plan || 0)
     + (S.grp.fr - 80) * .022;
 }
-function cDetailForce(ecart){
+function cDetailForce(ecart, fo){
   return [
     { k:'effectif', t:"L'effectif", v: S.club.force },
     { k:'groupe', t:"Le vestiaire", v: (vestiaire() - 50) * .04 },
@@ -370,6 +390,7 @@ function cDetailForce(ecart){
     { k:'plan', t:"Le plan de la semaine", v: S.grp.plan || 0 },
     { k:'jambes', t:"Les jambes du groupe", v: (S.grp.fr - 80) * .022 },
     { k:'infirmerie', t:"L'infirmerie", v: ecart || 0 },
+    { k:'forme', t:"La forme du onze", v: fo || 0 },
   ];
 }
 
@@ -389,16 +410,19 @@ function cChoisirSemaine(id){
   if (s.indiv){
     /* Les individuels nomment des gens : c'est ce qui manquait à la 1.0, où
        « travailler avec trois joueurs » ne désignait personne. On prend ceux qui
-       vont le moins bien, parce que c'est ce qu'un coach fait. */
-    const l = S.equipe.filter(j => dispoDe(j)).sort((a, b) => (a.forme || 0) - (b.forme || 0)).slice(0, s.indiv);
+       vont le moins bien **parmi ceux qui jouent** (les quinze premiers du
+       groupe) : le gamin de la réserve en petite forme n'est pas ta priorité de
+       la semaine, et c'était lui qu'on prenait. */
+    const l = S.equipe.filter(j => dispoDe(j)).sort((a, b) => b.niv - a.niv).slice(0, 15)
+      .sort((a, b) => (a.forme || 0) - (b.forme || 0)).slice(0, s.indiv);
     l.forEach(j => bougerForme(j, s.formeIndiv || 2.2));
     S.semaineIndiv = l.map(j => j.nom);
-    txt = l.length ? `Une heure de plus avec ${liste(l.map(j => j.nom))}. Ils sont sortis plus légers.` : '';
+    txt = l.length ? `Une heure de plus avec ${liste(l.map(j => j.nom))}. Ils sont sortis plus légers : samedi, s'ils jouent, l'équipe le sentira — et ça tient quelques semaines.` : '';
   } else S.semaineIndiv = null;
   if (s.ligne){ cBougerVestiaire(s.ligne); txt = `Deux heures à parler. Les lignes se sont reparlé.`; }
   if (s.ligneDown){ cBougerVestiaire(-s.ligneDown * (aCStaff('adjoint') ? .4 : 1));
-    txt = aCStaff('adjoint') ? `Tu as avancé des dossiers. Ton adjoint a tenu la séance comme toi.`
-      : `Tu as avancé des dossiers. Sur le terrain, la séance a tourné sans toi.`; }
+    txt = aCStaff('adjoint') ? `Tu as avancé des dossiers. Ton adjoint a tenu la séance comme toi : une semaine normale, ni plus fatigués, ni plus frais.`
+      : `Tu as avancé des dossiers. Sur le terrain, la séance a tourné sans toi : une semaine normale pour leurs jambes, mais les lignes se sont un peu relâchées.`; }
   if (s.id === 'repos') txt = `Ils sont rentrés chez eux. Jeudi, ils avaient des jambes.`;
   /* La trace : le rendement baisse près du plafond, et c'est le compte rendu qui
      l'apprend — exactement comme pour le joueur·euse. */
@@ -413,10 +437,18 @@ function cChoisirSemaine(id){
     const tete = (S.lectureDure ? .65 : 1) * (aCAchat('mentor') ? 1.12 : 1);
     S.moi.boost[s.axe] = clamp(S.moi.boost[s.axe] + CBOOST * tirage * tete * (cAxe(s.axe) / 100), 0, 14);
     cBougerAxe(s.axe, CTRACE * tirage * tete * marge * 4);
-    txt += ` ` + (tirage >= 1.6 ? `Tu as appris quelque chose cette semaine.`
+    /* Près du plafond, ce que tu as tiré de la séance ne veut plus dire grand-chose :
+       une seule phrase sur toi, pas deux qui se contredisent (« tu as appris
+       quelque chose » puis « tu n'apprends plus grand-chose »). */
+    if (marge >= .08) txt += ` ` + (tirage >= 1.6 ? `Tu as appris quelque chose cette semaine.`
       : tirage >= 1 ? `Du travail honnête.` : `Tu n'as rien tiré de cette séance.`);
     if (S.lectureDure) txt += ` Ton livre te prend la tête, et tes séances en souffrent.`;
-    if (marge < .08) txt += ` À ce niveau-là, tu ne progresses plus beaucoup là-dessus.`;
+    /* Cette phrase parle de **toi**, pas d'eux — et pour les individuels on la
+       lisait comme « la séance ne sert plus à rien » (le propriétaire,
+       21/12/2026). Mesuré : elle sortait une semaine sur deux, pendant que les
+       joueurs gagnaient toujours leurs +3,4 de forme. Elle le dit maintenant. */
+    if (marge < .08) txt += s.indiv ? ` Eux ont pris quelque chose ; toi, à ton niveau, tu n'apprends plus grand-chose de ces séances.`
+      : ` Toi, à ce niveau-là, tu ne progresses plus beaucoup là-dessus.`;
   }
   S.seance = { id:s.id, nom:s.nom, texte: txt.trim() };
   jrn('semaine', `${s.nom}.`);
@@ -452,7 +484,7 @@ const liste = l => l.length <= 1 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' 
 function cJouerAnnexe(info){
   const adv = advAnnexe(info);
   const eq = equipeDuJour(info.c === 'coupe' ? ROTATION_COUPE : ROTATION);
-  const nous = cForce(eq.ecart) + 1.2;
+  const nous = cForce(eq.ecart, cFormeOnze(eq.onze)) + 1.2;
   const diff = nous - adv.force;
   let bn = poisson(tameXG(1.35 * Math.exp(diff / 19)));
   let be = poisson(tameXG(1.35 * Math.exp(-diff / 19)));
@@ -644,7 +676,8 @@ const CMOMENTS = [
 function cLancerMatch(){
   const adv = adversaire(S.journee);
   const eq = cEquipeDuJourLue();
-  const nous = cForce(eq.ecart);
+  const fo = cFormeOnze(eq.onze);
+  const nous = cForce(eq.ecart, fo);
   const porte = adv.dom ? clamp((S.liens.supporters - 50) * .034, -1.2, 1.2) : 0;
   const dyn = dynMatch(S.club.nom, adv.nom);
   const diff = nous - adv.force + (adv.dom ? 2.4 : -2.4) + porte + dyn;
@@ -665,7 +698,7 @@ function cLancerMatch(){
     ecartOnze: eq.ecart, porte, force: nous, dyn, approche: ap.id, esp: espResultat(diff - dyn),
     lam: { n: lamN, e: lamE }, fac: { n:1, e:1 },
     consignes: [{ k:'mt', min:45 }, { k:'chg', min:65 }],
-    detail: cDetailForce(eq.ecart),
+    detail: cDetailForce(eq.ecart, fo), formeOnze: fo,
     ecartForce: (S.club.force + eq.ecart) - adv.force };
 
   const mins = shuffle([...Array(90).keys()].map(i => i + 1));
@@ -1042,7 +1075,7 @@ function cChoisirMoment(i){
   const cle = `${def.id}/${i}`;
   const usee = Math.min(C_LASSE_PMAX, C_LASSE_P * cFoisVu(cle));
   const p = clamp(o.p + (cAxe('banc') - 50) * C_BANC + ent + (S.tribune ? (aCStaff('adjoint') ? -.03 : -.08) : 0) - usee
-    + (aCStaff('analyste') ? .06 : 0) + (aCPetite('images') ? .035 : 0), .1, .93);
+    + (aCStaff('analyste') ? .06 : 0), .1, .93);
   const reussi = Math.random() < p;
   cNoterOption(cle);
   const iss = reussi ? o.ok : o.ko;
@@ -1140,16 +1173,21 @@ function cFinirMatch(){
   LIGNES.forEach(k => { if (Math.abs(S.lignes[k] - l0[k]) >= 1.4)
     mot('vestiaire', S.lignes[k] > l0[k], `${LIGNE_NOM[k]} : ${minuscule(direLigne(k))}`); });
   if (S.tribune) mot('presse', false, "Tu regarderas le prochain match depuis la tribune.");
-  m.detailFin = cDetailForce(m.ecartOnze);
+  m.detailFin = cDetailForce(m.ecartOnze, m.formeOnze);
   S.dernier = m; S.ecran = 'cresultat';
   jrn('match', `${m.adv.dom ? '' : '(ext.) '}${S.club.nom} ${m.bn}-${m.be} ${m.adv.nom}.`);
   sauver(); rendre();
 }
 function cApresMatch(){
   S.eqJour = null;
+  /* Ce qui est pour toi agit à chaque journée, avant que les six mois s'écoulent. */
+  if (aCPetite('appart')) bougerProches(.45);
+  if (aCPetite('agents')) cBougerAxe('reseau', .12);
+  if (aCPetite('seminaires')) cBougerAxe('jeu', .12);
+  userPetites(CPETITES);
   vivreEquipe();
   S.equipe.forEach(j => { if (j.monte)
-    j.niv = Math.min(j.niv + (aCPetite('educ') ? .5 : .3), S.club.force + 12); });
+    j.niv = Math.min(j.niv + .3, S.club.force + 12); });
   LIGNES.forEach(k => S.lignes[k] = clamp(S.lignes[k] * .99
     + (aCPetite('familles') ? .95 : .5) + rnd(-1.8, 1.8)));
   S.ligneRef = S.ligneRef || { ...S.lignes };
@@ -1169,7 +1207,7 @@ function cApresMatch(){
      assez vite, il se blesse ») : ici elle vaut pour vingt-deux personnes. */
   if (S.grp.fr < 48){
     const r = (48 - S.grp.fr) * .0007 * (1 - cCondition() * .085)
-      * (aCStaff('prepaPhys') ? .7 : 1) * (aCPetite('chef') ? .85 : 1);
+      * (aCStaff('prepaPhys') ? .7 : 1);
     S.equipe.forEach(j => { if (dispoDe(j) && Math.random() < r) j.blesse = ri(1, 4); });
   }
   // les jambes reviennent, et c'est la condition du groupe qui dit à quelle vitesse
@@ -1903,43 +1941,46 @@ const CCHANTIERS = [
    fois par an. L'argent d'un entraîneur ne touchait donc rien.
    Même forme que côté joueur·euse, et la même règle : chaque ligne branche une
    mécanique **qui existe déjà** en mode entraîneur·euse, et rien ne s'achète sans se
-   payer. Les petites choses ne valent que la saison ; le staff se garde toute la
+   payer. Les petites choses valent six mois de championnat ; le staff se garde toute la
    carrière mais se paie chaque année (`C_ENTRETIEN`) ; les chantiers ne coûtent rien
    après, et c'est ce qui les distingue. */
 const C_ENTRETIEN = .12;
 const CPETITES = [
-  { id:'avion', ico:'✈️', nom:"Affréter l'avion pour les déplacements",
-    sub:"Plus de huit heures de car un dimanche soir. Ils dorment chez eux.",
-    prix:0.3, quoi:"le groupe récupère mieux entre deux journées",
-    dit:[{c:'foot',t:"🫁 récupération, cette saison"},{c:'risk',t:"⏳ cette saison seulement"}] },
-  { id:'images', ico:'🎬', nom:"Les images de l'adversaire, chaque semaine",
-    sub:"Un analyste payé de ta poche te monte vingt minutes sur celui de samedi.",
-    prix:0.07, quoi:"tes décisions de match réussissent un peu plus",
-    dit:[{c:'foot',t:"🎯 les situations de match"},{c:'risk',t:"⏳ cette saison seulement"}] },
   { id:'familles', ico:'🏡', nom:"Faire venir les familles aux déplacements",
     sub:"Le car des femmes et des gamins derrière le bus de l'équipe. Ça change un vestiaire.",
     prix:0.08, quoi:"les trois ententes montent plus vite",
-    dit:[{c:'foot',t:"✊ les lignes, cette saison"},{c:'risk',t:"⏳ cette saison seulement"}] },
-  { id:'chef', ico:'🥗', nom:"Un chef au centre d'entraînement",
-    sub:"Il cuisine pour vingt-cinq, midi et soir, ce que le préparateur a écrit.",
-    prix:0.12, quoi:"le groupe se blesse moins et récupère un peu mieux",
-    dit:[{c:'foot',t:"🩼 moins de blessures, cette saison"},{c:'risk',t:"⏳ cette saison seulement"}] },
+    dit:[{c:'foot',t:"✊ les lignes"},{c:'risk',t:"⏳ six mois"}] },
   { id:'diner', ico:'🍷', nom:"Un dîner par mois avec le président",
     sub:"Le meilleur restaurant de la ville, à tes frais. Il parle, tu écoutes.",
     prix:0.05, quoi:"le président et la direction t'écoutent",
-    dit:[{c:'foot',t:"🏛️ la confiance, tout de suite"},{c:'risk',t:"⏳ cette saison seulement"}] },
+    dit:[{c:'foot',t:"🏛️ la confiance, tout de suite"},{c:'risk',t:"⏳ six mois"}] },
   { id:'cars', ico:'🚌', nom:"Payer les cars des supporters",
-    sub:"Pour tous les déplacements de la saison. Ils le savent, et ils chantent ton nom.",
+    sub:"Six mois de déplacements. Ils le savent, et ils chantent ton nom.",
     prix:0.06, quoi:"le stade est avec toi",
-    dit:[{c:'foot',t:"📣 le stade, tout de suite"},{c:'risk',t:"⏳ cette saison seulement"}] },
+    dit:[{c:'foot',t:"📣 le stade, tout de suite"},{c:'risk',t:"⏳ six mois"}] },
   { id:'langue', ico:'🗣️', nom:"Des cours de langue, intensifs",
     sub:"Deux heures par jour, avec une professeure qui ne parle pas la tienne.",
     prix:0.04, quoi:"le groupe se rapproche plus vite (à l'étranger seulement)",
-    dit:[{c:'foot',t:"✊ les lignes, cette saison"},{c:'risk',t:"🌍 ne sert qu'à l'étranger"}] },
-  { id:'educ', ico:'🧑‍🏫', nom:"Un éducateur de plus au centre",
-    sub:"Celui qui reste après l'entraînement avec les trois qui veulent rester.",
-    prix:0.06, quoi:"ton jeune progresse plus vite",
-    dit:[{c:'foot',t:"🌱 le gamin qui monte"},{c:'risk',t:"⏳ cette saison seulement"}] },
+    dit:[{c:'foot',t:"✊ les lignes"},{c:'risk',t:"🌍 ne sert qu'à l'étranger"}] },
+  /* CE QUI EST POUR TOI, PAS POUR L'ÉQUIPE (le propriétaire, 21/12/2026 : « l'avion
+     pour les joueurs, c'est pas à moi de le payer. Les images de l'adversaire, pareil.
+     Et pareil pour le chef au centre… il faut que ce soit des trucs un peu plus
+     personnels »). L'avion, les images, le chef et l'éducateur de plus sont des
+     dépenses du club : l'analyste et le préparateur sont déjà dans l'enveloppe staff,
+     et l'adjoint fait monter le gamin. Ils quittent ta poche. Ce qui les remplace est
+     à toi : les tiens, ton carnet d'adresses, ta façon d'entraîner. */
+  { id:'appart', ico:'🏠', nom:"Un appartement pour les tiens, à côté du club",
+    sub:"Ils vivaient à trois heures de route. Pendant six mois, ils sont à dix minutes.",
+    prix:0.1, quoi:"les tiens se rapprochent à chaque journée",
+    dit:[{c:'vie',t:"🏡 les tiens, chaque semaine"},{c:'risk',t:"⏳ six mois"}] },
+  { id:'agents', ico:'🍽️', nom:"Une table pour les agents, le dimanche soir",
+    sub:"Le même restaurant, la même table. Ils viennent te voir, et ils parlent de joueurs.",
+    prix:0.06, quoi:"ton réseau grandit : plus de dossiers au mercato, plus d'appels en juin",
+    dit:[{c:'foot',t:"📇 ton réseau"},{c:'risk',t:"⏳ six mois"}] },
+  { id:'seminaires', ico:'🎓', nom:"Des séminaires d'entraîneurs, un lundi sur deux",
+    sub:"Une salle, un tableau, des collègues que tu ne connais pas et qui ne pensent pas comme toi.",
+    prix:0.08, quoi:"ton jeu progresse, même sans séance vidéo",
+    dit:[{c:'foot',t:"📋 ton jeu"},{c:'risk',t:"⏳ six mois"}] },
 ];
 /* LE STAFF TECHNIQUE EST PAYÉ PAR LE CLUB (le propriétaire, 19/12/2026 : « le coach
    paye son staff, alors que normalement c'est pris en charge par le club »). Il quitte
@@ -2067,12 +2108,12 @@ function cAcheterPetite(id){
   const c = CPETITES.find(x => x.id === id); if (!c || aCPetite(id)) return;
   const q = cCout(c); if (q > (S.argent || 0)) return;
   S.argent = Math.round((S.argent - q) * 1000) / 1000;
-  S.vie.petites = (S.vie.petites || []).concat(id);
+  poserPetite(id);
   /* Ces deux-là agissent tout de suite ; les autres au fil de la saison. */
   if (id === 'diner'){ S.liens.president = clamp(S.liens.president + cGainPresident(6));
     S.liens.direction = clamp(S.liens.direction + 4); }
   if (id === 'cars') S.liens.supporters = clamp(S.liens.supporters + 8);
-  cDireAchat(`${c.nom} : ${sous(q)}. Jusqu'en juin, ${c.quoi} — et pas une journée de plus.`);
+  cDireAchat(`${c.nom} : ${sous(q)}. Pendant six mois de championnat, ${c.quoi} — et pas une journée de plus.`);
   jrn('vie', `${c.nom} — ${sous(q)}.`);
   sauver(); rendre();
 }
@@ -2521,7 +2562,7 @@ function cDemarrerSaison(){
   S.serie = []; S.vuArrets = {}; S.recentArrets = []; S.recentMoments = []; S.hiverFait = false;
   S.prepaFaite = false; S.prepa = null; S.prepaSuite = '';
   S.treveFaite = false; S.ctreve = null; S.avance = 0; S.bonusDossiers = 0;
-  if (S.vie) S.vie.petites = [];
+  finSaisonPetites();
   S.stats = { j:0, v:0, n:0, d:0, bp:0, bc:0, decisions:0 };
   S.moi.an0 = { ...S.moi.base };
   /* LE MÉTIER S'APPREND, DONC LE PLAFOND MONTE (le propriétaire, 13/10/2026 : à

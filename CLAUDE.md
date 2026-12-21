@@ -4132,6 +4132,44 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   - **Aucune migration** (`VERSION` reste à 15) : une offre sans `envie` vaut 0,5, une sauvegarde
     arrêtée sur l'ancien arrêt du directeur sportif garde le joueur qu'il nommait.
 
+- **LA BOUTIQUE DU COACH NE PAIE PLUS POUR L'ÉQUIPE, ET UNE PETITE CHOSE DURE SIX MOIS** (le
+  propriétaire, 21/12/2026 : « l'avion pour les joueurs… les images de l'adversaire… le chef au
+  centre d'entraînement, c'est pas à moi de le payer… il faut que ça soit des trucs plus
+  personnels… financer le trajet des familles sur 6 mois… parce que c'est soit la moitié du
+  championnat, soit toute l'année, c'est un peu bizarre »).
+  - **Quatre petites choses retirées** (l'avion, les images, le chef, l'éducateur : des dépenses
+    d'équipe) et leurs lecteurs avec elles. **Trois ajoutées, pour toi** : un appartement pour les
+    tiens à côté du club (les tiens, chaque journée), une table pour les agents le dimanche soir
+    (ton réseau), des séminaires d'entraîneurs (ton jeu).
+  - **Une petite chose vaut dix-sept journées de championnat, quel que soit le moment de l'achat**
+    (`DUREE_PETITE`, `poserPetite()`, `userPetites()`, dans les deux modes) : achetée à la trêve,
+    elle traverse l'été. Les écrans disent ce qui reste (« encore 9 journées »). Mesuré : **63
+    expirations sur 63, toutes à exactement 17 journées**. Une sauvegarde d'avant garde l'ancienne
+    règle jusqu'à l'été (pas de migration).
+- **LES INDIVIDUELS NE SERVAIENT À RIEN, ET LE BUREAU NE DISAIT PAS CE QU'IL FAISAIT** (même
+  jour : « j'ai l'impression que leur utilisation avait plus trop d'impact sur les joueurs » ;
+  « je sais pas si les joueurs s'entraînent ou si c'est comme deux jours de repos »).
+  - **La forme d'un joueur n'entrait pas dans la force de l'équipe** en mode entraîneur·euse : elle
+    ne servait qu'à choisir le onze. Les individuels montaient trois joueurs de +3,4 et samedi n'en
+    savait rien — mesuré, 0,99 point par match en ne faisant que ça, contre 1,05 pour la vidéo.
+    `cFormeOnze()` fait entrer la forme moyenne du onze dans `cForce()`, centrée sur ce qu'un onze
+    porte d'habitude (0,4) et à `C_FORME_ONZE`=.3 (à .55, les individuels écrasaient tout : 1,27
+    point par match). Mesuré, une séance répétée toute la saison, 20 à 24 carrières : vidéo
+    **1,08**, individuels **1,13**, vestiaire **1,12**, athlétique **0,97** — dans le bruit les uns
+    des autres, donc un choix et non un réflexe.
+  - **Les trois joueurs sont pris parmi les quinze qui jouent**, pas dans la réserve : mesuré avant,
+    19 % des séances allaient à quelqu'un qui ne jouait pas samedi.
+  - **La phrase « tu ne progresses plus beaucoup » parlait de toi** (ton banc, près de son plafond),
+    et sortait une semaine sur deux : il la lisait comme « la séance ne sert plus ». Elle le dit
+    (« eux ont pris quelque chose ; toi, tu n'apprends plus grand-chose ») et remplace la phrase sur
+    ton tirage au lieu de la contredire.
+  - **Le bureau** : une séance normale sans toi — jambes inchangées (`fit:0`), rien de construit
+    pour eux, les lignes se relâchent (moins avec un adjoint). La carte et le compte rendu le
+    disent.
+  - **Vérifié** : invariants du coach à zéro (score = film, buts hors terrain, notes) ; migration des
+    sauvegardes en ligne (coach et joueur·euse, en semaine et en plein match) ; `tests/simulate.js`
+    → `ERRORS: none`. Le mode joueur·euse n'est pas touché par la forme du onze.
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.

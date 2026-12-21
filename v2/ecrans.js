@@ -453,7 +453,7 @@ function rapportDetail(){
       + ` · entretien ${(S.vie || {}).entretien || 0}`);
     l.push(`  staff : ${((S.vie || {}).achats || []).map(id => id + ' n' + nivStaff(id)).join(', ') || 'rien'}`
       + ` · prix : ${BOUTIQUE.map(c => `${c.id} ${c.niv ? c.niv.map(x => x.prix).join('/') : coutAchat(c)}`).join(', ')}`);
-    l.push(`  cette saison : ${((S.vie || {}).petites || []).join(', ') || 'rien'}`
+    l.push(`  six mois : ${((S.vie || {}).petites || []).map(id => id + ' ' + restePetite(id)).join(', ') || 'rien'}`
       + ` · prix : ${PETITES.map(c => `${c.id} ${coutPetite(c)}`).join(', ')}`
       + ` · avance versée ${S.avance || 0}`);
     l.push(`  chantiers : ${((S.vie || {}).chantiers || []).map(x => x.id).join(', ') || 'rien'}`
@@ -478,7 +478,7 @@ function rapportDetail(){
     const pq = S.mode === 'coach' ? cCout : coutPetite;
     l.push(`  staff : ${(v.achats || []).join(', ') || 'rien'}`
       + ` · entretien ${v.entretien || 0} · prix : ${bo.map(c => `${c.id} ${cq(c)}`).join(', ')}`);
-    l.push(`  cette saison : ${(v.petites || []).join(', ') || 'rien'}`
+    l.push(`  six mois : ${(v.petites || []).map(id => id + ' ' + restePetite(id)).join(', ') || 'rien'}`
       + ` · prix : ${pt.map(c => `${c.id} ${pq(c)}`).join(', ')}`);
     if (S.ecran === 'ctreve') l.push(`  la trêve : avance ${S.avance || 0}`
       + ` · choisi ${(S.ctreve || {}).fait ? (S.ctreve.fait.id + ' → « ' + S.ctreve.suite + ' »') : 'rien encore'}`
@@ -591,8 +591,8 @@ function situationHTML(ouvert){
     + (ach.length ? celSit('\u{1F6CE}\ufe0f', "Ton staff", ach.map(id => {
         const c = BOUTIQUE.find(x => x.id === id); return c ? `${c.ico} ${nomStaff(c).toLowerCase()} — ${quoiStaff(c)}` : ''; })
         .filter(Boolean).join(' · '), true) : '')
-    + (pet.length ? celSit('\u{1F5D3}\ufe0f', "Cette saison", pet.map(id => {
-        const c = PETITES.find(x => x.id === id); return c ? `${c.ico} ${c.nom.toLowerCase()} — ${c.quoi}` : ''; })
+    + (pet.length ? celSit('\u{1F5D3}\ufe0f', "Pour six mois", pet.map(id => {
+        const c = PETITES.find(x => x.id === id); return c ? `${c.ico} ${c.nom.toLowerCase()} — ${c.quoi} (${motReste(id)})` : ''; })
         .filter(Boolean).join(' · '), true) : '')
     + (chs.length ? celSit('\u{1F3D7}\ufe0f', "Ce que tu as bâti", chs.map(x =>
         `${x.nom.toLowerCase()} (${x.annee})`).join(' · '), true) : '');
@@ -1214,9 +1214,9 @@ function boutiqueHTML(){
           a.length ? `${a.length} chose${a.length > 1 ? 's' : ''} pour le football` : '',
           ch.length ? `${ch.length} chantier${ch.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(', ')}.`
       : `Rien d'acheté pour l'instant.`}</p>
-    <h4 class="sub" style="margin:10px 0 4px">Les petites choses — seulement cette saison</h4>
+    <h4 class="sub" style="margin:10px 0 4px">Les petites choses — six mois de championnat</h4>
     ${PETITES.map(c => ligne(c, coutPetite(c), aPetite(c.id), `acheterPetite('${c.id}')`,
-      aPetite(c.id) ? `${c.quoi} — jusqu'en juin` : null)).join('')}
+      aPetite(c.id) ? `${c.quoi} — ${motReste(c.id)}` : null)).join('')}
     <h4 class="sub" style="margin:12px 0 4px">Pour le football — ça dure toute la carrière</h4>
     ${BOUTIQUE.map(c => {
       /* Un métier à niveaux qu'on a déjà : ce qu'on a, puis le cran suivant. */

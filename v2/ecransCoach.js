@@ -95,8 +95,9 @@ function cSituationHTML(ouvert){
       sc.map(c => `${c.ico} ${minuscule(c.quoi)}`).join(' · '), 'stf',
       `Payé par le club, sur une enveloppe de ${sous(cEnveloppeStaff())} par an. Tu le choisis à la préparation de l'été.`) : '',
     st.length || pt.length ? celSit('🛎️', "Payé de ta poche",
-      st.concat(pt).map(c => `${c.ico} ${minuscule(c.quoi)}`).join(' · '), 'poche',
-      "Ce que tu t'offres à toi : l'attaché de presse, l'agent, et ce qui ne vaut que la saison.") : '',
+      st.map(c => `${c.ico} ${minuscule(c.quoi)}`)
+        .concat(pt.map(c => `${c.ico} ${minuscule(c.quoi)} (${motReste(c.id)})`)).join(' · '), 'poche',
+      "Ce que tu t'offres à toi : l'attaché de presse, l'agent, et ce qui ne dure que six mois.") : '',
     tr.length ? celSit('🏗️', "Ce que tu as bâti", tr.map(x => x.nom).join(' · '), 'ch',
       "C'est la seule chose du parcours qui te survit.") : '',
   ].filter(Boolean).join('');
@@ -751,9 +752,9 @@ function cBoutiqueHTML(){
           a.length ? `${a.length} chose${a.length > 1 ? 's' : ''} pour le football` : '',
           ch.length ? `${ch.length} chantier${ch.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(', ')}.`
       : `Rien d'acheté pour l'instant.`}</p>
-    <h4 class="sub" style="margin:10px 0 4px">Les petites choses — seulement cette saison</h4>
+    <h4 class="sub" style="margin:10px 0 4px">Les petites choses — six mois de championnat</h4>
     ${CPETITES.filter(c => c.id !== 'langue' || cAEtranger() || aCPetite(c.id)).map(c => ligne(c, cCout(c), aCPetite(c.id), `cAcheterPetite('${c.id}')`,
-      aCPetite(c.id) ? `${c.quoi} — jusqu'en juin` : null)).join('')}
+      aCPetite(c.id) ? `${c.quoi} — ${motReste(c.id)}` : null)).join('')}
     <h4 class="sub" style="margin:12px 0 4px">Ceux qui travaillent pour toi, pas pour le club — ça se paie chaque année</h4>
     <p class="sub">Ton adjoint, ton préparateur, ton analyste et ton recruteur sont payés par le club : tu les choisis à la préparation de l'été.</p>
     ${CBOUTIQUE.map(c => ligne(c, cCout(c), aCAchat(c.id), `cAcheter('${c.id}')`)).join('')}
