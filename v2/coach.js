@@ -2782,11 +2782,13 @@ function cDemarrerSaison(){
   const partis = mv.filter(x => x.de === S.club.nom);
   const brut = partis.reduce((a, x) => a + cValeur(x.niv, x.age) * .9, 0);
   cLireEffectif(true);
-  S.demandes = cTirerDemandes();
   S.mercatoVu = mv;
   S.annee++;
   const e = monClub();
   S.club = { nom: S.club.nom, force: e ? e.force : S.club.force };
+  /* Les demandes se tirent sur l'année qui commence : le prix du marché d'un joueur
+     dépend de l'année, et une demande tirée la veille pouvait tomber sous lui. */
+  S.demandes = cTirerDemandes();
   /* ET ELLE A UN PLAFOND (le propriétaire, 13/10/2026 : son journal annonce 181 puis
      201 M€ pour deux départs, c'est-à-dire **plus que tout le reste de son budget
      réuni** — et il en garde 94 % parce que président et direction sont à 100). La
@@ -3313,6 +3315,40 @@ const C_PLAF_VENTE = 1.3;
 function cPartVente(){
   return clamp(.80 + (S.liens.president - 50) * .003 + (S.liens.direction - 50) * .002, .62, .94);
 }
+/* UNE VENTE EST UNE VENTE, ET UNE DEMANDE VAUT PLUS QUE LE MARCHÉ (le propriétaire,
+   21/12/2026, sur Chelsea qui voulait Esteves : « l'offre est du montant quasiment du
+   prix de vente si c'est moi qui le vends… même s'ils refusent, moi je peux le revendre
+   même plus cher de mon côté »). Deux défauts à la fois : vendre toi-même créditait
+   **tout** le prix, quand une demande passait par la part du club et son plafond ; et
+   une demande était tirée autour du prix du marché (×.9 à ×1,15). Refuser ou faire
+   monter ne coûtait donc rien, puisqu'on pouvait toujours vendre plus cher seul.
+   Désormais toute vente passe par la même porte (`cEncaisserVente()` : la part du club,
+   le plafond de l'enveloppe), et un club qui vient chercher un joueur paie au-dessus du
+   marché (`C_PRIME_DEMANDE`). Refuser, c'est renoncer à cette prime.
+   **Et la prime passe au-dessus du plafond** : le plafond de l'enveloppe (13/10) borne ce
+   que vaut un joueur sur le marché, pas ce qu'un club accepte de payer en plus. Sans ça,
+   une fois l'enveloppe pleine, la demande et la vente à la main rapportaient la même
+   somme (mesuré : 20 demandes sur 59), et refuser redevenait gratuit. `marche` est le
+   prix du marché du même joueur : ce qui est en dessous passe par le plafond, ce qui
+   est au-dessus n'entre qu'avec la part du club. */
+const C_PRIME_DEMANDE = [1.12, 1.4];
+function cPrixVente(j){ return Math.round(cValeur(j.niv, j.age) * .9 * 1000) / 1000; }
+function cNetVente(prix, marche){
+  const m = S.marche, part = cPartVente();
+  const base = Math.min(prix, marche == null ? prix : marche), prime = prix - base;
+  const reste = Math.max(0, ((m && m.plafVente) || Infinity) - ((m && m.vendu) || 0));
+  return Math.round((Math.min(base * part, reste) + prime * part) * 1000) / 1000;
+}
+function cEncaisserVente(prix, marche){
+  const m = S.marche, part = cPartVente();
+  const credit = cNetVente(prix, marche);
+  if (prix * part > credit + 1e-9) m.venduPlaf = true;
+  m.vendu = Math.round(((m.vendu || 0) + credit) * 1000) / 1000;
+  m.venduBrut = Math.round(((m.venduBrut || 0) + prix) * 1000) / 1000;
+  m.venduPart = part;
+  m.budget = Math.round((m.budget + credit) * 1000) / 1000;
+  return credit;
+}
 function cOuvrirMercato(hiver){
   /* L'indemnité des départs de l'été entre dans la fenêtre d'été, une seule fois :
      `mercato()` ne tourne qu'à `cDemarrerSaison()`, donc l'hiver n'en a pas. */
@@ -3402,7 +3438,7 @@ function cVentesQuiSuffisent(x){
   const m = cManque(x); if (!m) return [];
   return (S.equipe || []).filter(j => !j.recrue
       && (S.equipe || []).filter(y => y.poste === j.poste).length > FORMATION[j.poste])
-    .map(j => ({ j, prix: Math.round(cValeur(j.niv, j.age) * .9 * 1000) / 1000, sal: cSalDe(j) }))
+    .map(j => ({ j, prix: cNetVente(cPrixVente(j)), sal: cSalDe(j) }))
     .filter(v => v.prix >= m.argent && v.sal >= m.sal)
     .sort((a, b) => a.j.niv - b.j.niv)
     .slice(0, 3);
@@ -3455,7 +3491,7 @@ function cVendre(nom){
   const m = S.marche; if (!m) return;
   const j = (S.equipe || []).find(x => x.nom === nom); if (!j) return;
   if ((S.equipe || []).filter(x => x.poste === j.poste).length <= FORMATION[j.poste]) return;
-  const prix = Math.round(cValeur(j.niv, j.age) * .9 * 1000) / 1000;
+  const prix = cPrixVente(j);
   /* Il va quelque part : un club qui a besoin de ce poste, sinon à l'étranger. Un
      départ sans destination, c'est un joueur qui s'évapore. */
   const pris = nomsPris();
@@ -3469,7 +3505,7 @@ function cVendre(nom){
   }
   const titulaire = cMonOnze(j.poste) <= j.niv;
   S.equipe.splice(S.equipe.indexOf(j), 1);
-  m.budget = Math.round((m.budget + prix) * 1000) / 1000;
+  const credit = cEncaisserVente(prix);
   m.out.push({ nom:j.nom, poste:j.poste, age:j.age, niv:j.niv, prix, vers: vers ? vers.nom : null, titulaire });
   /* Vendre un titulaire casse la ligne : c'est le coût, et il est plus lourd que
      celui d'une recrue. Vendre un remplaçant ne coûte presque rien — c'est
@@ -3477,7 +3513,7 @@ function cVendre(nom){
   cBougerLigne(LIGNE_DU_POSTE[j.poste], titulaire ? -3.2 : -.8);
   if (titulaire) S.liens.supporters = clamp(S.liens.supporters - 4);
   cSyncEffectif();
-  jrn('mercato', `${j.nom} part${vers ? ` à ${vers.nom}` : " à l'étranger"} pour ${sous(prix)}.`);
+  jrn('mercato', `${j.nom} part${vers ? ` à ${vers.nom}` : " à l'étranger"} pour ${sous(prix)} : ${sous(credit)} entrent dans ton budget.`);
   m.deck.forEach(y => { y.faisable = y.prix <= m.budget && cMasse() + y.sal <= cPlafondDur(); });
   sauver(); rendre();
 }
@@ -3514,7 +3550,7 @@ function cTirerDemandes(){
     pris.add(j.nom);
     out.push({ nom:j.nom, poste:po, age:j.age, niv:j.niv, tit,
       vers: vers ? vers.nom : null, veut,
-      prix: Math.round(cValeur(j.niv, j.age) * .9 * rnd(.9, 1.15) * 1000) / 1000 });
+      prix: Math.round(cPrixVente(j) * rnd(C_PRIME_DEMANDE[0], C_PRIME_DEMANDE[1]) * 1000) / 1000 });
   }
   return out;
 }
@@ -3539,14 +3575,7 @@ function cDemandeVendre(d, t){
     }
     cSyncEffectif();
   }
-  const part = cPartVente();
-  const reste = Math.max(0, (m.plafVente || Infinity) - (m.vendu || 0));
-  const credit = Math.round(Math.min(d.prix * part, reste) * 1000) / 1000;
-  if (d.prix * part > reste) m.venduPlaf = true;
-  m.vendu = Math.round(((m.vendu || 0) + credit) * 1000) / 1000;
-  m.venduBrut = Math.round(((m.venduBrut || 0) + d.prix) * 1000) / 1000;
-  m.venduPart = part;
-  m.budget = Math.round((m.budget + credit) * 1000) / 1000;
+  const credit = cEncaisserVente(d.prix, j ? cPrixVente(j) : d.prix);
   m.out.push({ nom:d.nom, poste:d.poste, age:d.age, niv:d.niv, prix:d.prix, vers:d.vers, titulaire:d.tit });
   m.dit = t || `${d.nom} part ${d.vers ? `à ${d.vers}` : "à l'étranger"} pour ${sous(d.prix)} : ${sous(credit)} entrent dans ton budget.`;
   jrn('mercato', m.dit);

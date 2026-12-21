@@ -1332,9 +1332,34 @@ function ecranMercato(){
    ce qu'on a déjà — parce que c'est ça qu'on ne voyait nulle part — puis ce qui est en
    vente, et il grise ce qu'on ne peut pas se payer au lieu de le cacher : savoir qu'une
    école de foot coûte trois fois ce qu'on a est une information. */
+/* LE BANDEAU DE LA VIE (le propriétaire, 21/12/2026 : « garder la ligne du haut comme
+   on a fait pour le mercato, où il y a les infos importantes qui restent… et après le
+   reste défile en dessous. Et du coup j'ai toujours l'information dont j'ai besoin sous
+   les yeux quand je veux faire le choix »). Partagé par les deux modes, sur l'écran de
+   la vie et sur la trêve : ce que la saison rapporte, ce qu'on a de côté, ce qu'on a
+   déjà (et ce que ça coûte chaque année), ce qu'on a construit. Il remplace les trois
+   tuiles du haut et la liste « Ce que tu as déjà construit », qui disaient la même chose. */
+function vieBandeauHTML(o){
+  const ico = l => l.length
+    ? `<span class="vicos">${l.map(x => `<span title="${esc(x.nom)}">${esc(x.ico)}</span>`).join('')}</span>`
+    : `<i class="sub">rien</i>`;
+  const ent = (S.vie && S.vie.entretien) || 0;
+  return `<div class="mbandeau vbandeau">
+    <span class="mcase"><i class="ml">${esc(o.saisonLabel)}</i><span>💶 <b class="money">${esc(sous(o.saison || 0))}</b></span></span>
+    <span class="mcase"><i class="ml">De côté</i><span>🏦 <b class="money">${esc(sous(S.argent || 0))}</b></span></span>
+    <span class="mcase"><i class="ml">Déjà à toi</i>${ico(o.possede)}${ent ? `<i class="sub mtol">${esc(sous(ent))} par an</i>` : ''}</span>
+    <span class="mcase"><i class="ml">Construit</i>${ico(o.construit)}</span>
+  </div>`;
+}
+function vieBandeauJoueur(saison, label){
+  const v = S.vie || {};
+  return vieBandeauHTML({ saison, saisonLabel: label,
+    possede: [...BOUTIQUE.filter(c => aAchat(c.id)).map(c => ({ ico:c.ico, nom:nomStaff(c) })),
+      ...PETITES.filter(c => aPetite(c.id)).map(c => ({ ico:c.ico, nom:c.nom }))],
+    construit: (v.chantiers || []).filter(x => !x.coule)
+      .map(x => ({ ico:(CHANTIERS.find(c => c.id === x.id) || {}).ico || '✅', nom:x.nom })) });
+}
 function boutiqueHTML(){
-  const a = (S.vie && S.vie.achats) || [];
-  const pe = (S.vie && S.vie.petites) || [];
   const ch = (S.vie && S.vie.chantiers) || [];
   const peut = q => q <= (S.argent || 0);
   const ligne = (c, q, prise, onclick, suffixe) => prise
@@ -1344,11 +1369,6 @@ function boutiqueHTML(){
         peut(q) ? onclick : null,
         peut(q) ? '' : `Il te manque ${sous(Math.round((q - (S.argent || 0)) * 1000) / 1000)}.`);
   return `<h3>La boutique</h3>
-    <p class="sub">${esc(sous(S.argent || 0))} de côté. ${a.length || ch.length || pe.length
-      ? `Tu as déjà ${[pe.length ? `${pe.length} chose${pe.length > 1 ? 's' : ''} pour six mois` : '',
-          a.length ? `${a.length} chose${a.length > 1 ? 's' : ''} pour le football` : '',
-          ch.length ? `${ch.length} chantier${ch.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(', ')}.`
-      : `Rien d'acheté pour l'instant.`}</p>
     <h4 class="sub" style="margin:10px 0 4px">Les petites choses — six mois de championnat</h4>
     ${PETITES.map(c => ligne(c, coutPetite(c), aPetite(c.id), `acheterPetite('${c.id}')`,
       aPetite(c.id) ? `${c.quoi} — ${motReste(c.id)}` : null)).join('')}
@@ -1382,6 +1402,7 @@ function ecranTreve(){
   const moy = moyenneNotes();
   return `<div class="card no-sticky">
     <div class="step">Trêve ${S.annee + 1} · ${S.journee}ᵉ journée sur ${JOURNEES} · ${S.moi.age} ans</div>
+    ${vieBandeauJoueur(S.avance || 0, "Versé à la trêve")}
     <div class="big-ico">${fait ? '🧳' : '❄️'}</div>
     <h2>${fait ? esc(t.fait.nom) : "Quinze jours sans match"}</h2>
     ${fait ? `<p class="narr">${esc(t.suite)}</p>`
@@ -1407,25 +1428,18 @@ function ecranVie(){
   const primes = (v.primes || []);
   return `<div class="card no-sticky">
     <div class="step">Été ${S.annee} · ${S.moi.age} ans · en dehors du terrain</div>
+    ${vieBandeauJoueur(v.gagne || 0, "Cette saison")}
     <div class="big-ico">${fait ? '🤝' : '🏡'}</div>
     <h2>${fait ? esc(v.fait.nom) : "Ce que tu fais de tout ça"}</h2>
     ${fait ? `<p class="narr">${esc(v.suite)}</p>` : `<p class="narr">Six semaines sans match, un compte qui a grossi, et des gens qui attendent de tes nouvelles.</p>`}
-    <div class="stats">
-      <div><div class="v">${esc(sous(v.gagne || 0))}</div><div class="k">cette saison</div></div>
-      <div><div class="v">${esc(sous(S.argent || 0))}</div><div class="k">de côté</div></div>
-      <div><div class="v">${(v.chantiers || []).length}</div><div class="k">construit</div></div>
-    </div>
     ${primes.length ? `<p class="sub">Dont les primes : ${esc(primes.join(', '))}.</p>` : ''}
     <div class="sit"><div><span class="k">LES TIENS</span><span class="v">${esc(direProches())}</span></div></div>
-    ${(v.chantiers || []).length ? `<h3>Ce que tu as déjà construit</h3>
-      <div class="mvts">${v.chantiers.map(c => `<div class="in"><span class="i">${esc((CHANTIERS.find(x => x.id === c.id) || {}).ico || '✅')}</span>
-        <span><b>${esc(c.nom)}</b> <i>${c.annee ? `depuis ${c.annee}` : ''}${c.coule ? ' — a coulé' : ''}</i></span></div>`).join('')}</div>` : ''}
     ${v.suiteAchat ? `<p class="sub">${esc(v.suiteAchat)}</p>` : ''}
     ${fait ? `${boutiqueHTML()}
         <div class="btn-row"><button class="btn" onclick="finirVie()">La saison qui vient →</button></div>`
-      : `${boutiqueHTML()}
-        <h3>Et cette année</h3>
-        ${VIE_CHOIX.map(c => optHTML(c.ico, c.nom, c.sub, c.dit, `choisirVie('${c.id}')`)).join('')}`}
+      : `<h3>Et cette année</h3>
+        ${VIE_CHOIX.map(c => optHTML(c.ico, c.nom, c.sub, c.dit, `choisirVie('${c.id}')`)).join('')}
+        ${boutiqueHTML()}`}
   </div>`;
 }
 

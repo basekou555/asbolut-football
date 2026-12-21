@@ -4354,6 +4354,29 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   *Piège de mesure* : un bouton caché sous le bandeau collant du mercato fait défiler l'outil de
   test lui-même.
 
+- **UNE DEMANDE VAUT PLUS QUE LE MARCHÉ** (le propriétaire, 21/12/2026, sur Chelsea qui voulait
+  Esteves pour 5,1 M€ quand sa tuile disait 5,2 M€ « à la vente » : « même s'ils refusent, moi je
+  peux le revendre même plus cher de mon côté »). Deux défauts. (1) Vendre soi-même créditait
+  **tout** le prix, alors qu'une demande passait par la part du club et le plafond de l'enveloppe :
+  toute vente passe désormais par la même porte (`cPrixVente()`, `cNetVente()`,
+  `cEncaisserVente()`), et la tuile dit « pour ton budget », le montant net. (2) Une demande était
+  tirée autour du prix du marché (×0,9 à ×1,15) : elle paie maintenant **12 à 40 % au-dessus**
+  (`C_PRIME_DEMANDE`), et **la prime passe au-dessus du plafond** — sans ça, une fois l'enveloppe
+  pleine, les deux rapportaient la même somme (mesuré : 20 demandes sur 59). Les demandes se tirent
+  sur l'année qui commence (le prix du marché dépend de l'année ; tirées la veille, elles pouvaient
+  tomber sous lui). La demande affiche ce qu'une vente à la main rapporterait. Mesuré, 96 saisons
+  de coach : la demande rapporte plus que la vente à la main **76 fois sur 78** (les deux autres :
+  des joueurs à quelques milliers d'euros, écart perdu à l'arrondi), ratio au prix du marché 1,11 à
+  1,50, crédit = montant affiché à chaque fois, zéro erreur.
+- **LE BANDEAU DE LA VIE** (même jour : « garder la ligne du haut comme on a fait pour le
+  mercato… le montant que je vais gagner cette année, ce que j'ai de côté, ce que j'ai construit…
+  et après le reste défile en dessous »). `vieBandeauHTML()` (partagé), collant en haut de l'écran
+  de la vie et de la trêve, dans les deux modes : ce que la saison rapporte (ou l'avance versée à
+  la trêve), ce qu'on a de côté, ce qu'on possède en icônes avec son coût par an, ce qu'on a
+  construit en icônes. Il remplace les trois tuiles, la liste « Ce que tu as déjà construit » et la
+  phrase d'ouverture de la boutique, qui disaient la même chose. Sur l'écran de la vie, **le choix
+  de l'année passe avant la boutique**.
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.

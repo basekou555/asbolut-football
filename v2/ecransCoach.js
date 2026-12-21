@@ -688,7 +688,7 @@ const TRIS_VENDRE = [
   { cle:'min',    nom:"minutes", v: x => x.min || 0 },
   { cle:'age',    nom:"âge",     v: x => -x.age },
   { cle:'sal',    nom:"salaire", v: x => x.sal },
-  { cle:'val',    nom:"valeur",  v: x => x.vente },
+  { cle:'val',    nom:"valeur",  v: x => x.brut },
 ];
 function cTrierVendre(cle){
   if (triVendre.cle === cle && cle !== 'ligne') triVendre.sens = -triVendre.sens;
@@ -696,11 +696,12 @@ function cTrierVendre(cle){
   rendreSurPlace();
 }
 function cVendreHTML(){
-  /* La valeur affichée est celle d'une vente (×.9), celle que `cVendre()` créditera. */
+  /* La valeur affichée est ce que la vente mettrait dans ton budget : le prix (×.9),
+     moins la part du club et dans la limite de l'enveloppe — ce que `cVendre()` crédite. */
   const l = effectifTrie().map(x => {
     const j = (S.equipe || []).find(y => y.nom === x.nom);
     return j ? Object.assign({}, x, { j, sal: cSalDe(j),
-      vente: Math.round(cValeur(j.niv, j.age) * .9 * 1000) / 1000 }) : null;
+      brut: cPrixVente(j), vente: cNetVente(cPrixVente(j)) }) : null;
   }).filter(Boolean).filter(x => !filtreVendre || x.j.poste === filtreVendre);
   const t = TRIS_VENDRE.find(x => x.cle === triVendre.cle) || TRIS_VENDRE[0];
   const plat = t.cle !== 'ligne';
@@ -708,7 +709,7 @@ function cVendreHTML(){
     const j = x.j;
     const peut = (S.equipe || []).filter(y => y.poste === j.poste).length > FORMATION[j.poste];
     return tuileEffHTML(x, { poste: plat, recrue: j.recrue,
-      bas: `<span class="money"><b>${esc(sous(x.vente))}</b> à la vente · ${esc(sous(x.sal))}/an</span>${peut
+      bas: `<span class="money"><b>${esc(sous(x.vente))}</b> pour ton budget · ${esc(sous(x.sal))}/an</span>${peut
         ? `<button class="mini" onclick="cVendre('${j.nom.replace(/'/g, "\\'")}')">Vendre</button>`
         : `<span class="sub">le onze</span>`}` });
   };
@@ -733,10 +734,11 @@ function cVendreHTML(){
 /* Une demande d'un autre club : qui, combien, ce qu'en pense le joueur, et trois réponses. */
 function cDemandeHTML(d, i){
   const po = POSTES.find(p => p.id === d.poste);
-  const part = cPartVente();
+  const j = (S.equipe || []).find(x => x.nom === d.nom) || { niv:d.niv, age:d.age };
   return `<div class="demande"><b>${esc(d.vers || "Un club étranger")} veut ${esc(d.nom)}</b>
     <span class="sub">${esc(po ? po.nom.toLowerCase() : d.poste)}, ${d.age} ans${d.tit ? ', titulaire' : ''} — ${esc(sous(d.prix))} sur la table,
-      ${esc(sous(Math.round(d.prix * part * 1000) / 1000))} pour ton budget. ${d.veut ? "<b>Il veut y aller.</b>" : "Il n'a pas envie de partir."}</span>
+      ${esc(sous(cNetVente(d.prix, cPrixVente(j))))} pour ton budget. ${d.veut ? "<b>Il veut y aller.</b>" : "Il n'a pas envie de partir."}</span>
+    <span class="sub">Vendu par toi sur le marché : ${esc(sous(cNetVente(cPrixVente(j))))} pour ton budget.</span>
     ${d.nego ? `<span class="sub">🤝 ${esc(d.nego)}</span>` : ''}
     <div class="row" style="margin-top:8px">
       <button class="opt" style="flex:1" onclick="cDemande(${i},'ok')"><span class="ico">✅</span><span><b>Accepter</b></span></button>
@@ -896,9 +898,15 @@ function cStaffHTML(){
    montre ce qu'on a déjà, puis ce qui est en vente — et il **grise** ce qu'on ne peut
    pas se payer au lieu de le cacher : savoir qu'un club de village coûte neuf ans de
    salaire est une information. */
+function cVieBandeau(saison, label){
+  const v = S.vie || {};
+  return vieBandeauHTML({ saison, saisonLabel: label,
+    possede: [...CBOUTIQUE.filter(c => aCAchat(c.id)).map(c => ({ ico:c.ico, nom:c.nom })),
+      ...CPETITES.filter(c => aCPetite(c.id)).map(c => ({ ico:c.ico, nom:c.nom }))],
+    construit: (v.chantiers || []).filter(x => !x.coule)
+      .map(x => ({ ico:(CCHANTIERS.find(c => c.id === x.id) || {}).ico || '✅', nom:x.nom })) });
+}
 function cBoutiqueHTML(){
-  const a = ((S.vie || {}).achats) || [];
-  const pe = ((S.vie || {}).petites) || [];
   const ch = ((S.vie || {}).chantiers) || [];
   const peut = q => q <= (S.argent || 0);
   const ligne = (c, q, prise, onclick, suffixe) => prise
@@ -908,11 +916,6 @@ function cBoutiqueHTML(){
         peut(q) ? onclick : null,
         peut(q) ? '' : `Il te manque ${sous(Math.round((q - (S.argent || 0)) * 1000) / 1000)}.`);
   return `<h3>La boutique</h3>
-    <p class="sub">${esc(sous(S.argent || 0))} de côté. ${a.length || ch.length || pe.length
-      ? `Tu as déjà ${[pe.length ? `${pe.length} chose${pe.length > 1 ? 's' : ''} pour six mois` : '',
-          a.length ? `${a.length} chose${a.length > 1 ? 's' : ''} pour le football` : '',
-          ch.length ? `${ch.length} chantier${ch.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(', ')}.`
-      : `Rien d'acheté pour l'instant.`}</p>
     <h4 class="sub" style="margin:10px 0 4px">Les petites choses — six mois de championnat</h4>
     ${CPETITES.filter(c => c.id !== 'langue' || cAEtranger() || aCPetite(c.id)).map(c => ligne(c, cCout(c), aCPetite(c.id), `cAcheterPetite('${c.id}')`,
       aCPetite(c.id) ? `${c.quoi} — ${motReste(c.id)}` : null)).join('')}
@@ -934,6 +937,7 @@ function ecranCTreve(){
   const pos = cl.findIndex(e => e.nom === S.club.nom) + 1;
   return `<div class="card no-sticky">
     <div class="step">Trêve d'hiver · ${S.journee}ᵉ journée sur ${JOURNEES} · ${esc(S.club.nom)}</div>
+    ${cVieBandeau(S.avance || 0, "Versé à la trêve")}
     <div class="big-ico">${fait ? '📋' : '❄️'}</div>
     <h2>${fait ? esc(t.fait.nom) : "Quinze jours"}</h2>
     <p class="narr">${fait ? esc(t.suite)
@@ -943,7 +947,6 @@ function ecranCTreve(){
       <div><div class="v">${pos}ᵉ</div><div class="k">à la trêve</div></div>
       <div><div class="v">${S.stats.v}-${S.stats.n}-${S.stats.d}</div><div class="k">v-n-d</div></div>
       <div><div class="v">${S.stats.bp}:${S.stats.bc}</div><div class="k">buts</div></div>
-      <div><div class="v">${esc(sous(S.argent || 0))}</div><div class="k">de côté</div></div>
     </div>
     <div class="sit">${celSit('🫁', "Les jambes du groupe", cDireJambes(), 'fit', null)}
       ${celSit('🏋️', "La condition", cDireCondition(), 'cond', null)}</div>
@@ -959,32 +962,24 @@ function ecranCVie(){
   const v = S.vie || { chantiers:[] };
   const fait = !!v.fait;
   const primes = v.primes || [];
-  const traces = v.chantiers || [];
   return `<div class="card no-sticky">
     <div class="step">Été ${S.annee} · ${S.moi.age} ans · en dehors du terrain</div>
+    ${cVieBandeau(v.gagne || 0, "Cette saison")}
     <div class="big-ico">${fait ? '🤝' : '🏡'}</div>
     <h2>${fait ? esc(v.fait.nom) : "Ce que tu fais de tout ça"}</h2>
     <p class="narr">${fait ? esc(v.suite)
       : "Six semaines sans match, un compte qui a grossi, et des gens qui ont déménagé pour toi sans rien demander."}</p>
-    <div class="stats">
-      <div><div class="v">${esc(sous(v.gagne || 0))}</div><div class="k">cette saison</div></div>
-      <div><div class="v">${esc(sous(S.argent || 0))}</div><div class="k">de côté</div></div>
-      <div><div class="v">${traces.length}</div><div class="k">construit</div></div>
-    </div>
     ${primes.length ? `<p class="sub">Dont les primes : ${esc(primes.join(', '))}.</p>` : ''}
     <div class="sit">${celSit('🏡', "Les tiens", direProches(), 'proches',
       "C'est ce qu'un vestiaire te coûte, et ce que personne ne te rend à ta place.")}</div>
-    ${traces.length ? `<h3>Ce que tu as déjà construit</h3>
-      <div class="mvts">${traces.map(c => `<div class="in"><span class="i">${
-        esc((CCHANTIERS.find(x => x.id === c.id) || {}).ico || '✅')}</span>
-        <span><b>${esc(c.nom)}</b> <i>${c.annee ? `depuis ${c.annee}` : ''}${c.coule ? ' — a coulé' : ''}</i></span></div>`).join('')}</div>` : ''}
     ${v.suiteAchat ? `<p class="narr" style="border-left:3px solid var(--gold);padding-left:10px">${esc(v.suiteAchat)}</p>` : ''}
-    ${cBoutiqueHTML()}
-    ${fait ? `<div class="btn-row"><button class="btn ghost" onclick="ouvrirJournal()">📓 Le journal</button>
+    ${fait ? `${cBoutiqueHTML()}
+        <div class="btn-row"><button class="btn ghost" onclick="ouvrirJournal()">📓 Le journal</button>
         <button class="btn" onclick="cFinirVie()">La saison qui vient →</button></div>`
       : `<h3>Et cette année</h3>
         ${CVIE_CHOIX.map(c => optHTML(c.ico, c.nom, c.sub, c.dit, `cChoisirVie('${c.id}')`,
-          cDireLasse(`vie/${c.id}`))).join('')}`}
+          cDireLasse(`vie/${c.id}`))).join('')}
+        ${cBoutiqueHTML()}`}
   </div>`;
 }
 /* CE QU'IL RESTE QUAND LE BANC S'ARRÊTE : le même bloc que côté joueur·euse, parce
