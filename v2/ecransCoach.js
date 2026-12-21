@@ -703,6 +703,8 @@ function ecranCMercato(){
   const vue = m.vue || 'recruter';
   const masse = cMasse(), plafond = cPlafond();
   const reste = Math.round((plafond - masse) * 1000) / 1000;
+  const marge = Math.round((cPlafondDur() - masse) * 1000) / 1000;   // jusqu'à la limite dure
+  const tolere = Math.round((cPlafondDur() - plafond) * 1000) / 1000;
   const mien = (S.mercatoVu || []).filter(x => x.de === S.club.nom);
   const duCentre = (S.mercatoVu || []).filter(x => x.centre && x.vers === S.club.nom);
   const ete = !m.hiver && S.eteClub && S.eteClub.club === S.club.nom
@@ -711,11 +713,13 @@ function ecranCMercato(){
   const nDem = (m.demandes || []).length;
   const autres = (S.mercatoVu || []).filter(x => !x.centre && x.de !== S.club.nom && x.vers !== S.club.nom);
   const bandeau = `<div class="mbandeau">
-      <span>💰 <b class="money">${esc(sous(m.budget))}</b></span>
-      <span class="mmasse">🧾 ${reste >= 0
-        ? `<b class="money">${esc(sous(reste))}</b><i class="sub"> dispo</i>`
-        : `<b class="money" style="color:var(--red)">${esc(sous(-reste))}</b><i class="sub"> de trop</i>`}</span>
-      <span>👥 <b>${(S.equipe || []).length}</b><i class="sub">/${C_CAP_EFFECTIF}</i></span>
+      <span class="mcase"><i class="ml">Transferts</i><span>💰 <b class="money">${esc(sous(m.budget))}</b></span></span>
+      <span class="mcase mmasse"><i class="ml">Salaires</i><span>🧾 ${reste >= 0
+        ? `<b class="money">${esc(sous(reste))}</b><i class="sub"> dispo</i><i class="sub mtol">+ ${esc(sous(tolere))} en dépassant</i>`
+        : marge >= 0
+        ? `<b class="money" style="color:var(--amber)">${esc(sous(-reste))}</b><i class="sub"> au-dessus</i><i class="sub mtol">encore ${esc(sous(marge))} toléré</i>`
+        : `<b class="money" style="color:var(--red)">${esc(sous(-marge))}</b><i class="sub"> de trop</i><i class="sub mtol">au-delà de la limite</i>`}</span></span>
+      <span class="mcase"><i class="ml">Effectif</i><span>👥 <b>${(S.equipe || []).length}</b><i class="sub">/${C_CAP_EFFECTIF}</i></span></span>
     </div>
     <details class="fold mdetail"><summary>Le détail du budget</summary>
       <div class="sheet" style="margin-top:6px">
@@ -725,8 +729,8 @@ function ecranCMercato(){
           esc(sous(Math.round((m.venduBrut - m.vendu) * 1000) / 1000))} <i class="sub">sur ${esc(sous(m.venduBrut))}${
           m.venduPlaf ? ' — le reste est parti aux salaires et à la dette' : ''}</i></span></div>` : ''}
         <div><span class="l">Masse salariale</span><span class="v">${reste > 0
-          ? `il te reste ${esc(sous(reste))} avant le plafond`
-          : `${esc(sous(-reste))} au-dessus du plafond — le président compte les journées`}</span></div>
+          ? `il te reste ${esc(sous(reste))} avant le plafond, et tu peux le dépasser de ${esc(sous(tolere))}`
+          : `${esc(sous(-reste))} au-dessus du plafond — si tu fermes comme ça, la direction le notera`}<i class="sub" style="display:block">Le budget de transfert paie l'achat, une fois. La masse salariale, ce sont les salaires de tout le groupe, chaque année.</i></span></div>
         <div><span class="l">Ce que ton réseau a sorti</span><span class="v">${m.deck.length} dossier${
           m.deck.length > 1 ? 's' : ''}<i class="sub" style="display:block">${esc(cMotRelais())}</i></span></div>
       </div></details>`;

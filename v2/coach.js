@@ -2867,8 +2867,8 @@ function cFinirPrepa(){
 
    TROIS MONNAIES, et c'est ce qui en fait une décision et non une liste de courses :
    1. **l'argent** du club, qui est fini ;
-   2. **la masse salariale**, qui a un plafond — au-dessus, le président compte les
-      journées (et c'est lui qui te démet) ;
+   2. **la masse salariale**, qui a un plafond — on peut le dépasser de 14 %, et la
+      direction le fait payer à la fermeture de la fenêtre ;
    3. **le vestiaire** : une recrue dérange la ligne où elle arrive, et vendre un
       titulaire la casse. Un groupe qu'on ne touche pas est un groupe qui se trouve.
    Donc : recruter rend de la force et coûte les trois ; vendre rend de l'argent et
@@ -2901,6 +2901,11 @@ function cPoserPlafond(){
   S.plafondMasse = Math.max(cPlafondBase(), cMasse() * 1.12);
 }
 function cPlafond(){ return S.plafondMasse || cPlafondBase(); }
+/* LA LIMITE DURE : on peut dépasser le plafond de 14 %, pas plus. Au-delà, la recrue est
+   bloquée. Entre les deux, c'est permis, et ça se paie à la fermeture de la fenêtre
+   (la direction, −7). Une seule définition, lue par le blocage, la table et le bandeau. */
+const C_TOLERANCE_MASSE = 1.14;
+function cPlafondDur(){ return cPlafond() * C_TOLERANCE_MASSE; }
 /* Ce que vaut un joueur sur le marché. Adossé au salaire pour hériter de l'échelle
    d'époque sans la recalculer, avec la courbe des valeurs : un jeune se paie cher
    parce qu'on achète ce qu'il sera, un trentenaire ne se paie presque plus. */
@@ -3207,7 +3212,7 @@ function cCibles(budget, hiver){
     const marge = Math.max(0, (x.pot || x.niv) - x.niv);
     x.gain = x.niv - o;                     // ce qu'il ajoute à ton onze samedi
     x.merite = x.gain + (x.age <= 21 ? marge * .5 : 0);
-    x.faisable = x.prix <= budget && cMasse() + x.sal <= cPlafond() * 1.14; });
+    x.faisable = x.prix <= budget && cMasse() + x.sal <= cPlafondDur(); });
   l.sort((a, b) => (b.faisable ? 1 : 0) - (a.faisable ? 1 : 0)
     || b.merite - a.merite || a.prix - b.prix);
   /* ELLE EST COURTE (« c'est long », 04/10/2026) ET ELLE EST **COMPOSÉE**
@@ -3315,7 +3320,7 @@ function cProposerMoins(){
     return (sauver(), rendre());
   }
   jrn('mercato', `${x.nom} : ${x.nego.t}`);
-  m.deck.forEach(y => { y.faisable = y.prix <= m.budget && cMasse() + y.sal <= cPlafond() * 1.14; });
+  m.deck.forEach(y => { y.faisable = y.prix <= m.budget && cMasse() + y.sal <= cPlafondDur(); });
   sauver(); rendre();
 }
 /* LE JOUEUR NÉGOCIE AUSSI. Au moment de signer, il peut réclamer un meilleur salaire :
@@ -3341,7 +3346,7 @@ function cDemandeSalaire(x){
 function cManque(x){
   if (!x) return null;
   const argent = Math.max(0, x.prix - S.marche.budget);
-  const sal = Math.max(0, (cMasse() + x.sal) - cPlafond() * 1.14);
+  const sal = Math.max(0, (cMasse() + x.sal) - cPlafondDur());
   const place = (S.equipe || []).length >= C_CAP_EFFECTIF;
   return (argent || sal || place) ? { argent, sal, place } : null;
 }
@@ -3361,7 +3366,7 @@ function cBlocages(x){
   const m = cManque(x); if (!m) return [];
   const b = [];
   if (m.argent) b.push(`Il te manque ${sous(m.argent)} de budget de transfert.`);
-  if (m.sal) b.push(`Et ${sous(m.sal)} de masse salariale : le président la regarde.`);
+  if (m.sal) b.push(`Et ${sous(m.sal)} de salaires au-delà de ce que la direction tolère.`);
   if (m.place) b.push(`Ton effectif est au complet : il faut vendre quelqu'un d'abord.`);
   return b;
 }
@@ -3398,7 +3403,7 @@ function cRecruter(){
   S.liens.supporters = clamp(S.liens.supporters + (x.gain >= 4 ? 3 : 1));
   cSyncEffectif();
   jrn('mercato', `${x.nom} signe${x.de ? ` (de ${x.de})` : x.cle === 'centre' ? ' (du centre)' : " (de l'étranger)"}${x.prix ? ` pour ${sous(x.prix)}` : ', libre'}.`);
-  m.deck.forEach(y => { y.faisable = y.prix <= m.budget && cMasse() + y.sal <= cPlafond() * 1.14; });
+  m.deck.forEach(y => { y.faisable = y.prix <= m.budget && cMasse() + y.sal <= cPlafondDur(); });
   sauver(); rendre();
 }
 function cVendre(nom){
@@ -3428,7 +3433,7 @@ function cVendre(nom){
   if (titulaire) S.liens.supporters = clamp(S.liens.supporters - 4);
   cSyncEffectif();
   jrn('mercato', `${j.nom} part${vers ? ` à ${vers.nom}` : " à l'étranger"} pour ${sous(prix)}.`);
-  m.deck.forEach(y => { y.faisable = y.prix <= m.budget && cMasse() + y.sal <= cPlafond() * 1.14; });
+  m.deck.forEach(y => { y.faisable = y.prix <= m.budget && cMasse() + y.sal <= cPlafondDur(); });
   sauver(); rendre();
 }
 /* Ce que la fenêtre a produit, et ce qu'elle coûtera. */
@@ -3500,7 +3505,7 @@ function cDemandeVendre(d, t){
   m.out.push({ nom:d.nom, poste:d.poste, age:d.age, niv:d.niv, prix:d.prix, vers:d.vers, titulaire:d.tit });
   m.dit = t || `${d.nom} part ${d.vers ? `à ${d.vers}` : "à l'étranger"} pour ${sous(d.prix)} : ${sous(credit)} entrent dans ton budget.`;
   jrn('mercato', m.dit);
-  m.deck.forEach(y => { y.faisable = y.prix <= m.budget && cMasse() + y.sal <= cPlafond() * 1.14; });
+  m.deck.forEach(y => { y.faisable = y.prix <= m.budget && cMasse() + y.sal <= cPlafondDur(); });
 }
 function cDemandeRefuser(d, doux){
   const j = (S.equipe || []).find(x => x.nom === d.nom);
@@ -3549,7 +3554,7 @@ function cFermerMercato(){
     S.surMasse = cMasse() > cPlafond();
     if (S.surMasse){
       S.liens.direction = clamp(S.liens.direction - 7);
-      jrn('mercato', `La masse salariale dépasse le plafond. Le président l'a vu.`);
+      jrn('mercato', `La masse salariale dépasse le plafond. La direction l'a noté.`);
     }
     /* NE RIEN FAIRE EST AUSSI UNE DÉCISION, et elle a son coût quand le groupe ne
        tient pas : on te reprochera de ne pas avoir bougé. */

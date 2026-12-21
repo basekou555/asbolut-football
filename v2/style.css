@@ -124,8 +124,11 @@ p{ margin:0 0 10px; }
   align-items:center; justify-content:space-between; background:var(--panel-2); border:1px solid var(--line);
   border-radius:12px; padding:8px 12px; font-size:13.5px; font-variant-numeric:tabular-nums; }
 .mbandeau .money, .mbandeau .sub{ white-space:nowrap; }
-.mbandeau .mmasse{ display:flex; align-items:center; gap:6px; flex:1 1 150px; }
-.mbandeau .mmasse .bar{ flex:1; min-width:40px; margin:0; }
+.mbandeau{ align-items:flex-start; }
+.mbandeau .mcase{ display:flex; flex-direction:column; gap:1px; }
+.mbandeau .mcase .ml{ font-style:normal; font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+.mbandeau .mmasse{ flex:1 1 auto; }
+.mbandeau .mtol{ display:block; font-size:11px; }
 .mbandeau .sub{ font-style:normal; }
 .mdetail{ margin:6px 0 4px; }
 .mvues{ display:flex; gap:6px; margin:12px 0 10px; }
