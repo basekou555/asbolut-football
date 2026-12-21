@@ -40,7 +40,7 @@ const CAXE_MOT = {
                   changement rapporte ;
    - `reseau`   : ce que la direction te laisse faire, et qui t'appelle en juin. */
 const C_JEU = .055, C_BANC = .006, C_GROUPE = .012;
-const CBOOST = 3.2, CTRACE = .55;
+const C_EXP = .5;   // ce qu'un match apprend, sur chaque axe, à distance du plafond
 const CPOT_MIN = 58, CPOT_MAX = 84;
 const C_EXP_PLAFOND = .65, C_PLAFOND_VIEUX = 90;
 
@@ -81,41 +81,149 @@ const CDEFAUTS = [
 ];
 
 /* ---------------- la semaine ---------------- */
-/* UNE SEULE DÉCISION PAR SEMAINE, ET ELLE COÛTE LES JAMBES DU GROUPE. C'est la
-   transposition exacte de l'arbitrage du joueur·euse : la fraîcheur n'est plus la
-   tienne, c'est celle de vingt-deux personnes, et c'est elle qui décide de ce que
-   l'équipe produira samedi. Six cartes, chacune avec **un coût et un gain**, et
-   aucune qui ait les deux. */
-const CSEMAINES = [
-  { id:'video', nom:"La vidéo de l'adversaire", ico:'📼',
-    sous:"Deux séances devant l'écran, un plan précis",
-    fit:-5, axe:'jeu', plan:1.2,
-    dits:[{c:'foot', t:"⚽ +de force samedi, un plan sur mesure"}, {c:'foot', t:"🧠 ton jeu : la trace"}, {c:'risk', t:"🫁 des jambes en moins"}] },
-  { id:'athle', nom:"La semaine athlétique", ico:'💪',
-    sous:"Du volume, des côtes, rien de joli",
-    fit:-9, forme:.9, athle:1,
-    dits:[{c:'foot', t:"🏋️ le groupe récupère plus vite, et se blesse moins"}, {c:'risk', t:"🫁 samedi se jouera sur les jambes"}] },
-  { id:'indiv', nom:"Les individuels", ico:'🎯',
-    sous:"Trois joueurs, une heure de plus chacun",
-    fit:-5, axe:'banc', indiv:3, formeIndiv:3.4,
-    dits:[{c:'foot', t:"👤 trois titulaires retrouvent la forme : +de force samedi, et ça dure"}, {c:'foot', t:"🪑 ton banc : la trace"}, {c:'risk', t:"🫁 des jambes en moins"}] },
-  { id:'vestiaire', nom:"Le vestiaire", ico:'✊',
-    sous:"Une réunion, des quatre-z-yeux, du temps",
-    fit:-4, axe:'groupe', ligne:2.6,
-    dits:[{c:'foot', t:"✊ les trois lignes se resserrent"}, {c:'foot', t:"🧩 ton vestiaire : la trace"}, {c:'risk', t:"🫁 une séance en moins"}] },
-  { id:'bureau', nom:"Le bureau", ico:'📞',
-    sous:"Des coups de fil, un déjeuner — la séance se fait sans toi",
-    fit:0, axe:'reseau', ligneDown:2.6,
-    /* « Je sais pas si les joueurs s'entraînent ou si c'est comme deux jours de
-       repos » (le propriétaire, 21/12/2026). Ni l'un ni l'autre : une séance
-       normale, sans toi. Leurs jambes ne bougent pas (`fit:0`), rien ne se
-       construit pour eux, et les lignes se relâchent. La carte le dit. */
-    dits:[{c:'foot', t:"🤝 ton réseau : la trace, et ton mercato"}, {c:'neutre', t:"🦵 séance normale sans toi : jambes inchangées"}, {c:'risk', t:"✊ les lignes se relâchent"}] },
-  { id:'repos', nom:"Deux jours de repos", ico:'🌿',
-    sous:"On rentre chez soi, on revient jeudi",
-    fit:11,
-    dits:[{c:'foot', t:"🫁 les jambes reviennent"}, {c:'risk', t:"🚫 rien de construit"}] },
+/* LA SEMAINE EN TROIS FAMILLES (le propriétaire, 21/12/2026 : « il y aurait 3
+   propositions. Préparer samedi, avancer un chantier. Ou le repos… si je choisis de
+   préparer le samedi à chaque fois, je suis sûr de faire un bon match… un bon point
+   noir, ça peut être que lorsqu'on prépare le samedi, c'est beaucoup plus fatigant
+   pour les muscles »). Les six cartes d'avant (vidéo, athlétique, individuels,
+   vestiaire, bureau, repos) disaient toutes « un peu plus de force samedi » sous six
+   noms : on choisissait une couleur, pas une stratégie.
+   — **Préparer samedi** : deux réponses au jeu de l'adversaire. La bonne vaut à peu
+     près ce que vaut jouer à domicile ; la mauvaise presque rien. C'est la semaine la
+     plus chère en jambes, et elle coûte encore plus quand il y a un mercredi.
+   — **Avancer un chantier** : presque pas de fatigue, rien samedi, mais ça paie à
+     tous les matchs d'après. Ça s'oublie si on le laisse, et une semaine de plus sur
+     un chantier installé n'apporte presque rien.
+   — **Souffler** : les jambes reviennent.
+   La progression du coach ne vient plus des séances mais des matchs (`cExperience`). */
+
+/* CHAQUE CLUB JOUE D'UNE MANIÈRE, et elle ne change pas d'une semaine à l'autre :
+   c'est ce qu'on prépare. Deux réponses par manière ; l'une des deux est la bonne
+   cette semaine-là, et ton staff te dit laquelle — plus ou moins juste selon qui il y
+   a dedans. Une réponse `def` se juge sur les buts encaissés, les autres sur les buts
+   marqués ; `but` est la phrase que le film met à côté du but travaillé. */
+const STYLES_ADV = {
+  pressing: { nom:"le pressing", ico:'🔥', t:"Ils pressent haut, dès ta relance.",
+    rep:[
+      { id:'court', l:"Jouer dans leur dos", s:"Sortir court, puis le ballon derrière leurs milieux",
+        staff:"leurs milieux montent tous ensemble, il y a de la place dans leur dos.",
+        ok:"Leur pressing a laissé de la place dans leur dos, et on l'a prise.",
+        ko:"Leur pressing ne laissait rien derrière : on a perdu des ballons à la relance.",
+        but:"dans le dos de leur pressing, comme travaillé mardi" },
+      { id:'tenir', l:"Tenir une heure", s:"Jouer long, refuser le duel, attendre qu'ils baissent",
+        staff:"leur pressing tombe après une heure de jeu.",
+        ok:"Leur pressing est tombé, et on a fini plus forts.",
+        ko:"Leur pressing a tenu jusqu'au bout : on a attendu un moment qui n'est pas venu.",
+        but:"quand leur pressing est tombé", tard:true },
+    ] },
+  bloc: { nom:"le bloc bas", ico:'🧱', t:"Ils défendent à dix devant leur surface.",
+    rep:[
+      { id:'renverser', l:"Les faire courir", s:"Renverser le jeu d'un côté à l'autre, jusqu'à la faille",
+        staff:"leur bloc glisse mal, un renversement et le côté opposé est seul.",
+        ok:"À force de renverser, leur bloc a fini par s'ouvrir.",
+        ko:"Leur bloc a glissé à chaque fois : on a fait tourner le ballon pour rien.",
+        but:"au bout d'un renversement travaillé mardi", tard:true },
+      { id:'centres', l:"Centrer", s:"Les latéraux jusqu'à la ligne, du monde dans la surface",
+        staff:"leurs centraux sont petits, et leurs latéraux ne suivent pas.",
+        ok:"Leurs latéraux n'ont pas suivi, et les centres sont arrivés.",
+        ko:"Leurs centraux ont tout repoussé : on a centré dans leurs têtes.",
+        but:"sur un centre, comme répété toute la semaine" },
+    ] },
+  contre: { nom:"le contre", ico:'⚡', t:"Ils te laissent le ballon et partent en flèche.",
+    rep:[
+      { id:'compact', l:"Rester compacts", s:"Toujours trois derrière le ballon, personne ne monte pour rien",
+        staff:"tout passe par leur numéro dix. Coupe-le, et ils n'ont plus rien.",
+        ok:"Ils n'ont jamais trouvé l'espace pour partir.",
+        ko:"On est restés derrière, et leur dix a trouvé les espaces quand même.", def:true },
+      { id:'reprendre', l:"Le reprendre tout de suite", s:"Presser à la perte, cinq secondes, pour qu'ils ne partent pas",
+        staff:"ils relancent mal sous pression, ils rendent le ballon.",
+        ok:"Chaque ballon perdu a été repris aussitôt : ils ne sont jamais partis.",
+        ko:"On s'est jetés sur eux, et ils sont partis dans notre dos.",
+        but:"sur un ballon repris haut, comme travaillé mardi" },
+    ] },
+  direct: { nom:"le jeu direct", ico:'🎯', t:"Ils jouent long, sur leur grand attaquant.",
+    rep:[
+      { id:'duels', l:"Gagner les seconds ballons", s:"Les milieux autour de la tête, toujours un homme en couverture",
+        staff:"ce n'est pas le premier ballon qui compte, c'est le deuxième.",
+        ok:"Tous les seconds ballons étaient pour nous.",
+        ko:"Leur attaquant a gagné ses duels, et les seconds ballons aussi.", def:true },
+      { id:'ligne', l:"Monter la ligne", s:"Le hors-jeu, haut, tous ensemble",
+        staff:"leur attaquant part toujours trop tôt, la ligne le prendra.",
+        ok:"La ligne l'a pris encore et encore : il a fini par ne plus partir.",
+        ko:"Une fois sur deux, la ligne n'est pas montée ensemble.", def:true },
+    ] },
+  arretes: { nom:"les coups de pied arrêtés", ico:'🚩', t:"La moitié de leurs buts viennent d'un coup de pied arrêté.",
+    rep:[
+      { id:'zone', l:"Défendre en zone", s:"Chacun sa zone, et on attaque le ballon",
+        staff:"ils ont trois combinaisons, et toutes vont au premier poteau.",
+        ok:"Leurs corners ont fini dans nos têtes.",
+        ko:"Leurs combinaisons ont trouvé les trous entre nos zones.", def:true },
+      { id:'debout', l:"Ne pas faire de faute", s:"Défendre debout, loin de la surface",
+        staff:"ils tombent dès qu'on les touche. Ne leur donne pas de coup franc.",
+        ok:"Ils n'ont presque pas eu de coup de pied arrêté.",
+        ko:"On a défendu debout, et ils ont joué dans les intervalles.", def:true },
+    ] },
+};
+const STYLES_IDS = Object.keys(STYLES_ADV);
+function cStyleDe(nom){
+  let h = 7; for (const c of String(nom)) h = (h * 31 + c.charCodeAt(0)) % 99991;
+  return STYLES_IDS[h % STYLES_IDS.length];
+}
+/* La bonne préparation vaut à peu près l'avantage du terrain (2,4) ; la mauvaise
+   presque rien. Une semaine de coupe ou d'Europe coûte déjà des jambes : préparer
+   samedi par-dessus coûte encore plus. */
+const C_PREP_BON = 2.1, C_PREP_FAUX = .5, C_PREP_FR = 10, C_PREP_COUPE = 1.7;
+/* Ton staff a raison plus ou moins souvent : l'analyste vidéo et l'adjoint sont là
+   pour ça, et ton propre jeu aussi. */
+function cJusteStaff(){
+  return clamp(.6 + (aCStaff('analyste') ? .16 : 0) + (aCStaff('adjoint') ? .05 : 0)
+    + (cAxe('jeu') - 50) * .004, .52, .93);
+}
+function cPrepSem(){
+  const adv = adversaire(S.journee);
+  if (!S.prepSem || S.prepSem.j !== S.journee || S.prepSem.adv !== adv.nom){
+    const bonne = Math.random() < .5 ? 0 : 1;
+    S.prepSem = { j: S.journee, adv: adv.nom, style: cStyleDe(adv.nom), bonne,
+      hint: Math.random() < cJusteStaff() ? bonne : 1 - bonne };
+  }
+  return S.prepSem;
+}
+function cDireStaffFiable(){
+  const p = cJusteStaff();
+  return p >= .8 ? "Ton analyste se trompe rarement."
+    : p >= .68 ? "Ton staff voit juste, la plupart du temps."
+    : "Sans analyste, c'est une intuition plus qu'une certitude.";
+}
+
+/* LES CHANTIERS : ce qui se construit pour tous les samedis d'après. Un chantier
+   monte vite au début et presque plus une fois installé (`C_CH_GAIN × (1 − niveau)`),
+   et il s'oublie de 3 % par journée si on le laisse. */
+const CTRAVAUX = [
+  { id:'pressing', ico:'🔥', nom:"Le pressing", quoi:"un peu plus de force, à chaque match" },
+  { id:'arretes', ico:'🚩', nom:"Les coups de pied arrêtés", quoi:"des buts sur corner et coup franc" },
+  { id:'jeune', ico:'🌱', nom:"Intégrer le gamin", quoi:"il progresse plus vite, et il prend confiance" },
+  { id:'condition', ico:'💪', nom:"La condition", quoi:"on récupère plus vite, on se blesse moins" },
 ];
+const C_CH_ETE = .75;
+const C_CH_GAIN = 22, C_CH_OUBLI = .97, C_CH_FR = 2;
+function cCh(){
+  const g = S.grp;
+  /* Un chantier appartient à un club : on en change, on repart de rien. */
+  if (!g.ch || g.chClub !== S.club.nom){ g.ch = { pressing:0, arretes:0, jeune:0, condition:0 }; g.chClub = S.club.nom; }
+  const j = S.equipe.find(x => x.monte);
+  if ((j ? j.nom : null) !== (g.chJeune || null)){ g.ch.jeune = 0; g.chJeune = j ? j.nom : null; }
+  return g.ch;
+}
+function motChantier(l){
+  return l < 8 ? "pas commencé" : l < 30 ? "les bases sont posées" : l < 55 ? "ça commence à prendre"
+    : l < 78 ? "c'est installé" : "ça tourne tout seul";
+}
+function cChForce(){ const c = cCh(); return c.pressing / 100 * 1.2 + c.arretes / 100 * .5; }
+/* Des cartes pour le banc d'essai, qui choisit par identifiant. */
+function cIdsSemaine(){
+  return ['prep0', 'prep1', ...CTRAVAUX.map(c => 'ch:' + c.id), 'repos'];
+}
+
 /* Ce que la semaine coûte, et ce qu'elle rend. Un match prend 11 points de
    fraîcheur au groupe, un mercredi européen 7 de plus, et une journée en rend 9,6 —
    donc un calendrier chargé descend tout seul, et c'est au coach de décider quand
@@ -141,7 +249,9 @@ const C_MATCH_FR = 11, C_MERCREDI_FR = 7, C_RECUP_FR = 10.5;
    nommés, aucun sur la fraîcheur du jour : on récupère plus vite entre deux
    journées, et on se blesse moins. Elle s'en va si on ne l'entretient pas. */
 const C_ATHLE_MAX = 6, C_ATHLE_OUBLI = .82;
-function cCondition(){ return clamp(S.grp.athle || 0, 0, C_ATHLE_MAX); }
+/* La condition se construit de deux façons : un coup de fouet (la préparation d'été,
+   un stage à la trêve) qui s'en va vite, et le chantier, qui tient. */
+function cCondition(){ return clamp((S.grp.athle || 0) + cCh().condition / 100 * C_ATHLE_MAX, 0, C_ATHLE_MAX); }
 function cRecup(){ return C_RECUP_FR * (1 + cCondition() * .05)
   * (aCStaff('prepaPhys') ? 1.14 : 1); }
 
@@ -227,7 +337,7 @@ function cLireEffectif(neuf){
      et les buts affichés dans l'effectif étaient ceux de **toute la carrière** du
      joueur, pas de la saison. Trouvé en branchant les stats de l'effectif
      (04/10/2026) : sans cette ligne, « 23 buts » ne voulait rien dire. */
-  if (neuf) S.equipe.forEach(j => { j.forme = 0; j.blesse = 0; j.susp = 0; j.rancune = 0;
+  if (neuf) S.equipe.forEach(j => { garderSaisonPassee(j); j.forme = 0; j.blesse = 0; j.susp = 0; j.rancune = 0;
     j.note = null; j.noteR = null; j.sum = 0; j.nb = 0; j.sumR = 0; j.nbR = 0;
     j.sB = 0; j.sP = 0; j.sJ = 0; j.sRC = 0; j.sMin = 0; });
   delete S.equipe.monte;
@@ -256,6 +366,17 @@ function cBougerAxe(a, d){
   S.moi.base[a] = d > 0 ? Math.min(clamp(v + d), cPlafondReel(a))
     : Math.max(clamp(v + d), S.moi.socle[a]);
   if (S.moi.base[a] > (S.moi.pic[a] || 0)) S.moi.pic[a] = S.moi.base[a];
+}
+/* LE MÉTIER S'APPREND EN MATCH, PAS EN SÉANCE (21/12/2026). Une séance travaille
+   l'équipe ; toi, tu progresses de ce que tu vis le samedi. Chaque match rapproche
+   les quatre axes de leur plafond, d'autant plus qu'ils en sont loin. La moyenne
+   d'une saison vaut à peu près l'ancienne trace des séances. */
+function cExperience(){
+  const tete = (S.lectureDure ? .65 : 1) * (aCAchat('mentor') ? 1.12 : 1);
+  CAXES.forEach(a => {
+    const marge = Math.max(0, cPlafondReel(a) - S.moi.base[a]) / 100;
+    cBougerAxe(a, C_EXP * tete * marge);
+  });
 }
 /* Ce que ton vestiaire amortit : une mauvaise série coûte moins de confiance quand
    le groupe tient. Jamais les gains — comme le mental du joueur·euse. */
@@ -379,16 +500,22 @@ function cForce(ecart, fo){
   return S.club.force + (ecart || 0) + (fo || 0)
     + (vestiaire() - 50) * .04
     + (cAxe('jeu') - 50) * C_JEU
-    + (S.grp.plan || 0)
-    + (S.grp.fr - 80) * .022;
+    + (S.grp.plan || 0) + cChForce()
+    + cJambes();
 }
+/* DES JAMBES VIDES COÛTENT PLUS QUE LA PRÉPARATION NE RAPPORTE : sous 40, chaque point
+   pèse trois fois plus. C'est le garde-fou qui empêche « préparer chaque semaine » de
+   gagner — le propriétaire l'avait posé lui-même (« c'est beaucoup plus fatigant pour
+   les muscles »). */
+function cJambes(){ return (S.grp.fr - 80) * .022 - Math.max(0, 40 - S.grp.fr) * .045; }
 function cDetailForce(ecart, fo){
   return [
     { k:'effectif', t:"L'effectif", v: S.club.force },
     { k:'groupe', t:"Le vestiaire", v: (vestiaire() - 50) * .04 },
     { k:'jeu', t:"Ton jeu", v: (cAxe('jeu') - 50) * C_JEU },
-    { k:'plan', t:"Le plan de la semaine", v: S.grp.plan || 0 },
-    { k:'jambes', t:"Les jambes du groupe", v: (S.grp.fr - 80) * .022 },
+    { k:'plan', t:"La préparation de samedi", v: S.grp.plan || 0 },
+    { k:'chantiers', t:"Les chantiers", v: cChForce() },
+    { k:'jambes', t:"Les jambes du groupe", v: cJambes() },
     { k:'infirmerie', t:"L'infirmerie", v: ecart || 0 },
     { k:'forme', t:"La forme du onze", v: fo || 0 },
   ];
@@ -396,62 +523,37 @@ function cDetailForce(ecart, fo){
 
 /* ---------------- la semaine ---------------- */
 function cChoisirSemaine(id){
-  const s = CSEMAINES.find(x => x.id === id) || CSEMAINES[0];
-  S.semaine = s.id;
-  S.grp.plan = 0;
-  S.grp.fr = clamp(S.grp.fr + s.fit, 0, 100);
-  let txt = '';
-  if (s.plan){ S.grp.plan = s.plan; txt = `Ils savent où appuyer. Le plan tient — samedi, l'équipe produira plus.`; }
-  if (s.forme) S.equipe.forEach(j => bougerForme(j, s.forme));
-  if (s.athle){
-    S.grp.athle = Math.min(C_ATHLE_MAX, (S.grp.athle || 0) + s.athle);
-    txt = `Personne n'a aimé la semaine. Samedi, ils l'auront dans les jambes — et dans quinze jours, ils te remercieront.`;
+  const p = cPrepSem(), st = STYLES_ADV[p.style];
+  const mercredi = !!matchAnnexe(S.journee);
+  S.semaine = id; S.grp.plan = 0; S.prep = null;
+  let nom = '', txt = '';
+  if (id === 'prep0' || id === 'prep1'){
+    const k = id === 'prep0' ? 0 : 1, r = st.rep[k];
+    S.grp.fr = clamp(S.grp.fr - C_PREP_FR * (mercredi ? C_PREP_COUPE : 1), 0, 100);
+    S.grp.plan = k === p.bonne ? C_PREP_BON : C_PREP_FAUX;
+    S.prep = { style: p.style, k, bon: k === p.bonne, suivi: k === p.hint };
+    nom = `Préparer samedi : ${r.l.toLowerCase()}`;
+    txt = `Trois séances sur une seule idée contre ${st.nom} : ${r.l.toLowerCase()}. Ils l'ont dans la tête — et dans les jambes.`
+      + (mercredi ? ` Avec mercredi par-dessus, la semaine a été lourde.` : '');
+  } else if (id.startsWith('ch:')){
+    const c = CTRAVAUX.find(x => 'ch:' + x.id === id) || CTRAVAUX[0];
+    const ch = cCh(), avant = ch[c.id];
+    ch[c.id] = clamp(avant + C_CH_GAIN * (1 - avant / 100), 0, 100);
+    S.grp.fr = clamp(S.grp.fr - C_CH_FR, 0, 100);
+    const gamin = c.id === 'jeune' ? (S.equipe.find(j => j.monte) || {}).nom : null;
+    nom = gamin ? `Intégrer ${gamin}` : c.nom;
+    txt = avant >= 78 ? `Encore une semaine dessus. C'était déjà installé : ça ne bouge presque plus.`
+      : motChantier(avant) !== motChantier(ch[c.id]) ? `Une semaine de plus sur ${nom.charAt(0).toLowerCase() + nom.slice(1)} : ${motChantier(ch[c.id])}.`
+      : `Une semaine de plus sur ${nom.charAt(0).toLowerCase() + nom.slice(1)}. Ça avance, ça ne se voit pas encore.`;
+    txt += ` Rien de spécial pour samedi.`;
+  } else {
+    S.semaine = 'repos';
+    S.grp.fr = clamp(S.grp.fr + 11, 0, 100);
+    nom = "Deux jours de repos";
+    txt = `Ils sont rentrés chez eux. Jeudi, ils avaient des jambes.`;
   }
-  if (s.indiv){
-    /* Les individuels nomment des gens : c'est ce qui manquait à la 1.0, où
-       « travailler avec trois joueurs » ne désignait personne. On prend ceux qui
-       vont le moins bien **parmi ceux qui jouent** (les quinze premiers du
-       groupe) : le gamin de la réserve en petite forme n'est pas ta priorité de
-       la semaine, et c'était lui qu'on prenait. */
-    const l = S.equipe.filter(j => dispoDe(j)).sort((a, b) => b.niv - a.niv).slice(0, 15)
-      .sort((a, b) => (a.forme || 0) - (b.forme || 0)).slice(0, s.indiv);
-    l.forEach(j => bougerForme(j, s.formeIndiv || 2.2));
-    S.semaineIndiv = l.map(j => j.nom);
-    txt = l.length ? `Une heure de plus avec ${liste(l.map(j => j.nom))}. Ils sont sortis plus légers : samedi, s'ils jouent, l'équipe le sentira — et ça tient quelques semaines.` : '';
-  } else S.semaineIndiv = null;
-  if (s.ligne){ cBougerVestiaire(s.ligne); txt = `Deux heures à parler. Les lignes se sont reparlé.`; }
-  if (s.ligneDown){ cBougerVestiaire(-s.ligneDown * (aCStaff('adjoint') ? .4 : 1));
-    txt = aCStaff('adjoint') ? `Tu as avancé des dossiers. Ton adjoint a tenu la séance comme toi : une semaine normale, ni plus fatigués, ni plus frais.`
-      : `Tu as avancé des dossiers. Sur le terrain, la séance a tourné sans toi : une semaine normale pour leurs jambes, mais les lignes se sont un peu relâchées.`; }
-  if (s.id === 'repos') txt = `Ils sont rentrés chez eux. Jeudi, ils avaient des jambes.`;
-  /* La trace : le rendement baisse près du plafond, et c'est le compte rendu qui
-     l'apprend — exactement comme pour le joueur·euse. */
-  if (s.axe){
-    const marge = Math.max(0, cPlafondReel(s.axe) - S.moi.base[s.axe]) / 100;
-    const tirage = pick([.4, 1, 1, 1.6]);
-    /* LA TÊTE AILLEURS. C'est le prix de la méthode qu'on écrit : la pastille le
-       promet (« tu as la tête ailleurs cette saison »), donc le moteur doit le
-       tenir — une promesse d'écran sans conséquence est le défaut que ce projet
-       traque depuis le début. La saison où tu écris, tes séances rendent 35 % de
-       moins ; `S.lectureDure` s'efface au bilan suivant. */
-    const tete = (S.lectureDure ? .65 : 1) * (aCAchat('mentor') ? 1.12 : 1);
-    S.moi.boost[s.axe] = clamp(S.moi.boost[s.axe] + CBOOST * tirage * tete * (cAxe(s.axe) / 100), 0, 14);
-    cBougerAxe(s.axe, CTRACE * tirage * tete * marge * 4);
-    /* Près du plafond, ce que tu as tiré de la séance ne veut plus dire grand-chose :
-       une seule phrase sur toi, pas deux qui se contredisent (« tu as appris
-       quelque chose » puis « tu n'apprends plus grand-chose »). */
-    if (marge >= .08) txt += ` ` + (tirage >= 1.6 ? `Tu as appris quelque chose cette semaine.`
-      : tirage >= 1 ? `Du travail honnête.` : `Tu n'as rien tiré de cette séance.`);
-    if (S.lectureDure) txt += ` Ton livre te prend la tête, et tes séances en souffrent.`;
-    /* Cette phrase parle de **toi**, pas d'eux — et pour les individuels on la
-       lisait comme « la séance ne sert plus à rien » (le propriétaire,
-       21/12/2026). Mesuré : elle sortait une semaine sur deux, pendant que les
-       joueurs gagnaient toujours leurs +3,4 de forme. Elle le dit maintenant. */
-    if (marge < .08) txt += s.indiv ? ` Eux ont pris quelque chose ; toi, à ton niveau, tu n'apprends plus grand-chose de ces séances.`
-      : ` Toi, à ce niveau-là, tu ne progresses plus beaucoup là-dessus.`;
-  }
-  S.seance = { id:s.id, nom:s.nom, texte: txt.trim() };
-  jrn('semaine', `${s.nom}.`);
+  S.seance = { id: S.semaine, nom, texte: txt };
+  jrn('semaine', `${nom}.`);
   /* MERCREDI AVANT SAMEDI, comme pour le joueur·euse : le match de coupe ou
      d'Europe se joue avant qu'on pose le groupe du week-end, donc ses jambes
      entrent dans le onze de samedi. C'est là qu'est l'arbitrage de la rotation. */
@@ -745,7 +847,21 @@ function cLancerMatch(){
   m.arret = S.semaineArret || null; S.semaineArret = null;
   m.annexe = S.annexe || null; S.annexe = null;
   m.seance = S.seance || null;
+  m.prep = S.prep || null;
+  cNoterButsTravailles(m);
   cSuiteMatch();
+}
+/* LE TRAVAIL SE VOIT DANS LE FILM : le but sur le coup franc répété, le but marqué
+   quand leur pressing est tombé. Sans ça, une semaine de travail ne serait qu'un
+   chiffre dans la force. */
+function cNoterButsTravailles(m){
+  const nos = m.evs.filter(e => e.type === 'but' && e.nous);
+  const ar = cCh().arretes / 100;
+  nos.forEach(e => { if (Math.random() < .3 * ar) e.note = "sur un coup de pied arrêté travaillé à l'entraînement"; });
+  const p = m.prep; if (!p || !p.bon) return;
+  const r = STYLES_ADV[p.style].rep[p.k]; if (!r.but) return;
+  const l = nos.filter(e => !e.note && (!r.tard || e.min >= 60));
+  if (l.length && Math.random() < .75) pick(l).note = r.but;
 }
 /* ZÉRO À DEUX DÉCISIONS PAR MATCH, et jamais deux fois la même famille de suite :
    le même garde-fou que pour les arrêts, parce que c'est le même défaut (« le
@@ -1186,8 +1302,14 @@ function cApresMatch(){
   if (aCPetite('seminaires')) cBougerAxe('jeu', .12);
   userPetites(CPETITES);
   vivreEquipe();
-  S.equipe.forEach(j => { if (j.monte)
-    j.niv = Math.min(j.niv + .3, S.club.force + 12); });
+  /* Le gamin monte plus vite quand on travaille avec lui : c'est le chantier qui
+     remplace les individuels. */
+  const ch = cCh();
+  S.equipe.forEach(j => { if (j.monte){
+    j.niv = Math.min(j.niv + .3 + .6 * ch.jeune / 100, S.club.force + 12);
+    if (ch.jeune >= 8) bougerForme(j, .5 * ch.jeune / 100); } });
+  CTRAVAUX.forEach(c => ch[c.id] *= C_CH_OUBLI);
+  cExperience();
   LIGNES.forEach(k => S.lignes[k] = clamp(S.lignes[k] * .99
     + (aCPetite('familles') ? .95 : .5) + rnd(-1.8, 1.8)));
   S.ligneRef = S.ligneRef || { ...S.lignes };
@@ -1213,7 +1335,7 @@ function cApresMatch(){
   // les jambes reviennent, et c'est la condition du groupe qui dit à quelle vitesse
   S.grp.fr = clamp(S.grp.fr - C_MATCH_FR + cRecup(), 0, 100);
   S.grp.athle = (S.grp.athle || 0) * C_ATHLE_OUBLI;
-  S.grp.plan = 0; S.grp.ouvert = 0;
+  S.grp.plan = 0; S.grp.ouvert = 0; S.prep = null;
   S.tribune = 0;
   cSyncEffectif();
   S.journee++;
@@ -2078,7 +2200,7 @@ const CBOUTIQUE = [
      des offres. */
   { id:'mentor', ico:'🧓', nom:"Un mentor",
     sub:"Un ancien entraîneur qui a tout gagné. Il t'appelle le dimanche soir et pose une seule question.",
-    prix:0.5, quoi:"tes séances te font progresser davantage",
+    prix:0.5, quoi:"chaque match t'apprend davantage",
     dit:[{c:'foot',t:"🧠 ton métier avance plus vite"},{c:'risk',t:"💰 et ses honoraires, chaque année"}] },
   { id:'mental', ico:'🧘', nom:"Un préparateur mental pour toi",
     sub:"Une heure le jeudi. Il t'apprend à laisser le club au club en rentrant.",
@@ -2556,7 +2678,11 @@ function cDemarrerSaison(){
   if (S.venduAuto) jrn('mercato', partis.length === 1
     ? `Un départ que tu n'as pas décidé : ${sous(S.venduAuto)} pour le mercato.`
     : `${partis.length} départs que tu n'as pas décidés : ${sous(S.venduAuto)} pour le mercato.`);
+  /* LES CHANTIERS PASSENT L'ÉTÉ, un peu entamés : c'est ce qui les distingue d'une
+     préparation, qui ne vaut que pour un samedi. Changer de club les efface (`cCh()`). */
+  const chAvant = S.grp && S.grp.ch, chClub = S.grp && S.grp.chClub, chJ = S.grp && S.grp.chJeune;
   S.grp = { fr: 100, plan: 0, athle: 0 };
+  if (chAvant){ S.grp.ch = {}; for (const k in chAvant) S.grp.ch[k] = chAvant[k] * C_CH_ETE; S.grp.chClub = chClub; S.grp.chJeune = chJ; }
   S.journee = 0; S.arrets = 0; S.semaine = null; S.seance = null; S.match = null;
   S.dernier = null; S.annexe = null; S.eqJour = null; S.vire = null;
   S.serie = []; S.vuArrets = {}; S.recentArrets = []; S.recentMoments = []; S.hiverFait = false;

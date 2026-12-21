@@ -266,6 +266,7 @@ button.chip.on{border-color:var(--gold);color:var(--gold);background:color-mix(i
 .lineup b{font-weight:600;font-size:12.5px;white-space:nowrap;
   overflow:hidden;text-overflow:ellipsis;min-width:0}
 .lineup .n{font-variant-numeric:tabular-nums;color:var(--gold);font-weight:600;font-size:12.5px}
+.lineup .n.ex{color:var(--muted);font-weight:400;font-style:italic}
 .lineup .s{grid-column:1/-1;color:var(--muted);font-size:10.5px;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* ce qu'il a fait de sa saison : buts, passes, cartons, minutes */
@@ -344,3 +345,10 @@ button.chip.on{border-color:var(--gold);color:var(--gold);background:color-mix(i
 .rank .fo{display:inline-flex;gap:2px;margin-left:6px;vertical-align:1px}
 .rank .fo i{font-style:normal;font-size:8.5px;font-weight:700;width:12px;height:12px;line-height:12px;text-align:center;border-radius:3px;color:var(--bg)}
 .rank .fo .fV{background:var(--sage)}.rank .fo .fN{background:var(--muted)}.rank .fo .fD{background:var(--red)}
+
+/* la fiche adversaire (21/12/2026) : un bout de classement, eux et nous */
+.rank.mini{ margin:4px 0 10px; }
+.rank.mini div.nous{ border-color:var(--gold-dim); }
+.rank.mini div.eux{ border-color:var(--red); background:color-mix(in srgb, var(--red) 8%, var(--panel-2)); }
+.rank.mini div.saut{ display:block; background:none; border:0; padding:0; text-align:center; color:var(--muted); font-size:12px; line-height:8px; }
+.fiche h2{ margin-bottom:6px; }

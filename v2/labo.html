@@ -297,26 +297,39 @@ document.getElementById('go2').onclick = () => {
    points — c'est le même signal, vu par le président — donc ce qui doit se séparer,
    c'est **le résultat et la trace**. Si une seule politique prend les deux, la
    semaine du coach n'est pas une décision. */
+/* LA SEMAINE EN TROIS FAMILLES (21/12/2026) : préparer samedi, avancer un chantier,
+   souffler. `prep` suit ce que dit le staff, `ch` prend le chantier le moins avancé.
+   Le test : toujours préparer, toujours un chantier et toujours le repos doivent
+   chacun perdre quelque part, et un mélange doit les battre. */
 const CPOLITIQUES = [
-  { nom:"Au hasard",                    cyc:null },
-  { nom:"Toujours la vidéo",            cyc:['video'] },
-  { nom:"Toujours l'athlétique",        cyc:['athle'] },
-  { nom:"Toujours les individuels",     cyc:['indiv'] },
-  { nom:"Toujours le vestiaire",        cyc:['vestiaire'] },
-  { nom:"Toujours le bureau",           cyc:['bureau'] },
-  { nom:"Toujours du repos",            cyc:['repos'] },
-  { nom:"Vidéo, vestiaire, repos",      cyc:['video','vestiaire','repos'] },
-  { nom:"Vidéo, athlé, repos",          cyc:['video','athle','repos'] },
+  { nom:"Au hasard",                       cyc:null },
+  { nom:"Toujours préparer samedi",        cyc:['prep'] },
+  { nom:"Toujours un chantier",            cyc:['ch'] },
+  { nom:"Toujours du repos",               cyc:['repos'] },
+  { nom:"Préparer, repos",                 cyc:['prep','repos'] },
+  { nom:"Préparer, préparer, repos",       cyc:['prep','prep','repos'] },
+  { nom:"Chantier, repos",                 cyc:['ch','repos'] },
+  { nom:"Préparer, chantier, repos",       cyc:['prep','ch','repos'] },
+  { nom:"Chantier, chantier, préparer, repos", cyc:['ch','ch','prep','repos'] },
 ];
+function cIdPolitique(x){
+  if (x === 'prep') return 'prep' + cPrepSem().hint;
+  if (x === 'ch'){
+    const ch = cCh(), gamin = S.equipe.find(j => j.monte);
+    const ok = CTRAVAUX.filter(c => c.id !== 'jeune' || gamin);
+    return 'ch:' + ok.sort((a, b) => ch[a.id] - ch[b.id])[0].id;
+  }
+  return x;
+}
 function uneSaisonCoach(iOrig, cyc){
-  const ids = CSEMAINES.map(s => s.id);
+  const ids = cIdsSemaine();
   cNouvellePartie({ nom:"Essai", annee:REG.annee, origine:CORIGINES[iOrig], ambition:CAMBITIONS[0] });
   const a0 = CAXES.reduce((t, a) => t + S.moi.base[a], 0);
   let k = 0; const frS = [], blS = [];
   for (let i = 0; i < 4000 && S.ecran !== 'cbilan'; i++){
     const e = S.ecran;
     if (e === 'csemaine'){
-      cChoisirSemaine(cyc ? cyc[k++ % cyc.length] : pick(ids));
+      cChoisirSemaine(cyc ? cIdPolitique(cyc[k++ % cyc.length]) : pick(ids));
       frS.push(S.grp.fr); blS.push(S.equipe.filter(j => j.blesse > 0).length);
     }
     else if (e === 'carret') cChoisirArret(Math.floor(Math.random() * S.arret.options.length));
@@ -345,7 +358,7 @@ function uneSaisonCoach(iOrig, cyc){
     pts: vire ? 0 : S.ligue.classement[S.club.nom].pts,
     pos: vire ? S.ligue.equipes.length : S.bilan.pos,
     pres: S.liens.president, dec: S.stats.decisions,
-    tr: CAXES.reduce((t, a) => t + S.moi.base[a], 0) - a0 };
+    tr: CTRAVAUX.reduce((t, c) => t + (cCh()[c.id] || 0), 0) / CTRAVAUX.length };
 }
 const CCOLS = [['nom',''],['pts','points'],['pos','place'],['pres','président'],['vire','remercié'],
   ['fr','jambes'],['bl','absents'],['dec','décisions'],['tr','trace']];
@@ -372,8 +385,8 @@ const CLEGENDE = `<div class="legend">
   <div><b>remercié</b> — la part des saisons où tu n'es pas allé au bout. C'est la porte.</div>
   <div><b>jambes</b> — la fraîcheur moyenne du groupe sur la saison : vingt-deux personnes, pas toi.</div>
   <div><b>absents</b> — le nombre moyen de blessés et suspendus par semaine.</div>
-  <div><b>trace</b> — ce que la saison a ajouté à tes quatre axes (le jeu, le vestiaire, le banc,
-    le réseau), pour toujours.</div>
+  <div><b>trace</b> — où en sont les chantiers en fin de saison (pressing, coups de pied arrêtés,
+    le gamin, la condition), en moyenne sur 100. C'est ce que la saison laisse à la suivante.</div>
   <div><b>±</b> — l'erreur-type de la moyenne. Deux lignes qui se chevauchent sont <b>à égalité</b>.</div>
 </div>`;
 document.getElementById('go3').onclick = () => {

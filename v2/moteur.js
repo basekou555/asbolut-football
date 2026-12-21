@@ -1095,7 +1095,7 @@ function relireClubSq(){
       joueurs.push(o); arrivees.push(o);
     }
   });
-  joueurs.forEach(j => { j.forme = 0; j.blesse = 0; j.susp = 0; j.rancune = 0;
+  joueurs.forEach(j => { garderSaisonPassee(j); j.forme = 0; j.blesse = 0; j.susp = 0; j.rancune = 0;
     j.note = null; j.noteR = null; j.sum = 0; j.nb = 0; j.sumR = 0; j.nbR = 0;
     j.sB = 0; j.sP = 0; j.sJ = 0; j.sRC = 0; j.sMin = 0;
     delete j.monte; });
@@ -4289,6 +4289,15 @@ function notesEquipe(m){
 }
 /* Qui tourne bien, qui décroche, et où tu te situes là-dedans. */
 function moyDe(j){ return j.nb ? j.sum / j.nb : null; }
+/* LA SAISON PASSÉE NE S'EFFACE PAS À L'ÉCRAN (le propriétaire, 21/12/2026 : « voir les
+   stats de mes joueurs » au mercato). Les compteurs repartent à zéro chaque été, et le
+   mercato d'été est justement le moment où l'on choisit qui vendre : sans ça, la fiche
+   ne disait rien de personne. On garde une photo, affichée tant que la nouvelle saison
+   n'a rien écrit. */
+function garderSaisonPassee(j){
+  /* Une saison à zéro match garde la photo d'avant : c'est la dernière vraie. */
+  if (j.nb) j.prev = { nb:j.nb, moy: j.sum / j.nb, b:j.sB || 0, p:j.sP || 0 };
+}
 function moyReserve(j){ return j.nbR ? j.sumR / j.nbR : null; }
 function effectifTrie(){
   const l = [];
@@ -4300,7 +4309,7 @@ function effectifTrie(){
   S.equipe.forEach(j => l.push({ nom:j.nom, poste:j.poste, age:j.age, nb:j.nb || 0,
     niv:j.niv, val: vaut(j),
     moy: moyDe(j), res: moyReserve(j), nbR: j.nbR || 0,
-    b:j.sB || 0, p:j.sP || 0, ja:j.sJ || 0, ro:j.sRC || 0, min:j.sMin || 0,
+    b:j.sB || 0, p:j.sP || 0, ja:j.sJ || 0, ro:j.sRC || 0, min:j.sMin || 0, prev: j.prev || null,
     cle: LIGNE_DU_POSTE[j.poste], monte: !!j.monte,
     blesse: j.blesse > 0, susp: j.susp > 0, boude: (j.rancune || 0) > 1.5 }));
   if (S.mode !== 'coach'){

@@ -4181,6 +4181,63 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   au lieu de s'empiler (`.tris.defile`). Vérifié à 430 px : 22 tuiles, rien ne déborde, aucun texte
   cassé ; `tests/simulate.js` → `ERRORS: none`.
 
+- **LA SEMAINE DU COACH : PRÉPARER SAMEDI, AVANCER UN CHANTIER, OU SOUFFLER** (le propriétaire,
+  21/12/2026 : « il y aurait 3 propositions. Préparer samedi, avancer un chantier. Ou le repos… si je
+  choisis de préparer le samedi à chaque fois, je suis sûr de faire un bon match… lorsqu'on prépare le
+  samedi, c'est beaucoup plus fatigant… avancer les chantiers, la quantité de travail est moins
+  importante… se reposer, ça deviendrait vraiment une solution pour gérer le rythme »). Les six cartes
+  d'avant (vidéo, athlétique, individuels, vestiaire, bureau, repos) disparaissent ; le bureau et les
+  individuels avec elles.
+  - **Chaque club joue d'une manière, et elle ne change pas** (`STYLES_ADV`, `cStyleDe()` : cinq
+    manières — le pressing, le bloc bas, le contre, le jeu direct, les coups de pied arrêtés — tirées
+    du nom du club, donc stables d'une saison à l'autre). Chaque manière a **deux réponses** ; l'une
+    des deux est la bonne cette semaine-là (`cPrepSem()`, tirée une fois par journée).
+  - **Préparer samedi** : un effet fort pour ce seul match (`C_PREP_BON` = 2,1, à peu près l'avantage
+    du terrain ; la mauvaise réponse `C_PREP_FAUX` = 0,5) et **dix points de jambes**, 1,7 fois plus
+    une semaine de coupe ou d'Europe. Mesuré, plan forcé : **0,85 à 0,97 point par match** avec la
+    bonne réponse contre **0,48 à 0,55** avec la mauvaise.
+  - **Ton staff tient en une ligne** (« Ton staff : leur pressing tombe après une heure de jeu »), et
+    il peut se tromper : `cJusteStaff()` = 60 % de base, +16 avec un analyste, +5 avec un adjoint, et
+    ton jeu. Un bon staff a raison, un staff faible se trompe — et c'est le film qui le dit
+    (`cPrepLigne()` : « ✅ leur pressing est tombé », « ❌ leur pressing a tenu », ou « 🤷 le plan
+    était le bon ; l'exécution, non »). Les buts travaillés portent leur phrase dans le film
+    (`cNoterButsTravailles()`).
+  - **La réussite d'un plan défensif se juge à ce qu'on attendait**, et c'est la mesure qui l'a
+    imposé : « zéro ou un but encaissé » ne validait le bon plan défensif que **39 %** du temps
+    (offensif 72 %), donc le film disait « l'exécution, non » à un plan qui avait marché. On compare
+    aux buts que le match promettait (`m.lam.e`) : **63 % et 65 %**.
+  - **Avancer un chantier** (`CTRAVAUX` : le pressing, les coups de pied arrêtés, intégrer le gamin,
+    la condition) : deux points de jambes, rien samedi, et ça paie **dans tous les matchs d'après**.
+    Rendement décroissant (`C_CH_GAIN` × (1 − niveau)), s'oublie de 3 % par journée, un plafond. Un
+    chantier appartient à un club (on repart de zéro en changeant) et **passe l'été à 75 %**.
+    `cChForce()` en fait de la force (pressing jusqu'à 1,2, arrêtés 0,5) ; la condition entre dans
+    `cCondition()` ; le gamin progresse plus vite.
+  - **Souffler** : onze points de jambes. `cJambes()` fait payer les jambes vides plus qu'elles ne
+    rapportent pleines (`(fr−80)×.022 − max(0, 40−fr)×.045`) : **toujours préparer doit échouer**.
+  - **L'entraîneur progresse par l'expérience**, plus par les séances (`cExperience()`, `C_EXP` = .5 :
+    chaque match apprend un peu, d'autant moins qu'on est près du plafond).
+  - **Le banc d'essai** (`labo.html`, neuf politiques) — mesure en cours, les chiffres seront ajoutés ici.
+
+- **LA FICHE ADVERSAIRE REMPLACE LE CLASSEMENT SUR L'ÉCRAN DE LA SEMAINE** (le propriétaire,
+  21/12/2026 : « mon positionnement, je le connais grâce aux infos qui sont en haut ; quand je vais
+  sur le classement, c'est surtout pour chercher la position de l'adversaire »). `ficheAdvHTML()`,
+  dans les deux modes : chez vous ou chez eux, sa place et ses points, sa forme en mots
+  (`serieMots()`) et son élan (`direElanAdv()`), ses trois hommes forts nommés avec leur poste, puis
+  le classement **autour de lui et de toi** (mini-tableau, `…` entre les deux). Le classement complet
+  reste dessous, replié.
+
+- **LA SAISON PASSÉE RESTE LISIBLE APRÈS L'ÉTÉ** (même jour : « voir les stats de mes joueurs » au
+  mercato). Les compteurs repartent à zéro chaque été, donc au mercato d'été — le moment où l'on
+  choisit qui vendre — tout l'effectif affichait « — » et « 0 m ». `garderSaisonPassee()` (moteur.js)
+  photographie la saison avant la remise à zéro (`j.prev` : matchs, moyenne, buts, passes), dans les
+  deux modes ; tant qu'un joueur n'a pas rejoué (`sansSaison()`), sa tuile montre sa moyenne de
+  l'an dernier en italique grisé, « 31 m l'an dernier », ses buts et ses passes, et les tris par note
+  et par buts la lisent (`noteTri`). Une recrue n'a pas de photo : elle n'a pas joué pour toi.
+
+- **TROIS RETOUCHES DU MERCATO** : « Négocier » dit ce qu'il propose et le risque (« 1,2 M€ · il
+  peut raccrocher ») ; « Recruter » bloqué dit pourquoi (« bloqué : voir ci-dessus ») ; « Le mercato
+  des autres » montre six mouvements et replie le reste.
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.

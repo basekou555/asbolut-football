@@ -124,29 +124,77 @@ function cDireInfirmerie(){
   return `${out.length} absent${out.length > 1 ? 's' : ''}, dont ${liste(noms)}. ${q}`;
 }
 
+/* CE QUE LA PRÉPARATION A DONNÉ, dit après le match. Une bonne préparation n'est pas
+   une garantie : le plan peut être le bon et l'exécution non. Une réponse `def` se
+   juge sur les buts encaissés, les autres sur les buts marqués. */
+function cPrepLigne(m){
+  const p = m.prep; if (!p || !STYLES_ADV[p.style]) return '';
+  const r = STYLES_ADV[p.style].rep[p.k];
+  const bn = m.evs.filter(e => e.type === 'but' && e.nous).length;
+  const be = m.evs.filter(e => e.type === 'but' && !e.nous).length;
+  let t;
+  /* Un plan défensif se juge à ce qu'on attendait d'eux, pas à un « un but au plus » fixe :
+     mesuré, un club du bas de tableau ne le tenait que 39 % des fois avec le bon plan, donc
+     l'écran disait « l'exécution, non » à presque chaque bonne lecture. */
+  const tient = Math.max(1, Math.round((m.lam && m.lam.e) || 1));
+  if (p.bon) t = (r.def ? be <= tient : bn >= 1) ? `✅ ${r.ok}` : "🤷 Le plan était le bon ; l'exécution, non.";
+  else t = `❌ ${r.ko}` + (bn > be ? " Le match s'est gagné ailleurs." : '');
+  const staff = p.suivi ? (p.bon ? '' : " Ton staff s'était trompé.") : (p.bon ? " Tu as eu raison contre ton staff." : '');
+  return `<p class="narr" style="margin-top:6px">${esc(t + staff)}</p>`;
+}
 /* ---------------- la semaine ---------------- */
+/* TROIS FAMILLES DE CHOIX (21/12/2026) : préparer samedi, avancer un chantier,
+   souffler. L'adversaire a sa fiche juste en dessous (sa manière de jouer, qui est
+   ce qu'on prépare) ; la carte de la semaine dit ce que ton staff en pense, en une
+   ligne, et ce que chaque choix coûte en jambes. */
 function ecranCSemaine(){
   const adv = adversaire(S.journee);
   const entete = adv.dom ? `${S.club.nom} reçoit ${adv.nom}` : `${S.club.nom} se déplace à ${adv.nom}`;
   const merc = cDireMercredi();
+  const p = cPrepSem(), st = STYLES_ADV[p.style], ch = cCh();
+  const gamin = S.equipe.find(j => j.monte);
+  const coutPrep = Math.round(C_PREP_FR * (merc ? C_PREP_COUPE : 1));
+  const prep = st.rep.map((r, k) => optHTML(k === p.hint ? '👉' : '▸', r.l, r.s,
+    [{ c:'foot', t:"⚽ fort, samedi seulement" },
+     { c:'risk', t:`🫁 ${merc ? 'très lourd, avec mercredi' : 'lourd en jambes'}` }],
+    `cChoisirSemaine('prep${k}')`)).join('');
+  const travaux = CTRAVAUX.map(c => {
+    const l = ch[c.id] || 0;
+    const nom = c.id === 'jeune' ? (gamin ? `Intégrer ${gamin.nom}` : c.nom) : c.nom;
+    return optHTML(c.ico, nom, c.quoi,
+      [{ c: l >= 78 ? 'neutre' : 'foot', t: motChantier(l) }],
+      c.id === 'jeune' && !gamin ? null : `cChoisirSemaine('ch:${c.id}')`,
+      c.id === 'jeune' && !gamin ? "Personne de vingt-deux ans ou moins dans ton groupe." : null);
+  }).join('');
   return `${cSituationHTML(true)}
   <div class="card">
     <div class="step">${esc(entete)}</div>
     <h2>Ta semaine</h2>
     ${merc ? `<p class="narr" style="margin:0 0 8px"><b>${esc(merc)}</b> Les jambes de mercredi seront celles de samedi.</p>` : ''}
     ${S.tribune ? `<div class="lack"><b>Tu es suspendu de banc.</b> Tu suivras le match depuis la tribune : tes décisions passeront moins bien.</div>` : ''}
+    <p class="sub" style="margin:0 0 4px">🫁 ${esc(cDireJambes())}</p>
+    <h3 style="margin-top:12px">Préparer samedi</h3>
+    <p class="sub" style="margin:-2px 0 6px">${st.ico} ${esc(st.t)} <b>Ton staff : ${esc(st.rep[p.hint].staff)}</b> ${esc(cDireStaffFiable())}</p>
+    ${prep}
+    <h3 style="margin-top:12px">Avancer un chantier</h3>
+    <p class="sub" style="margin:-2px 0 6px">Presque pas de fatigue, rien de spécial samedi — mais ça paie à chaque match d'après. Ça s'oublie si tu le laisses.</p>
+    ${travaux}
+    <h3 style="margin-top:12px">Souffler</h3>
+    ${optHTML('🛌', "Deux jours de repos", "Ils rentrent chez eux. Jeudi, ils ont des jambes.",
+      [{ c:'foot', t:"🫁 les jambes reviennent" }, { c:'risk', t:"rien de construit" }], `cChoisirSemaine('repos')`)}
     ${cApprocheHTML(adv)}
-    <h3 style="margin-top:14px">Ce que tu fais de la semaine</h3>
-    ${CSEMAINES.map(s => optHTML(s.ico, s.nom, s.sous, s.dits, `cChoisirSemaine('${s.id}')`)).join('')}
   </div>
-  ${effectifHTML()}${classementHTML()}${liensJournal()}`;
+  ${ficheAdvHTML(adv)}
+  ${effectifHTML()}${liensJournal()}`;
 }
 /* L'APPROCHE DE SAMEDI (19/12/2026) : elle reste jusqu'à ce qu'on la change, donc
-   elle ne coûte pas de clic, et « comme d'habitude » est l'option de ne rien faire. */
+   elle ne coûte pas de clic, et « comme d'habitude » est l'option de ne rien faire.
+   Qui est favori se lit dans la fiche de l'adversaire, juste en dessous. */
 function cApprocheHTML(adv){
   const a = cApprocheDe();
-  return `<h3>Ton approche samedi</h3>
-  <p class="sub" style="margin:-2px 0 6px">${esc(cDireFavori(adv))}</p>
+  /* L'approche se lit contre le favori : c'est ici qu'on le dit, pas dans la fiche. */
+  return `<h3 style="margin-top:12px">Ton approche samedi</h3>
+  ${adv ? `<p class="sub" style="margin:0 0 6px">${esc(cDireFavori(adv))}</p>` : ''}
   <div class="tris">${CAPPROCHES.map(x => `<button class="tri${x.id === a.id ? ' on' : ''}" onclick="cChoisirApproche('${x.id}')">${x.ico} ${esc(x.nom)}</button>`).join('')}</div>
   <p class="sub" style="margin:-4px 0 0">${esc(a.dit)}${a.id === 'equilibre' ? '' : " Elle reste jusqu'à ce que tu la changes."}</p>`;
 }
@@ -258,7 +306,7 @@ function ecranCResultat(){
     ${m.arret || m.seance ? `<h3>Ta semaine</h3>
       ${m.arret ? `<p class="narr" style="margin-bottom:6px"><b>${esc(m.arret.titre)}</b> — tu as choisi : « ${esc(m.arret.choix)} ».${
         m.arret.suite ? ` ${esc(m.arret.suite)}` : ''}</p>` : ''}
-      ${m.seance ? `<p class="narr">${esc(m.seance.texte)}</p>` : ''}` : ''}
+      ${m.seance ? `<p class="narr">${esc(m.seance.texte)}</p>` : ''}${cPrepLigne(m)}` : ''}
     ${m.faits && m.faits.length ? `<h3>Ce que tu as décidé</h3>
       ${m.faits.map(f => `<div class="bloc${f.consigne ? '' : f.ok ? ' gagne' : ' perdu'}"><span class="i">${f.consigne ? '📋' : f.ok ? '✅' : '❌'}</span><div>
         <h4>${f.min}ᵉ · ${esc(f.titre)} — « ${esc(f.choix)} »</h4>
@@ -510,8 +558,8 @@ function cDossierHTML(){
     ${x.nego ? `<p class="narr" style="border-left:3px solid var(--gold);padding-left:10px">🤝 ${esc(x.nego.t)}</p>` : ''}
     ${x.demande ? `<p class="narr" style="border-left:3px solid var(--gold-dim);padding-left:10px">💬 <b>Il réclame ${esc(sous(x.sal))} par an</b> au lieu de ${esc(sous(x.salAvant))} avant de signer. À toi de voir.</p>` : ''}
     <div class="row" style="margin-top:10px">
-      ${x.prix && !x.nego ? `<button class="opt" style="flex:1" onclick="cProposerMoins()"><span class="ico">🤝</span><span><b>Négocier</b><span class="sub">${esc(sous(Math.round(x.prix * .8 * 1000) / 1000))} au lieu de ${esc(sous(x.prix))} · son club peut raccrocher</span></span></button>` : ''}
-      <button class="opt" style="flex:1" onclick="cRecruter()" ${blo.length ? 'disabled' : ''}><span class="ico">✍️</span><span><b>${x.demande ? 'Accepter et signer' : 'Recruter'}</b></span></button>
+      ${x.prix && !x.nego ? `<button class="opt" style="flex:1" onclick="cProposerMoins()"><span class="ico">🤝</span><span><b>Négocier</b><span class="sub">${esc(sous(Math.round(x.prix * .8 * 1000) / 1000))} · il peut raccrocher</span></span></button>` : ''}
+      <button class="opt" style="flex:1" onclick="cRecruter()" ${blo.length ? 'disabled' : ''}><span class="ico">✍️</span><span><b>${x.demande ? 'Accepter et signer' : 'Recruter'}</b>${blo.length ? `<span class="sub">bloqué : voir ci-dessus</span>` : ''}</span></button>
     </div>`;
 }
 /* L'effectif complet, pour vendre. C'est là qu'il choisit qui part (demande du
@@ -537,8 +585,8 @@ const ORDRE_POSTE = { G:0, D:1, M:2, A:3 };
 let triVendre = { cle:'ligne', sens:-1 };
 const TRIS_VENDRE = [
   { cle:'ligne',  nom:"par ligne" },
-  { cle:'note',   nom:"note",    v: x => x.moy == null ? (x.res == null ? -1 : x.res - 2) : x.moy },
-  { cle:'buts',   nom:"buts",    v: x => (x.b || 0) * 100 + (x.p || 0) },
+  { cle:'note',   nom:"note",    v: noteTri },
+  { cle:'buts',   nom:"buts",    v: x => sansSaison(x) ? (x.prev.b || 0) * 100 + (x.prev.p || 0) : (x.b || 0) * 100 + (x.p || 0) },
   { cle:'min',    nom:"minutes", v: x => x.min || 0 },
   { cle:'age',    nom:"âge",     v: x => -x.age },
   { cle:'sal',    nom:"salaire", v: x => x.sal },
@@ -564,8 +612,9 @@ function cVendreHTML(){
     const marque = j.recrue ? ' · recrue' : x.monte ? ' · il monte' : '';
     const etat = x.blesse ? ' · \u{1FA7C}' : x.susp ? ' · \u{1F7E5}' : x.boude ? ' · \u{1F624}' : '';
     return `<div class="${x.blesse || x.susp ? 'out' : ''}">
-        <b>${esc(x.nom)}</b><span class="n">${x.moy == null ? (x.res == null ? '—' : virg(x.res)) : virg(x.moy)}</span>
-        <span class="s">${plat ? `${esc(x.poste)} · ` : ''}${x.age} ans · ${x.nb} m${x.nbR ? ` · ${x.nbR} rés.` : ''}${marque}${etat}</span>
+        <b>${esc(x.nom)}</b>${sansSaison(x) ? `<span class="n ex" title="la saison passée">${virg(x.prev.moy)}</span>`
+          : `<span class="n">${x.moy == null ? (x.res == null ? '—' : virg(x.res)) : virg(x.moy)}</span>`}
+        <span class="s">${plat ? `${esc(x.poste)} · ` : ''}${x.age} ans · ${sansSaison(x) ? `${x.prev.nb} m l'an dernier` : `${x.nb} m${x.nbR ? ` · ${x.nbR} rés.` : ''}`}${marque}${etat}</span>
         ${statsJoueurHTML(Object.assign({}, x, { val:null }))}
         <span class="m"><span class="money">${esc(sous(x.sal))}/an<br><b>${esc(sous(x.vente))}</b> à la vente</span>${peut
           ? `<button class="mini" onclick="cVendre('${j.nom.replace(/'/g, "\\'")}')">Vendre</button>`
@@ -669,9 +718,14 @@ function ecranCMercato(){
     ${duCentre.length || (m.centre || []).length ? `<p class="sub">${esc(etListe(duCentre.concat(m.centre || []).map(x => `${x.nom} (${x.age} ans)`)))} ${duCentre.length + (m.centre || []).length > 1 ? 'sont montés' : 'est monté'} du centre pour tenir le groupe.</p>` : ''}
     ${(m.in || []).length ? `<h3>Tes recrues</h3>${mvtHTML(m.in, 'in')}` : ''}
     ${(m.out || []).length ? `<h3>Tes départs</h3>${mvtHTML(m.out.map(o => ({ ...o, de: S.club.nom })), 'out')}` : ''}
-    ${autres.length ? `<h3>Le mercato des autres</h3><div class="mvts">${autres.slice(0, 25)
-      .map(x => `<div><span class="i">🔁</span><span><b>${esc(x.nom)}</b>
-        <i>${x.age} ans — ${esc(x.de || "l'étranger")} → ${esc(x.vers || "l'étranger")}</i></span></div>`).join('')}</div>` : ''}
+    ${autres.length ? (() => {
+      /* Six lignes visibles, le reste replié : c'est un décor, pas la décision. */
+      const l = x => `<div><span class="i">🔁</span><span><b>${esc(x.nom)}</b>
+        <i>${x.age} ans — ${esc(x.de || "l'étranger")} → ${esc(x.vers || "l'étranger")}</i></span></div>`;
+      const vu = autres.slice(0, 6), reste = autres.slice(6, 25);
+      return `<h3>Le mercato des autres</h3><div class="mvts">${vu.map(l).join('')}</div>
+        ${reste.length ? `<details><summary class="sub">${reste.length} autre${reste.length > 1 ? 's' : ''} mouvement${reste.length > 1 ? 's' : ''}</summary><div class="mvts">${reste.map(l).join('')}</div></details>` : ''}`;
+    })() : ''}
     ${rien ? `<p class="sub">Rien n'a encore bougé.</p>` : ''}`;
   } else corps = `${libres > 0 ? `<p class="sub">${libres === 1 ? 'Une place est libre'
       : `${libres} places sont libres`} dans ton groupe : à toi de ${libres === 1 ? 'la' : 'les'} remplir.</p>` : ''}

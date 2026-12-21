@@ -340,7 +340,10 @@ function rapportToi(){
   if (S.mode === 'coach'){
     l.push(`Entraîneur·euse, ${S.moi.age} ans · objectif ${S.objectif}ᵉ`);
     l.push(`axes : ${CAXES.map(a => `${a} ${Math.round(S.moi.base[a])}`).join(' · ')}`);
-    l.push(`groupe : jambes ${Math.round(S.grp.fr)} · plan ${Math.round(S.grp.plan || 0)} · condition ${Math.round(S.grp.athle || 0)}`);
+    l.push(`groupe : jambes ${Math.round(S.grp.fr)} · plan ${(S.grp.plan || 0).toFixed(1)} · condition ${cCondition().toFixed(1)}`
+      + ` · chantiers ${Object.entries(cCh()).map(([k, v]) => k + ' ' + Math.round(v)).join(', ')}`
+      + (S.prepSem ? ` · adversaire ${S.prepSem.style}, bonne ${S.prepSem.bonne}, staff ${S.prepSem.hint}` : '')
+      + (S.prep ? ` · préparé ${S.prep.k} (${S.prep.bon ? 'bon' : 'faux'})` : ''));
     l.push(`liens : ${CLIENS_VUS.map(k => `${k} ${Math.round(S.liens[k])}`).join(' · ')}`);
   } else {
     l.push(`${S.moi.posteNom}, ${S.moi.age} ans · fraîcheur ${Math.round(S.etats.fraicheur)} %`
@@ -623,10 +626,12 @@ const GROUPES = [['G', "Les gardiens", "\u{1F9E4}", null], ['D', "La d\u00e9fens
    L'état vit **hors de la sauvegarde**, comme le tableau de bord de la 1.0 : c'est une
    façon de regarder, pas une donnée de carrière. */
 let triEff = { cle:'ligne', sens:-1 }, effOuvert = false;
+/* En été, personne n'a encore joué : on trie sur la saison passée plutôt que sur rien. */
+const noteTri = x => x.moy != null ? x.moy : x.res != null ? x.res - 2 : sansSaison(x) ? x.prev.moy : -1;
 const TRIS_EFF = [
   { cle:'ligne',  nom:"par ligne" },
-  { cle:'note',   nom:"note",    v: x => x.moy == null ? (x.res == null ? -1 : x.res - 2) : x.moy },
-  { cle:'buts',   nom:"buts",    v: x => (x.b || 0) * 100 + (x.p || 0) },
+  { cle:'note',   nom:"note",    v: noteTri },
+  { cle:'buts',   nom:"buts",    v: x => sansSaison(x) ? (x.prev.b || 0) * 100 + (x.prev.p || 0) : (x.b || 0) * 100 + (x.p || 0) },
   { cle:'min',    nom:"minutes", v: x => x.min || 0 },
   { cle:'age',    nom:"âge",     v: x => -x.age },
   { cle:'valeur', nom:"valeur",  v: x => x.val || 0, coach:true },
@@ -652,8 +657,9 @@ function effectifHTML(){
      Hors du rangement par ligne, elle porte son poste — sinon on ne sait plus qui est
      qui dans une liste de vingt-deux. */
   const tuile = x => `<div class="${x.moi ? 'me' : ''}${x.blesse || x.susp ? ' out' : ''}">
-        <b>${esc(x.nom)}</b><span class="n">${x.moy == null ? (x.res == null ? '\u2014' : virg(x.res)) : virg(x.moy)}</span>
-        <span class="s">${triEff.cle !== 'ligne' ? `${esc(x.poste)} \u00b7 ` : ''}${x.moy == null && x.res != null ? `${x.age} ans \u00b7 ${x.nbR} m en r\u00e9serve` : `${x.age} ans \u00b7 ${x.nb} m${x.nbR ? ` \u00b7 ${x.nbR} r\u00e9s.` : ''}`}${x.moi ? ' \u00b7 toi' : x.rival ? ' \u00b7 ton poste' : x.monte ? ' \u00b7 il monte' : ''}${x.blesse ? ' \u00b7 \u{1FA7C}' : x.susp ? ' \u00b7 \u{1F7E5}' : x.boude ? ' \u00b7 \u{1F624}' : ''}</span>
+        <b>${esc(x.nom)}</b>${sansSaison(x) ? `<span class="n ex" title="la saison passée">${virg(x.prev.moy)}</span>`
+          : `<span class="n">${x.moy == null ? (x.res == null ? '\u2014' : virg(x.res)) : virg(x.moy)}</span>`}
+        <span class="s">${triEff.cle !== 'ligne' ? `${esc(x.poste)} \u00b7 ` : ''}${sansSaison(x) ? `${x.age} ans \u00b7 ${x.prev.nb} m l'an dernier` : x.moy == null && x.res != null ? `${x.age} ans \u00b7 ${x.nbR} m en r\u00e9serve` : `${x.age} ans \u00b7 ${x.nb} m${x.nbR ? ` \u00b7 ${x.nbR} r\u00e9s.` : ''}`}${x.moi ? ' \u00b7 toi' : x.rival ? ' \u00b7 ton poste' : x.monte ? ' \u00b7 il monte' : ''}${x.blesse ? ' \u00b7 \u{1FA7C}' : x.susp ? ' \u00b7 \u{1F7E5}' : x.boude ? ' \u00b7 \u{1F624}' : ''}</span>
         ${statsJoueurHTML(x)}
       </div>`;
   const bloc = ([po, nom, ico, k]) => {
@@ -682,6 +688,7 @@ function effectifHTML(){
    Le m\u00eame vocabulaire que les notes d'apr\u00e8s-match (\u26bd \u{1F45F} \u{1F7E8} \u{1F7E5}), parce que ce sont
    les **m\u00eames** faits : l'effectif ne peut donc pas contredire le film. Une ligne
    vide ne s'affiche pas \u2014 un gardien sans but n'a pas besoin d'un z\u00e9ro. */
+const sansSaison = x => !x.nb && !x.min && x.res == null && !!x.prev;
 function statsJoueurHTML(x){
   const p = [];
   if (x.b) p.push(`\u26bd ${x.b}`);
@@ -690,6 +697,9 @@ function statsJoueurHTML(x){
   if (x.ro) p.push(`\u{1F7E5} ${x.ro}`);
   if (x.min) p.push(`${Math.round(x.min)}\u2032`);
   if (x.val) p.push(sous(x.val));
+  /* La saison passée, tant que la nouvelle n'a rien écrit : la moyenne est dans le coin
+     (en grisé), les matchs sur la ligne de l'âge, ici seulement ce qu'il a marqué. */
+  if (sansSaison(x)){ if (x.prev.b) p.unshift(`\u26bd ${x.prev.b}`); if (x.prev.p) p.splice(x.prev.b ? 1 : 0, 0, `\u{1F45F} ${x.prev.p}`); }
   return p.length ? `<span class="f">${p.join(' \u00b7 ')}</span>` : '';
 }
 const virg = v => (Math.round(v * 10) / 10).toFixed(1).replace('.', ',');
@@ -700,11 +710,20 @@ function formeHTML(f){
   if (!f) return '';
   return `<span class="fo">${[...f].map(r => `<i class="f${r}">${r}</i>`).join('')}</span>`;
 }
+/* Les cinq derniers matchs en mots, nuls compris : « 2 victoires et 1 défaite sur les
+   4 derniers » laissait le quatrième match nulle part. */
+function serieMots(f){
+  const n = c => (f.match(new RegExp(c, 'g')) || []).length;
+  const v = n('V'), nu = n('N'), d = n('D');
+  const parts = [v && `${v} victoire${v > 1 ? 's' : ''}`, nu && `${nu} nul${nu > 1 ? 's' : ''}`,
+    d && `${d} défaite${d > 1 ? 's' : ''}`].filter(Boolean);
+  const dit = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' et ' + parts[parts.length - 1] : parts[0];
+  return f.length === 1 ? `${dit} sur le dernier match` : `${dit} sur les ${f.length} derniers matchs`;
+}
 function direDynamique(nom){
   const f = formeDe(nom), d = dynDe(nom);
   if (!f.length) return "La saison commence : personne n'a encore d'élan.";
-  const v = (f.match(/V/g) || []).length, dd = (f.match(/D/g) || []).length;
-  const serie = `${v} victoire${v > 1 ? 's' : ''} et ${dd} défaite${dd > 1 ? 's' : ''} sur les ${f.length} derniers matchs`;
+  const serie = serieMots(f);
   return d >= 1.2 ? `Tout vous sourit : ${serie}, bien mieux que ce que vous valez.`
     : d >= .45 ? `Ça tourne bien : ${serie}, mieux que prévu.`
     : d > -.45 ? `Ni élan ni doute : ${serie}, à peu près ce que vous valez.`
@@ -731,6 +750,50 @@ function classementHTML(){
     ? `Les ${MONTEES} derniers descendent en ${esc(nomDivision(2))}.`
     : `Les ${MONTEES} premiers montent en ${esc(nomDivision(1))}.`}</p></details>`;
 }
+/* LA FICHE ADVERSAIRE REMPLACE LE CLASSEMENT SUR L'ÉCRAN DE LA SEMAINE (le
+   propriétaire, 21/12/2026 : « mon positionnement dans le classement, je le connais
+   grâce aux infos qui sont en haut. Et quand je vais sur le classement, c'est surtout
+   pour chercher la position de l'adversaire »). On y lit qui ils sont, d'où ils
+   arrivent, qui compte chez eux, et le bout de classement qui nous sépare. Aucun
+   niveau de joueur : ce sont les hommes à surveiller, pas des chiffres. Le classement
+   entier reste replié au bas de la fiche. */
+const POSTE_MOT = { G:"gardien", D:"défenseur", M:"milieu", A:"attaquant" };
+function direElanAdv(nom){
+  const f = formeDe(nom), d = dynDe(nom);
+  if (!f.length) return null;
+  const serie = serieMots(f);
+  return d >= 1.2 ? `Ils arrivent lancés : ${serie}, bien mieux que ce qu'ils valent.`
+    : d >= .45 ? `Ça tourne bien pour eux : ${serie}.`
+    : d > -.45 ? `Ni élan ni doute : ${serie}.`
+    : d > -1.2 ? `Ça coince chez eux : ${serie}.`
+    : `Plus rien ne passe chez eux : ${serie}.`;
+}
+function ficheAdvHTML(adv, extra){
+  const t = classementTrie(), i = t.findIndex(e => e.nom === adv.nom);
+  const moi = t.findIndex(e => e.nom === S.club.nom);
+  const e = (S.ligue.equipes || []).find(x => x.nom === adv.nom);
+  const onze = [];
+  if (e && e.sq) Object.entries(FORMATION).forEach(([po, k]) =>
+    onze.push(...e.sq.filter(j => j.p === po).sort((a, b) => b.v - a.v).slice(0, k)));
+  const forts = onze.sort((a, b) => b.v - a.v).slice(0, 3);
+  const ligne = (x, k) => `<div${x.nom === S.club.nom ? ' class="nous"' : x.nom === adv.nom ? ' class="eux"' : ''}>
+      <span class="m">${k + 1}</span><span>${esc(x.nom)}${formeHTML(x.f)}</span>
+      <span class="tag">${x.pts} pts · ${x.bp - x.bc > 0 ? '+' : ''}${x.bp - x.bc}</span></div>`;
+  const idx = [...new Set([i - 1, i, i + 1, moi].filter(k => k >= 0 && k < t.length))].sort((a, b) => a - b);
+  let bout = '', prec = -1;
+  idx.forEach(k => { if (prec >= 0 && k > prec + 1) bout += `<div class="saut">…</div>`; bout += ligne(t[k], k); prec = k; });
+  const ent = t[i] || {}, elan = direElanAdv(adv.nom);
+  return `<div class="card fiche">
+    <div class="step">${adv.dom ? "Ils viennent chez vous" : "Vous allez chez eux"}</div>
+    <h2>${esc(adv.nom)}</h2>
+    <p class="sub" style="margin:-4px 0 8px">${i >= 0 && ent.j ? `${ordinal(i + 1)} · ${ent.pts} pts en ${ent.j} journée${ent.j > 1 ? 's' : ''}` : "La saison n'a pas commencé."}</p>
+    ${elan ? `<p class="narr" style="margin:0 0 8px">${esc(elan)}</p>` : ''}
+    ${extra || ''}
+    ${forts.length ? `<h3>Leurs hommes forts</h3><p class="sub" style="margin:-2px 0 10px">${forts.map(j => `<b>${esc(j.n)}</b>, ${POSTE_MOT[j.p] || ''}`).join(' · ')}</p>` : ''}
+    <div class="rank mini">${bout}</div>
+    ${classementHTML()}
+  </div>`;
+}
 function liensJournal(){
   return `<div class="btn-row"><button class="btn ghost" onclick="ouvrirJournal()">📓 Le journal</button></div>`;
 }
@@ -753,7 +816,7 @@ function ecranSemaine(){
     <h3 style="margin-top:14px">Ce que tu travailles</h3>
     ${SEMAINES.map(s => optHTML(s.ico, s.nom, s.sub, s.dit, `choisirSemaine('${s.id}')`)).join('')}
   </div>
-  ${effectifHTML()}${classementHTML()}${liensJournal()}`;
+  ${ficheAdvHTML(adv)}${effectifHTML()}${liensJournal()}`;
 }
 
 /* Qui se bat avec toi pour la place — **tout le poste**, pas deux noms. Le
@@ -934,7 +997,7 @@ function filmHTML(m){
       t: (e.moi ? `<b>Ton but</b>` : e.passeMoi ? `But de ${esc(qui)}, <b>sur ta passe</b>`
         : eux ? `But de ${esc(qui)} <i>(${esc(m.adv.nom)})</i>`
         : e.passe ? `But de ${esc(qui)}, servi par ${esc(e.passe)}` : `But de ${esc(qui)}`)
-        + (e.pen ? ` <i>sur penalty</i>` : '') });
+        + (e.pen ? ` <i>sur penalty</i>` : '') + (e.note && !e.pen ? ` — <i>${esc(e.note)}</i>` : '') });
     if (e.type === 'jaune') lignes.push({ min:e.min, moi:!!e.moi, ico:'🟨', t: `${esc(e.moi ? S.moi.nom : qui)} averti` });
     if (e.type === 'rouge') lignes.push({ min:e.min, moi:!!e.moi, ico:'🟥', t: `${esc(e.moi ? S.moi.nom : qui)} exclu` });
     if (e.type === 'penalty') lignes.push({ min:e.min, moi:!!e.arrete, ico:'🎪',
