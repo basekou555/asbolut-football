@@ -118,6 +118,29 @@ p{ margin:0 0 10px; }
 .demande{ border:1px solid var(--line); background:var(--panel-2); border-radius:12px; padding:10px 12px; margin-top:8px; }
 .demande > b{ display:block; color:var(--gold); }
 .demande > .sub{ display:block; }
+/* Le mercato en trois onglets (21/12/2026) : un bandeau d'une ligne qui reste en haut,
+   les onglets, les dossiers rangés par poste, et la fermeture toujours à portée. */
+.mbandeau{ position:sticky; top:env(safe-area-inset-top, 0px); z-index:5; display:flex; flex-wrap:wrap; gap:6px 14px;
+  align-items:center; justify-content:space-between; background:var(--panel-2); border:1px solid var(--line);
+  border-radius:12px; padding:8px 12px; font-size:13.5px; font-variant-numeric:tabular-nums; }
+.mbandeau .mmasse{ display:flex; align-items:center; gap:6px; flex:1 1 150px; }
+.mbandeau .mmasse .bar{ flex:1; min-width:40px; margin:0; }
+.mbandeau .sub{ font-style:normal; }
+.mdetail{ margin:6px 0 4px; }
+.mvues{ display:flex; gap:6px; margin:12px 0 10px; }
+.mvues button{ flex:1; font:inherit; font-size:13px; font-weight:600; padding:9px 6px; border-radius:10px;
+  border:1px solid var(--line); background:transparent; color:var(--muted); cursor:pointer; }
+.mvues button.on{ border-color:var(--gold-dim); color:var(--gold); background:color-mix(in srgb, var(--gold) 9%, transparent); }
+.mvues button i{ font-style:normal; font-size:11px; opacity:.8; margin-left:2px; }
+.mvues button i.alerte{ color:var(--bg); background:var(--gold); border-radius:99px; padding:0 6px; opacity:1; }
+.mgroupes{ display:grid; gap:6px; margin-top:6px; }
+.mgroupe{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.mgroupe .mpos{ width:22px; font-size:11px; font-weight:700; color:var(--muted); letter-spacing:.06em; }
+.mventes{ display:flex; flex-wrap:wrap; gap:6px; margin:4px 0; }
+button.lien{ font:inherit; font-size:inherit; background:none; border:0; padding:0; color:var(--gold); cursor:pointer; text-decoration:underline; }
+.mfin{ position:sticky; bottom:env(safe-area-inset-bottom, 0px); z-index:5; margin-top:16px; display:grid; gap:6px;
+  background:var(--panel); border-top:1px solid var(--line); padding:10px 0 4px; }
+.mfin .sub{ text-align:center; }
 /* chaque phrase sur sa ligne : deux .sub d'affilée se collaient (« → l'étranger<b>P. Moulin</b> ») */
 .lack b, .lack .sub{ display:block; }
 table.sq{ width:100%; border-collapse:collapse; font-size:12.5px; }
@@ -295,9 +318,9 @@ button.chip.on{border-color:var(--gold);color:var(--gold);background:color-mix(i
 /* Les boutons de tri de l'effectif : des pastilles, pas des colonnes — les tuiles
    n'en ont pas. Celui qui est actif porte son sens (↓ ou ↑). */
 .tris{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
-.tris .tri{font:inherit;font-size:11.5px;letter-spacing:.02em;padding:5px 9px;border-radius:999px;
+.tris .tri,.mgroupe .tri{font:inherit;font-size:11.5px;letter-spacing:.02em;padding:5px 9px;border-radius:999px;
   border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}
-.tris .tri.on{border-color:var(--gold-dim);color:var(--gold);background:rgba(201,162,77,.08)}
+.tris .tri.on,.mgroupe .tri.on{border-color:var(--gold-dim);color:var(--gold);background:rgba(201,162,77,.08)}
 
 /* Le bandeau du déménagement (demenagement.js) : hors de #app, que rendre() réécrit. */
 .demenagement{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0 0 14px;

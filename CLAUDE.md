@@ -4113,7 +4113,22 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     trouvé au clic et la suite le nomme. Les libellés d'option peuvent désormais être des fonctions
     (`o.l(sujet, cible)`).
   - **Des onglets au mercato** (« comme pour les offres de contrat ») : un par dossier, ⛔ sur ceux
-    qui sont bloqués, et on saute directement à celui qu'on veut (`cVoirDossier()`).
+    qui sont bloqués, et on saute directement à celui qu'on veut (`cVoirDossier()`). « Précédent »
+    et « Passer » faisaient doublon avec eux (« fais attention aux doublons ») : la rangée sous le
+    dossier ne garde que **Négocier** et **Recruter**. Et l'agent s'appelle l'agent aussi côté coach.
+  - **LA PAGE DU MERCATO, REFAITE** (le propriétaire : « c'est une page importante… comment tu la
+    modifierais ? », puis « vas-y pour les six changements »). Elle faisait environ 3 000 px sur un
+    téléphone. Désormais : (1) **trois onglets** — Recruter, Vendre (avec le nombre de demandes en
+    attente), Ce qui a bougé — `S.marche.vue`, `cMercVue()` ; (2) **un bandeau d'une ligne qui reste
+    en haut** (budget, masse avec sa barre, effectif), le détail replié dessous ; (3) **les dossiers
+    rangés par poste avec leur prix**, et la fiche réduite à ce qu'il coûte et qui tu as à son poste ;
+    (4) **ce qui bloque devient un bouton** : « Vendre X · + prix » vend directement, et un lien
+    ouvre ton effectif filtré à ce poste (`cAllerVendre()`) ; (5) **le tableau de l'effectif filtrable
+    par poste** (`filtreVendre`, hors sauvegarde comme `triVendre`), le salaire sous le nom pour
+    tenir sans défiler de côté ; (6) **la fermeture toujours en bas de l'écran**, avec le résumé de
+    la fenêtre (recrues, départs, budget restant, demandes sans réponse). Mesuré à 430 px : Recruter
+    **1 294 px**, Vendre 2 207, Ce qui a bougé 1 869, contre ~3 000 pour l'ancienne page entière. Les
+    trois onglets et trois filtres rendus à chaque mercato de 96 saisons : zéro texte cassé.
   - **Aucune migration** (`VERSION` reste à 15) : une offre sans `envie` vaut 0,5, une sauvegarde
     arrêtée sur l'ancien arrêt du directeur sportif garde le joueur qu'il nommait.
 

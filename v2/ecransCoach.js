@@ -478,33 +478,36 @@ function cDossierHTML(){
   if (!x) return dit + `<p class="narr">Plus un dossier sur la table. Ce que tu as, tu le gardes.</p>`;
   const blo = cBlocages(x);
   const ventes = cVentesQuiSuffisent(x);
-  const apres = Math.round((m.budget - x.prix) * 1000) / 1000;
   const miens = (S.equipe || []).filter(j => j.poste === x.poste).sort((a, b) => b.niv - a.niv)
     .slice(0, 3).map(j => esc(j.nom)).join(' · ');
-  const onglets = m.deck.length > 1 ? `<div class="tris" style="margin-top:14px">${m.deck.map((y, i) =>
-    `<button class="tri${i === m.idx ? ' on' : ''}" onclick="cVoirDossier(${i})">${esc(y.poste)} · ${esc(y.nom)}${cBlocages(y).length ? ' ⛔' : ''}</button>`).join('')}</div>` : '';
-  return `${dit}${onglets}<div class="hdr" style="margin-top:16px"><div class="t">${esc(x.nom)}</div>
+  /* LES DOSSIERS RANGÉS PAR POSTE, AVEC LEUR PRIX : on choisit d'un coup d'œil, sans
+     ouvrir chaque fiche. Les onglets remplacent « précédent » et « passer ». */
+  const groupes = ['G', 'D', 'M', 'A'].map(po => {
+    const l = m.deck.map((y, i) => ({ y, i })).filter(z => z.y.poste === po);
+    if (!l.length) return '';
+    return `<div class="mgroupe"><span class="mpos">${esc(po)}</span>${l.map(({ y, i }) =>
+      `<button class="tri${i === m.idx ? ' on' : ''}" onclick="cVoirDossier(${i})">${esc(y.nom)} · ${y.prix ? esc(sous(y.prix)) : 'libre'}${cBlocages(y).length ? ' ⛔' : ''}</button>`).join('')}</div>`;
+  }).join('');
+  return `${dit}<div class="mgroupes">${groupes}</div>
+    <div class="hdr" style="margin-top:14px"><div class="t">${esc(x.nom)}</div>
       <div class="m">${esc(cSousTitreDossier(x))}</div></div>
     <div class="pills"><i class="pill foot">${esc(cMotNiveau(x))}</i>${cMotPotentiel(x)
       ? `<i class="pill neutre">${esc(cMotPotentiel(x))}</i>` : ''}${x.cle === 'centre'
       ? `<i class="pill vie">Il sort de chez toi, et il est libre</i>` : ''}${x.cle === 'libre'
       ? `<i class="pill vie">Aucune indemnité \u2014 mais il se paie sur le salaire</i>` : ''}${x.cle === 'ancien'
       ? `<i class="pill vie">Il veut te suivre</i><i class="pill vie">un cinquième moins cher</i>` : ''}${x.cle === 'ds'
-      ? `<i class="pill vie">Celui que tu as accepté de porter en cours de saison</i>` : ''}</div>
+      ? `<i class="pill vie">Le profil que tu as demandé au directeur sportif</i>` : ''}</div>
     <div class="sheet">
-      <div><span class="l">Indemnité de transfert</span><span class="v money">${x.prix ? esc(sous(x.prix)) : 'libre'}</span></div>
-      <div><span class="l">Son salaire</span><span class="v money">${esc(sous(x.sal))} par an${x.demande ? ` <i class="sub">(au lieu de ${esc(sous(x.salAvant))})</i>` : ''}</span></div>
-      <div><span class="l">Ton budget après l'achat</span><span class="v money">${apres < 0 ? '− ' : ''}${esc(sous(Math.abs(apres)))}</span></div>
+      <div><span class="l">Ce qu'il coûte</span><span class="v money">${x.prix ? esc(sous(x.prix)) : 'libre'} · ${esc(sous(x.sal))} par an${x.demande ? ` <i class="sub">(au lieu de ${esc(sous(x.salAvant))})</i>` : ''}</span></div>
       ${miens ? `<div><span class="l">À son poste, tu as</span><span class="v">${miens}</span></div>` : ''}
     </div>
     ${blo.length ? `<div class="lack">⛔ <b>${esc(blo[0])}</b>${blo.slice(1).map(b => ` ${esc(b)}`).join('')}
-      ${ventes.length ? `<br><span class="sub">Vendre ${ventes.map(v =>
-        `${esc(v.j.nom)} (+ ${esc(sous(v.prix))})`).join(' ou ')} suffirait.</span>`
-        : `<br><span class="sub">Aucune vente ne suffirait : ce dossier n'est pas pour cet été.</span>`}</div>` : ''}
+      ${ventes.length ? `<span class="sub">Une de ces ventes suffit :</span>
+        <span class="mventes">${ventes.map(v => `<button class="mini" onclick="cVendre('${v.j.nom.replace(/'/g, "\\'")}')">Vendre ${esc(v.j.nom)} · + ${esc(sous(v.prix))}</button>`).join('')}</span>`
+        : `<span class="sub">Aucune vente ne suffirait : ce dossier n'est pas pour cet été.</span>`}
+      <span class="sub"><button class="lien" onclick="cAllerVendre('${x.poste}')">Voir ton effectif à ce poste →</button></span></div>` : ''}
     ${x.nego ? `<p class="narr" style="border-left:3px solid var(--gold);padding-left:10px">🤝 ${esc(x.nego.t)}</p>` : ''}
     ${x.demande ? `<p class="narr" style="border-left:3px solid var(--gold-dim);padding-left:10px">💬 <b>Il réclame ${esc(sous(x.sal))} par an</b> au lieu de ${esc(sous(x.salAvant))} avant de signer. À toi de voir.</p>` : ''}
-    <!-- Les onglets servent à passer d'un dossier à l'autre : la rangée ne garde que les
-         deux décisions sur ce joueur-là, négocier et recruter (le propriétaire, 21/12/2026). -->
     <div class="row" style="margin-top:10px">
       ${x.prix && !x.nego ? `<button class="opt" style="flex:1" onclick="cProposerMoins()"><span class="ico">🤝</span><span><b>Négocier</b><span class="sub">${esc(sous(Math.round(x.prix * .8 * 1000) / 1000))} au lieu de ${esc(sous(x.prix))} · son club peut raccrocher</span></span></button>` : ''}
       <button class="opt" style="flex:1" onclick="cRecruter()" ${blo.length ? 'disabled' : ''}><span class="ico">✍️</span><span><b>${x.demande ? 'Accepter et signer' : 'Recruter'}</b></span></button>
@@ -542,12 +545,13 @@ function cTrierVendre(cle){
 function cVendreHTML(){
   /* On fabrique la ligne une fois — salaire et valeur comprise — pour que le tri lise
      exactement les nombres affichés. La valeur est celle d'une vente (×.9), celle que
-     `cVendre()` te créditera. */
+     `cVendre()` te créditera. Le salaire passe sous le nom : le tableau tient sur un
+     téléphone sans défiler de côté. */
   const l = effectifTrie().map(x => {
     const j = (S.equipe || []).find(y => y.nom === x.nom);
     return j ? Object.assign({}, x, { j, sal: cSalDe(j),
       val: Math.round(cValeur(j.niv, j.age) * .9 * 1000) / 1000 }) : null;
-  }).filter(Boolean);
+  }).filter(Boolean).filter(x => !filtreVendre || x.j.poste === filtreVendre);
   const t = TRIS_VENDRE.find(x => x.cle === triVendre.cle) || TRIS_VENDRE[3];
   l.sort((a, b) => t.txt
     ? String(t.v(a)).localeCompare(String(t.v(b)), 'fr') * -triVendre.sens
@@ -555,24 +559,23 @@ function cVendreHTML(){
   const th = c => `<th${c.r ? ' class="r"' : ''}><button class="thtri${
     triVendre.cle === c.cle ? ' on' : ''}" onclick="cTrierVendre('${c.cle}')">${esc(c.nom)}${
     triVendre.cle === c.cle ? (triVendre.sens < 0 ? ' \u2193' : ' \u2191') : ''}</button></th>`;
-  return `<div class="card no-sticky"><h3>Ton effectif · vends ici pour libérer du budget ou de la place</h3>
+  const filtres = [null, 'G', 'D', 'M', 'A'].map(po => `<button class="tri${filtreVendre === po ? ' on' : ''}" onclick="cFiltrerVendre(${po ? `'${po}'` : 'null'})">${po ? ({ G:'Gardiens', D:'Défenseurs', M:'Milieux', A:'Attaquants' })[po] : 'Tous'}</button>`).join('');
+  return `<div class="tris">${filtres}</div>
     <div class="scrollx"><table class="sq">
-      <thead><tr>${TRIS_VENDRE.map(th).join('')}<th></th></tr></thead>
+      <thead><tr>${TRIS_VENDRE.filter(c => c.cle !== 'sal').map(th).join('')}<th></th></tr></thead>
       <tbody>${l.map(x => {
         const j = x.j;
         const peut = (S.equipe || []).filter(y => y.poste === j.poste).length > FORMATION[j.poste];
         return `<tr><td><span class="pos">${esc(j.poste)}</span></td>
-          <td>${esc(j.nom)}${j.recrue ? ' <i class="sub">recrue</i>' : ''}</td>
+          <td>${esc(j.nom)}${j.recrue ? ' <i class="sub">recrue</i>' : ''}<span class="sub money" style="display:block">${esc(sous(x.sal))} par an</span></td>
           <td>${j.age}</td><td class="r">${x.moy == null ? '—' : virg(x.moy)}</td>
-          <td class="r money">${esc(sous(x.sal))}</td>
           <td class="r money">${esc(sous(x.val))}</td>
           <td class="r">${peut ? `<button class="mini" onclick="cVendre('${j.nom.replace(/'/g, "\\'")}')">Vendre</button>`
             : `<span class="sub">le onze</span>`}</td></tr>`;
       }).join('')}</tbody>
     </table></div>
     <p class="sub">Appuie sur une colonne pour trier, une deuxième fois pour renverser le sens.
-      Les montants sont exacts : rien n'est arrondi. Vendre un titulaire casse sa ligne — pas un remplaçant.</p>
-  </div>`;
+      Vendre un titulaire casse sa ligne — pas un remplaçant.</p>`;
 }
 /* Une demande d'un autre club : qui, combien, ce qu'en pense le joueur, et trois réponses. */
 function cDemandeHTML(d, i){
@@ -588,76 +591,91 @@ function cDemandeHTML(d, i){
       <button class="opt" style="flex:1" onclick="cDemande(${i},'non')"><span class="ico">✋</span><span><b>Refuser</b>${d.veut ? `<span class="sub">il t'en voudra</span>` : ''}</span></button>
     </div></div>`;
 }
+/* LA PAGE DU MERCATO, EN TROIS ONGLETS (le propriétaire, 21/12/2026 : « c'est une page
+   importante, comment tu la modifierais pour qu'elle soit plus optimisée ? »). Elle
+   faisait trois mille pixels sur un téléphone : le budget en cinq lignes, l'été, les
+   demandes, les dossiers, tes mouvements, puis ton effectif tout en bas. Désormais un
+   bandeau d'une ligne (budget, masse, effectif), trois onglets — recruter, vendre, ce
+   qui a bougé — et la fermeture toujours à portée, avec le résumé de la fenêtre. */
+let filtreVendre = null;
+function cMercVue(v){ if (!S.marche) return; S.marche.vue = v; S.marche.dit = null; sauver(); rendre(); window.scrollTo(0, 0); }
+function cFiltrerVendre(po){ filtreVendre = po; rendre(); }
+function cAllerVendre(po){ filtreVendre = po || null; cMercVue('vendre'); }
 function ecranCMercato(){
   const m = S.marche;
   /* Une sauvegarde d'avant ce lot peut arriver ici sans fenêtre ouverte : on la lui
      ouvre plutôt que de rendre un écran vide. */
   if (!m){ cOuvrirMercato(false); return ''; }
+  const vue = m.vue || 'recruter';
   const masse = cMasse(), plafond = cPlafond();
   const part = Math.min(140, Math.round(masse / plafond * 100));
   const reste = Math.round((plafond - masse) * 1000) / 1000;
   const mien = (S.mercatoVu || []).filter(x => x.de === S.club.nom);
-  /* QUI SONT CES JOUEURS QUI ARRIVENT TOUT SEULS. Le centre comble les départs que tu
-     n'as pas décidés ; sans cette ligne, un inconnu apparaissait dans ton effectif. */
   const duCentre = (S.mercatoVu || []).filter(x => x.centre && x.vers === S.club.nom);
-  /* Et ce que l'été avait déjà fait avant que le marché s'ouvre : les fins de carrière,
-     les fins de contrat, et le centre. C'était la moitié des départs, et elle était muette. */
   const ete = !m.hiver && S.eteClub && S.eteClub.club === S.club.nom
     && (S.eteClub.partis.length || S.eteClub.arrivees.length) ? S.eteClub : null;
   const libres = C_CAP_EFFECTIF - (S.equipe || []).length;
-  return `<div class="card no-sticky">
-    <div class="step">Mercato ${m.hiver ? "d'hiver" : "d'été"} · ${esc(S.club.nom)}${m.deck.length
-      ? ` · dossier ${m.idx + 1} sur ${m.deck.length}` : ''}</div>
-    <div class="sheet" style="margin-top:0">
-      <div><span class="l">Budget de transfert</span><span class="v money">${esc(sous(m.budget))}${
-        m.vendu ? `<i class="sub"> dont ${esc(sous(m.vendu))} des d\u00e9parts</i>` : ''}</span></div>${
-      m.venduBrut ? `<div><span class="l">Ce que le club a gard\u00e9</span><span class="v money">${
-        esc(sous(Math.round((m.venduBrut - m.vendu) * 1000) / 1000))} <i class="sub">sur ${esc(sous(m.venduBrut))}${
-        m.venduPlaf ? ' — le reste est parti aux salaires et à la dette' : ''}</i></span></div>` : ''}
-      <div><span class="l">Masse salariale</span><span class="v money">${esc(sous(masse))} / ${esc(sous(plafond))}</span></div>
-      <div><span class="l">Effectif</span><span class="v">${(S.equipe || []).length} joueurs / ${C_CAP_EFFECTIF}</span></div>
-      <div><span class="l">Ce que ton réseau a sorti</span><span class="v">${m.deck.length} dossier${
-        m.deck.length > 1 ? 's' : ''}<i class="sub" style="display:block">${esc(cMotRelais())}</i></span></div>
+  const nDem = (m.demandes || []).length;
+  const autres = (S.mercatoVu || []).filter(x => !x.centre && x.de !== S.club.nom && x.vers !== S.club.nom);
+  const bandeau = `<div class="mbandeau">
+      <span>💰 <b class="money">${esc(sous(m.budget))}</b></span>
+      <span class="mmasse">🧾 <b class="money">${esc(sous(masse))}</b><i class="sub"> / ${esc(sous(plafond))}</i>
+        <span class="bar"><i class="${part > 100 ? 'hot' : ''}" style="width:${Math.min(100, part)}%"></i></span></span>
+      <span>👥 <b>${(S.equipe || []).length}</b><i class="sub">/${C_CAP_EFFECTIF}</i></span>
     </div>
-    <div class="bar"><i class="${part > 100 ? 'hot' : ''}" style="width:${Math.min(100, part)}%"></i></div>
-    <p class="sub">${reste > 0
-      ? `Il te reste ${esc(sous(reste))} de masse salariale avant le plafond.`
-      : `Tu es au-dessus du plafond de ${esc(sous(-reste))}. Le président compte les journées.`}</p>
-    ${ete ? `<h3>Pendant l'été</h3>
-      ${ete.partis.length ? mvtHTML(ete.partis, 'out') : ''}
-      ${ete.arrivees.length ? mvtHTML(ete.arrivees, 'in') : ''}
-      ${!mien.length && libres > 0 ? `<p class="sub">${libres === 1 ? 'Une place est libre'
-        : `${libres} places sont libres`} dans ton groupe : à toi de ${libres === 1 ? 'la' : 'les'} remplir.</p>` : ''}` : ''}
-    ${mien.length ? `<div class="lack"><b>On est venu te prendre ${mien.length === 1 ? 'un joueur' : `${mien.length} joueurs`}${
-      m.vendu ? ` \u2014 ${esc(sous(m.vendu))} dans le budget` : ''}.</b>
-      <span class="sub">${mien.map(x => `${esc(x.nom)} \u2192 ${esc(x.vers || "l'\u00e9tranger")}`).join(' \u00b7 ')}</span>${
-      m.venduPart ? `<span class="sub">Le club en garde ${Math.round((1 - m.venduPart) * 100)} % \u2014 ${
-        m.venduPart >= .86 ? "ils te laissent la main" : m.venduPart >= .74
-        ? "la part habituelle" : "ils gardent large, et tu sais pourquoi"}.</span>` : ''}${
-      (S.equipe || []).length < C_CAP_EFFECTIF ? `<span class="sub">${
-        C_CAP_EFFECTIF - S.equipe.length === 1 ? "Une place est rest\u00e9e libre dans ton groupe"
-        : `${C_CAP_EFFECTIF - S.equipe.length} places sont rest\u00e9es libres dans ton groupe`} \u2014 \u00e0 toi de ${
-        C_CAP_EFFECTIF - S.equipe.length === 1 ? 'la' : 'les'} remplir, avec l'argent des d\u00e9parts.</span>` : ''}${
-      duCentre.length ? `<span class="sub">${duCentre.length === 1
-        ? `${esc(duCentre[0].nom)}, ${duCentre[0].age} ans, est mont\u00e9 du centre pour prendre la place.`
-        : `${esc(etListe(duCentre.map(x => `${x.nom} (${x.age} ans)`)))} sont mont\u00e9s du centre pour prendre les places.`}</span>` : ''}</div>` : ''}
-    ${(m.demandes || []).length ? `<h3>On vient te les demander</h3>
+    <details class="fold mdetail"><summary>Le détail du budget</summary>
+      <div class="sheet" style="margin-top:6px">
+        <div><span class="l">Budget de transfert</span><span class="v money">${esc(sous(m.budget))}${
+          m.vendu ? `<i class="sub"> dont ${esc(sous(m.vendu))} des départs</i>` : ''}</span></div>${
+        m.venduBrut ? `<div><span class="l">Ce que le club a gardé</span><span class="v money">${
+          esc(sous(Math.round((m.venduBrut - m.vendu) * 1000) / 1000))} <i class="sub">sur ${esc(sous(m.venduBrut))}${
+          m.venduPlaf ? ' — le reste est parti aux salaires et à la dette' : ''}</i></span></div>` : ''}
+        <div><span class="l">Masse salariale</span><span class="v">${reste > 0
+          ? `il te reste ${esc(sous(reste))} avant le plafond`
+          : `${esc(sous(-reste))} au-dessus du plafond — le président compte les journées`}</span></div>
+        <div><span class="l">Ce que ton réseau a sorti</span><span class="v">${m.deck.length} dossier${
+          m.deck.length > 1 ? 's' : ''}<i class="sub" style="display:block">${esc(cMotRelais())}</i></span></div>
+      </div></details>`;
+  const ong = (id, t) => `<button class="${vue === id ? 'on' : ''}" onclick="cMercVue('${id}')">${t}</button>`;
+  const onglets = `<div class="mvues">${ong('recruter', `Recruter <i>${m.deck.length}</i>`)}${
+    ong('vendre', `Vendre${nDem ? ` <i class="alerte">${nDem}</i>` : ''}`)}${ong('bouge', "Ce qui a bougé")}</div>`;
+  let corps;
+  if (vue === 'vendre') corps = `${nDem ? `<h3>On vient te les demander</h3>
       <p class="sub">Tu réponds avant de fermer le mercato. Sans réponse, c'est non.</p>
       ${m.demandes.map((d, i) => cDemandeHTML(d, i)).join('')}` : ''}
-    ${(m.centre || []).length ? `<p class="sub">${esc(etListe(m.centre.map(x => `${x.nom} (${x.age} ans)`)))} ${m.centre.length > 1 ? 'sont montés' : 'est monté'} du centre : le groupe ne descend pas sous vingt.</p>` : ''}
-    ${cDossierHTML()}
+    ${m.dit ? `<p class="narr" style="border-left:3px solid var(--gold-dim);padding-left:10px;margin-top:14px">🤝 ${esc(m.dit)}</p>` : ''}
+    <h3>Ton effectif</h3>
+    ${cVendreHTML()}`;
+  else if (vue === 'bouge'){
+    const rien = !ete && !mien.length && !duCentre.length && !(m.centre || []).length
+      && !(m.in || []).length && !(m.out || []).length && !autres.length;
+    corps = `${ete ? `<h3>Pendant l'été</h3>
+      ${ete.partis.length ? mvtHTML(ete.partis, 'out') : ''}
+      ${ete.arrivees.length ? mvtHTML(ete.arrivees, 'in') : ''}` : ''}
+    ${mien.length ? `<h3>On t'a pris</h3>${mvtHTML(mien.map(x => ({ ...x, de: S.club.nom })), 'out')}` : ''}
+    ${duCentre.length || (m.centre || []).length ? `<p class="sub">${esc(etListe(duCentre.concat(m.centre || []).map(x => `${x.nom} (${x.age} ans)`)))} ${duCentre.length + (m.centre || []).length > 1 ? 'sont montés' : 'est monté'} du centre pour tenir le groupe.</p>` : ''}
     ${(m.in || []).length ? `<h3>Tes recrues</h3>${mvtHTML(m.in, 'in')}` : ''}
     ${(m.out || []).length ? `<h3>Tes départs</h3>${mvtHTML(m.out.map(o => ({ ...o, de: S.club.nom })), 'out')}` : ''}
-    ${!(m.in || []).length && !(m.out || []).length
-      ? `<p class="sub">Tu n'as encore rien fait. Ne rien faire est une décision aussi — mais on te la reprochera si le groupe ne tient pas.</p>` : ''}
-    ${(S.mercatoVu || []).filter(x => !x.centre && x.de !== S.club.nom && x.vers !== S.club.nom).length
-      ? `<details class="fold"><summary>Le mercato des autres</summary><div class="mvts">${
-        (S.mercatoVu || []).filter(x => !x.centre && x.de !== S.club.nom && x.vers !== S.club.nom).slice(0, 25)
-        .map(x => `<div><span class="i">🔁</span><span><b>${esc(x.nom)}</b>
-          <i>${x.age} ans — ${esc(x.de || "l'étranger")} → ${esc(x.vers || "l'étranger")}</i></span></div>`).join('')}</div></details>` : ''}
-    <div class="btn-row"><button class="btn" onclick="cFermerMercato()">Fermer le mercato →</button></div>
+    ${autres.length ? `<h3>Le mercato des autres</h3><div class="mvts">${autres.slice(0, 25)
+      .map(x => `<div><span class="i">🔁</span><span><b>${esc(x.nom)}</b>
+        <i>${x.age} ans — ${esc(x.de || "l'étranger")} → ${esc(x.vers || "l'étranger")}</i></span></div>`).join('')}</div>` : ''}
+    ${rien ? `<p class="sub">Rien n'a encore bougé.</p>` : ''}`;
+  } else corps = `${libres > 0 ? `<p class="sub">${libres === 1 ? 'Une place est libre'
+      : `${libres} places sont libres`} dans ton groupe : à toi de ${libres === 1 ? 'la' : 'les'} remplir.</p>` : ''}
+    ${cDossierHTML()}`;
+  const nIn = (m.in || []).length, nOut = (m.out || []).length;
+  const resume = [nIn ? `${nIn} recrue${nIn > 1 ? 's' : ''}` : '', nOut ? `${nOut} départ${nOut > 1 ? 's' : ''}` : '',
+    `il te reste ${sous(m.budget)}`, nDem ? `${nDem} demande${nDem > 1 ? 's' : ''} sans réponse` : ''].filter(Boolean).join(' · ');
+  return `<div class="card no-sticky">
+    <div class="step">Mercato ${m.hiver ? "d'hiver" : "d'été"} · ${esc(S.club.nom)}</div>
+    ${bandeau}
+    ${onglets}
+    ${corps}
+    ${!nIn && !nOut ? `<p class="sub" style="margin-top:14px">Tu n'as encore rien fait. Ne rien faire est une décision aussi — mais on te la reprochera si le groupe ne tient pas.</p>` : ''}
+    <div class="mfin"><span class="sub">${esc(resume)}</span>
+      <button class="btn" onclick="cFermerMercato()">Fermer le mercato →</button></div>
   </div>
-  ${cVendreHTML()}${classementHTML()}`;
+  ${classementHTML()}`;
 }
 
 /* ---------------- la fin du parcours ---------------- */
