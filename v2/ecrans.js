@@ -342,8 +342,8 @@ function rapportToi(){
     l.push(`axes : ${CAXES.map(a => `${a} ${Math.round(S.moi.base[a])}`).join(' · ')}`);
     l.push(`groupe : jambes ${Math.round(S.grp.fr)} · plan ${(S.grp.plan || 0).toFixed(1)} · condition ${cCondition().toFixed(1)}`
       + ` · chantiers ${Object.entries(cCh()).map(([k, v]) => k + ' ' + Math.round(v)).join(', ')}`
-      + (S.prepSem ? ` · adversaire ${S.prepSem.style}, bonne ${S.prepSem.bonne}, staff ${S.prepSem.hint}` : '')
-      + (S.prep ? ` · préparé ${S.prep.k} (${S.prep.bon ? 'bon' : 'faux'})` : ''));
+      + (S.prepSem ? ` · adversaire ${S.prepSem.style} (entraîneur ${S.prepSem.coach || '?'}), bonne ${S.prepSem.bonne}, staff ${S.prepSem.hint}` : '')
+      + (S.prep ? ` · préparé ${S.prep.k} (${S.prep.bon ? 'bon' : 'faux'}${S.prep.pari ? ', pari' : ''})` : ''));
     l.push(`liens : ${CLIENS_VUS.map(k => `${k} ${Math.round(S.liens[k])}`).join(' · ')}`);
   } else {
     l.push(`${S.moi.posteNom}, ${S.moi.age} ans · fraîcheur ${Math.round(S.etats.fraicheur)} %`

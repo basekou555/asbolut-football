@@ -138,7 +138,7 @@ function cPrepLigne(m){
      l'écran disait « l'exécution, non » à presque chaque bonne lecture. */
   const tient = Math.max(1, Math.round((m.lam && m.lam.e) || 1));
   if (p.bon) t = (r.def ? be <= tient : bn >= 1) ? `✅ ${r.ok}` : "🤷 Le plan était le bon ; l'exécution, non.";
-  else t = `❌ ${r.ko}` + (bn > be ? " Le match s'est gagné ailleurs." : '');
+  else t = `❌ ${r.ko}` + (p.pari ? " Le pari s'est retourné contre nous." : '') + (bn > be ? " Le match s'est gagné ailleurs." : '');
   const staff = p.suivi ? (p.bon ? '' : " Ton staff s'était trompé.") : (p.bon ? " Tu as eu raison contre ton staff." : '');
   return `<p class="narr" style="margin-top:6px">${esc(t + staff)}</p>`;
 }
@@ -155,14 +155,15 @@ function ecranCSemaine(){
   const gamin = S.equipe.find(j => j.monte);
   const coutPrep = Math.round(C_PREP_FR * (merc ? C_PREP_COUPE : 1));
   const prep = st.rep.map((r, k) => optHTML(k === p.hint ? '👉' : '▸', r.l, r.s,
-    [{ c:'foot', t:"⚽ fort, samedi seulement" },
+    [r.pari ? { c:'risk', t:"🎲 pari : beaucoup, ou ça se retourne" } : { c:'foot', t:"🛡️ sûr : un peu, même à côté" },
      { c:'risk', t:`🫁 ${merc ? 'très lourd, avec mercredi' : 'lourd en jambes'}` }],
     `cChoisirSemaine('prep${k}')`)).join('');
+  const club = cStyleClub(adv.nom);
+  const origine = p.style === club.adn ? "C'est leur jeu, depuis toujours." : `C'est la touche de ${p.coach}, leur entraîneur.`;
   const travaux = CTRAVAUX.map(c => {
     const l = ch[c.id] || 0;
     const nom = c.id === 'jeune' ? (gamin ? `Intégrer ${gamin.nom}` : c.nom) : c.nom;
-    return optHTML(c.ico, nom, c.quoi,
-      [{ c: l >= 78 ? 'neutre' : 'foot', t: motChantier(l) }],
+    return optHTML(c.ico, nom, c.quoi, chantierDits(l),
       c.id === 'jeune' && !gamin ? null : `cChoisirSemaine('ch:${c.id}')`,
       c.id === 'jeune' && !gamin ? "Personne de vingt-deux ans ou moins dans ton groupe." : null);
   }).join('');
@@ -174,18 +175,48 @@ function ecranCSemaine(){
     ${S.tribune ? `<div class="lack"><b>Tu es suspendu de banc.</b> Tu suivras le match depuis la tribune : tes décisions passeront moins bien.</div>` : ''}
     <p class="sub" style="margin:0 0 4px">🫁 ${esc(cDireJambes())}</p>
     <h3 style="margin-top:12px">Préparer samedi</h3>
-    <p class="sub" style="margin:-2px 0 6px">${st.ico} ${esc(st.t)} <b>Ton staff : ${esc(st.rep[p.hint].staff)}</b> ${esc(cDireStaffFiable())}</p>
+    <p class="sub" style="margin:-2px 0 6px">${st.ico} ${esc(st.t)} ${esc(origine)} <b>Ton staff : ${esc(st.rep[p.hint].staff)}</b> ${esc(cDireStaffFiable())}</p>
     ${prep}
     <h3 style="margin-top:12px">Avancer un chantier</h3>
-    <p class="sub" style="margin:-2px 0 6px">Presque pas de fatigue, rien de spécial samedi — mais ça paie à chaque match d'après. Ça s'oublie si tu le laisses.</p>
+    <p class="sub" style="margin:-2px 0 6px">Presque pas de fatigue, rien samedi. Un chantier ne rend presque rien tant qu'il est en construction ; <b>opérationnel</b>, il paie à chaque match et une séance de temps en temps suffit à le garder.</p>
     ${travaux}
     <h3 style="margin-top:12px">Souffler</h3>
     ${optHTML('🛌', "Deux jours de repos", "Ils rentrent chez eux. Jeudi, ils ont des jambes.",
       [{ c:'foot', t:"🫁 les jambes reviennent" }, { c:'risk', t:"rien de construit" }], `cChoisirSemaine('repos')`)}
     ${cApprocheHTML(adv)}
   </div>
-  ${ficheAdvHTML(adv)}
+  ${ficheAdvHTML(adv, cConnaitreAdvHTML(adv.nom))}
   ${effectifHTML()}${liensJournal()}`;
+}
+/* Ce qu'une pastille de chantier dit : où il en est, et la seule chose utile à savoir
+   pour décider — combien de séances avant qu'il paie, ou combien de temps il tient seul. */
+function chantierDits(l){
+  if (l < 8) return [{ c:'neutre', t:motChantier(l) }, { c:'foot', t:`opérationnel en ${seancesPourPalier(l)} séances d'affilée` }];
+  if (l < C_CH_PALIER){ const n = seancesPourPalier(l);
+    return [{ c:'risk', t:motChantier(l) }, { c:'foot', t:`opérationnel dans ${n} séance${n > 1 ? 's' : ''}` }]; }
+  const n = semainesAuDessus(l);
+  return [{ c:'foot', t:`✅ ${motChantier(l)}` },
+    { c: n <= 2 ? 'risk' : 'neutre', t: n <= 2 ? "à entretenir cette semaine" : `tient seul ${n} semaines` }];
+}
+/* CE QU'ON SAIT D'EUX (le propriétaire, 21/12/2026 : « certains clubs ont leur ADN…
+   Mais l'entraîneur, il va venir apporter sa touche »). La fiche dit leur jeu de
+   toujours, ce que leur entraîneur y ajoute, et ce que tes préparations contre eux ont
+   donné — en marquant celles d'avant son arrivée, qui ne valent plus grand-chose. */
+function cConnaitreAdvHTML(nom){
+  const r = cStyleClub(nom), A = STYLES_ADV[r.adn], T = STYLES_ADV[r.touche];
+  const n = S.annee - r.depuis;
+  const depuis = n <= 0 ? "arrivé cet été" : `là depuis ${n} saison${n > 1 ? 's' : ''}`;
+  const mem = ((S.memAdv || {})[nom] || []).slice().reverse();
+  const lignes = mem.map(x => {
+    const st = STYLES_ADV[x.style], rep = st && st.rep[x.k];
+    if (!rep) return '';
+    const autre = x.coach !== r.coach ? ` <i>(du temps de ${esc(x.coach || 'son prédécesseur')})</i>` : '';
+    return `<div>${x.bon ? '✅' : '❌'} ${esc(String(x.an))} · contre ${esc(st.nom)} : ${esc(rep.l.toLowerCase())}${autre}</div>`;
+  }).filter(Boolean).join('');
+  return `<h3>Leur jeu</h3>
+  <p class="sub" style="margin:-2px 0 6px">${A.ico} <b>Leur ADN : ${esc(A.nom)}.</b> ${T.ico} Leur entraîneur, ${esc(r.coach)} (${depuis}), y ajoute ${esc(T.nom)}.</p>
+  ${lignes ? `<div class="sub memAdv" style="margin:0 0 10px">${lignes}</div>`
+    : `<p class="sub" style="margin:0 0 10px">Tu ne les as encore jamais préparés.</p>`}`;
 }
 /* L'APPROCHE DE SAMEDI (19/12/2026) : elle reste jusqu'à ce qu'on la change, donc
    elle ne coûte pas de clic, et « comme d'habitude » est l'option de ne rien faire.

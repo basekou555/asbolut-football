@@ -105,7 +105,7 @@ const CDEFAUTS = [
 const STYLES_ADV = {
   pressing: { nom:"le pressing", ico:'🔥', t:"Ils pressent haut, dès ta relance.",
     rep:[
-      { id:'court', l:"Jouer dans leur dos", s:"Sortir court, puis le ballon derrière leurs milieux",
+      { id:'court', l:"Jouer dans leur dos", s:"Sortir court, puis le ballon derrière leurs milieux", pari:true,
         staff:"leurs milieux montent tous ensemble, il y a de la place dans leur dos.",
         ok:"Leur pressing a laissé de la place dans leur dos, et on l'a prise.",
         ko:"Leur pressing ne laissait rien derrière : on a perdu des ballons à la relance.",
@@ -123,7 +123,7 @@ const STYLES_ADV = {
         ok:"À force de renverser, leur bloc a fini par s'ouvrir.",
         ko:"Leur bloc a glissé à chaque fois : on a fait tourner le ballon pour rien.",
         but:"au bout d'un renversement travaillé mardi", tard:true },
-      { id:'centres', l:"Centrer", s:"Les latéraux jusqu'à la ligne, du monde dans la surface",
+      { id:'centres', l:"Centrer", s:"Les latéraux jusqu'à la ligne, du monde dans la surface", pari:true,
         staff:"leurs centraux sont petits, et leurs latéraux ne suivent pas.",
         ok:"Leurs latéraux n'ont pas suivi, et les centres sont arrivés.",
         ko:"Leurs centraux ont tout repoussé : on a centré dans leurs têtes.",
@@ -135,7 +135,7 @@ const STYLES_ADV = {
         staff:"tout passe par leur numéro dix. Coupe-le, et ils n'ont plus rien.",
         ok:"Ils n'ont jamais trouvé l'espace pour partir.",
         ko:"On est restés derrière, et leur dix a trouvé les espaces quand même.", def:true },
-      { id:'reprendre', l:"Le reprendre tout de suite", s:"Presser à la perte, cinq secondes, pour qu'ils ne partent pas",
+      { id:'reprendre', l:"Le reprendre tout de suite", s:"Presser à la perte, cinq secondes, pour qu'ils ne partent pas", pari:true,
         staff:"ils relancent mal sous pression, ils rendent le ballon.",
         ok:"Chaque ballon perdu a été repris aussitôt : ils ne sont jamais partis.",
         ko:"On s'est jetés sur eux, et ils sont partis dans notre dos.",
@@ -147,14 +147,14 @@ const STYLES_ADV = {
         staff:"ce n'est pas le premier ballon qui compte, c'est le deuxième.",
         ok:"Tous les seconds ballons étaient pour nous.",
         ko:"Leur attaquant a gagné ses duels, et les seconds ballons aussi.", def:true },
-      { id:'ligne', l:"Monter la ligne", s:"Le hors-jeu, haut, tous ensemble",
+      { id:'ligne', l:"Monter la ligne", s:"Le hors-jeu, haut, tous ensemble", pari:true,
         staff:"leur attaquant part toujours trop tôt, la ligne le prendra.",
         ok:"La ligne l'a pris encore et encore : il a fini par ne plus partir.",
         ko:"Une fois sur deux, la ligne n'est pas montée ensemble.", def:true },
     ] },
   arretes: { nom:"les coups de pied arrêtés", ico:'🚩', t:"La moitié de leurs buts viennent d'un coup de pied arrêté.",
     rep:[
-      { id:'zone', l:"Défendre en zone", s:"Chacun sa zone, et on attaque le ballon",
+      { id:'zone', l:"Défendre en zone", s:"Chacun sa zone, et on attaque le ballon", pari:true,
         staff:"ils ont trois combinaisons, et toutes vont au premier poteau.",
         ok:"Leurs corners ont fini dans nos têtes.",
         ko:"Leurs combinaisons ont trouvé les trous entre nos zones.", def:true },
@@ -163,16 +163,67 @@ const STYLES_ADV = {
         ok:"Ils n'ont presque pas eu de coup de pied arrêté.",
         ko:"On a défendu debout, et ils ont joué dans les intervalles.", def:true },
     ] },
+  possession: { nom:"la possession", ico:'🔄', t:"Ils gardent le ballon et te font courir.",
+    rep:[
+      { id:'attendre', l:"Les laisser jouer", s:"Bloc bas, fermer l'axe, partir quand on le récupère",
+        staff:"ils font tourner sans percer ; c'est dans l'axe qu'ils font mal.",
+        ok:"Ils ont fait tourner devant nous sans jamais trouver l'axe.",
+        ko:"À force de les laisser jouer, ils ont fini par trouver la faille.", def:true },
+      { id:'relance', l:"Presser leur relance", s:"Haut sur leurs centraux et leur sentinelle",
+        staff:"leur sentinelle est lente à se retourner. Prends-la, et ils n'ont plus de relance.", pari:true,
+        ok:"Leur relance a craqué sous la pression, et on a marqué sur un ballon volé.",
+        ko:"Ils ont ressorti le ballon à chaque fois, et on courait derrière.",
+        but:"sur un ballon volé à leur relance, comme travaillé mardi" },
+    ] },
 };
 const STYLES_IDS = Object.keys(STYLES_ADV);
+/* L'ADN D'UN CLUB, ET LA TOUCHE DE SON ENTRAÎNEUR (le propriétaire, 21/12/2026 : « c'est
+   un peu nul si les équipes adverses ont tout le temps les mêmes stratégies… certains
+   clubs ont leur ADN, le Barça avec le tiki-taka… Marseille c'est droit au but… mais
+   l'entraîneur va venir apporter sa touche »). L'ADN ne bouge jamais : il est écrit
+   pour les clubs qui en ont un connu, tiré du nom pour les autres. La touche vient de
+   l'entraîneur, et elle part avec lui. */
+const ADN_CLUBS = {
+  'FC Barcelone':'possession', 'Real Madrid':'possession', 'Ajax Amsterdam':'possession',
+  'Arsenal':'possession', 'Manchester City':'possession', 'FC Nantes':'possession',
+  'Olympique de Marseille':'direct', 'Atlético Madrid':'bloc', 'Juventus':'bloc',
+  'Inter Milan':'contre', 'Liverpool FC':'pressing', 'Borussia Dortmund':'pressing',
+  'RB Leipzig':'pressing', 'Milan AC':'pressing', 'AS Saint-Étienne':'pressing',
+  'Bayern Munich':'pressing', 'Athletic Bilbao':'direct', 'Leeds United':'direct',
+};
 function cStyleDe(nom){
+  if (ADN_CLUBS[nom]) return ADN_CLUBS[nom];
   let h = 7; for (const c of String(nom)) h = (h * 31 + c.charCodeAt(0)) % 99991;
   return STYLES_IDS[h % STYLES_IDS.length];
 }
-/* La bonne préparation vaut à peu près l'avantage du terrain (2,4) ; la mauvaise
-   presque rien. Une semaine de coupe ou d'Europe coûte déjà des jambes : préparer
-   samedi par-dessus coûte encore plus. */
-const C_PREP_BON = 2.1, C_PREP_FAUX = .5, C_PREP_FR = 10, C_PREP_COUPE = 1.7;
+/* Un entraîneur reste en moyenne trois ans : chaque été, un sur trois s'en va. Avec
+   lui partent sa touche et ce qui marchait contre lui (`tend` : pour chaque manière,
+   la réponse qui passe le plus souvent face à ses joueurs). */
+const C_DEPART_COACH = .32, C_TENDANCE = .72, C_PART_ADN = .62;
+function cNouveauCoachAdv(r){
+  r.coach = `${pick(INITIALES)}. ${pick(NOMS_ADV)}`;
+  r.touche = pick(STYLES_IDS.filter(x => x !== r.adn));
+  r.tend = {}; STYLES_IDS.forEach(x => r.tend[x] = Math.random() < .5 ? 0 : 1);
+}
+function cStyleClub(nom){
+  S.stylesClubs = S.stylesClubs || {};
+  let r = S.stylesClubs[nom];
+  if (!r){
+    r = S.stylesClubs[nom] = { adn: cStyleDe(nom), an: S.annee };
+    cNouveauCoachAdv(r); r.depuis = S.annee - ri(0, 3);
+  }
+  while (r.an < S.annee){
+    r.an++;
+    if (Math.random() < C_DEPART_COACH){ cNouveauCoachAdv(r); r.depuis = r.an; }
+  }
+  return r;
+}
+/* Ce qu'on prépare vaut plus ou moins selon qu'on a vu juste. Une réponse sûre rapporte
+   un peu, même à côté ; un pari rapporte beaucoup, ou se retourne contre toi. À
+   l'aveugle (une chance sur deux) les deux valent la même chose : c'est ce que tu
+   sais de l'adversaire qui rend le pari intéressant. */
+const C_PREP = { sur: { bon: 1.5, faux: .6 }, pari: { bon: 2.8, faux: -.8 } };
+const C_PREP_FR = 10, C_PREP_COUPE = 1.7;
 /* Ton staff a raison plus ou moins souvent : l'analyste vidéo et l'adjoint sont là
    pour ça, et ton propre jeu aussi. */
 function cJusteStaff(){
@@ -182,8 +233,11 @@ function cJusteStaff(){
 function cPrepSem(){
   const adv = adversaire(S.journee);
   if (!S.prepSem || S.prepSem.j !== S.journee || S.prepSem.adv !== adv.nom){
-    const bonne = Math.random() < .5 ? 0 : 1;
-    S.prepSem = { j: S.journee, adv: adv.nom, style: cStyleDe(adv.nom), bonne,
+    const r = cStyleClub(adv.nom);
+    const style = Math.random() < C_PART_ADN ? r.adn : r.touche;
+    const t = r.tend[style] || 0;
+    const bonne = Math.random() < C_TENDANCE ? t : 1 - t;
+    S.prepSem = { j: S.journee, adv: adv.nom, style, bonne, coach: r.coach,
       hint: Math.random() < cJusteStaff() ? bonne : 1 - bonne };
   }
   return S.prepSem;
@@ -215,10 +269,26 @@ function cCh(){
   return g.ch;
 }
 function motChantier(l){
-  return l < 8 ? "pas commencé" : l < 30 ? "les bases sont posées" : l < 55 ? "ça commence à prendre"
-    : l < 78 ? "c'est installé" : "ça tourne tout seul";
+  return l < 8 ? "pas commencé" : l < 30 ? "les bases sont posées" : l < C_CH_PALIER ? "en construction"
+    : l < 80 ? "opérationnel" : "ça tourne tout seul";
 }
-function cChForce(){ const c = cCh(); return c.pressing / 100 * 1.2 + c.arretes / 100 * .5; }
+/* LE PALIER (le propriétaire, 21/12/2026 : « quand est-ce que je sais que ce chantier
+   il est opérationnel et qu'il faut juste le maintenir, ou quand est-ce qu'il faut
+   mettre la gomme dessus ? »). Sous 55, un chantier est un investissement : il ne
+   rend que le tiers de ce qu'il vaudra. Au palier, il passe d'un coup aux sept
+   dixièmes, et la suite n'ajoute que le dernier tiers. Donc la question se lit :
+   sous le palier on pousse, au-dessus on entretient. */
+const C_CH_PALIER = 55;
+function chEff(l){ return l < C_CH_PALIER ? l / C_CH_PALIER * .3 : .7 + .3 * (l - C_CH_PALIER) / (100 - C_CH_PALIER); }
+/* Ce que l'écran dit d'un chantier : combien de séances d'affilée pour atteindre le
+   palier, ou combien de semaines il tient seul au-dessus. */
+function seancesPourPalier(l){
+  let n = 0; while (l < C_CH_PALIER && n < 20){ l = (l + C_CH_GAIN * (1 - l / 100)) * C_CH_OUBLI; n++; } return n;
+}
+function semainesAuDessus(l){
+  let n = 0; while (l * C_CH_OUBLI >= C_CH_PALIER && n < 40){ l *= C_CH_OUBLI; n++; } return n;
+}
+function cChForce(){ const c = cCh(); return chEff(c.pressing) * 1.2 + chEff(c.arretes) * .5; }
 /* Des cartes pour le banc d'essai, qui choisit par identifiant. */
 function cIdsSemaine(){
   return ['prep0', 'prep1', ...CTRAVAUX.map(c => 'ch:' + c.id), 'repos'];
@@ -251,7 +321,7 @@ const C_MATCH_FR = 11, C_MERCREDI_FR = 7, C_RECUP_FR = 10.5;
 const C_ATHLE_MAX = 6, C_ATHLE_OUBLI = .82;
 /* La condition se construit de deux façons : un coup de fouet (la préparation d'été,
    un stage à la trêve) qui s'en va vite, et le chantier, qui tient. */
-function cCondition(){ return clamp((S.grp.athle || 0) + cCh().condition / 100 * C_ATHLE_MAX, 0, C_ATHLE_MAX); }
+function cCondition(){ return clamp((S.grp.athle || 0) + chEff(cCh().condition) * C_ATHLE_MAX, 0, C_ATHLE_MAX); }
 function cRecup(){ return C_RECUP_FR * (1 + cCondition() * .05)
   * (aCStaff('prepaPhys') ? 1.14 : 1); }
 
@@ -530,8 +600,9 @@ function cChoisirSemaine(id){
   if (id === 'prep0' || id === 'prep1'){
     const k = id === 'prep0' ? 0 : 1, r = st.rep[k];
     S.grp.fr = clamp(S.grp.fr - C_PREP_FR * (mercredi ? C_PREP_COUPE : 1), 0, 100);
-    S.grp.plan = k === p.bonne ? C_PREP_BON : C_PREP_FAUX;
-    S.prep = { style: p.style, k, bon: k === p.bonne, suivi: k === p.hint };
+    const v = C_PREP[r.pari ? 'pari' : 'sur'];
+    S.grp.plan = k === p.bonne ? v.bon : v.faux;
+    S.prep = { style: p.style, k, bon: k === p.bonne, suivi: k === p.hint, pari: !!r.pari, adv: p.adv, coach: p.coach };
     nom = `Préparer samedi : ${r.l.toLowerCase()}`;
     txt = `Trois séances sur une seule idée contre ${st.nom} : ${r.l.toLowerCase()}. Ils l'ont dans la tête — et dans les jambes.`
       + (mercredi ? ` Avec mercredi par-dessus, la semaine a été lourde.` : '');
@@ -542,7 +613,8 @@ function cChoisirSemaine(id){
     S.grp.fr = clamp(S.grp.fr - C_CH_FR, 0, 100);
     const gamin = c.id === 'jeune' ? (S.equipe.find(j => j.monte) || {}).nom : null;
     nom = gamin ? `Intégrer ${gamin}` : c.nom;
-    txt = avant >= 78 ? `Encore une semaine dessus. C'était déjà installé : ça ne bouge presque plus.`
+    txt = avant >= 80 ? `Encore une semaine dessus. Ça tournait déjà tout seul : ça ne bouge presque plus.`
+      : avant < C_CH_PALIER && ch[c.id] * C_CH_OUBLI >= C_CH_PALIER ? `${nom} est opérationnel : ça paiera à chaque match. Une séance de temps en temps suffira à le garder.`
       : motChantier(avant) !== motChantier(ch[c.id]) ? `Une semaine de plus sur ${nom.charAt(0).toLowerCase() + nom.slice(1)} : ${motChantier(ch[c.id])}.`
       : `Une semaine de plus sur ${nom.charAt(0).toLowerCase() + nom.slice(1)}. Ça avance, ça ne se voit pas encore.`;
     txt += ` Rien de spécial pour samedi.`;
@@ -848,6 +920,15 @@ function cLancerMatch(){
   m.annexe = S.annexe || null; S.annexe = null;
   m.seance = S.seance || null;
   m.prep = S.prep || null;
+  if (m.prep && m.prep.adv){
+    /* CE QUE TU SAIS D'EUX : chaque préparation contre un club est gardée, avec le
+       nom de leur entraîneur, pour que la fiche puisse dire ce qui a marché — et
+       que ça vaut moins quand il est parti. */
+    S.memAdv = S.memAdv || {};
+    const l = S.memAdv[m.prep.adv] = S.memAdv[m.prep.adv] || [];
+    l.push({ an: S.annee, j: S.journee, style: m.prep.style, k: m.prep.k, bon: m.prep.bon, coach: m.prep.coach });
+    if (l.length > 6) l.shift();
+  }
   cNoterButsTravailles(m);
   cSuiteMatch();
 }
@@ -856,7 +937,7 @@ function cLancerMatch(){
    chiffre dans la force. */
 function cNoterButsTravailles(m){
   const nos = m.evs.filter(e => e.type === 'but' && e.nous);
-  const ar = cCh().arretes / 100;
+  const ar = chEff(cCh().arretes);
   nos.forEach(e => { if (Math.random() < .3 * ar) e.note = "sur un coup de pied arrêté travaillé à l'entraînement"; });
   const p = m.prep; if (!p || !p.bon) return;
   const r = STYLES_ADV[p.style].rep[p.k]; if (!r.but) return;
@@ -1306,8 +1387,8 @@ function cApresMatch(){
      remplace les individuels. */
   const ch = cCh();
   S.equipe.forEach(j => { if (j.monte){
-    j.niv = Math.min(j.niv + .3 + .6 * ch.jeune / 100, S.club.force + 12);
-    if (ch.jeune >= 8) bougerForme(j, .5 * ch.jeune / 100); } });
+    j.niv = Math.min(j.niv + .3 + .6 * chEff(ch.jeune), S.club.force + 12);
+    if (ch.jeune >= 8) bougerForme(j, .5 * chEff(ch.jeune)); } });
   CTRAVAUX.forEach(c => ch[c.id] *= C_CH_OUBLI);
   cExperience();
   LIGNES.forEach(k => S.lignes[k] = clamp(S.lignes[k] * .99
