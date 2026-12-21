@@ -566,9 +566,10 @@ function cDossierHTML(){
     const l = m.deck.map((y, i) => ({ y, i })).filter(z => z.y.poste === po);
     if (!l.length) return '';
     return `<div class="mgroupe"><span class="mpos">${esc(po)}</span>${l.map(({ y, i }) =>
-      `<button class="tri${i === m.idx ? ' on' : ''}" onclick="cVoirDossier(${i})">${esc(y.nom)} · ${y.prix ? esc(sous(y.prix)) : 'libre'}${cBlocages(y).length ? ' ⛔' : ''}</button>`).join('')}</div>`;
+      `<button class="tri cran${cCranNiveau(y)}${i === m.idx ? ' on' : ''}" onclick="cVoirDossier(${i})">${esc(y.nom)} · ${y.prix ? esc(sous(y.prix)) : 'libre'}${cBlocages(y).length ? ' ⛔' : ''}</button>`).join('')}</div>`;
   }).join('');
-  return `${dit}<div class="mgroupes">${groupes}</div>
+  const legende = `<div class="mlegende"><span class="cran0">● change ton onze</span><span class="cran1">● au-dessus</span><span class="cran2">● au niveau</span><span class="cran3">● un cran sous</span><span class="cran4">● bien en dessous</span></div>`;
+  return `${dit}<div class="mgroupes">${groupes}</div>${legende}
     <div class="hdr" style="margin-top:14px"><div class="t">${esc(x.nom)}</div>
       <div class="m">${esc(cSousTitreDossier(x))}</div></div>
     <div class="pills"><i class="pill foot">${esc(cMotNiveau(x))}</i>${cMotPotentiel(x)

@@ -3231,14 +3231,18 @@ function cMonOnze(po){
   const n = FORMATION[po] || 1;
   return l.length >= n ? l[n - 1].niv : (l.length ? l[l.length - 1].niv : S.club.force - 8);
 }
-function cMotNiveau(x){
+/* Cinq crans, du plus fort au plus faible, comparés à ton onze à ce poste. La phrase de
+   la fiche et la couleur des noms sur la table du mercato lisent le même cran : elles ne
+   peuvent pas se contredire (le propriétaire, 21/12/2026 : « un code couleur… un cran en
+   dessous ou un cran au-dessus… ça ferait gagner du temps »). */
+function cCranNiveau(x){
   const d = x.niv - cMonOnze(x.poste);
-  return d >= 7 ? "Très au-dessus de ton onze : il le change tout de suite."
-    : d >= 3 ? "Au-dessus de ton onze à ce poste."
-    : d >= -1 ? "Au niveau de ton onze : un titulaire de plus."
-    : d >= -6 ? "Un cran sous tes titulaires : de la profondeur."
-    : "Bien en dessous. Il ne jouera pas cette saison.";
+  return d >= 7 ? 0 : d >= 3 ? 1 : d >= -1 ? 2 : d >= -6 ? 3 : 4;
 }
+const MOTS_CRAN = ["Très au-dessus de ton onze : il le change tout de suite.",
+  "Au-dessus de ton onze à ce poste.", "Au niveau de ton onze : un titulaire de plus.",
+  "Un cran sous tes titulaires : de la profondeur.", "Bien en dessous. Il ne jouera pas cette saison."];
+function cMotNiveau(x){ return MOTS_CRAN[cCranNiveau(x)]; }
 function cMotPotentiel(x){
   const d = (x.pot || x.niv) - x.niv;
   return x.age <= 21 && d >= 6 ? "Et il a de la marge — beaucoup."
