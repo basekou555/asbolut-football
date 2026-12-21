@@ -787,15 +787,17 @@ const CMOMENTS = [
         ko:{ t:"Il n'avait plus les jambes pour ce match-là.", butEux:1, jeuneDown:1.5 } },
     ] },
   { id:'penalty', min:[25, 85],
-    quand: cx => cx.penalty,
+    // le penalty du film, à sa minute : c'est toi qui décides qui le tire
+    minDe: m => { const p = (m.evs || []).find(e => e.type === 'penalty' && e.nous); return p && p.min >= 25 && p.min <= 85 ? p.min : null; },
+    quand: cx => cx.penalty && !!cx.tireurNom && !!cx.chaudNom,
     titre:"Penalty", ico:'🎯',
-    texte: () => `L'arbitre pointe le point. Deux hommes se tournent vers le banc.`,
+    texte: cx => `L'arbitre pointe le point. ${cx.tireurNom} prend le ballon, ${cx.chaudNom} le lui demande.`,
     opts:[
-      { l:"Le buteur attitré", p:.74, ligneCle:'att',
+      { l:"Le buteur attitré", p:.74, ligneCle:'att', qui: cx => cx.tireurNom, par:true,
         dits:[{c:'foot', t:"⚽ c'est son métier"}, {c:'risk', t:"✊ l'autre voulait le prendre"}],
         ok:{ t:"Il le met sans trembler.", but:1 },
         ko:{ t:"Il le manque, et il met vingt minutes à s'en remettre.", ligne:{ att:-1.4 }, liens:{ supporters:-3 } } },
-      { l:"Celui qui est en confiance ce soir", p:.62, ligneCle:'att',
+      { l:"Celui qui est en confiance ce soir", p:.62, ligneCle:'att', qui: cx => cx.chaudNom, par:true,
         dits:[{c:'foot', t:"🔥 il est dedans, ça se voit"}, {c:'risk', t:"🎲 ce n'est pas son rôle"}],
         ok:{ t:"Il le met, et tout le banc se lève.", but:1, ligne:{ att:1.6 }, liens:{ supporters:3 } },
         ko:{ t:"Il le manque. Le buteur attitré n'a rien dit, et c'est pire.", ligne:{ att:-2 } } },
@@ -829,11 +831,12 @@ const CMOMENTS = [
         ko:{ t:"Un ballon perdu au mauvais endroit, et tout est à refaire.", butEux:1, ligne:{ mil:-1.6 } } },
     ] },
   { id:'siffle', min:[55, 80],
-    quand: cx => cx.dom && cx.eux >= cx.nous && S.liens.supporters < 52,
+    quand: cx => cx.dom && cx.eux >= cx.nous && S.liens.supporters < 52 && !!cx.faibleNom && cx.sortFaible,
+    qui: cx => cx.faibleNom,
     titre:"Le stade s'en prend à un des tiens", ico:'📣',
-    texte: cx => `${cx.sujet} touche le ballon, le stade siffle. Il baisse la tête.`,
+    texte: cx => `${cx.faibleNom} touche le ballon, le stade siffle. Il baisse la tête.`,
     opts:[
-      { l:"Le sortir, le protéger", p:.58, ligneCle:'mil',
+      { l:"Le sortir, le protéger", p:.58, ligneCle:'mil', sortir:true,
         dits:[{c:'foot', t:"🛡️ tu le protèges, le vestiaire le voit"}, {c:'risk', t:"📣 le stade croira qu'il a eu raison"}],
         ok:{ t:"Il sort sous les sifflets, et son remplaçant fait le travail.", ligne:{ mil:1.6 }, liens:{ supporters:-3 } },
         ko:{ t:"Tu l'as sorti et l'équipe s'est désorganisée.", butEux:1, liens:{ supporters:-3 } } },
@@ -843,21 +846,23 @@ const CMOMENTS = [
         ko:{ t:"Il a sombré jusqu'à la fin, et c'est toi qu'on siffle en sortant.", butEux:1, liens:{ supporters:-7, presse:-4 } } },
     ] },
   { id:'boude', min:[35, 70],
-    quand: cx => cx.cadre && cx.eux >= cx.nous,
+    poids:.6,
+    quand: cx => cx.eux > cx.nous && !!cx.meilleurNom && cx.sortMeilleur,
+    qui: cx => cx.meilleurNom,
     titre:"Ton meilleur joueur ne court pas", ico:'🥵',
-    texte: cx => `${cx.cadreNom} marche depuis dix minutes. Tout le monde le voit.`,
+    texte: cx => `${cx.meilleurNom} marche depuis dix minutes. Tout le monde le voit.`,
     opts:[
-      { l:"Le sortir devant tout le monde", p:.52, ligneCle:'mil',
+      { l:"Le sortir devant tout le monde", p:.52, ligneCle:'mil', sortir:true,
         dits:[{c:'foot', t:"✊ le groupe voit qu'il n'y a pas de passe-droit"}, {c:'risk', t:"🔥 tu te fais un ennemi"}],
-        ok:{ t:"Le message est passé à onze personnes d'un coup.", ligne:{ def:1.8, mil:1.8, att:1.8 }, cadreDown:3, liens:{ presse:3 } },
-        ko:{ t:"Il est sorti en claquant la porte, et l'équipe s'est arrêtée avec lui.", butEux:1, cadreDown:5, ligne:{ mil:-2 } } },
+        ok:{ t:"Le message est passé à onze personnes d'un coup.", ligne:{ def:1.8, mil:1.8, att:1.8 }, vexe:3, joueur:-1.5, liens:{ presse:3 } },
+        ko:{ t:"Il est sorti en claquant la porte, et l'équipe s'est arrêtée avec lui.", butEux:1, vexe:5, joueur:-2.5, ligne:{ mil:-2 } } },
       { l:"Le laisser, il peut encore faire la différence", p:.46, ligneCle:'att',
         dits:[{c:'foot', t:"⚽ un joueur comme lui suffit d'une fois"}, {c:'risk', t:"✊ les autres comptent les mètres"}],
         ok:{ t:"Une fois. Il n'a eu besoin que d'une fois.", but:1, liens:{ supporters:4 } },
         ko:{ t:"Rien. Et dans le vestiaire, personne n'a oublié qu'il était resté.", butEux:1, ligne:{ def:-1.4, mil:-1.4, att:-1.4 } } },
     ] },
-  { id:'arbitre', min:[40, 85],
-    quand: cx => cx.eux >= cx.nous,
+  { id:'arbitre', min:[40, 85], poids:.45,
+    quand: cx => cx.eux >= cx.nous && cx.eux - cx.nous <= 1,
     titre:"La décision", ico:'🟨',
     texte: () => `Un contact dans leur surface. L'arbitre fait non de la main, deux fois.`,
     opts:[
@@ -869,6 +874,189 @@ const CMOMENTS = [
         dits:[{c:'foot', t:"🧊 tu gardes la tête, et ton banc"}, {c:'risk', t:"📣 ils attendaient que tu montes"}],
         ok:{ t:"Tu n'as rien dit, et l'équipe a répondu toute seule.", ligne:{ def:1.2, mil:1.2 }, liens:{ president:2 } },
         ko:{ t:"Personne ne s'est révolté. Ni toi, ni eux.", butEux:1, liens:{ supporters:-4 } } },
+    ] },
+  /* DOUZE SITUATIONS DE PLUS (le propriétaire, 21/12/2026 : « dans le mode coach… on a
+     moins de faits de match… c'est souvent le même, la 88ᵉ, est-ce que vous musclez
+     derrière… et votre meilleur joueur, il court pas depuis 10 minutes »). Mesuré avant :
+     « la décision » et « il ne court pas » faisaient 68 % des tirages. Chaque situation qui
+     affirme un événement s'accroche à un vrai événement du film (un carton, un but, une
+     blessure, une entrée), et une option qui fait sortir quelqu'un fait un vrai changement
+     (`sortir`) : le film, les minutes et les notes le comptent. */
+  { id:'danger', min:[30, 72], minDe: m => { const g = (m.evs || []).find(e => e.type === 'but' && !e.nous && e.qui && e.qui !== m.adv.nom);
+      return g ? cMinApres(g.min, 4, 12, 30, 72) : null; },
+    quand: cx => !!cx.dangerNom && cx.eux >= cx.nous,
+    titre:"Leur meilleur joueur te fait mal", ico:'🐍',
+    texte: cx => `${cx.dangerNom} a déjà marqué${cx.dangerButs > 1 ? ' deux fois' : ''}. Chaque ballon qu'il touche fait peur.`,
+    opts:[
+      { l:"Un homme sur lui, partout", p:.58, ligneCle:'def',
+        dits:[{c:'foot', t:"🛡️ il ne touchera plus un ballon"}, {c:'risk', t:"🕳️ un trou s'ouvre ailleurs"}],
+        ok:{ t:"Il n'a plus existé. Ton défenseur l'a suivi jusqu'aux vestiaires.", ligne:{ def:1.4 }, liens:{ president:1 } },
+        ko:{ t:"Il a décroché, ton défenseur l'a suivi, et l'espace s'est ouvert derrière.", butEux:1, ligne:{ def:-1.2 } } },
+      { l:"Garder ta zone, et attaquer son côté", p:.46, ligneCle:'att', eux: cx => cx.dangerNom,
+        dits:[{c:'foot', t:"⚽ qu'il défende, lui aussi"}, {c:'risk', t:"🎲 s'il repart, c'est encore lui"}],
+        ok:{ t:"Il a passé la fin du match à reculer. Vous en avez profité.", but:1, liens:{ supporters:3 } },
+        ko:{ t:"Il a eu un ballon de plus. Il ne lui en fallait qu'un.", butEux:1, liens:{ supporters:-2 } } },
+    ] },
+  { id:'jaune_tot', min:[50, 68],
+    quand: cx => !!cx.jauneNom && cx.sortJaune,
+    qui: cx => cx.jauneNom,
+    titre:"Un carton qui pend", ico:'🟨',
+    texte: cx => `${cx.jauneNom} a pris un jaune à la ${cx.jauneMin}ᵉ. Il vient de remettre le pied, un peu fort.`,
+    opts:[
+      { l:"Le sortir avant le deuxième", p:.64, ligneCle:'mil', sortir:true,
+        dits:[{c:'foot', t:"🟥 pas de rouge ce soir"}, {c:'risk', t:"🔄 un changement de brûlé, et il le prend mal"}],
+        ok:{ t:"Son remplaçant entre et fait son match. Rien à signaler.", ligne:{ mil:.8 }, vexe:1 },
+        ko:{ t:"Son remplaçant n'est jamais entré dans le match, et ils ont attaqué de son côté.", butEux:1, vexe:1 } },
+      { l:"Le laisser, il connaît la limite", p:.5, ligneCle:'def',
+        dits:[{c:'foot', t:"✊ il sait que tu lui fais confiance"}, {c:'risk', t:"🎲 un tacle de trop"}],
+        ok:{ t:"Il a joué propre jusqu'au bout, et il a gagné ses duels quand même.", ligne:{ def:1 }, joueur:2 },
+        ko:{ t:"Il n'a plus osé un duel. Ils ont attaqué son côté jusqu'à trouver la faille.", butEux:1, joueur:-2 } },
+    ] },
+  { id:'egalise', min:[72, 87], minDe: m => { const g = cEgalisation(m); return g ? cMinApres(g.min, 1, 2, 72, 87) : null; },
+    quand: cx => cx.egaliseTard && cx.nous === cx.eux,
+    titre:"Vous venez d'égaliser", ico:'🔥',
+    texte: cx => `${cx.egaliseMin}ᵉ, ${cx.nous}-${cx.eux}. ${cx.dom ? "Le stade pousse" : "Leur stade s'est tu"}, et eux sont sonnés.`,
+    opts:[
+      { l:"Pousser pour la gagner", p:.4, ligneCle:'att',
+        dits:[{c:'foot', t:"⚽ ils sont au sol, c'est maintenant"}, {c:'risk', t:"🚪 un contre et tu as tout perdu"}],
+        ok:{ t:"Ils ne s'en sont pas relevés. Le deuxième est tombé dans la foulée.", but:1, liens:{ supporters:6, president:2 } },
+        ko:{ t:"Tout le monde est monté, et le contre est parti.", butEux:1, liens:{ supporters:-3 } } },
+      { l:"Garder le point", p:.7, ligneCle:'def',
+        dits:[{c:'foot', t:"📋 un point arraché reste un point"}, {c:'risk', t:"📣 le stade voulait plus"}],
+        ok:{ t:"Vous avez fermé la porte. Un point arraché, qui en vaut presque trois.", ligne:{ def:1 }, liens:{ president:2, supporters:-2 } },
+        ko:{ t:"Même en reculant, ils ont eu une dernière occasion, et elle était bonne.", butEux:1, liens:{ supporters:-4 } } },
+    ] },
+  { id:'trois_devant', min:[60, 75],
+    quand: cx => cx.nous > cx.eux,
+    titre:"Ils passent à trois devant", ico:'📈',
+    texte: cx => `${cx.min}ᵉ. Leur coach sort un milieu et fait entrer un attaquant. Ils jouent le tout pour le tout.`,
+    opts:[
+      { l:"Passer à cinq derrière", p:.62, ligneCle:'def',
+        dits:[{c:'foot', t:"🛡️ un homme de plus pour chacun"}, {c:'risk', t:"⚽ vous ne ressortirez plus"}],
+        ok:{ t:"Trois attaquants, cinq défenseurs. Ils n'ont pas trouvé un mètre.", ligne:{ def:1.4 }, liens:{ president:2 } },
+        ko:{ t:"Vous avez reculé de vingt mètres, et ça a fini par passer.", butEux:1, ligne:{ def:-1 } } },
+      { l:"Garder ton plan : ils ont laissé le milieu", p:.5, ligneCle:'mil',
+        dits:[{c:'foot', t:"🎛️ le milieu est à vous"}, {c:'risk', t:"🚪 trois contre trois derrière"}],
+        ok:{ t:"Leur milieu n'existait plus. Vous avez fait tourner, et le but est venu.", but:1, ligne:{ mil:1.4 } },
+        ko:{ t:"Trois contre trois derrière, une fois de trop.", butEux:1, ligne:{ def:-1.4 } } },
+    ] },
+  { id:'cuits', min:[56, 72],
+    quand: cx => cx.fr < 48 && cx.avancables > 0 && !!cx.capitaineNom,
+    titre:"« Ils sont cuits »", ico:'🫁',
+    texte: cx => `${cx.capitaineNom} se retourne vers le banc et fait un geste : l'équipe n'a plus de jambes.`,
+    opts:[
+      { l:"Faire les changements tout de suite", p:.62, ligneCle:'mil', frais:true,
+        dits:[{c:'foot', t:"🔋 des jambes neuves pour la fin"}, {c:'risk', t:"🔄 plus rien sur le banc pour la suite"}],
+        ok:{ t:"Les entrants ont couru pour les autres. La fin de match était pour vous.", ligne:{ mil:1 }, fit:2 },
+        ko:{ t:"Les changements ont cassé ce qui tenait encore.", butEux:1, ligne:{ mil:-.8 } } },
+      { l:"Tenir : ils ont l'habitude", p:.44, ligneCle:'def',
+        dits:[{c:'foot', t:"✊ le groupe aime qu'on lui fasse confiance"}, {c:'risk', t:"🫁 les jambes ne mentent pas"}],
+        ok:{ t:"Ils ont serré les dents jusqu'au bout. Personne ne l'oubliera.", ligne:{ def:1.2, mil:1.2, att:1.2 }, fit:-3 },
+        ko:{ t:"Les jambes ont lâché dans le dernier quart d'heure, et ça s'est payé.", butEux:1, fit:-5 } },
+    ] },
+  { id:'coup_franc', min:[30, 85], poids:.55,
+    quand: cx => !!cx.tireurNom && !!cx.autreTireur && cx.eux >= cx.nous - 1,
+    titre:"Coup franc à vingt mètres", ico:'🧱',
+    texte: cx => `Faute à l'entrée de leur surface. ${cx.tireurNom} pose le ballon, ${cx.autreTireur} le lui réclame.`,
+    opts:[
+      { l:"Le tireur attitré", p:.28, ligneCle:'att', qui: cx => cx.tireurNom, par:true,
+        dits:[{c:'foot', t:"🎯 c'est son ballon"}, {c:'risk', t:"✊ l'autre ne le lâchera pas"}],
+        ok:{ t:"En pleine lucarne. Il n'a même pas célébré.", but:1 },
+        ko:{ t:"Dans le mur. Et l'autre l'a fait remarquer.", ligne:{ att:-1 } } },
+      { l:"Celui qui le réclame", p:.22, ligneCle:'att', qui: cx => cx.autreTireur, par:true,
+        dits:[{c:'foot', t:"🔥 il le sent, ça se voit"}, {c:'risk', t:"🎲 si ça rate, c'est toi qui l'as choisi"}],
+        ok:{ t:"Il l'enroule au-dessus du mur. Le banc entier est sur le terrain.", but:1, ligne:{ att:1.4 }, liens:{ supporters:3 }, joueur:2 },
+        ko:{ t:"Dans les nuages. Le tireur attitré n'a rien dit, et c'est pire.", ligne:{ att:-1.6 } } },
+    ] },
+  { id:'pelouse', min:[20, 40],
+    quand: cx => !!cx.lourde,
+    titre:"Le ballon ne roule plus", ico:'🌧️',
+    texte: cx => `Il pleut depuis le matin. À la ${cx.min}ᵉ, la pelouse est un champ : chaque passe s'arrête à mi-chemin.`,
+    opts:[
+      { l:"Jouer long, au-dessus de tout ça", p:.58, ligneCle:'att',
+        dits:[{c:'foot', t:"📐 on saute le milieu"}, {c:'risk', t:"🎛️ ce n'est pas ton football"}],
+        ok:{ t:"Deux ballons longs, une déviation, un but sale. Ce soir, c'était le bon.", but:1, ligne:{ att:1 } },
+        ko:{ t:"Vous avez rendu le ballon à chaque fois. Ils ont fini par en faire quelque chose.", butEux:1, ligne:{ mil:-1 } } },
+      { l:"Continuer au sol, comme d'habitude", p:.46, ligneCle:'mil',
+        dits:[{c:'foot', t:"🎛️ le groupe reconnaît son jeu"}, {c:'risk', t:"🌧️ une passe qui s'arrête, et c'est pour eux"}],
+        ok:{ t:"Vous avez joué comme si de rien n'était, et c'est eux qui ont glissé.", but:1, ligne:{ mil:1.6 } },
+        ko:{ t:"Une passe en retrait qui s'arrête dans une flaque. Ils n'en demandaient pas tant.", butEux:1, ligne:{ mil:-1.4 } } },
+    ] },
+  { id:'echauffouree', min:[25, 85], minDe: m => { const j = (m.evs || []).find(e => e.type === 'jaune' && e.nous);
+      return j ? cMinApres(j.min, 1, 3, 25, 85) : null; },
+    quand: cx => !!cx.bagarreNom && cx.sortBagarre,
+    qui: cx => cx.bagarreNom,
+    titre:"Ça chauffe", ico:'😤',
+    texte: cx => `Une échauffourée au milieu du terrain. ${cx.bagarreNom} est au milieu, jaune à la ${cx.bagarreMin}ᵉ, et il ne s'est pas calmé.`,
+    opts:[
+      { l:"Le sortir pour le calmer", p:.64, ligneCle:'def', sortir:true,
+        dits:[{c:'foot', t:"🧊 tu éteins l'incendie"}, {c:'risk', t:"🔄 un changement de brûlé, et il ne te le pardonne pas"}],
+        ok:{ t:"Il sort en râlant. Le match retombe, et vous avec lui.", ligne:{ def:1 }, vexe:1.5 },
+        ko:{ t:"Il sort en râlant, et l'équipe a perdu son agressivité avec lui.", butEux:1, vexe:1.5 } },
+      { l:"Le laisser : il faut des hommes comme lui", p:.48, ligneCle:'mil',
+        dits:[{c:'foot', t:"🔥 l'équipe se lève avec lui"}, {c:'risk', t:"🟥 un geste de plus"}],
+        ok:{ t:"Ça a réveillé tout le monde. Vous avez gagné tous les duels qui ont suivi.", ligne:{ def:1.2, mil:1.2, att:1.2 }, liens:{ supporters:3 } },
+        ko:{ t:"Il a passé la suite du match à régler ses comptes plutôt qu'à jouer.", butEux:1, joueur:-2 } },
+    ] },
+  { id:'blesse_eux', min:[15, 85], minDe: m => { const b = (m.evs || []).find(e => e.type === 'blessure' && !e.nous);
+      return b ? cMinApres(b.min, 1, 2, 15, 85) : null; },
+    quand: cx => cx.blesseEux,
+    titre:"Un des leurs sort", ico:'🚑',
+    texte: () => `Un des leurs sort sur civière. Leur banc se lève, leur coach réorganise tout.`,
+    opts:[
+      { l:"Monter d'un cran pendant qu'ils se réorganisent", p:.52, ligneCle:'att',
+        dits:[{c:'foot', t:"⚽ dix minutes de désordre chez eux"}, {c:'risk', t:"🚪 vous montez, ils contrent"}],
+        ok:{ t:"Dix minutes de désordre chez eux, et vous en avez profité.", but:1, liens:{ supporters:3 } },
+        ko:{ t:"Vous êtes montés trop vite, et le premier ballon perdu vous a coûté cher.", butEux:1 } },
+      { l:"Rester prudent", p:.66, ligneCle:'def',
+        dits:[{c:'foot', t:"🛡️ rien ne change chez toi"}, {c:'risk', t:"⏳ l'occasion passe"}],
+        ok:{ t:"Vous les avez laissés se réorganiser, et rien n'est passé.", ligne:{ def:1 } },
+        ko:{ t:"Ils se sont réorganisés plus vite que vous. Le stade l'a vu.", liens:{ supporters:-3, president:-1 } } },
+    ] },
+  { id:'jeune_rate', min:[70, 88], minDe: m => { const c = (m.chg || []).find(c => c.entrant && c.entrant.ref && c.entrant.ref.age <= 22);
+      return c ? cMinApres(c.min, 8, 14, 70, 88) : null; },
+    quand: cx => !!cx.jeuneEntreNom,
+    qui: cx => cx.jeuneEntreNom,
+    titre:"Le gamin passe à côté", ico:'🌱',
+    texte: cx => `${cx.jeuneEntreNom} est entré à la ${cx.jeuneEntreMin}ᵉ. Trois ballons, trois ballons perdus. Il regarde vers le banc.`,
+    opts:[
+      { l:"L'appeler à la touche, le recadrer", p:.52, ligneCle:'mil',
+        dits:[{c:'foot', t:"📋 il sait ce que tu attends"}, {c:'risk', t:"😶 il peut se refermer"}],
+        ok:{ t:"Deux phrases, un geste. Le ballon suivant, il le garde, et le match change.", ligne:{ mil:1 }, joueur:2.5 },
+        ko:{ t:"Il a eu peur de mal faire, et il n'a plus touché un ballon.", ligne:{ mil:-.8 }, joueur:-2.5 } },
+      { l:"Le laisser jouer, lui faire un signe", p:.48, ligneCle:'att', qui: cx => cx.jeuneEntreNom, par:true,
+        dits:[{c:'foot', t:"🌱 il apprend à se relever seul"}, {c:'risk', t:"🎲 un ballon perdu de plus, au mauvais endroit"}],
+        ok:{ t:"Il s'est relevé tout seul, et c'est lui qui la met au fond.", but:1, joueur:3, liens:{ presse:2 } },
+        ko:{ t:"Un ballon perdu de plus, au pire endroit.", butEux:1, joueur:-1.5 } },
+    ] },
+  { id:'montre', min:[74, 86], poids:.7,
+    quand: cx => cx.eux >= cx.nous && cx.eux > 0,
+    titre:"Ils jouent la montre", ico:'⌛',
+    texte: cx => `${cx.min}ᵉ. Leur gardien met quarante secondes à dégager, et un des leurs reste au sol à chaque contact.`,
+    opts:[
+      { l:"Aller le dire au quatrième arbitre", p:.4, ligneCle:'att',
+        dits:[{c:'foot', t:"⏱️ du temps additionnel en plus"}, {c:'risk', t:"🗣️ il n'aime pas qu'on lui parle"}],
+        ok:{ t:"Six minutes de temps additionnel. Il vous en fallait cinq.", but:1, liens:{ supporters:4 } },
+        ko:{ t:"Il t'a fait signe de te rasseoir, et pas une seconde de plus.", liens:{ president:-2, presse:-2 } } },
+      { l:"Jouer plus vite, ne plus leur laisser le ballon", p:.5, ligneCle:'mil',
+        dits:[{c:'foot', t:"🏃 touche rapide, coup franc joué vite"}, {c:'risk', t:"🫁 les jambes y passent"}],
+        ok:{ t:"Plus un arrêt de jeu, plus un ballon pour eux. Ça a fini par céder.", but:1, fit:-2 },
+        ko:{ t:"À vouloir aller trop vite, vous le leur avez rendu.", butEux:1, fit:-3 } },
+    ] },
+  { id:'gardien', min:[20, 80], poids:.35,
+    quand: cx => !!cx.gardienNom && cx.sortGardien,
+    qui: cx => cx.gardienNom,
+    titre:"Ton gardien se tient l'épaule", ico:'🧤',
+    texte: cx => `${cx.gardienNom} grimace après une sortie aérienne. Il fait signe que ça va.`,
+    opts:[
+      { l:"Le garder : il dit que ça va", p:.58, ligneCle:'def',
+        dits:[{c:'foot', t:"🧤 ton numéro un reste"}, {c:'risk', t:"🩹 s'il ment, ça se paiera"}],
+        ok:{ t:"Il a fini le match sans rien laisser passer.", ligne:{ def:1 } },
+        ko:{ t:"Un ballon facile, et il n'a pas pu lever le bras.", butEux:1, joueur:-2 } },
+      { l:"Faire entrer le remplaçant", p:.55, ligneCle:'def', sortir:true,
+        dits:[{c:'foot', t:"🩹 pas de risque pour la suite"}, {c:'risk', t:"🧤 il n'a pas joué depuis des semaines"}],
+        ok:{ t:"Le remplaçant n'a pas eu grand-chose à faire, et il l'a bien fait.", ligne:{ def:.6 } },
+        ko:{ t:"Froid, pas dans le rythme, il se troue sur le premier ballon.", butEux:1 } },
     ] },
 ];
 
@@ -982,7 +1170,47 @@ function cCx(m, min){
   (m.evs || []).forEach(x => { if (x.type === 'but' && x.min < min) x.nous ? n++ : e++; });
   const cadre = S.equipe.filter(j => dispoDe(j)).sort((a, b) => b.niv - a.niv)[0];
   const jeune = S.equipe.find(j => j.monte);
-  return { min, nous:n, eux:e, dom: m.adv.dom, journee: S.journee,
+  /* Qui est réellement sur le terrain à cette minute : une situation qui nomme
+     quelqu'un le prend là, et pas dans l'effectif (« ton meilleur joueur ne court
+     pas » nommait parfois un joueur resté sur le banc). */
+  const sur = m.chg ? cSurTerrain(m, min) : [];
+  const surNom = nom => sur.some(x => x.nom === nom);
+  const champ = sur.filter(x => x.poste !== 'G');
+  const parNiv = [...champ].sort((a, b) => b.niv - a.niv);
+  const meilleur = parNiv[0], faible = parNiv[parNiv.length - 1];
+  const gardien = sur.find(x => x.poste === 'G');
+  const evs = m.evs || [];
+  const jaune = evs.find(x => x.type === 'jaune' && x.nous && x.min <= 40 && x.min < min && surNom(x.qui));
+  const bagarre = evs.find(x => x.type === 'jaune' && x.nous && x.min <= min && x.min >= min - 5 && surNom(x.qui));
+  const butsEux = {};
+  evs.forEach(x => { if (x.type === 'but' && !x.nous && x.min < min && x.qui && x.qui !== m.adv.nom)
+    butsEux[x.qui] = (butsEux[x.qui] || 0) + 1; });
+  const danger = Object.entries(butsEux).sort((a, b) => b[1] - a[1])[0];
+  const avant = evs.filter(x => x.type === 'but' && x.min < min);
+  const dernier = avant[avant.length - 1];
+  const jeuneE = (m.chg || []).find(c => c.entrant && c.min <= min - 8 && c.entrant.ref
+    && c.entrant.ref.age <= 22 && surNom(c.entrant.nom));
+  const capitaine = [...champ].sort((a, b) => ((b.ref && b.ref.age) || 0) - ((a.ref && a.ref.age) || 0))[0];
+  const tireurs = champ.filter(x => x.poste === 'A' || x.poste === 'M').sort((a, b) => b.niv - a.niv);
+  const tireur = tireurs[0];
+  const chaud = evs.filter(x => x.type === 'but' && x.nous && x.min < min && surNom(x.qui) && (!tireur || x.qui !== tireur.nom))
+    .map(x => x.qui)[0] || (tireurs[1] && tireurs[1].nom) || '';
+  const advNom = m.adv.nom || '';
+  return { min, nous:n, eux:e, dom: m.adv.dom, journee: S.journee, advNom,
+    meilleurNom: meilleur ? meilleur.nom : '', sortMeilleur: !!(meilleur && cPaireDe(m, min, meilleur.nom)),
+    faibleNom: faible ? faible.nom : '', sortFaible: !!(faible && cPaireDe(m, min, faible.nom)),
+    gardienNom: gardien ? gardien.nom : '', sortGardien: !!(gardien && cPaireDe(m, min, gardien.nom)),
+    jauneNom: jaune ? jaune.qui : '', jauneMin: jaune ? jaune.min : 0, sortJaune: !!(jaune && cPaireDe(m, min, jaune.qui)),
+    bagarreNom: bagarre ? bagarre.qui : '', bagarreMin: bagarre ? bagarre.min : 0,
+    sortBagarre: !!(bagarre && cPaireDe(m, min, bagarre.qui)),
+    dangerNom: danger ? danger[0] : '', dangerButs: danger ? danger[1] : 0,
+    egaliseTard: !!dernier && dernier.nous && dernier.min >= 70 && n === e && n >= 1, egaliseMin: dernier ? dernier.min : 0,
+    blesseEux: evs.some(x => x.type === 'blessure' && !x.nous && x.min <= min && x.min >= min - 6),
+    jeuneEntreNom: jeuneE ? jeuneE.entrant.nom : '', jeuneEntreMin: jeuneE ? jeuneE.min : 0,
+    capitaineNom: capitaine ? capitaine.nom : '',
+    tireurNom: tireur ? tireur.nom : '', autreTireur: (tireurs[1] && tireurs[1].nom) || '', chaudNom: chaud,
+    fr: S.grp ? S.grp.fr : 70, avancables: m.chg ? cAvancables(m, min).length : 0,
+    lourde: S.journee >= 12 && S.journee <= 24 && (S.journee * 7 + advNom.length) % 4 === 0,
     rouge: (m.expulses || []).some(x => x.min <= min),
     blesse: (m.evs || []).some(e => e.type === 'blessure' && e.nous && Math.abs(e.min - min) <= 12),
     blesseNom: ((m.evs || []).find(e => e.type === 'blessure' && e.nous) || {}).qui || (cadre && cadre.nom) || "Ton joueur",
@@ -997,7 +1225,9 @@ function cTirerMoments(m){
   const dispo = [];
   CMOMENTS.forEach(mo => {
     if (MOMENTS_REMPLACES.includes(mo.id)) return;
-    const min = mo.min[0] === mo.min[1] ? mo.min[0] : ri(mo.min[0], mo.min[1]);
+    // une situation qui parle d'un événement tombe juste après lui, pas au hasard
+    const min = mo.minDe ? mo.minDe(m) : mo.min[0] === mo.min[1] ? mo.min[0] : ri(mo.min[0], mo.min[1]);
+    if (min == null) return;
     const cx = cCx(m, min);
     let ok = false; try { ok = mo.quand(cx); } catch(e){ ok = false; }
     if (ok) dispo.push({ mo, min, cx });
@@ -1006,8 +1236,20 @@ function cTirerMoments(m){
   let frais = dispo.filter(x => !recents.includes(x.mo.id));
   if (!frais.length) frais = dispo;
   const combien = Math.random() < .38 ? 0 : Math.random() < .84 ? 1 : 2;
-  const pris = shuffle(frais).slice(0, Math.min(combien, frais.length))
-    .sort((a, b) => a.min - b.min);
+  /* LE TIRAGE EST PONDÉRÉ (le propriétaire, 21/12/2026 : « c'est souvent le même… la
+     88ᵉ… votre meilleur joueur ne court pas »). Mesuré avant : « la décision » et « il
+     ne court pas » faisaient 68 % des tirages, parce qu'elles étaient applicables à
+     huit matchs sur dix. Elles pèsent moins, et douze autres sont arrivées. */
+  const pris = [], sac = shuffle([...frais]);
+  while (pris.length < combien && sac.length){
+    const tot = sac.reduce((a, x) => a + (x.mo.poids == null ? 1 : x.mo.poids), 0);
+    let r = Math.random() * tot, k = 0;
+    for (; k < sac.length - 1; k++){ r -= sac[k].mo.poids == null ? 1 : sac[k].mo.poids; if (r <= 0) break; }
+    const x = sac.splice(k, 1)[0];
+    // deux situations à la même minute ne se lisent pas
+    if (!pris.some(y => Math.abs(y.min - x.min) < 3)) pris.push(x);
+  }
+  pris.sort((a, b) => a.min - b.min);
   m.moments = pris.map(x => ({ id:x.mo.id, min:x.min, titre:x.mo.titre, ico:x.mo.ico,
     texte: x.mo.texte(x.cx), cx:x.cx,
     opts: x.mo.opts.map(o => ({ l:o.l, dits:o.dits })) }));
@@ -1184,6 +1426,63 @@ function cFaireFrais(m, t){
   m.chg.sort((a, b) => a.min - b.min);
   return l.map(c => ({ e: c.entrant.nom, s: c.sortant.nom }));
 }
+/* FAIRE SORTIR UN JOUEUR NOMMÉ, POUR DE VRAI. Une situation qui dit « le sortir »
+   doit le faire sortir dans le film : c'est la règle « tu sors, donc quelqu'un
+   entre ». Son changement prévu est avancé s'il en a un, sinon un remplaçant de son
+   poste entre. */
+function cPaireDe(m, t, nom){
+  const sur = cSurTerrain(m, t), s = sur.find(x => x.nom === nom);
+  if (!s || !cLibre(m, nom, t)) return null;
+  const chg = m.chg || [];
+  const prevu = chg.find(c => c.sortant && c.sortant.nom === nom && c.min > t && c.entrant && !cBlessureLiee(m, c));
+  if (prevu) return { e: prevu.entrant.nom, s: nom, avance: true };
+  if (chg.filter(c => !c.gardien).length >= 5 && !chg.some(c => cAnnulable(m, c, t))) return null;
+  const entrent = new Set(chg.map(c => c.entrant && c.entrant.nom));
+  const e = (m.banc || []).filter(x => x.poste === s.poste && !entrent.has(x.nom)).sort((a, b) => b.niv - a.niv)[0];
+  return e ? { e: e.nom, s: nom } : null;
+}
+function cSortir(m, t, nom){
+  const p = cPaireDe(m, t, nom);
+  if (!p) return null;
+  if (p.avance){
+    const c = m.chg.find(c => c.sortant && c.sortant.nom === nom && c.min > t);
+    c.min = Math.min(89, t + ri(1, 3));
+    if (c.sortant.ref) c.sortant.ref.rancune = Math.min(6, (c.sortant.ref.rancune || 0) + 1.2);
+    m.chg.sort((a, b) => a.min - b.min);
+    return p;
+  }
+  return cFaireTactique(m, t, p, false).length ? p : null;
+}
+/* Un but d'après dont le buteur ou le passeur n'est plus sur le terrain change de
+   main : le but reste (le score vaut le film), c'est son auteur qui change. */
+function cReprendreButeurs(m, t){
+  (m.evs || []).forEach(e => {
+    if (e.type !== 'but' || !e.nous || e.min <= t) return;
+    const sur = cSurTerrain(m, e.min).map(x => x.nom);
+    if (!sur.includes(e.qui)){ e.qui = surLeBanc(m, e.min, 'but'); delete e.fixe; }
+    if (e.passe && (!sur.includes(e.passe) || e.passe === e.qui)) delete e.passe;
+  });
+}
+// une situation tirée au coup d'envoi ne doit pas parler d'un score qui n'existe plus
+function cRevaliderMoments(m, t){
+  for (let i = (m.moments || []).length - 1; i >= S.momentIdx; i--){
+    const v = m.moments[i]; if (v.min <= t) continue;
+    const d = CMOMENTS.find(x => x.id === v.id); if (!d) continue;
+    const cx = cCx(m, v.min);
+    let ok = false; try { ok = d.quand(cx); } catch(e){ ok = false; }
+    if (!ok) m.moments.splice(i, 1); else { v.cx = cx; v.texte = d.texte(cx); }
+  }
+}
+function cMinApres(min, a, b, lo, hi){ const x = min + ri(a, b); return x >= lo && x <= hi ? x : null; }
+// le dernier but qui remet les deux équipes à égalité après la 70ᵉ, s'il y en a un
+function cEgalisation(m){
+  let n = 0, e = 0, g = null;
+  (m.evs || []).filter(x => x.type === 'but').forEach(x => {
+    x.nous ? n++ : e++;
+    g = x.nous && n === e && x.min >= 70 ? x : (n === e ? g : null);
+  });
+  return g;
+}
 /* LA SUITE SE REJOUE À PARTIR DE CETTE MINUTE. Les buts déjà marqués restent, ceux
    qu'une situation de match a créés aussi ; les autres buts d'après sont retirés et
    retirés au sort avec la consigne. Puis les buteurs sont repris parmi ceux qui sont
@@ -1200,19 +1499,14 @@ function cRejouerApres(m, t){
   m.evs.sort((a, b) => a.min - b.min);
   m.evs.forEach(e => {
     if (e.type !== 'but' || !e.nous || e.min <= t) return;
-    e.qui = surLeBanc(m, e.min, 'but'); delete e.passe;
+    // le tireur d'un penalty ou d'un coup franc reste le sien s'il est encore là
+    if (e.fixe && cSurTerrain(m, e.min).some(x => x.nom === e.qui)) return;
+    e.qui = surLeBanc(m, e.min, 'but'); delete e.passe; delete e.fixe;
     if (Math.random() < .55){ const p = surLeBanc(m, e.min, 'passe'); if (p !== e.qui) e.passe = p; }
   });
   m.bn = m.evs.filter(e => e.type === 'but' && e.nous).length;
   m.be = m.evs.filter(e => e.type === 'but' && !e.nous).length;
-  // une situation tirée au coup d'envoi ne doit pas parler d'un score qui n'existe plus
-  for (let i = (m.moments || []).length - 1; i >= S.momentIdx; i--){
-    const v = m.moments[i]; if (v.min <= t) continue;
-    const d = CMOMENTS.find(x => x.id === v.id); if (!d) continue;
-    const cx = cCx(m, v.min);
-    let ok = false; try { ok = d.quand(cx); } catch(e){ ok = false; }
-    if (!ok) m.moments.splice(i, 1); else { v.cx = cx; v.texte = d.texte(cx); }
-  }
+  cRevaliderMoments(m, t);
 }
 function cChoisirConsigne(id){
   const m = S.match, co = (m.consignes || []).find(c => !c.fait);
@@ -1270,10 +1564,14 @@ function cDireFavori(adv){
 function cEcrireMoment(m, min, o){
   /* Le buteur est choisi à la minute du but, pas à celle de la décision : entre les
      deux, il a pu sortir — mesuré, un but sur deux cents d'un joueur déjà remplacé. */
-  if (o.but){ const mb = Math.min(90, min + ri(1, 8));
-    m.evs.push({ min: mb, type:'but', nous:true, qui: surLeBanc(m, mb, 'but'), moment:true }); }
+  if (o.but){
+    // un penalty ou un coup franc est marqué par celui qui le tire, tout de suite
+    const mb = o.par ? Math.min(90, min + 1) : Math.min(90, min + ri(1, 8));
+    const tireur = o.par && o.nom && cSurTerrain(m, mb).some(x => x.nom === o.nom) ? o.nom : null;
+    m.evs.push({ min: mb, type:'but', nous:true, qui: tireur || surLeBanc(m, mb, 'but'), moment:true,
+      ...(tireur ? { fixe:true } : {}) }); }
   if (o.butEux){ m.evs.push({ min: Math.min(90, min + ri(1, 8)), type:'but', nous:false,
-    qui: buteurAdverse(m.adv) || m.adv.nom, moment:true }); }
+    qui: o.parEux || buteurAdverse(m.adv) || m.adv.nom, moment:true }); }
   m.evs.sort((a, b) => a.min - b.min);
   m.bn = m.evs.filter(e => e.type === 'but' && e.nous).length;
   m.be = m.evs.filter(e => e.type === 'but' && !e.nous).length;
@@ -1287,6 +1585,10 @@ function cEcrireMoment(m, min, o){
   if (o.cadreDown){ const c = S.equipe.filter(j => dispoDe(j)).sort((a, b) => b.niv - a.niv)[0];
     if (c){ bougerForme(c, -o.cadreDown * .5); c.rancune = (c.rancune || 0) + o.cadreDown; } }
   if (o.tribune) S.tribune = 1;   // tu regardes le prochain match d'en haut
+  // le joueur que la situation nomme : sa forme, et ce qu'il garde contre toi
+  const j = o.nom ? S.equipe.find(x => x.nom === o.nom) : null;
+  if (j && o.joueur) bougerForme(j, o.joueur);
+  if (j && o.vexe) j.rancune = Math.min(6, (j.rancune || 0) + o.vexe);
 }
 function cChoisirMoment(i){
   const m = S.match, vue = m.moments[S.momentIdx];
@@ -1302,12 +1604,30 @@ function cChoisirMoment(i){
   const reussi = Math.random() < p;
   cNoterOption(cle);
   const iss = reussi ? o.ok : o.ko;
-  cEcrireMoment(m, vue.min, iss);
-  m.faits.push({ min: vue.min, titre: vue.titre, choix: o.l, t: iss.t, ok: reussi });
+  const cx = vue.cx || cCx(m, vue.min);
+  const quiF = o.qui || def.qui;
+  const nom = quiF ? quiF(cx) : '';
+  /* Ce que l'option fait sur le terrain se fait quelle que soit l'issue : un joueur
+     sorti est sorti, et ses changements entrent dans le film, les minutes et les notes. */
+  let chgTxt = '';
+  if (o.sortir && nom){
+    const p = cSortir(m, vue.min, nom);
+    if (p) chgTxt = ` ${p.e} entre, ${p.s} sort.`; else m.sortirRate = (m.sortirRate || 0) + 1;
+  }
+  if (o.frais){
+    const l = cFaireFrais(m, vue.min);
+    if (l.length) chgTxt = ' ' + l.map(x => `${x.e} pour ${x.s}`).join(', ') + '.';
+  }
+  cEcrireMoment(m, vue.min, { ...iss, nom, par: !!o.par, parEux: o.eux ? o.eux(cx) : null });
+  if (chgTxt) cReprendreButeurs(m, vue.min);
+  const t = iss.t + chgTxt;
+  m.faits.push({ min: vue.min, titre: vue.titre, choix: o.l, t, ok: reussi });
   // le film du match lit ces trois champs : sans eux, la ligne s'écrivait « 💨 — »
-  vue.choix = o.l; vue.txt = iss.t; vue.reussi = reussi;
+  vue.choix = o.l; vue.txt = t; vue.reussi = reussi;
   S.stats.decisions++;
   jrn('moment', `${vue.titre} — « ${o.l} » : ${reussi ? 'ça marche' : 'ça ne marche pas'}.`);
+  // un but né d'une situation change le score des situations d'après
+  cRevaliderMoments(m, vue.min);
   S.momentIdx++;
   cSuiteMatch();
 }

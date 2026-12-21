@@ -4401,6 +4401,41 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     quatre seulement en ne récupérant jamais — jamais les cinq.
   - Aucune migration : une sauvegarde sans `cohesion` part de zéro.
 
+- **DOUZE SITUATIONS DE MATCH DE PLUS POUR LE COACH, ET ELLES NOMMENT QUELQU'UN QUI JOUE** (le
+  propriétaire, 21/12/2026 : « dans le mode coach… on a moins de faits de match… c'est souvent le
+  même, la 88ᵉ, est-ce que vous musclez derrière… et votre meilleur joueur, il court pas depuis
+  10 minutes », puis « code les douze situations »). Mesuré avant, 1 256 matchs : **18 situations
+  par saison, dont 68 % pour deux d'entre elles** (« l'arbitre » et « il ne court pas »), parce
+  qu'elles étaient applicables huit matchs sur dix.
+  - **Douze nouvelles** (`CMOMENTS`) : leur buteur qui a déjà marqué (`danger`), un jaune tôt
+    (`jaune_tot`), l'égalisation tardive (`egalise`), ils passent à trois devant (`trois_devant`),
+    le groupe cuit (`cuits`), un coup franc et qui le tire (`coup_franc`), la pelouse lourde
+    (`pelouse`), l'échauffourée (`echauffouree`), un des leurs sort sur civière (`blesse_eux`), le
+    jeune entré qui rate tout (`jeune_rate`), ils jouent la montre (`montre`), ton gardien grimace
+    (`gardien`).
+  - **Le tirage est pondéré** (`poids`) et **une situation qui parle d'un événement tombe juste
+    après lui** (`minDe`, `cMinApres()`, `cEgalisation()`) : tirée à une minute au hasard,
+    l'échauffourée ou le jeune qui rate ne sortaient presque jamais.
+  - **Elles nomment quelqu'un qui est sur le terrain** : `cCx()` lit le onze à la minute
+    (`cSurTerrain()`) — « il ne court pas » et « le stade siffle » nommaient parfois un joueur qui
+    n'était pas là. **« Le sortir » le fait sortir pour de vrai** (`cPaireDe()`, `cSortir()` : son
+    changement prévu est avancé, sinon un remplaçant de son poste entre), et l'écran dit qui entre.
+    Une situation ne propose de sortir quelqu'un que si c'est possible.
+  - **Un penalty ou un coup franc est marqué par celui qui le tire**, une minute après (`par`,
+    `fixe`), et `cRejouerApres()` ne lui reprend plus son but. Le penalty s'accroche au penalty du
+    film. Un but d'après dont l'auteur est sorti change de main (`cReprendreButeurs()`), et les
+    situations d'après sont revalidées sur le nouveau score (`cRevaliderMoments()`).
+  - **Le joueur nommé garde quelque chose** : sa forme (`joueur`) et sa rancune (`vexe`).
+  - **Mesuré après, 40 saisons, 1 254 matchs** : **23,5 situations par saison**, vingt familles
+    tirées, la plus fréquente à **12,4 %** (coup franc, la montre, le gardien), « l'arbitre » et
+    « il ne court pas » à **13,6 % à elles deux** ; score = film **0 écart**, **0 but marqué hors
+    du terrain**, nombre de notes juste, **0 texte cassé**, 150 sorties demandées et **0 ratée**.
+    Rechargement en pleine situation et vraie sauvegarde de la version en ligne arrêtée sur une
+    situation : reprise et saison finie, zéro erreur. Aucune migration.
+  - **Ce qui reste** : un penalty du film qui ne tombe pas sur une situation reste sans suite côté
+    coach (« Penalty pour X » et rien), comme avant ; l'égalisation tardive est rare (0,4 %) parce
+    que le football l'est.
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.
