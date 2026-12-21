@@ -761,6 +761,8 @@ function cSuiteMatch(){
       // la consigne ne s'arrête que si le match se joue encore
       if (!cSeJoue(m, co.min) || !cRevient(m, co)){ co.fait = true; co.saute = true; continue; }
       cPreparerConsigne(m, co);
+      // sans changement possible, il n'y a rien à décider : on ne s'arrête pas
+      if (!co.opts.length){ co.fait = true; co.saute = true; continue; }
       S.ecran = 'cconsigne'; sauver(); rendre(); return;
     }
     if (mo){ S.ecran = 'cmoment'; sauver(); rendre(); return; }
@@ -772,14 +774,14 @@ function cSuiteMatch(){
 /* ================== LES CONSIGNES : LA MI-TEMPS ET LES CHANGEMENTS ==================
    Le propriétaire, 19/12/2026 : « peu importe mes choix, le match il était voué à être
    perdu… faut que je puisse faire plus de choix au cours du match, des changements pour
-   influencer la dynamique du match », puis : « ajoute l'option ne rien faire aussi ».
+   influencer la dynamique du match ». « Ne rien changer » a existé un jour, puis il l'a
+   retirée (20/12/2026 : « retire ne [rien] faire ») : quand le match se joue, on choisit.
    Mesuré avant : 39 % des matchs n'avaient **aucune** décision, et une décision ne
    changeait le résultat que dans un match sur six.
    Deux rendez-vous par match, à la mi-temps et vers la 65ᵉ, et **seulement quand le
    match se joue encore** (mené de deux buts au plus, ou un but d'avance au plus) : un
    4-0 à la pause ne demande rien. Choisir réécrit la suite du match à partir de cette
    minute — le score jusque-là ne bouge pas, la suite se rejoue avec la consigne.
-   « Ne rien changer » ne rejoue rien : c'est vraiment ne rien faire.
    Les changements sont de **vrais** changements : le film, les minutes et les notes
    les comptent comme les autres. */
 const CCONSIGNES = {
@@ -792,9 +794,6 @@ const CCONSIGNES = {
       { id:'fermer', ico:'🧱', l:"Resserrer les lignes", n:.68, e:.64, cout:{ supporters:-1.5, presse:-1 },
         dits:[{c:'foot', t:"🧱 ils trouveront moins d'espaces"}, {c:'risk', t:"⚽ moins d'occasions"}, {c:'risk', t:"📣 le stade n'aime pas ça"}],
         ok:"Tu as resserré les lignes." },
-      { id:'rien', ico:'😐', l:"Ne rien changer", n:1, e:1,
-        dits:[{c:'neutre', t:"la suite ressemblera à ce que tu viens de voir"}],
-        ok:"Tu n'as rien changé." },
     ] },
   chg: { titre:"Les changements", ico:'🔄',
     texte: () => "Le quatrième arbitre attend ton papier. Il reste vingt-cinq minutes.",
@@ -808,9 +807,6 @@ const CCONSIGNES = {
       { id:'def', ico:'🧱', l:"Un défenseur de plus", n:.58, e:.55, tact:'D', rancune:1.5, cout:{ supporters:-1 },
         dits:[{c:'foot', t:"🧱 on ferme derrière"}, {c:'risk', t:"⚽ plus grand monde devant"}, {c:'risk', t:"📣 le stade siffle"}],
         ok:"Tu as fermé la boutique." },
-      { id:'rien', ico:'😐', l:"Ne rien changer", n:1, e:1,
-        dits:[{c:'neutre', t:"les changements prévus se feront à leur heure"}],
-        ok:"Tu as gardé ton plan." },
     ] },
 };
 function cScoreA(m, t){
@@ -866,11 +862,11 @@ function cAvancables(m, t){
     && !cBlessureLiee(m, c) && cLibre(m, c.sortant.nom, t)).slice(0, 3);
 }
 function cPreparerConsigne(m, co){
-  if (co.k === 'mt'){ co.opts = ['attaquer', 'fermer', 'rien']; return; }
+  if (co.k === 'mt'){ co.opts = ['attaquer', 'fermer']; return; }
   co.paires = { att: cPaire(m, co.min, 'A'), def: cPaire(m, co.min, 'D') };
   co.frais = cAvancables(m, co.min).map(c => ({ e: c.entrant.nom, s: c.sortant.nom }));
   co.opts = [co.paires.att ? 'att' : null, co.frais.length ? 'frais' : null,
-    co.paires.def ? 'def' : null, 'rien'].filter(Boolean);
+    co.paires.def ? 'def' : null].filter(Boolean);
 }
 function cSousConsigne(co, id){
   const p = co.paires && co.paires[id];
@@ -937,7 +933,8 @@ function cChoisirConsigne(id){
   const m = S.match, co = (m.consignes || []).find(c => !c.fait);
   if (!co) return cSuiteMatch();
   const def = CCONSIGNES[co.k];
-  const o = def.opts.find(x => x.id === id && (co.opts || []).includes(id)) || def.opts[def.opts.length - 1];
+  const o = def.opts.find(x => x.id === id && (co.opts || []).includes(id))
+    || def.opts.find(x => x.id === (co.opts || [])[0]) || def.opts[0];
   co.fait = true; co.choix = o.id;
   let txt = o.ok;
   if (o.id !== 'rien'){

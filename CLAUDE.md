@@ -3928,17 +3928,15 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     l'adversaire, donc l'écran dit qui est favori, sans un chiffre (`cDireFavori()`).
     Elle reste jusqu'à ce qu'on la change : **aucun clic de plus**.
   - **Deux consignes en cours de match** (`CCONSIGNES`, écran `cconsigne`) : à la
-    **mi-temps** (monter d'un cran, resserrer, ne rien changer) et vers la **65ᵉ** (un
-    attaquant de plus, du sang frais poste pour poste, un défenseur de plus, ne rien
-    changer). **Seulement quand le match se joue** (mené de deux buts au plus, un but
+    **mi-temps** (monter d'un cran, resserrer) et vers la **65ᵉ** (un attaquant de plus,
+    du sang frais poste pour poste, un défenseur de plus). **Seulement quand le match se joue** (mené de deux buts au plus, un but
     d'avance au plus), et la 65ᵉ seulement si le score a bougé depuis la pause ou si la
     pause ne s'est pas arrêtée : avec deux arrêts systématiques c'était 1,8 par match.
     Mesuré après : **0,85 mi-temps et 0,31 changements par match**, soit **73 → 100
     décisions par saison** pour le coach.
   - **Choisir réécrit la suite** (`cRejouerApres()`) : le score jusqu'à la minute ne
     bouge pas, les buts d'après sont retirés au sort avec la consigne, et les buteurs sont
-    repris parmi ceux qui sont réellement sur le terrain. « Ne rien changer » ne rejoue
-    rien. **Les changements sont de vrais changements** (`cFaireTactique()`,
+    repris parmi ceux qui sont réellement sur le terrain. **Les changements sont de vrais changements** (`cFaireTactique()`,
     `cFaireFrais()`) : le film, les minutes et les notes les comptent, et l'écran nomme
     qui entre et qui sort avant le clic. Ton **banc** grossit l'effet voulu et amortit le
     prix ; depuis la tribune, tu passes moins bien. Chaque consigne coûte ailleurs que
@@ -3986,10 +3984,16 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     joueur·euse, en semaine et en plein match) reprises et deux saisons jouées ;
     `tests/simulate.js` → `ERRORS: none` ; **aucune migration** (`VERSION` reste à 15 : un
     classement sans `fs` vaut une dynamique nulle, un match sans `consignes` n'en a pas).
-  - **Ce qui reste** : « ne rien faire » n'existe que sur les décisions nouvelles — les
-    trente et un faits de match et les arrêts gardent leur règle du 30/09 (chaque option
-    coûte et gagne). Et un cas ancien, une fois sur 6 000 matchs : un groupe de coach si
-    décimé qu'il aligne dix joueurs sans remplaçant.
+  - **« NE RIEN CHANGER » A ÉTÉ RETIRÉ** (le propriétaire, 20/12/2026, après livraison : « retire
+    ne [rien] faire »). Quand le match se joue, on choisit : la mi-temps propose deux consignes,
+    la 65ᵉ celles que le banc permet, et **sans changement possible il n'y a pas d'arrêt** (on
+    ne montre pas un écran à une seule option). « Comme d'habitude » reste l'état par défaut de
+    l'approche et de l'attitude, parce que ce sont des réglages qui durent et non des arrêts.
+    Le banc d'essai ne choisit pas de consigne (il passe l'arrêt sans effet, le même sur toutes
+    ses lignes). Mesuré après, 80 saisons : 0,86 mi-temps et 0,28 changements par match, score
+    = film 0 écart, 0 but hors du terrain, 0 erreur.
+  - **Ce qui reste** : un cas ancien, une fois sur 6 000 matchs — un groupe de coach si décimé
+    qu'il aligne dix joueurs sans remplaçant.
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
