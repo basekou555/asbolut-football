@@ -91,7 +91,7 @@ const CDEFAUTS = [
    — **Préparer samedi** : deux réponses au jeu de l'adversaire. La bonne vaut à peu
      près ce que vaut jouer à domicile ; la mauvaise presque rien. C'est la semaine la
      plus chère en jambes, et elle coûte encore plus quand il y a un mercredi.
-   — **Avancer un chantier** : presque pas de fatigue, rien samedi, mais ça paie à
+   — **Avancer un chantier** : un peu de fatigue, rien samedi, mais ça paie à
      tous les matchs d'après. Ça s'oublie si on le laisse, et une semaine de plus sur
      un chantier installé n'apporte presque rien.
    — **Souffler** : les jambes reviennent.
@@ -222,8 +222,17 @@ function cStyleClub(nom){
    un peu, même à côté ; un pari rapporte beaucoup, ou se retourne contre toi. À
    l'aveugle (une chance sur deux) les deux valent la même chose : c'est ce que tu
    sais de l'adversaire qui rend le pari intéressant. */
-const C_PREP = { sur: { bon: 1.5, faux: .6 }, pari: { bon: 2.8, faux: -.8 } };
-const C_PREP_FR = 10, C_PREP_COUPE = 1.7;
+/* CALIBRÉ AU BANC D'ESSAI (21/12/2026, 60 carrières par politique, points par match
+   saisons remerciées comprises). Première version (1,5/0,6 et 2,8/−0,8, dix points de
+   jambes, un chantier à deux) : « toujours un chantier » ne perdait nulle part (0,89
+   point par match la première saison, la meilleure ligne) et préparer ne rapportait
+   rien de mesurable — un chantier à −2 était gratuit. Après (2,2/0,9 et 3,6/−0,6, huit
+   points de jambes, un chantier à cinq) : chaque politique pure perd quelque part —
+   toujours préparer et toujours un chantier tombent à 0,66, toujours souffler ne
+   construit rien et finit derrière les mélanges la deuxième saison (0,94 contre 1,0 à
+   1,16). À l'aveugle, sûr et pari valent toujours la même chose (1,55 et 1,5). */
+const C_PREP = { sur: { bon: 2.2, faux: .9 }, pari: { bon: 3.6, faux: -.6 } };
+const C_PREP_FR = 8, C_PREP_COUPE = 1.7;
 /* Ton staff a raison plus ou moins souvent : l'analyste vidéo et l'adjoint sont là
    pour ça, et ton propre jeu aussi. */
 function cJusteStaff(){
@@ -259,7 +268,7 @@ const CTRAVAUX = [
   { id:'condition', ico:'💪', nom:"La condition", quoi:"on récupère plus vite, on se blesse moins" },
 ];
 const C_CH_ETE = .75;
-const C_CH_GAIN = 22, C_CH_OUBLI = .97, C_CH_FR = 2;
+const C_CH_GAIN = 22, C_CH_OUBLI = .97, C_CH_FR = 5;
 function cCh(){
   const g = S.grp;
   /* Un chantier appartient à un club : on en change, on repart de rien. */

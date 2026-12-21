@@ -4192,10 +4192,21 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     manières — le pressing, le bloc bas, le contre, le jeu direct, les coups de pied arrêtés — tirées
     du nom du club, donc stables d'une saison à l'autre). Chaque manière a **deux réponses** ; l'une
     des deux est la bonne cette semaine-là (`cPrepSem()`, tirée une fois par journée).
-  - **Préparer samedi** : un effet fort pour ce seul match (`C_PREP_BON` = 2,1, à peu près l'avantage
-    du terrain ; la mauvaise réponse `C_PREP_FAUX` = 0,5) et **dix points de jambes**, 1,7 fois plus
-    une semaine de coupe ou d'Europe. Mesuré, plan forcé : **0,85 à 0,97 point par match** avec la
-    bonne réponse contre **0,48 à 0,55** avec la mauvaise.
+  - **Préparer samedi** : un effet fort pour ce seul match et **huit points de jambes** (`C_PREP_FR`),
+    1,7 fois plus une semaine de coupe ou d'Europe. Chaque manière a une réponse **sûre** et une
+    réponse **pari** (`C_PREP`) : la sûre rapporte 2,2 quand elle est la bonne et 0,9 à côté, le pari
+    3,6 ou **se retourne contre toi** (−0,6). À l'aveugle les deux valent la même chose (1,55 et
+    1,5) : c'est ce que tu sais de l'adversaire qui rend le pari intéressant.
+  - **L'ADN d'un club, et la touche de son entraîneur** (le propriétaire, 21/12/2026 : « c'est un peu
+    nul si les équipes adverses ont tout le temps les mêmes stratégies… le Barça avec le tiki-taka…
+    Marseille c'est droit au but… mais l'entraîneur va venir apporter sa touche »). `ADN_CLUBS`
+    écrit l'ADN des clubs qui en ont un connu, les autres le tirent de leur nom : il ne bouge jamais.
+    L'entraîneur adverse est nommé, apporte une autre manière (`touche`) et sa **tendance** (`tend` :
+    pour chaque manière, la réponse qui passe le plus souvent contre ses joueurs) ; un sur trois s'en
+    va chaque été (`C_DEPART_COACH`) et tout ça part avec lui. Une semaine, le club joue son ADN
+    62 % du temps (`C_PART_ADN`), et la tendance est la bonne réponse 72 % du temps
+    (`C_TENDANCE`). La fiche adversaire dit leur jeu, ce que leur entraîneur y ajoute et ce que tes
+    préparations contre eux ont donné : c'est la mémoire qui rend le pari jouable.
   - **Ton staff tient en une ligne** (« Ton staff : leur pressing tombe après une heure de jeu »), et
     il peut se tromper : `cJusteStaff()` = 60 % de base, +16 avec un analyste, +5 avec un adjoint, et
     ton jeu. Un bon staff a raison, un staff faible se trompe — et c'est le film qui le dit
@@ -4207,7 +4218,10 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     (offensif 72 %), donc le film disait « l'exécution, non » à un plan qui avait marché. On compare
     aux buts que le match promettait (`m.lam.e`) : **63 % et 65 %**.
   - **Avancer un chantier** (`CTRAVAUX` : le pressing, les coups de pied arrêtés, intégrer le gamin,
-    la condition) : deux points de jambes, rien samedi, et ça paie **dans tous les matchs d'après**.
+    la condition) : cinq points de jambes (`C_CH_FR`), rien samedi, et ça paie **dans tous les
+    matchs d'après**. Un chantier devient **opérationnel à 55** (`C_CH_PALIER`, `chEff()` : il ne
+    rend que 30 % de son effet avant, puis 70 à 100 %) ; l'écran dit combien de séances il reste
+    pour y arriver, puis combien de semaines il tient sans entretien.
     Rendement décroissant (`C_CH_GAIN` × (1 − niveau)), s'oublie de 3 % par journée, un plafond. Un
     chantier appartient à un club (on repart de zéro en changeant) et **passe l'été à 75 %**.
     `cChForce()` en fait de la force (pressing jusqu'à 1,2, arrêtés 0,5) ; la condition entre dans
@@ -4216,7 +4230,30 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     rapportent pleines (`(fr−80)×.022 − max(0, 40−fr)×.045`) : **toujours préparer doit échouer**.
   - **L'entraîneur progresse par l'expérience**, plus par les séances (`cExperience()`, `C_EXP` = .5 :
     chaque match apprend un peu, d'autant moins qu'on est près du plafond).
-  - **Le banc d'essai** (`labo.html`, neuf politiques) — mesure en cours, les chiffres seront ajoutés ici.
+  - **LE CALIBRAGE, MESURÉ AU BANC D'ESSAI** (21/12/2026, 60 carrières par politique, deux saisons,
+    points par match saisons remerciées comprises, erreur-type 0,04 à 0,06). Première version
+    (sûr 1,5/0,6, pari 2,8/−0,8, dix points de jambes pour préparer, **deux** pour un chantier) :
+    « toujours un chantier » était la meilleure ligne de la première saison (**0,89**) et préparer ne
+    rapportait rien de mesurable — un chantier à deux points de jambes était gratuit. Après :
+    | politique | pts/match saison 1 | saison 2 |
+    |---|---|---|
+    | toujours préparer | 0,66 | 0,86 |
+    | toujours un chantier | 0,66 | 0,96 |
+    | toujours souffler | 0,90 | 0,94 (rien de construit) |
+    | préparer, souffler | 0,88 | 1,04 |
+    | parier, chantier, souffler | 0,86 | **1,16** |
+    | chantier, chantier, préparer, souffler | 0,89 | 1,01 |
+    **Chaque politique pure perd quelque part** : préparer toujours et construire toujours tombent à
+    0,66 la première saison, souffler toujours ne laisse rien et passe derrière les mélanges dès la
+    deuxième. Ce qui gagne, c'est d'alterner.
+  - **Un « gel » du banc qui n'était pas le jeu.** Les bancs de l'entraîneur·euse tombaient en panne
+    de mémoire. Mesuré à part : **140 carrières d'affilée** dans une seule page, tas stable à
+    **4 à 5 Mo**, 150 à 590 ms par carrière, zéro erreur. C'était l'outillage de la sonde (le
+    débogueur branché, une seule évaluation géante, deux bancs en parallèle), pas une fuite du jeu.
+  - **Vérifié** : invariants du coach sur une carrière avec semaines et consignes au hasard — score =
+    film **0 écart**, **0 but hors du terrain**, 0 note fausse, zéro erreur ; `tests/simulate.js` →
+    `ERRORS: none`. **Aucune migration** (`VERSION` reste à 15 : un club sans `stylesClubs` reçoit
+    son ADN et un entraîneur au premier passage).
 
 - **LA FICHE ADVERSAIRE REMPLACE LE CLASSEMENT SUR L'ÉCRAN DE LA SEMAINE** (le propriétaire,
   21/12/2026 : « mon positionnement, je le connais grâce aux infos qui sont en haut ; quand je vais
@@ -4233,6 +4270,22 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   deux modes ; tant qu'un joueur n'a pas rejoué (`sansSaison()`), sa tuile montre sa moyenne de
   l'an dernier en italique grisé, « 31 m l'an dernier », ses buts et ses passes, et les tris par note
   et par buts la lisent (`noteTri`). Une recrue n'a pas de photo : elle n'a pas joué pour toi.
+
+- **LE BANDEAU DU MERCATO DIT CE QUI RESTE, ET LES DOSSIERS ONT UNE COULEUR** (le propriétaire,
+  21/12/2026 : « mettre tant de millions pour tant de millions restants pour la masse salariale, on
+  peut juste laisser le delta » ; « un code couleur pour les joueurs… et une couleur pour le joueur
+  sélectionné » ; « je peux dépasser ma masse salariale ? » ; « une petite distinction salaire et
+  transfert » ; « pourquoi il y a un grand espace entre les salaires et l'effectif ? »).
+  - **Trois cases nommées** : *Transferts* (ce qu'on peut payer à l'achat), *Salaires* (la marge
+    disponible, et non « X sur Y ») et *Effectif*. La barre jaune est retirée, l'écart entre les cases
+    resserré.
+  - **On peut dépasser, un peu** : la direction tolère **14 %** au-dessus du plafond
+    (`C_TOLERANCE_MASSE`, `cPlafondDur()`) et l'écran le dit, au lieu de laisser croire que le
+    plafond était un mur.
+  - **Cinq crans de couleur** face à ton onze au même poste (`cCranNiveau()` : très au-dessus,
+    au-dessus, au niveau, un cran sous, bien en dessous), avec une légende ; la phrase de la fiche
+    (`MOTS_CRAN`) lit le même cran, donc les deux ne peuvent pas se contredire. Le dossier ouvert
+    porte une pastille dorée.
 
 - **TROIS RETOUCHES DU MERCATO** : « Négocier » dit ce qu'il propose et le risque (« 1,2 M€ · il
   peut raccrocher ») ; « Recruter » bloqué dit pourquoi (« bloqué : voir ci-dessus ») ; « Le mercato

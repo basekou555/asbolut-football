@@ -178,7 +178,7 @@ function ecranCSemaine(){
     <p class="sub" style="margin:-2px 0 6px">${st.ico} ${esc(st.t)} ${esc(origine)} <b>Ton staff : ${esc(st.rep[p.hint].staff)}</b> ${esc(cDireStaffFiable())}</p>
     ${prep}
     <h3 style="margin-top:12px">Avancer un chantier</h3>
-    <p class="sub" style="margin:-2px 0 6px">Presque pas de fatigue, rien samedi. Un chantier ne rend presque rien tant qu'il est en construction ; <b>opérationnel</b>, il paie à chaque match et une séance de temps en temps suffit à le garder.</p>
+    <p class="sub" style="margin:-2px 0 6px">Un peu de fatigue, rien samedi. Un chantier ne rend presque rien tant qu'il est en construction ; <b>opérationnel</b>, il paie à chaque match et une séance de temps en temps suffit à le garder.</p>
     ${travaux}
     <h3 style="margin-top:12px">Souffler</h3>
     ${optHTML('🛌', "Deux jours de repos", "Ils rentrent chez eux. Jeudi, ils ont des jambes.",
