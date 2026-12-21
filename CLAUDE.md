@@ -4384,6 +4384,23 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   d'acheter. Mesuré, 14 semaines par mode après un achat : la case n'est en tête **qu'une fois**, la
   semaine de l'achat.
 
+- **DEUX CHANTIERS REVUS : LA COHÉSION ET LES JEUNES** (le propriétaire, 21/12/2026 : « on peut
+  plus entraîner les lignes vu qu'il n'y a plus d'entraînement de vestiaire » ; « plutôt
+  qu'intégrer un gamin, est-ce qu'on n'intégrerait pas plusieurs ? »).
+  - **La cohésion** (`cohesion`, cinquième chantier) : opérationnelle, elle fait monter les trois
+    lignes chaque semaine (`C_COH_SEM`) et grossit ce qui les rapproche, en amortissant ce qui les
+    éloigne (`C_COH_AMP`, dans `cBougerLigne()`). Mesuré, 40 saisons : lignes médianes **53 → 61**.
+  - **Intégrer les jeunes** porte sur les trois plus jeunes de vingt-deux ans ou moins
+    (`cJeunesChantier()`, `C_CH_JEUNE_GAIN` = .3 chacun) ; le gamin qui monte garde sa croissance
+    de base (+.3 par semaine). Mesuré avant : le chantier ne valait que +4 de niveau à un seul
+    joueur. À .6 par jeune, il valait +35 au total (trop) ; à .3 : **+20 au total** (+4 au gamin, +8
+    à chacun des deux autres). Le chantier appartient au club : un départ ne le remet plus à zéro.
+  - **On ne peut pas tout tenir** (calculé) : quatre séances d'affilée mènent un chantier au palier,
+    le maximum pratique est ~85, et chaque chantier perd 3 % par semaine. En alternant deux semaines
+    de chantier et une de récupération, on tient **trois chantiers opérationnels** en fin de saison,
+    quatre seulement en ne récupérant jamais — jamais les cinq.
+  - Aucune migration : une sauvegarde sans `cohesion` part de zéro.
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.

@@ -315,8 +315,8 @@ const CPOLITIQUES = [
 function cIdPolitique(x){
   if (x === 'prep') return 'prep' + cPrepSem().hint;
   if (x === 'ch'){
-    const ch = cCh(), gamin = S.equipe.find(j => j.monte);
-    const ok = CTRAVAUX.filter(c => c.id !== 'jeune' || gamin);
+    const ch = cCh(), jeunes = cJeunesChantier().length;
+    const ok = CTRAVAUX.filter(c => c.id !== 'jeune' || jeunes);
     return 'ch:' + ok.sort((a, b) => ch[a.id] - ch[b.id])[0].id;
   }
   return x;

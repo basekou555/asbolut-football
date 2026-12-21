@@ -152,7 +152,7 @@ function ecranCSemaine(){
   const entete = adv.dom ? `${S.club.nom} reçoit ${adv.nom}` : `${S.club.nom} se déplace à ${adv.nom}`;
   const merc = cDireMercredi();
   const p = cPrepSem(), st = STYLES_ADV[p.style], ch = cCh();
-  const gamin = S.equipe.find(j => j.monte);
+  const jeunes = cJeunesChantier();
   const coutPrep = Math.round(C_PREP_FR * (merc ? C_PREP_COUPE : 1));
   const prep = st.rep.map((r, k) => optHTML(k === p.hint ? '👉' : '▸', r.l, r.s,
     [r.pari ? { c:'risk', t:"🎲 pari : beaucoup, ou ça se retourne" } : { c:'foot', t:"🛡️ sûr : un peu, même à côté" },
@@ -162,10 +162,11 @@ function ecranCSemaine(){
   const origine = p.style === club.adn ? "C'est leur jeu, depuis toujours." : `C'est la touche de ${p.coach}, leur entraîneur.`;
   const travaux = CTRAVAUX.map(c => {
     const l = ch[c.id] || 0;
-    const nom = c.id === 'jeune' ? (gamin ? `Intégrer ${gamin.nom}` : c.nom) : c.nom;
-    return optHTML(c.ico, nom, c.quoi, chantierDits(l),
-      c.id === 'jeune' && !gamin ? null : `cChoisirSemaine('ch:${c.id}')`,
-      c.id === 'jeune' && !gamin ? "Personne de vingt-deux ans ou moins dans ton groupe." : null);
+    const quoi = c.id === 'jeune' && jeunes.length
+      ? `${etListe(jeunes.map(j => j.nom))} : ${jeunes.length > 1 ? 'ils progressent plus vite, et prennent' : 'il progresse plus vite, et prend'} confiance` : c.quoi;
+    return optHTML(c.ico, c.nom, quoi, chantierDits(l),
+      c.id === 'jeune' && !jeunes.length ? null : `cChoisirSemaine('ch:${c.id}')`,
+      c.id === 'jeune' && !jeunes.length ? "Personne de vingt-deux ans ou moins dans ton groupe." : null);
   }).join('');
   return `${cSituationHTML(true)}
   <div class="card">

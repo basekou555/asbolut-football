@@ -264,17 +264,35 @@ function cDireStaffFiable(){
 const CTRAVAUX = [
   { id:'pressing', ico:'🔥', nom:"Le pressing", quoi:"un peu plus de force, à chaque match" },
   { id:'arretes', ico:'🚩', nom:"Les coups de pied arrêtés", quoi:"des buts sur corner et coup franc" },
-  { id:'jeune', ico:'🌱', nom:"Intégrer le gamin", quoi:"il progresse plus vite, et il prend confiance" },
+  { id:'jeune', ico:'🌱', nom:"Intégrer les jeunes", quoi:"jusqu'à trois jeunes progressent plus vite, et prennent confiance" },
   { id:'condition', ico:'💪', nom:"La condition", quoi:"on récupère plus vite, on se blesse moins" },
+  { id:'cohesion', ico:'🤝', nom:"La cohésion", quoi:"les trois lignes montent plus vite et tombent moins" },
 ];
+/* LA COHÉSION (le propriétaire, 21/12/2026 : « on peut plus entraîner les lignes vu
+   qu'il n'y a plus d'entraînement de vestiaire »). Opérationnelle, elle fait monter
+   les trois lignes un peu chaque semaine et grossit ce qui les rapproche (×1,4 au
+   maximum), en amortissant ce qui les éloigne. */
+const C_COH_AMP = .4, C_COH_SEM = .6;
+/* INTÉGRER LES JEUNES (même jour : « plutôt qu'intégrer un gamin, est-ce qu'on
+   n'intégrerait pas plusieurs ? En général il y en a toujours deux ou trois »).
+   Mesuré avant : le chantier sur un seul gamin ne valait que +4 de niveau et 4 matchs
+   sur la saison (+16 contre +12 sans). Il porte maintenant sur les trois plus jeunes
+   de vingt-deux ans ou moins ; le gamin qui monte garde sa croissance de base. */
+const C_CH_JEUNES = 3, C_CH_JEUNE_GAIN = .3;
+function cJeunesChantier(){
+  return S.equipe.filter(j => j.age <= 22)
+    .sort((a, b) => (b.monte ? 1 : 0) - (a.monte ? 1 : 0) || a.age - b.age || b.niv - a.niv)
+    .slice(0, C_CH_JEUNES);
+}
 const C_CH_ETE = .75;
 const C_CH_GAIN = 22, C_CH_OUBLI = .97, C_CH_FR = 5;
 function cCh(){
   const g = S.grp;
   /* Un chantier appartient à un club : on en change, on repart de rien. */
-  if (!g.ch || g.chClub !== S.club.nom){ g.ch = { pressing:0, arretes:0, jeune:0, condition:0 }; g.chClub = S.club.nom; }
-  const j = S.equipe.find(x => x.monte);
-  if ((j ? j.nom : null) !== (g.chJeune || null)){ g.ch.jeune = 0; g.chJeune = j ? j.nom : null; }
+  if (!g.ch || g.chClub !== S.club.nom){ g.ch = {}; g.chClub = S.club.nom; }
+  /* Le chantier des jeunes est celui du club, pas d'un gamin : un départ ne le remet
+     plus à zéro. Une sauvegarde d'avant n'a pas la cohésion : elle part de rien. */
+  CTRAVAUX.forEach(c => { if (g.ch[c.id] == null) g.ch[c.id] = 0; });
   return g.ch;
 }
 function motChantier(l){
@@ -491,8 +509,8 @@ function cGainPresident(v){
    tombent : c'est son effet de football, et il est mesurable. */
 function cBougerLigne(k, v){
   if (!v) return;
-  const g = (cAxe('groupe') - 50) * C_GROUPE;
-  bougerLigne(k, v > 0 ? v * (1 + g) : v / (1 + Math.max(0, g)));
+  const g = (cAxe('groupe') - 50) * C_GROUPE, h = chEff(cCh().cohesion) * C_COH_AMP;
+  bougerLigne(k, v > 0 ? v * (1 + g) * (1 + h) : v / (1 + Math.max(0, g)) / (1 + h));
 }
 /* Parler leur langue : à l'étranger, ce qui rapproche le groupe porte un quart de plus. */
 function cAEtranger(){ return (S.pays || 'FR') !== (S.natal || 'FR'); }
@@ -620,8 +638,7 @@ function cChoisirSemaine(id){
     const ch = cCh(), avant = ch[c.id];
     ch[c.id] = clamp(avant + C_CH_GAIN * (1 - avant / 100), 0, 100);
     S.grp.fr = clamp(S.grp.fr - C_CH_FR, 0, 100);
-    const gamin = c.id === 'jeune' ? (S.equipe.find(j => j.monte) || {}).nom : null;
-    nom = gamin ? `Intégrer ${gamin}` : c.nom;
+    nom = c.nom;
     txt = avant >= 80 ? `Encore une semaine dessus. Ça tournait déjà tout seul : ça ne bouge presque plus.`
       : avant < C_CH_PALIER && ch[c.id] * C_CH_OUBLI >= C_CH_PALIER ? `${nom} est opérationnel : ça paiera à chaque match. Une séance de temps en temps suffira à le garder.`
       : motChantier(avant) !== motChantier(ch[c.id]) ? `Une semaine de plus sur ${nom.charAt(0).toLowerCase() + nom.slice(1)} : ${motChantier(ch[c.id])}.`
@@ -1392,12 +1409,15 @@ function cApresMatch(){
   if (aCPetite('seminaires')) cBougerAxe('jeu', .12);
   userPetites(CPETITES);
   vivreEquipe();
-  /* Le gamin monte plus vite quand on travaille avec lui : c'est le chantier qui
-     remplace les individuels. */
+  /* Le gamin qui monte progresse tout seul ; les jeunes du chantier progressent plus
+     vite quand on travaille avec eux : c'est le chantier qui remplace les individuels. */
   const ch = cCh();
-  S.equipe.forEach(j => { if (j.monte){
-    j.niv = Math.min(j.niv + .3 + .6 * chEff(ch.jeune), S.club.force + 12);
-    if (ch.jeune >= 8) bougerForme(j, .5 * chEff(ch.jeune)); } });
+  S.equipe.forEach(j => { if (j.monte) j.niv = Math.min(j.niv + .3, S.club.force + 12); });
+  cJeunesChantier().forEach(j => {
+    j.niv = Math.min(j.niv + C_CH_JEUNE_GAIN * chEff(ch.jeune), S.club.force + 12);
+    if (ch.jeune >= 8) bougerForme(j, .5 * chEff(ch.jeune)); });
+  const coh = chEff(ch.cohesion) * C_COH_SEM;
+  if (ch.cohesion >= 8) LIGNES.forEach(k => bougerLigne(k, coh));
   CTRAVAUX.forEach(c => ch[c.id] *= C_CH_OUBLI);
   cExperience();
   LIGNES.forEach(k => S.lignes[k] = clamp(S.lignes[k] * .99
