@@ -5418,7 +5418,7 @@ function genererOffres(){
       bruit: Math.round(rnd(-.35, .35) * 100) / 100,
       ans: ri(2, 4) };
   });
-  S.offreIdx = 0;
+  S.offreIdx = 0; S.voirClub = false; S.offreClub = null;
   /* LA CONFIANCE DU CLUB DÉCIDE DE JUIN (jauge rebranchée le 29/09/2026 : huit
      options la faisaient bouger, rien ne la lisait, et les pastilles « le club
      apprécie » ne correspondaient à rien). Elle ne remplace pas les deux vieilles
@@ -5434,7 +5434,31 @@ function genererOffres(){
     : `${S.club.nom} ne prolonge pas.`);
   return S.offres;
 }
-function offreCourante(){ return (S.offres || [])[S.offreIdx || 0] || null; }
+function offreEntrante(){ return (S.offres || [])[S.offreIdx || 0] || null; }
+/* TON CLUB, LUI AUSSI, SE NÉGOCIE (le propriétaire, 21/12/2026 : « rends-le négociable
+   en mode joueur aussi »). Sous contrat, ce que ton club met sur la table pour que tu
+   restes est une offre comme les autres : on peut demander plus ou une place promise.
+   Il ne raccroche pas — tu es sous contrat — il refuse, et la confiance du club s'en
+   souvient. Elle est posée une fois par été, au premier regard, et reste la même. */
+function offreClub(){
+  if (S.libre) return null;
+  if (!S.offreClub || S.offreClub.nom !== S.club.nom){
+    const e = monClub();
+    S.offreClub = { actuel:true, nom: e ? e.nom : S.club.nom, force: e ? e.force : S.club.force,
+      div: S.division || 1, pays: null,
+      salaire: Math.round(salaireRester() * 1000) / 1000,
+      envie: Math.round(clamp(.45 + (S.liens.club - 50) * .012, .1, .95) * 100) / 100,
+      bruit: Math.round(rnd(-.35, .35) * 100) / 100, ans: 2 };
+  }
+  return S.offreClub;
+}
+/* L'offre qu'on regarde : celle d'un club qui appelle, ou ton club — quand tu choisis
+   son onglet, ou quand personne d'autre n'appelle. Libre, il n'y a plus de « ton club ». */
+function offreCourante(){
+  const ent = offreEntrante();
+  return !S.libre && (S.voirClub || !ent) ? offreClub() : ent;
+}
+function voirOffreClub(b){ S.voirClub = !!b; S.raccroche = 0; sauver(); rendreSurPlace(); }
 
 /* ================== LA NÉGOCIATION ==================
    Le propriétaire, 21/12/2026 : « et si on mettait un peu de négociation dans le jeu,
@@ -5452,6 +5476,7 @@ const NEGO_PLUS = .2;
 const NEGO_CLAUSES = {
   joueur: { id:'place', ico:'🎽', t:"Une place promise",
     sub:"Que le coach sache, avant ton arrivée, qu'on t'a fait venir pour jouer.",
+    subClub:"Que le coach sache que le club te garde pour jouer, pas pour attendre.",
     dit:[{c:'foot',t:"🎽 le coach part de plus haut avec toi"}] },
   coach: { id:'budget', ico:'💳', t:"De l'argent pour le mercato",
     sub:"Que la direction s'engage, par écrit, sur ce qu'elle mettra cet été.",
@@ -5490,7 +5515,8 @@ function negocier(type){
      dehors pour avoir demandé. Il refuse, l'offre reste telle quelle, et le président
      s'en souvient — c'est le prix de la demande quand elle ne passe pas. */
   const refusMaison = t => {
-    S.liens.president = clamp(S.liens.president - 6);
+    if (coach) S.liens.president = clamp(S.liens.president - 6);
+    else S.liens.club = clamp(S.liens.club - 6);
     o.nego = { type, issue:'non', t };
     jrn('offre', t); sauver(); rendre();
   };
@@ -5499,14 +5525,14 @@ function negocier(type){
       o.nego = { type, issue:'ok', t:`${o.nom} accepte : ${sous(o.salaire)} par an.` }; }
     else if (r >= .27){ o.salaire = r3(o.salaire * (1 + NEGO_PLUS / 2));
       o.nego = { type, issue:'moitie', t:`${o.nom} coupe la poire en deux : ${sous(o.salaire)} par an, pas plus.` }; }
-    else if (o.actuel) return refusMaison(`${o.nom} ne rouvre pas ton contrat : ${sous(o.salaire)} par an, c'est tout. Le président a noté la demande.`);
+    else if (o.actuel) return refusMaison(`${o.nom} ne rouvre pas ton contrat : ${sous(o.salaire)} par an, c'est tout. ${coach ? 'Le président' : 'Le club'} a noté la demande.`);
     else return negoRetire(o, `${o.nom} a raccroché. Tu as demandé trop, et ils ont appelé quelqu'un d'autre.`);
   } else {
     const cl = clauseNego();
     if (r >= .55){ o.clause = cl.id;
       o.nego = { type, issue:'ok', t:`${o.nom} accepte : ${cl.t.toLowerCase()}, écrit dans le contrat.` }; }
     else if (r >= .3) o.nego = { type, issue:'non', t:`${o.nom} refuse la clause. L'offre reste telle quelle.` };
-    else if (o.actuel) return refusMaison(`${o.nom} refuse la clause, et le président n'a pas aimé qu'on lui pose des conditions.`);
+    else if (o.actuel) return refusMaison(`${o.nom} refuse la clause, et ${coach ? 'le président' : 'la direction'} n'a pas aimé qu'on lui pose des conditions.`);
     else return negoRetire(o, `${o.nom} a raccroché. Ils n'aiment pas qu'on leur pose des conditions.`);
   }
   jrn('offre', o.nego.t);
@@ -5533,6 +5559,8 @@ function passerOffre(){
 }
 function signerOffre(){
   const o = offreCourante(); if (!o) return;
+  if (o.actuel) return resterAuClub();
+  S.offreClub = null; S.voirClub = false;
   jrn('offre', `Tu signes à ${o.nom} : ${sous(o.salaire)} par an, ${o.ans} ans.`);
   poserSalaire(o.salaire); S.contrat = o.ans;
   /* CE QUE PARTIR COÛTE, et c'est ce qui en fait une décision plutôt qu'une promotion :
@@ -5593,7 +5621,13 @@ function resterAuClub(){
   /* Et il décide de ce qu'il met sur la table : ±18 % entre un club qui t'a oublié
      et un club dont tu es le joueur. La renégociation est le seul endroit du jeu où
      la confiance du club se compte en argent. */
-  poserSalaire(salaireRester());
+  /* Ce qu'on a négocié avec lui : le salaire, la place promise, et le prix d'avoir
+     demandé plus — le même que chez un nouveau club. */
+  const a = offreClub();
+  poserSalaire(a ? a.salaire : salaireRester());
+  if (a && a.clause === 'place') S.liens.coach = clamp(S.liens.coach + 10);
+  if (a && a.nego && a.nego.type === 'plus' && a.nego.issue !== 'non') S.liens.club = clamp(S.liens.club - 5);
+  S.offreClub = null; S.voirClub = false;
   jrn('offre', `Tu restes à ${S.club.nom} : ${sous(S.salaire)} par an.`);
   ouvrirMercato(true);
 }

@@ -4329,9 +4329,17 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     pour rester. **Le salaire pour rester se renégocie à partir du tien** (`cSalaireRester()`, la
     règle du joueur·euse : à mi-chemin, jamais plus de 20 % de baisse) — recalculé de zéro, une
     descente le divisait par deux (568 k€ → 283 k€, vu à l'écran).
-  - **Joueur·euse** : une ligne « Ton contrat à X. Aujourd'hui Y ; pour rester, ils te proposent
-    Z », calculée par `salaireRester()`, la fonction même qui pose le salaire quand on reste. **Le
-    séjour n'y est pas négociable**, parce que les offres viennent une par une ; c'est à décider.
+  - **Joueur·euse, d'abord une ligne, puis le même onglet** (le propriétaire, 21/12/2026 : « oui,
+    rends-le négociable en mode joueur aussi »). Sous contrat, deux onglets : **📞 le club qui
+    appelle** (une offre à la fois, la règle du joueur·euse reste) et **✍️ Ton club** (`offreClub()`,
+    `voirOffreClub()`), avec la division, ta saison, la hausse ou la baisse, ce que le club pense de
+    toi, puis la même négociation. Si personne n'appelle, l'écran ouvre directement sur ton club.
+    Sa bonne volonté suit la jauge du club (`.45 + (club − 50) × .012`) ; un refus lui coûte 6, une
+    hausse obtenue 5, et la clause « une place promise » donne +10 au coach. Le salaire pour rester
+    part de `salaireRester()`. L'ancien bouton « Rester à » de l'onglet entrant disparaît (doublon).
+    Mesuré, 10 carrières × 10 saisons : 90 étés sous contrat (12 sans appel), demander plus **21 /
+    15 / 2** (accepté / moitié / refus), la clause **15 / 14**, 73 maintiens et 17 départs, **zéro
+    erreur et zéro rendu douteux**, le salaire posé = celui négocié.
   - Mesuré, 110 étés de coach : ton club, à qui on demande plus, accepte **7** fois, coupe la poire
     en deux **5**, refuse **3** ; la clause passe **6 fois sur 11** ; **zéro rendu douteux**, l'onglet
     toujours en tête sous contrat et jamais quand on est libre, le salaire posé = celui affiché.

@@ -1204,27 +1204,54 @@ function negoHTML(o){
     ${optHTML('💰', "Demander plus", `${sous(plus)} par an au lieu de ${sous(o.salaire)}`,
       [{c:'foot',t:"💰 jusqu'à 20 % de plus"},{c:'risk',t: o.actuel ? "🚪 ils peuvent refuser net" : "📵 ils peuvent raccrocher"},
        {c:'risk',t: S.mode === 'coach' ? "🏛️ le président s'en souviendra" : "🏟️ le club s'en souviendra"}], "negocier('plus')")}
-    ${clauseOk ? optHTML(cl.ico, cl.t, cl.sub, cl.dit.concat([{c:'risk',t: o.actuel ? "🚪 ils peuvent refuser net" : "📵 ils peuvent raccrocher"}]), "negocier('clause')") : ''}`;
+    ${clauseOk ? optHTML(cl.ico, cl.t, o.actuel && cl.subClub ? cl.subClub : cl.sub, cl.dit.concat([{c:'risk',t: o.actuel ? "🚪 ils peuvent refuser net" : "📵 ils peuvent raccrocher"}]), "negocier('clause')") : ''}`;
 }
 function ecranOffres(){
   const o = offreCourante();
+  const ent = offreEntrante();
   const reste = (S.offres || []).length - (S.offreIdx || 0);
   if (!o) return `<div class="card">
     <div class="step">Mercato ${S.annee} · ${S.moi.age} ans</div>
     <div class="big-ico">📞</div>
-    <h2>${S.libre ? "Plus personne n'appelle" : "Le téléphone n'a pas sonné"}</h2>
+    <h2>Plus personne n'appelle</h2>
     ${negoDitHTML()}
-    <p class="narr">${S.negoDit ? `Il n'y a plus d'autre proposition. Tu restes à ${esc(S.club.nom)}.` : S.libre
-      ? `${esc(S.club.nom)} n'a pas prolongé, et aucun club n'est venu. Il va falloir trouver autre chose.`
-      : `Aucune proposition cet été. Tu restes à ${esc(S.club.nom)}, et tu as une saison pour changer ça.`}</p>
+    <p class="narr">${S.negoDit ? `Il n'y a plus d'autre proposition.`
+      : `${esc(S.club.nom)} n'a pas prolongé, et aucun club n'est venu. Il va falloir trouver autre chose.`}</p>
     ${situationTete()}
-    <div class="btn-row">${S.libre
-      ? `<button class="btn" onclick="finCarriere('personne')">Arrêter là</button>`
-      : `<button class="btn" onclick="resterAuClub()">La saison qui vient →</button>`}</div>
-    ${S.libre ? '' : raccrocherHTML('raccrocher')}
+    <div class="btn-row"><button class="btn" onclick="finCarriere('personne')">Arrêter là</button></div>
   </div>`;
+  /* Sous contrat, deux onglets : le club qui appelle (une offre à la fois, comme
+     avant) et ton club. Sans appel, on est directement chez ton club. */
+  const onglets = !S.libre && ent ? `<div class="tris">
+    <button class="tri${o.actuel ? '' : ' on'}" onclick="voirOffreClub(false)">📞 ${ent.pays ? (PAYS[ent.pays] || {}).dr + ' ' : ''}${esc(ent.nom)}</button>
+    <button class="tri${o.actuel ? ' on' : ''}" onclick="voirOffreClub(true)">✍️ Ton club</button></div>` : '';
+  if (o.actuel){
+    const r = S.salaire ? o.salaire / S.salaire : 1;
+    const nb = S.stats.notes.length;
+    return `<div class="card">
+    <div class="step">Mercato ${S.annee} · ${S.moi.age} ans · ${ent ? (reste > 1 ? "des clubs ont appelé" : "un club a appelé") : S.negoDit ? "plus d'autre proposition" : "personne d'autre n'a appelé"}</div>
+    ${onglets}
+    <div class="big-ico">✍️</div>
+    <h2>Ton club · ${esc(o.nom)}</h2>
+    ${negoDitHTML()}
+    <p class="narr">Ce que ${esc(o.nom)} met sur la table pour que tu restes. Le montant suit ce que le club pense de toi.${ent || S.negoDit ? '' : ' Aucun autre club n\'a appelé cet été : tu as une saison pour changer ça.'}</p>
+    <div class="sit">
+      ${celSit('🪜', "La division", nomDivision(o.div), 'd', null)}
+      ${celSit('📋', "Ta saison", `${S.stats.matchs} match${S.stats.matchs > 1 ? 's' : ''}${nb ? `, ${virg(moyenneNotes())} de moyenne` : ''}.`, 'o', null)}
+      ${celSit('💰', "Le contrat", `Aujourd'hui ${sous(S.salaire || 0)} par an. Pour rester : ${sous(o.salaire)}${r >= 1.06 ? ', une hausse.' : r <= .94 ? ', une baisse.' : ', à peu près pareil.'}`, 's', null)}
+      ${celSit('🏟️', "Le club", dire('club'), 'c', null)}
+    </div>
+    ${situationTete()}
+    ${negoHTML(o)}
+    <p class="sub">${ent ? `L'offre de ${esc(ent.nom)} est dans l'autre onglet : rester, c'est la laisser.` : "Si tu restes, c'est à ce prix-là."}</p>
+    <div class="btn-row"><button class="btn" onclick="resterAuClub()">Rester à ${esc(o.nom)}</button></div>
+    ${raccrocherHTML('raccrocher')}
+  </div>`;
+  }
+  const club = S.libre ? null : offreClub();
   return `<div class="card">
     <div class="step">Mercato ${S.annee} · ${S.moi.age} ans · ${reste > 1 ? "une proposition parmi d'autres" : 'une proposition'}</div>
+    ${onglets}
     <div class="big-ico">📞</div>
     <h2>${esc(o.nom)}</h2>
     <p class="sub">${o.pays ? `${PAYS[o.pays].dr} ${esc(nomChampionnat(o.pays, S.annee))}` : esc(nomDivision(o.div))}${o.salaire ? ` · ${esc(sous(o.salaire))} par an sur ${o.ans} ans` : ''}</p>
@@ -1233,16 +1260,13 @@ function ecranOffres(){
     ${negoDitHTML()}
     <p class="narr">${esc(motClub(o))} ${esc(motPlace(o.force))}${o.salaire ? ` ${esc(motSalaire(o.salaire))}` : ''}</p>
     ${situationTete()}
-    ${S.libre ? '' : `<p class="narr" style="border-left:3px solid var(--line, #33403a);padding-left:10px">
-      <b>✍️ Ton contrat à ${esc(S.club.nom)}.</b> Aujourd'hui ${esc(sous(S.salaire || 0))} par an ;
-      pour rester, ils te proposent ${esc(sous(salaireRester()))}.</p>`}
+    ${club ? `<p class="sub">✍️ Aujourd'hui ${esc(sous(S.salaire || 0))} par an à ${esc(club.nom)} ; pour rester, ils te proposent ${esc(sous(club.salaire))} — c'est l'onglet « Ton club ».</p>` : ''}
     ${negoHTML(o)}
     ${S.libre ? `<p class="sub">${esc(S.club.nom)} n'a pas prolongé : tu n'as pas de club si tu refuses tout.</p>`
       : `<p class="sub">Refuser la fait disparaître. La suivante peut être pire, ou ne pas venir.</p>`}
     <div class="btn-row">
       <button class="btn ghost" onclick="passerOffre()">Refuser</button>
       <button class="btn" onclick="signerOffre()">Signer</button></div>
-    ${S.libre ? '' : `<div class="btn-row"><button class="btn ghost" onclick="resterAuClub()">Rester à ${esc(S.club.nom)}</button></div>`}
     ${raccrocherHTML('raccrocher')}
   </div>`;
 }
