@@ -267,22 +267,29 @@ button.chip.on{border-color:var(--gold);color:var(--gold);background:color-mix(i
 .lineup{display:grid;grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:6px}
 .lineup > div{background:var(--panel-2);border-radius:7px;padding:6px 9px 7px;
   display:grid;grid-template-columns:1fr auto;column-gap:6px}
-.lineup b{font-weight:600;font-size:12.5px;white-space:nowrap;
-  overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* rien n'est coupé (le propriétaire, 21/12/2026 : « il y a des 3 petits points, et du
+   coup on n'a pas l'info complète ») : une ligne trop longue passe à la ligne */
+.lineup b{font-weight:600;font-size:12.5px}
+/* première ligne : le nom, ses matchs et son âge ; le reste passe à la ligne plutôt
+   que d'être coupé */
+.lineup .l1{min-width:0;overflow-wrap:anywhere;line-height:1.3}
+.lineup .t{color:var(--muted);font-size:10.5px;white-space:nowrap}
+.lineup .t .ex{font-style:italic}
+.lineup .f i{color:var(--muted);font-style:normal}
 .lineup .n{font-variant-numeric:tabular-nums;color:var(--gold);font-weight:600;font-size:12.5px}
 .lineup .n.ex{color:var(--muted);font-weight:400;font-style:italic}
-.lineup .s{grid-column:1/-1;color:var(--muted);font-size:10.5px;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* ce qu'il a fait de sa saison : buts, passes, cartons, minutes */
 .lineup .f{grid-column:1/-1;font-size:10.5px;margin-top:2px;
-  font-variant-numeric:tabular-nums;letter-spacing:.2px;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  font-variant-numeric:tabular-nums;letter-spacing:.2px;line-height:1.35}
 .lineup .me{outline:1px solid var(--gold-dim)}
 /* au mercato : le salaire, la vente et le bouton */
 .lineup .m{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;
   gap:6px;margin-top:5px;padding-top:5px;border-top:1px solid var(--line);font-size:10.5px;color:var(--muted);line-height:1.35}
 .lineup .m b{font-size:11px;color:var(--cream)}
 .lineup .out{opacity:.5}
+/* au mercato, un joueur par rangée : à deux tuiles côte à côte, le nom, les matchs et
+   l'âge ne tenaient pas sur une ligne (19 tuiles sur 22 à 390 px) */
+.lineup.rangs{grid-template-columns:1fr}
 
 /* ---- le tirage de la qualité et du défaut ---- */
 /* le mercato : un mouvement se lit d'un bout à l'autre, en une ligne */

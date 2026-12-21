@@ -57,6 +57,30 @@ function rendre(){
     + (f ? f() : `<div class="card"><h2>Écran inconnu</h2><p class="sub">${esc(S.ecran)}</p></div>`);
   window.scrollTo(0, 0);
 }
+/* REDESSINER SANS REMONTER (le propriétaire, 21/12/2026 : « lorsqu'on appuie sur un
+   bouton pour changer le tableau, ça nous remonte en haut de la page… après, je dois
+   redescendre à chaque fois »). `rendre()` remonte en haut, et c'est juste quand on
+   change d'étape ; un tri, un filtre, un onglet ou un réglage, eux, restent sur le
+   même écran. On garde donc le bouton touché à la même hauteur à l'écran, retrouvé
+   par son action (son `onclick`), et l'état des blocs repliés — sans quoi un bloc
+   refermé au-dessus décalerait tout. Le bouton est retenu au moment du clic, parce
+   que Safari ne donne pas le focus à un bouton qu'on touche. */
+let DERNIER_BOUTON = null;
+document.addEventListener('click', e => {
+  DERNIER_BOUTON = e.target && e.target.closest ? e.target.closest('button') : null;
+}, true);
+function rendreSurPlace(){
+  const el = app(); if (!el) return rendre();
+  const ouverts = [...el.querySelectorAll('details')].map(d => d.open);
+  const b0 = DERNIER_BOUTON && el.contains(DERNIER_BOUTON) ? DERNIER_BOUTON : null;
+  const action = b0 && b0.getAttribute('onclick');
+  const haut = b0 ? b0.getBoundingClientRect().top : null, y = window.scrollY;
+  rendre();
+  const ds = [...el.querySelectorAll('details')];
+  if (ds.length === ouverts.length) ds.forEach((d, i) => { d.open = ouverts[i]; });
+  const b1 = action ? [...el.querySelectorAll('button')].find(x => x.getAttribute('onclick') === action) : null;
+  window.scrollTo(0, b1 ? window.scrollY + b1.getBoundingClientRect().top - haut : y);
+}
 
 /* ---------------- création ---------------- */
 function creationHTML(){
@@ -114,8 +138,8 @@ function origineDit(o){
   return d;
 }
 function setMode(m){ NEW.mode = m; ETAPE = 0; rendre(); }
-function setPoste(id){ NEW.poste = id; rendre(); }
-function setAnnee(a){ NEW.annee = a; rendre(); }
+function setPoste(id){ NEW.poste = id; rendreSurPlace(); }
+function setAnnee(a){ NEW.annee = a; rendreSurPlace(); }
 function etape(n){
   if (ETAPE === 0){ const i = document.getElementById('nom'); if (i) NEW.nom = i.value.trim(); }
   ETAPE = n; rendre();
@@ -645,7 +669,7 @@ function trisEffHTML(){
 function trierEff(cle){
   if (triEff.cle === cle && cle !== 'ligne') triEff.sens = -triEff.sens;
   else triEff = { cle, sens:-1 };
-  effOuvert = true; rendre();
+  effOuvert = true; rendreSurPlace();
 }
 function effectifHTML(){
   if (!S.equipe || !S.equipe.length) return '';
@@ -656,12 +680,7 @@ function effectifHTML(){
   /* La tuile est la même dans les deux lectures : par ligne, ou à plat une fois trié.
      Hors du rangement par ligne, elle porte son poste — sinon on ne sait plus qui est
      qui dans une liste de vingt-deux. */
-  const tuile = x => `<div class="${x.moi ? 'me' : ''}${x.blesse || x.susp ? ' out' : ''}">
-        <b>${esc(x.nom)}</b>${sansSaison(x) ? `<span class="n ex" title="la saison passée">${virg(x.prev.moy)}</span>`
-          : `<span class="n">${x.moy == null ? (x.res == null ? '\u2014' : virg(x.res)) : virg(x.moy)}</span>`}
-        <span class="s">${triEff.cle !== 'ligne' ? `${esc(x.poste)} \u00b7 ` : ''}${sansSaison(x) ? `${x.age} ans \u00b7 ${x.prev.nb} m l'an dernier` : x.moy == null && x.res != null ? `${x.age} ans \u00b7 ${x.nbR} m en r\u00e9serve` : `${x.age} ans \u00b7 ${x.nb} m${x.nbR ? ` \u00b7 ${x.nbR} r\u00e9s.` : ''}`}${x.moi ? ' \u00b7 toi' : x.rival ? ' \u00b7 ton poste' : x.monte ? ' \u00b7 il monte' : ''}${x.blesse ? ' \u00b7 \u{1FA7C}' : x.susp ? ' \u00b7 \u{1F7E5}' : x.boude ? ' \u00b7 \u{1F624}' : ''}</span>
-        ${statsJoueurHTML(x)}
-      </div>`;
+  const tuile = x => tuileEffHTML(x, { poste: triEff.cle !== 'ligne' });
   const bloc = ([po, nom, ico, k]) => {
     const j = l.filter(x => x.poste === po);
     if (!j.length) return '';
@@ -678,10 +697,36 @@ function effectifHTML(){
     ${corps}
     <p class="sub">Vingt-deux joueurs, onze titulaires. Pour chacun, sa moyenne, ses matchs, puis ce qu'il a fait de sa saison :
       \u26bd buts \u00b7 \u{1F45F} passes d\u00e9cisives \u00b7 \u{1F7E8}\u{1F7E5} cartons \u00b7 minutes jou\u00e9es${
-      S.mode === 'coach' ? ' \u00b7 sa valeur marchande' : ''}.<br>
+      S.mode === 'coach' ? ', et dessous sa valeur marchande et son salaire' : ''}. En gris : la saison pass\u00e9e, tant qu'il n'a pas rejou\u00e9.<br>
       Appuie sur un bouton pour trier, une deuxi\u00e8me fois pour renverser le sens.<br>
       L'entente du vestiaire, c'est la moyenne de ces trois lignes.</p>
   </details>`;
+}
+/* UNE TUILE EN TROIS LIGNES (le propriétaire, 21/12/2026 : « sur la même ligne, le nom
+   du gars, le nombre de matchs joués et l'âge… on peut retirer le match en réserve,
+   c'était une bonne idée mais ça sert à rien… dans la deuxième ligne les stats du
+   joueur, et dans la troisième la valeur marchande et le salaire »). Partagée par
+   l'effectif de la semaine et l'onglet Vendre du mercato, pour qu'elles ne divergent
+   pas. La troisième ligne n'existe qu'en mode entraîneur·euse : un joueur·euse ne vend
+   personne. `o.bas` remplace le contenu de cette ligne (le mercato y met la vente et le
+   bouton). */
+function tuileEffHTML(x, o = {}){
+  const ex = sansSaison(x);
+  const note = ex ? `<span class="n ex" title="la saison passée">${virg(x.prev.moy)}</span>`
+    : `<span class="n">${x.moy == null ? '\u2014' : virg(x.moy)}</span>`;
+  const etat = x.blesse ? ' \u{1FA7C}' : x.susp ? ' \u{1F7E5}' : x.boude ? ' \u{1F624}' : '';
+  const t = `${o.poste ? `${esc(x.poste)} \u00b7 ` : ''}<span class="${ex ? 'ex' : ''}"${ex ? ' title="la saison passée"' : ''}>${ex ? x.prev.nb : (x.nb || 0)} m</span> \u00b7 ${x.age} ans`;
+  const qui = x.moi ? 'toi' : x.rival ? 'ton poste' : o.recrue ? 'recrue' : x.monte ? 'il monte' : '';
+  let bas = o.bas || '';
+  if (!bas && S.mode === 'coach'){
+    const j = (S.equipe || []).find(y => y.nom === x.nom);
+    if (j && typeof cSalDe === 'function') bas = `<span class="money"><b>${esc(sous(x.val || 0))}</b> \u00b7 ${esc(sous(cSalDe(j)))}/an</span>`;
+  }
+  return `<div class="${x.moi ? 'me' : ''}${x.blesse || x.susp ? ' out' : ''}">
+      <span class="l1"><b>${esc(x.nom)}</b>${etat} <span class="t">${t}</span></span>${note}
+      ${statsJoueurHTML(x, qui)}
+      ${bas ? `<span class="m">${bas}</span>` : ''}
+    </div>`;
 }
 /* CE QU'UN JOUEUR A FAIT DE SA SAISON (le propriétaire, 04/10/2026 : « j'aimerais
    bien savoir les stats des joueurs, qui fait des passes d[\u00e9cisives], etc. »).
@@ -689,17 +734,17 @@ function effectifHTML(){
    les **m\u00eames** faits : l'effectif ne peut donc pas contredire le film. Une ligne
    vide ne s'affiche pas \u2014 un gardien sans but n'a pas besoin d'un z\u00e9ro. */
 const sansSaison = x => !x.nb && !x.min && x.res == null && !!x.prev;
-function statsJoueurHTML(x){
+function statsJoueurHTML(x, qui){
   const p = [];
   if (x.b) p.push(`\u26bd ${x.b}`);
   if (x.p) p.push(`\u{1F45F} ${x.p}`);
   if (x.ja) p.push(`\u{1F7E8} ${x.ja}`);
   if (x.ro) p.push(`\u{1F7E5} ${x.ro}`);
   if (x.min) p.push(`${Math.round(x.min)}\u2032`);
-  if (x.val) p.push(sous(x.val));
   /* La saison passée, tant que la nouvelle n'a rien écrit : la moyenne est dans le coin
      (en grisé), les matchs sur la ligne de l'âge, ici seulement ce qu'il a marqué. */
   if (sansSaison(x)){ if (x.prev.b) p.unshift(`\u26bd ${x.prev.b}`); if (x.prev.p) p.splice(x.prev.b ? 1 : 0, 0, `\u{1F45F} ${x.prev.p}`); }
+  if (qui) p.push(`<i>${qui}</i>`);
   return p.length ? `<span class="f">${p.join(' \u00b7 ')}</span>` : '';
 }
 const virg = v => (Math.round(v * 10) / 10).toFixed(1).replace('.', ',');
@@ -1157,9 +1202,9 @@ function negoHTML(o){
   return `<h3>Négocier</h3>
     <p class="sub">🤝 ${esc(motAgentNego(o))} Une seule tentative.</p>
     ${optHTML('💰', "Demander plus", `${sous(plus)} par an au lieu de ${sous(o.salaire)}`,
-      [{c:'foot',t:"💰 jusqu'à 20 % de plus"},{c:'risk',t:"📵 ils peuvent raccrocher"},
+      [{c:'foot',t:"💰 jusqu'à 20 % de plus"},{c:'risk',t: o.actuel ? "🚪 ils peuvent refuser net" : "📵 ils peuvent raccrocher"},
        {c:'risk',t: S.mode === 'coach' ? "🏛️ le président s'en souviendra" : "🏟️ le club s'en souviendra"}], "negocier('plus')")}
-    ${clauseOk ? optHTML(cl.ico, cl.t, cl.sub, cl.dit.concat([{c:'risk',t:"📵 ils peuvent raccrocher"}]), "negocier('clause')") : ''}`;
+    ${clauseOk ? optHTML(cl.ico, cl.t, cl.sub, cl.dit.concat([{c:'risk',t: o.actuel ? "🚪 ils peuvent refuser net" : "📵 ils peuvent raccrocher"}]), "negocier('clause')") : ''}`;
 }
 function ecranOffres(){
   const o = offreCourante();
@@ -1188,6 +1233,9 @@ function ecranOffres(){
     ${negoDitHTML()}
     <p class="narr">${esc(motClub(o))} ${esc(motPlace(o.force))}${o.salaire ? ` ${esc(motSalaire(o.salaire))}` : ''}</p>
     ${situationTete()}
+    ${S.libre ? '' : `<p class="narr" style="border-left:3px solid var(--line, #33403a);padding-left:10px">
+      <b>✍️ Ton contrat à ${esc(S.club.nom)}.</b> Aujourd'hui ${esc(sous(S.salaire || 0))} par an ;
+      pour rester, ils te proposent ${esc(sous(salaireRester()))}.</p>`}
     ${negoHTML(o)}
     ${S.libre ? `<p class="sub">${esc(S.club.nom)} n'a pas prolongé : tu n'as pas de club si tu refuses tout.</p>`
       : `<p class="sub">Refuser la fait disparaître. La suivante peut être pire, ou ne pas venir.</p>`}

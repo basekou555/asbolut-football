@@ -4244,8 +4244,11 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     | parier, chantier, souffler | 0,86 | **1,16** |
     | chantier, chantier, préparer, souffler | 0,89 | 1,01 |
     **Chaque politique pure perd quelque part** : préparer toujours et construire toujours tombent à
-    0,66 la première saison, souffler toujours ne laisse rien et passe derrière les mélanges dès la
-    deuxième. Ce qui gagne, c'est d'alterner.
+    0,66 la première saison et souffler toujours ne laisse rien. **Correction du 21/12/2026** :
+    « passe derrière les mélanges dès la deuxième » était trop fort. Re-mesuré sur **quatre saisons,
+    150 carrières par ligne** : à la quatrième, toujours souffler fait **1,12 ± 0,04** point par
+    match, « chantier, souffler » 1,22 ± 0,04 — l'écart vaut deux erreurs-types et demie, donc les
+    mélanges passent devant, mais de peu.
   - **Un « gel » du banc qui n'était pas le jeu.** Les bancs de l'entraîneur·euse tombaient en panne
     de mémoire. Mesuré à part : **140 carrières d'affilée** dans une seule page, tas stable à
     **4 à 5 Mo**, 150 à 590 ms par carrière, zéro erreur. C'était l'outillage de la sonde (le
@@ -4290,6 +4293,58 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
 - **TROIS RETOUCHES DU MERCATO** : « Négocier » dit ce qu'il propose et le risque (« 1,2 M€ · il
   peut raccrocher ») ; « Recruter » bloqué dit pourquoi (« bloqué : voir ci-dessus ») ; « Le mercato
   des autres » montre six mouvements et replie le reste.
+
+- **« TOUT RÉUSSIT SI JE FAIS LES BONS CHOIX » : MESURÉ, NON** (le propriétaire, 21/12/2026 :
+  « j'ai pas envie de prendre une direction dans laquelle, si je fais tous les bons choix, il y a
+  tout qui réussit »). Banc d'essai sur quatre saisons, 150 carrières par ligne, points par match à
+  la quatrième : toujours souffler **1,12 ± 0,04**, un joueur « malin » qui lit l'adversaire
+  **1,14**, le même qui sait en plus quelle réponse est la bonne **1,19**, et un **oracle** qui sait
+  tout, alterné avec chantiers et récupération, **1,23 ± 0,04**. Tout savoir rapporte donc environ
+  **+0,1 point par match** sur ne rien faire, et l'oracle se fait encore remercier. Le risque est
+  plutôt l'inverse : les choix de la semaine pèsent peu. (Les pourcentages de renvoi de ce banc ne
+  sont pas encore vérifiés : ne pas les citer.)
+- **« SOUFFLER » DEVIENT UNE SEMAINE DE RÉCUPÉRATION** (même jour : « plutôt que dire qu'il passe
+  deux jours à la maison… l'idée, c'est de se concentrer sur la récupération »). Seul le texte
+  change ; les onze points de jambes restent.
+- **LES DOSSIERS DU MERCATO D'ÉTÉ PORTENT LA SAISON PASSÉE** (« c'est bien si on a les stats de
+  l'année d'avant, comme ça on peut se baser sur des données ») : `cSaisonCible()` /
+  `cSaisonCibleHTML()` — matchs, moyenne, buts, passes de l'an dernier. Mesuré : **41 dossiers sur
+  41**.
+- **UNE TUILE D'EFFECTIF EN TROIS LIGNES, SANS « … »** (« certaines cases ont trois petits points,
+  on n'a pas l'info complète » ; « sur la même ligne le nom, le nombre de matchs et l'âge… retirer
+  les matchs en réserve, ça n'a pas trop d'impact… deuxième ligne les stats, troisième la valeur
+  marchande et le salaire »). `tuileEffHTML(x, o)`, partagée par l'effectif de la semaine et
+  l'onglet Vendre (qui passe à une colonne, `.lineup.rangs`). Le compte de la réserve est retiré.
+  Mesuré : 132 tuiles, aucune coupée, aucune qui déborde ; à 390 px, zéro texte coupé.
+- **L'ONGLET « TON CLUB » DANS LES OFFRES** (« ce serait bien qu'il y ait les informations de mon
+  contrat avec mon club actuel dans les propositions… et que celle-là aussi elle puisse être
+  négociée plutôt que de repartir dans un nouveau club »).
+  - **Coach** : sous contrat, la première pastille est **✍️ Ton club** (`cOffreActuelle()`, posée
+    par `cGenererOffres` et, pour une sauvegarde arrêtée sur cet écran, par `cAssurerActuelle()`) :
+    la division, ce qu'on te demandait et où tu as fini, ton salaire d'aujourd'hui et celui pour
+    rester, puis la même négociation que les autres offres. **Ton club ne raccroche pas, il
+    refuse** : un refus coûte 6 de confiance au président et l'offre reste (`refusMaison()` dans
+    `negocier()`). Sa bonne volonté suit le président (`.45 + (président − 50) × .012`) ; partie à
+    .3, la clause était refusée 7 fois sur 7. Chaque autre offre rappelle ce que ton club propose
+    pour rester. **Le salaire pour rester se renégocie à partir du tien** (`cSalaireRester()`, la
+    règle du joueur·euse : à mi-chemin, jamais plus de 20 % de baisse) — recalculé de zéro, une
+    descente le divisait par deux (568 k€ → 283 k€, vu à l'écran).
+  - **Joueur·euse** : une ligne « Ton contrat à X. Aujourd'hui Y ; pour rester, ils te proposent
+    Z », calculée par `salaireRester()`, la fonction même qui pose le salaire quand on reste. **Le
+    séjour n'y est pas négociable**, parce que les offres viennent une par une ; c'est à décider.
+  - Mesuré, 110 étés de coach : ton club, à qui on demande plus, accepte **7** fois, coupe la poire
+    en deux **5**, refuse **3** ; la clause passe **6 fois sur 11** ; **zéro rendu douteux**, l'onglet
+    toujours en tête sous contrat et jamais quand on est libre, le salaire posé = celui affiché.
+- **TRIER UN TABLEAU NE REMONTE PLUS EN HAUT DE LA PAGE** (« si je veux changer l'ordre des notes…
+  ça va me remonter tout en haut de la page, après je dois redescendre à chaque fois »).
+  `rendre()` remonte en haut, ce qui est juste quand on change d'étape. `rendreSurPlace()` garde le
+  bouton touché à la même hauteur à l'écran (retrouvé par son `onclick` ; retenu au clic, Safari ne
+  donnant pas le focus à un bouton touché) et l'état des blocs repliés. Branché sur les tris de
+  l'effectif et de l'onglet Vendre, le filtre par poste, les onglets des offres et des dossiers,
+  l'approche du coach, l'attitude du joueur·euse, « Non, je continue » et le poste et l'année de la
+  création. Mesuré dans le navigateur : le bouton reste au pixel près, dans les deux modes.
+  *Piège de mesure* : un bouton caché sous le bandeau collant du mercato fait défiler l'outil de
+  test lui-même.
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).

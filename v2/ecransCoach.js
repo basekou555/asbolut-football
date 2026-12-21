@@ -180,8 +180,8 @@ function ecranCSemaine(){
     <h3 style="margin-top:12px">Avancer un chantier</h3>
     <p class="sub" style="margin:-2px 0 6px">Un peu de fatigue, rien samedi. Un chantier ne rend presque rien tant qu'il est en construction ; <b>opérationnel</b>, il paie à chaque match et une séance de temps en temps suffit à le garder.</p>
     ${travaux}
-    <h3 style="margin-top:12px">Souffler</h3>
-    ${optHTML('🛌', "Deux jours de repos", "Ils rentrent chez eux. Jeudi, ils ont des jambes.",
+    <h3 style="margin-top:12px">Récupérer</h3>
+    ${optHTML('🧊', "Une semaine de récupération", "Soins, bains froids, séances légères : tout tourne autour des jambes.",
       [{ c:'foot', t:"🫁 les jambes reviennent" }, { c:'risk', t:"rien de construit" }], `cChoisirSemaine('repos')`)}
     ${cApprocheHTML(adv)}
   </div>
@@ -453,6 +453,7 @@ function ecranCVire(){
 
 /* ---------------- les offres ---------------- */
 function ecranCOffres(){
+  cAssurerActuelle();
   const o = cOffreCourante();
   if (!o) return S.libre ? `<div class="card">
     <div class="step">L'été</div><div class="big-ico">📵</div>
@@ -475,9 +476,37 @@ function ecranCOffres(){
      à l'autre. Libre, la règle reste celle du joueur·euse : refuser fait disparaître. */
   const toutes = S.offres || [];
   const onglets = !S.libre && toutes.length > 1 ? `<div class="tris">${toutes.map((x, i) =>
-    `<button class="tri${i === (S.offreIdx || 0) ? ' on' : ''}" onclick="cVoirOffre(${i})">${x.pays ? (PAYS[x.pays] || {}).dr + ' ' : ''}${esc(x.nom)}</button>`).join('')}</div>` : '';
+    `<button class="tri${i === (S.offreIdx || 0) ? ' on' : ''}" onclick="cVoirOffre(${i})">${x.actuel ? '✍️ Ton club' : `${x.pays ? (PAYS[x.pays] || {}).dr + ' ' : ''}${esc(x.nom)}`}</button>`).join('')}</div>` : '';
+  const actuel = toutes.find(x => x.actuel);
+  const autres = toutes.filter(x => !x.actuel).length;
+  const etape = S.libre ? 'une proposition'
+    : !autres ? "personne d'autre n'a appelé"
+    : `${autres} club${autres > 1 ? 's' : ''} t'${autres > 1 ? 'ont' : 'a'} appelé`;
+  if (o.actuel){
+    const prec = ((S.carriere && S.carriere.annees) || []).slice(-1)[0];
+    const r = S.salaire ? o.salaire / S.salaire : 1;
+    return `<div class="card">
+    <div class="step">L'été · ${etape}</div>
+    ${onglets}
+    <div class="big-ico">✍️</div>
+    <h2>Ton club · ${esc(o.nom)}</h2>
+    ${negoDitHTML()}
+    <p class="narr">Ce que ${esc(o.nom)} met sur la table pour que tu restes. Le montant suit ce que le président pense de toi.</p>
+    <div class="sit">
+      ${celSit('🪜', "La division", nomDivision(o.division), 'd', null)}
+      ${celSit('📋', "L'an dernier", prec && prec.club === o.nom
+        ? `On te demandait ${prec.objectif || S.objectif}ᵉ, tu as fini ${prec.pos}ᵉ.` : `On te demandait ${S.objectif}ᵉ.`, 'o', null)}
+      ${celSit('💰', "Le contrat", `Aujourd'hui ${sous(S.salaire || 0)} par an. Pour rester : ${sous(o.salaire)}${r >= 1.06 ? ', une hausse.' : r <= .94 ? ', une baisse.' : ', à peu près pareil.'}`, 's', null)}
+      ${celSit('🧱', "L'effectif", "Ton groupe : tu le connais, et il te connaît.", 'e', null)}
+    </div>
+    ${negoHTML(o)}
+    <p class="sub">${autres ? "Les autres clubs sont dans les onglets : signer ici, c'est les laisser." : "Si tu restes, c'est à ce prix-là."}</p>
+    <div class="btn-row"><button class="btn" onclick="cSignerOffre()">Rester à ${esc(o.nom)}</button></div>
+    ${raccrocherHTML('cRaccrocher')}
+  </div>${liensJournal()}`;
+  }
   return `<div class="card">
-    <div class="step">L'été · ${!S.libre && toutes.length > 1 ? `${toutes.length} clubs t'ont appelé` : 'une proposition'}</div>
+    <div class="step">L'été · ${S.libre ? 'une proposition' : etape}</div>
     ${onglets}
     <div class="big-ico">📞</div>
     <h2>${o.pays ? (PAYS[o.pays] || {}).dr + ' ' : ''}${esc(o.nom)}</h2>
@@ -492,16 +521,15 @@ function ecranCOffres(){
     <div class="sit">
       ${celSit('🪜', "La division", o.pays ? nomChampionnat(o.pays, S.annee) : nomDivision(o.division), 'd', null)}
       ${celSit('📋', "Ce qu'on te demande", `${o.objectif}ᵉ, et ils le disent maintenant.`, 'o', null)}
-      ${celSit('💰', "Le contrat", `${sous(o.salaire)} par an, ${o.ans} an${o.ans > 1 ? 's' : ''}. ${cMotSalaire(o)}`, 's', null)}
+      ${celSit('💰', "Le contrat", `${sous(o.salaire)} par an, ${o.ans} an${o.ans > 1 ? 's' : ''}. ${cMotSalaire(o)}${actuel ? ` Ton club te propose ${sous(actuel.salaire)} pour rester.` : ''}`, 's', null)}
       ${celSit('🧱', "L'effectif", cMotEffectif(o), 'e', null)}
     </div>
     ${negoHTML(o)}
     <p class="sub">${S.libre ? `Tu es libre. ${reste > 0 ? `Il reste quelque chose derrière, tu ne sais pas quoi.` : `C'est peut-être la dernière.`}`
-      : `Tu as encore un banc. Refuser, c'est y rester.`}</p>
+      : `Tu as encore un banc : pour y rester, c'est l'onglet « Ton club ».`}</p>
     <div class="btn-row">
-      ${S.libre ? `<button class="btn ghost" onclick="cPasserOffre()">Refuser</button>`
-        : `<button class="btn ghost" onclick="cResterAuClub()">Rester à ${esc(S.club.nom)}</button>`}
-      <button class="btn" onclick="cSignerOffre()">Signer</button></div>
+      ${S.libre ? `<button class="btn ghost" onclick="cPasserOffre()">Refuser</button>` : ''}
+      <button class="btn" onclick="cSignerOffre()">Signer à ${esc(o.nom)}</button></div>
     ${raccrocherHTML('cRaccrocher')}
   </div>${liensJournal()}`;
 }
@@ -541,6 +569,43 @@ function etListe(l){
   if (l.length <= 1) return l[0] || '';
   return l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1];
 }
+/* LA SAISON PASSÉE D'UNE RECRUE (le propriétaire, 21/12/2026 : « c'est bien pour le
+   mercato d'été si on a les stats de l'année d'avant, comme ça on peut se baser sur des
+   données aussi »). Les autres clubs jouent hors de l'écran : leurs joueurs n'ont pas de
+   feuille de match. On la reconstitue à partir de ce qu'on sait d'eux — titulaire ou
+   remplaçant dans son club, son niveau face à ce club, son poste — avec du bruit,
+   parce que des statistiques sont un indice et non une mesure : une saison heureuse
+   flatte, une saison dans une équipe qui coule abîme. Tirée d'une graine (le nom, le
+   club, l'année), elle ne bouge pas d'un affichage à l'autre et ne touche pas la
+   sauvegarde. */
+function cSaisonCible(x){
+  let h = 2166136261;
+  for (const c of `${x.nom}|${x.de || x.cle}|${S.annee}`){ h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+  const r = () => { h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const entre = (a, b) => a + (b - a) * r();
+  const e = x.de ? toutesLesEquipes().concat(S.ligue.autre || []).find(y => y.nom === x.de) : null;
+  let ref = x.niv - entre(-3, 3), tit = true;
+  if (e){
+    ref = e.force;
+    const rang = e.sq.filter(j => j.p === x.poste).sort((a, b) => b.v - a.v).findIndex(j => j.n === x.nom);
+    tit = rang >= 0 && rang < FORMATION[x.poste];
+  } else if (x.cle === 'libre') tit = x.age < 29 ? r() < .4 : r() < .6;
+  const reserve = x.cle === 'centre';
+  const nb = Math.round(reserve ? entre(14, 26) : tit ? entre(25, 34) : entre(6, 19));
+  const ecart = x.niv - ref;
+  const moy = clamp(6.25 + ecart * .045 + entre(-.45, .45) - (tit ? 0 : .15), 5.2, 7.9);
+  const forme = clamp(1 + ecart * .03, .5, 1.6) * (tit ? 1 : .55) * entre(.6, 1.4);
+  const buts = Math.round(nb * ({ A:.42, M:.13, D:.04, G:0 })[x.poste] * forme);
+  const passes = Math.round(nb * ({ A:.15, M:.2, D:.06, G:0 })[x.poste] * forme * entre(.7, 1.3));
+  return { nb, moy, buts, passes, reserve, tit };
+}
+function cSaisonCibleHTML(x){
+  const s = cSaisonCible(x);
+  const l = [`${s.nb} matchs${s.reserve ? ' en réserve' : s.tit ? '' : ', souvent remplaçant'}`, `${virg(s.moy)} de moyenne`];
+  if (x.poste !== 'G'){ if (s.buts) l.push(`⚽ ${s.buts}`); if (s.passes) l.push(`👟 ${s.passes}`); }
+  return `<div><span class="l">La saison passée</span><span class="v">${esc(l.join(' · '))}</span></div>`;
+}
 function cSousTitreDossier(x){
   const po = POSTES.find(p => p.id === x.poste);
   const d = [po ? po.nom : x.poste, `${x.age} ans`];
@@ -579,6 +644,7 @@ function cDossierHTML(){
       ? `<i class="pill vie">Il veut te suivre</i><i class="pill vie">un cinquième moins cher</i>` : ''}${x.cle === 'ds'
       ? `<i class="pill vie">Le profil que tu as demandé au directeur sportif</i>` : ''}</div>
     <div class="sheet">
+      ${cSaisonCibleHTML(x)}
       <div><span class="l">Ce qu'il coûte</span><span class="v money">${x.prix ? esc(sous(x.prix)) : 'libre'} · ${esc(sous(x.sal))} par an${x.demande ? ` <i class="sub">(au lieu de ${esc(sous(x.salAvant))})</i>` : ''}</span></div>
       ${miens ? `<div><span class="l">À son poste, tu as</span><span class="v">${miens}</span></div>` : ''}
     </div>
@@ -627,7 +693,7 @@ const TRIS_VENDRE = [
 function cTrierVendre(cle){
   if (triVendre.cle === cle && cle !== 'ligne') triVendre.sens = -triVendre.sens;
   else triVendre = { cle, sens:-1 };
-  rendre();
+  rendreSurPlace();
 }
 function cVendreHTML(){
   /* La valeur affichée est celle d'une vente (×.9), celle que `cVendre()` créditera. */
@@ -641,24 +707,17 @@ function cVendreHTML(){
   const tuile = x => {
     const j = x.j;
     const peut = (S.equipe || []).filter(y => y.poste === j.poste).length > FORMATION[j.poste];
-    const marque = j.recrue ? ' · recrue' : x.monte ? ' · il monte' : '';
-    const etat = x.blesse ? ' · \u{1FA7C}' : x.susp ? ' · \u{1F7E5}' : x.boude ? ' · \u{1F624}' : '';
-    return `<div class="${x.blesse || x.susp ? 'out' : ''}">
-        <b>${esc(x.nom)}</b>${sansSaison(x) ? `<span class="n ex" title="la saison passée">${virg(x.prev.moy)}</span>`
-          : `<span class="n">${x.moy == null ? (x.res == null ? '—' : virg(x.res)) : virg(x.moy)}</span>`}
-        <span class="s">${plat ? `${esc(x.poste)} · ` : ''}${x.age} ans · ${sansSaison(x) ? `${x.prev.nb} m l'an dernier` : `${x.nb} m${x.nbR ? ` · ${x.nbR} rés.` : ''}`}${marque}${etat}</span>
-        ${statsJoueurHTML(Object.assign({}, x, { val:null }))}
-        <span class="m"><span class="money">${esc(sous(x.sal))}/an<br><b>${esc(sous(x.vente))}</b> à la vente</span>${peut
-          ? `<button class="mini" onclick="cVendre('${j.nom.replace(/'/g, "\\'")}')">Vendre</button>`
-          : `<span class="sub">le onze</span>`}</span>
-      </div>`;
+    return tuileEffHTML(x, { poste: plat, recrue: j.recrue,
+      bas: `<span class="money"><b>${esc(sous(x.vente))}</b> à la vente · ${esc(sous(x.sal))}/an</span>${peut
+        ? `<button class="mini" onclick="cVendre('${j.nom.replace(/'/g, "\\'")}')">Vendre</button>`
+        : `<span class="sub">le onze</span>`}` });
   };
   const corps = plat
-    ? `<div class="lineup">${l.slice().sort((a, b) => (t.v(b) - t.v(a)) * -triVendre.sens).map(tuile).join('')}</div>`
+    ? `<div class="lineup rangs">${l.slice().sort((a, b) => (t.v(b) - t.v(a)) * -triVendre.sens).map(tuile).join('')}</div>`
     : GROUPES.map(([po, nom, ico, k]) => {
         const j = l.filter(x => x.poste === po);
         return j.length ? `<div class="lineHead">${ico} ${esc(nom)}<span>${k ? esc(direLigne(k)) : ''}</span></div>
-          <div class="lineup">${j.map(tuile).join('')}</div>` : '';
+          <div class="lineup rangs">${j.map(tuile).join('')}</div>` : '';
       }).join('');
   const filtres = [null, 'G', 'D', 'M', 'A'].map(po => `<button class="tri${filtreVendre === po ? ' on' : ''}" onclick="cFiltrerVendre(${po ? `'${po}'` : 'null'})">${po ? ({ G:'Gardiens', D:'Défenseurs', M:'Milieux', A:'Attaquants' })[po] : 'Tous'}</button>`).join('');
   const tris = TRIS_VENDRE.map(c => `<button class="tri${triVendre.cle === c.cle ? ' on' : ''}" onclick="cTrierVendre('${c.cle}')">${
@@ -693,7 +752,7 @@ function cDemandeHTML(d, i){
    qui a bougé — et la fermeture toujours à portée, avec le résumé de la fenêtre. */
 let filtreVendre = null;
 function cMercVue(v){ if (!S.marche) return; S.marche.vue = v; S.marche.dit = null; sauver(); rendre(); window.scrollTo(0, 0); }
-function cFiltrerVendre(po){ filtreVendre = po; rendre(); }
+function cFiltrerVendre(po){ filtreVendre = po; rendreSurPlace(); }
 function cAllerVendre(po){ filtreVendre = po || null; cMercVue('vendre'); }
 function ecranCMercato(){
   const m = S.marche;

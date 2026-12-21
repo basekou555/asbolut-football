@@ -2844,7 +2844,7 @@ const ATTITUDES = [
     n:.97, e:.94, but:.85, passe:.9, faits:0 },
 ];
 function attitudeDe(){ return ATTITUDES.find(a => a.id === S.attitude) || ATTITUDES[0]; }
-function choisirAttitude(id){ S.attitude = id; sauver(); rendre(); }
+function choisirAttitude(id){ S.attitude = id; sauver(); rendreSurPlace(); }
 function lancerMatch(){
   const adv = adversaire(S.journee);
   const eq = equipeDuJourLue();
@@ -5486,17 +5486,27 @@ function negocier(type){
   S.raccroche = 0; S.negoDit = null;
   const r = clamp((o.envie == null ? .5 : o.envie) + rnd(-.18, .18), 0, 1);
   const r3 = v => Math.round(v * 1000) / 1000;
+  /* TON PROPRE CLUB NE RACCROCHE PAS : tu es sous contrat, il ne peut pas te mettre
+     dehors pour avoir demandé. Il refuse, l'offre reste telle quelle, et le président
+     s'en souvient — c'est le prix de la demande quand elle ne passe pas. */
+  const refusMaison = t => {
+    S.liens.president = clamp(S.liens.president - 6);
+    o.nego = { type, issue:'non', t };
+    jrn('offre', t); sauver(); rendre();
+  };
   if (type === 'plus'){
     if (r >= .6){ o.salaire = r3(o.salaire * (1 + NEGO_PLUS));
       o.nego = { type, issue:'ok', t:`${o.nom} accepte : ${sous(o.salaire)} par an.` }; }
     else if (r >= .27){ o.salaire = r3(o.salaire * (1 + NEGO_PLUS / 2));
       o.nego = { type, issue:'moitie', t:`${o.nom} coupe la poire en deux : ${sous(o.salaire)} par an, pas plus.` }; }
+    else if (o.actuel) return refusMaison(`${o.nom} ne rouvre pas ton contrat : ${sous(o.salaire)} par an, c'est tout. Le président a noté la demande.`);
     else return negoRetire(o, `${o.nom} a raccroché. Tu as demandé trop, et ils ont appelé quelqu'un d'autre.`);
   } else {
     const cl = clauseNego();
     if (r >= .55){ o.clause = cl.id;
       o.nego = { type, issue:'ok', t:`${o.nom} accepte : ${cl.t.toLowerCase()}, écrit dans le contrat.` }; }
     else if (r >= .3) o.nego = { type, issue:'non', t:`${o.nom} refuse la clause. L'offre reste telle quelle.` };
+    else if (o.actuel) return refusMaison(`${o.nom} refuse la clause, et le président n'a pas aimé qu'on lui pose des conditions.`);
     else return negoRetire(o, `${o.nom} a raccroché. Ils n'aiment pas qu'on leur pose des conditions.`);
   }
   jrn('offre', o.nego.t);
@@ -5563,6 +5573,16 @@ function signerOffre(){
   if (o.nego && o.nego.type === 'plus') S.liens.club = clamp(S.liens.club - 5);
   ouvrirMercato(false);
 }
+/* Ce que ton club te met sur la table pour rester. Écrit à part pour que l'écran des
+   offres le montre avant le clic : comparer une offre à un contrat qu'on a oublié,
+   c'est ne pas pouvoir comparer (le propriétaire, 21/12/2026). */
+function salaireRester(){
+  const e = monClub();
+  const force = e ? e.force : S.club.force;
+  const neuf = salaireDe(niveau(), S.moi.age, force, S.division || 1)
+    * (1 + (S.liens.club - 50) * .006);
+  return Math.max(S.salaire * .8, (S.salaire + neuf) / 2);
+}
 function resterAuClub(){
   if (S.libre) return;
   S.negoDit = null;
@@ -5573,9 +5593,7 @@ function resterAuClub(){
   /* Et il décide de ce qu'il met sur la table : ±18 % entre un club qui t'a oublié
      et un club dont tu es le joueur. La renégociation est le seul endroit du jeu où
      la confiance du club se compte en argent. */
-  const neuf = salaireDe(niveau(), S.moi.age, S.club.force, S.division || 1)
-    * (1 + (S.liens.club - 50) * .006);
-  poserSalaire(Math.max(S.salaire * .8, (S.salaire + neuf) / 2));
+  poserSalaire(salaireRester());
   jrn('offre', `Tu restes à ${S.club.nom} : ${sous(S.salaire)} par an.`);
   ouvrirMercato(true);
 }
@@ -5903,7 +5921,7 @@ function raccrocher(){
    quoi d'autre sur cet écran annule » ne protégeait de rien — un double-tap n'est rien
    d'autre, et il terminait une carrière de vingt saisons. Le bouton qui tombe sous le
    doigt est maintenant celui qui annule. */
-function annulerRaccroche(){ S.raccroche = 0; sauver(); rendre(); }
+function annulerRaccroche(){ S.raccroche = 0; sauver(); rendreSurPlace(); }
 function moyCarriere(){ const c = S.carriere; return c && c.nbNotes ? c.sum / c.nbNotes : null; }
 
 function classementTrie(){

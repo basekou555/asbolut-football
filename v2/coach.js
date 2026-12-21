@@ -630,8 +630,8 @@ function cChoisirSemaine(id){
   } else {
     S.semaine = 'repos';
     S.grp.fr = clamp(S.grp.fr + 11, 0, 100);
-    nom = "Deux jours de repos";
-    txt = `Ils sont rentrés chez eux. Jeudi, ils avaient des jambes.`;
+    nom = "Une semaine de récupération";
+    txt = `Soins, bains froids, séances légères. Samedi, ils ont des jambes.`;
   }
   S.seance = { id: S.semaine, nom, texte: txt };
   jrn('semaine', `${nom}.`);
@@ -1240,7 +1240,7 @@ const CAPPROCHES = [
   { id:'fermer', ico:'🧱', nom:"Fermer le jeu", dit:"Moins de buts des deux côtés. Ça sert l'équipe qui vaut moins que l'autre.", n:.8, e:.78 },
 ];
 function cApprocheDe(){ return CAPPROCHES.find(a => a.id === S.approche) || CAPPROCHES[0]; }
-function cChoisirApproche(id){ S.approche = id; sauver(); rendre(); }
+function cChoisirApproche(id){ S.approche = id; sauver(); rendreSurPlace(); }
 // sur le papier, sans un chiffre : qui vaut plus, ce samedi
 function cDireFavori(adv){
   const ecart = cForce(0) - adv.force + (adv.dom ? 2.4 : -2.4) + dynMatch(S.club.nom, adv.nom);
@@ -2615,7 +2615,39 @@ function cGenererOffres(){
         * (C_ENVIE_SAL + envie * C_ENVIE_AMP) * (aCAchat('avocat') ? 1.1 : 1) * 1000) / 1000,
       ans: promesse === 'patience' ? 3 : ri(1, 3) });
   }
+  /* TON CONTRAT ACTUEL EST UNE OFFRE COMME LES AUTRES (le propriétaire, 21/12/2026 :
+     « ce serait bien qu'il y ait les informations de mon contrat avec mon club actuel
+     dans les propositions de club, comme ça je peux comparer… et que celle-là aussi elle
+     puisse être négociée »). Sous contrat, le premier onglet est ton club : ce qu'il te
+     paie aujourd'hui, ce qu'il te propose pour rester, et la même négociation. */
+  if (!libre) l.unshift(cOffreActuelle());
   S.offres = l; S.offreIdx = 0; S.libre = libre; S.bonusOffres = 0;
+}
+/* Ce que ton club met sur la table pour que tu restes : la renégociation que
+   `cResterAuClub()` faisait en silence, écrite avant le clic. Son envie suit la
+   confiance du président. */
+function cSalaireRester(){
+  /* Rester, c'est renégocier à partir de ce que tu touches, comme le joueur·euse
+     (`salaireRester()`) : à mi-chemin entre ton salaire et ce que le club paierait
+     aujourd'hui, jamais plus de 20 % de baisse. Recalculé de zéro, une descente
+     divisait le salaire par deux (568 k€ → 283 k€, vu à l'écran le 21/12/2026). */
+  const neuf = cSalaire() * clamp(1 + (S.liens.president - 50) * .006, .8, 1.25);
+  const act = S.salaire || neuf;
+  return Math.round(Math.max(act * .8, (act + neuf) / 2) * 1000) / 1000;
+}
+function cOffreActuelle(){
+  const e = (S.ligue.equipes || []).find(x => x.nom === S.club.nom) || S.club;
+  return { actuel:true, nom:S.club.nom, force:e.force, division:S.division || 1, pays:null,
+    envie: Math.round(clamp(.45 + (S.liens.president - 50) * .012, .1, .95) * 100) / 100,
+    bruit: Math.round(rnd(-.35, .35) * 100) / 100, promesse:null,
+    objectif: S.objectif || cRangEffectif(), salaire: cSalaireRester(), ans: 2 };
+}
+/* Une partie arrêtée sur cet écran avant que l'onglet existe : on le pose une fois. */
+function cAssurerActuelle(){
+  const L = S.offres;
+  if (S.libre || !L || L.some(x => x.actuel)) return;
+  if (!(S.ligue.equipes || []).some(e => e.nom === S.club.nom)) return;
+  L.unshift(cOffreActuelle()); S.offreIdx = (S.offreIdx || 0) + 1;
 }
 /* QUATRE PROMESSES, ET CHACUNE BRANCHE UNE JAUGE QUI EXISTE DÉJÀ — sinon ce serait
    une phrase de plus à l'écran, ce que la règle du projet interdit. Elles se posent à
@@ -2659,13 +2691,14 @@ function cOffreCourante(){ return (S.offres || [])[S.offreIdx || 0] || null; }
 /* Sous contrat, on feuillette sans rien perdre. */
 function cVoirOffre(i){
   if (S.libre || !(S.offres || [])[i]) return;
-  S.raccroche = 0; S.negoDit = null; S.offreIdx = i; sauver(); rendre();
+  S.raccroche = 0; S.negoDit = null; S.offreIdx = i; sauver(); rendreSurPlace();
 }
 function cPasserOffre(){ S.raccroche = 0; S.negoDit = null; S.offreIdx = (S.offreIdx || 0) + 1;
   if (!cOffreCourante() && S.libre) return cFinCarriere("personne n'a rappelé");
   sauver(); rendre(); }
 function cSignerOffre(){
   const o = cOffreCourante(); if (!o) return;
+  if (o.actuel) return cResterAuClub();
   S.negoDit = null;
   const clubQuitte = S.club.nom;   // lu avant la signature : c'est là qu'ils ont joué pour toi
   /* Le club étranger n'existe pas encore : on fabrique son championnat d'abord (ou on
@@ -2712,9 +2745,12 @@ function cResterAuClub(){
   if (S.clubDescendu && !(S.ligue.equipes || []).some(e => e.nom === S.club.nom))
     return cFinCarriere("ton club a quitté l'élite, et personne n'a rappelé");
   S.negoDit = null;
-  /* Rester, c'est renégocier : ce que le club lâche dépend de ce qu'il pense de toi. */
-  const v = cSalaire() * clamp(1 + (S.liens.president - 50) * .006, .8, 1.25);
-  poserSalaire(Math.round(v * 1000) / 1000);
+  /* Rester, c'est renégocier : ce que le club lâche dépend de ce qu'il pense de toi.
+     Le montant est celui de l'onglet « Ton club », négocié ou non. */
+  const a = (S.offres || []).find(x => x.actuel);
+  poserSalaire(a ? a.salaire : cSalaireRester());
+  if (a && a.clause === 'budget') S.liens.direction = clamp(S.liens.direction + 12);
+  if (a && a.nego && a.nego.type === 'plus' && a.nego.issue !== 'non') S.liens.president = clamp(S.liens.president - 5);
   jrn('offre', `Tu restes à ${S.club.nom}. ${sous(S.salaire)} par an.`);
   cDemarrerSaison();
 }
@@ -3296,12 +3332,12 @@ function cOuvrirMercato(hiver){
   S.ecran = 'cmercato'; sauver(); rendre();
 }
 function cCibleCourante(){ const m = S.marche; return m && m.deck[m.idx] || null; }
-function cCibleSuivante(){ if (S.marche && S.marche.idx < S.marche.deck.length - 1){ S.marche.dit = null; S.marche.idx++; sauver(); rendre(); } }
+function cCibleSuivante(){ if (S.marche && S.marche.idx < S.marche.deck.length - 1){ S.marche.dit = null; S.marche.idx++; sauver(); rendreSurPlace(); } }
 /* LES ONGLETS DU MERCATO (le propriétaire, 21/12/2026 : « comme pour les offres de
    contrat, avoir les onglets pour passer d'un joueur à l'autre, plutôt que de changer
    de page à chaque fois »). On saute directement au dossier qu'on veut. */
-function cVoirDossier(i){ if (S.marche && S.marche.deck[i]){ S.marche.dit = null; S.marche.idx = i; sauver(); rendre(); } }
-function cCiblePrecedente(){ if (S.marche && S.marche.idx > 0){ S.marche.dit = null; S.marche.idx--; sauver(); rendre(); } }
+function cVoirDossier(i){ if (S.marche && S.marche.deck[i]){ S.marche.dit = null; S.marche.idx = i; sauver(); rendreSurPlace(); } }
+function cCiblePrecedente(){ if (S.marche && S.marche.idx > 0){ S.marche.dit = null; S.marche.idx--; sauver(); rendreSurPlace(); } }
 /* PROPOSER MOINS (le propriétaire, 21/12/2026 : « de la négociation… pour signer des
    joueurs »). Une seule tentative par dossier : son club accepte 20 % de moins, fait un
    pas (10 %), ou **raccroche** — et le joueur ira ailleurs. Ce qui pèse : ton carnet et
