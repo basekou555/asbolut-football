@@ -4145,7 +4145,9 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     (`DUREE_PETITE`, `poserPetite()`, `userPetites()`, dans les deux modes) : achetée à la trêve,
     elle traverse l'été. Les écrans disent ce qui reste (« encore 9 journées »). Mesuré : **63
     expirations sur 63, toutes à exactement 17 journées**. Une sauvegarde d'avant garde l'ancienne
-    règle jusqu'à l'été (pas de migration).
+    règle jusqu'à l'été (pas de migration). **Les prix sont divisés par deux** (le propriétaire,
+    21/12/2026 : « si la durée est de 6 mois, adapte les prix ») : ils avaient été posés pour une
+    saison entière, dans les deux modes.
 - **LES INDIVIDUELS NE SERVAIENT À RIEN, ET LE BUREAU NE DISAIT PAS CE QU'IL FAISAIT** (même
   jour : « j'ai l'impression que leur utilisation avait plus trop d'impact sur les joueurs » ;
   « je sais pas si les joueurs s'entraînent ou si c'est comme deux jours de repos »).

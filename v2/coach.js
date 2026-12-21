@@ -1948,20 +1948,20 @@ const C_ENTRETIEN = .12;
 const CPETITES = [
   { id:'familles', ico:'🏡', nom:"Faire venir les familles aux déplacements",
     sub:"Le car des femmes et des gamins derrière le bus de l'équipe. Ça change un vestiaire.",
-    prix:0.08, quoi:"les trois ententes montent plus vite",
+    prix:0.04, quoi:"les trois ententes montent plus vite",
     dit:[{c:'foot',t:"✊ les lignes"},{c:'risk',t:"⏳ six mois"}] },
   { id:'diner', ico:'🍷', nom:"Un dîner par mois avec le président",
     sub:"Le meilleur restaurant de la ville, à tes frais. Il parle, tu écoutes.",
-    prix:0.05, quoi:"le président et la direction t'écoutent",
+    prix:0.025, quoi:"le président et la direction t'écoutent",
     dit:[{c:'foot',t:"🏛️ la confiance, tout de suite"},{c:'risk',t:"⏳ six mois"}] },
   { id:'cars', ico:'🚌', nom:"Payer les cars des supporters",
     sub:"Six mois de déplacements. Ils le savent, et ils chantent ton nom.",
-    prix:0.06, quoi:"le stade est avec toi",
+    prix:0.03, quoi:"le stade est avec toi",
     dit:[{c:'foot',t:"📣 le stade, tout de suite"},{c:'risk',t:"⏳ six mois"}] },
   { id:'langue', ico:'🗣️', nom:"Des cours de langue, intensifs",
     sub:"Deux heures par jour, avec une professeure qui ne parle pas la tienne.",
-    prix:0.04, quoi:"le groupe se rapproche plus vite (à l'étranger seulement)",
-    dit:[{c:'foot',t:"✊ les lignes"},{c:'risk',t:"🌍 ne sert qu'à l'étranger"}] },
+    prix:0.02, quoi:"le groupe se rapproche plus vite (à l'étranger seulement)",
+    dit:[{c:'foot',t:"✊ les lignes"},{c:'risk',t:"🌍 ne sert qu'à l'étranger"},{c:'risk',t:"⏳ six mois"}] },
   /* CE QUI EST POUR TOI, PAS POUR L'ÉQUIPE (le propriétaire, 21/12/2026 : « l'avion
      pour les joueurs, c'est pas à moi de le payer. Les images de l'adversaire, pareil.
      Et pareil pour le chef au centre… il faut que ce soit des trucs un peu plus
@@ -1971,15 +1971,15 @@ const CPETITES = [
      à toi : les tiens, ton carnet d'adresses, ta façon d'entraîner. */
   { id:'appart', ico:'🏠', nom:"Un appartement pour les tiens, à côté du club",
     sub:"Ils vivaient à trois heures de route. Pendant six mois, ils sont à dix minutes.",
-    prix:0.1, quoi:"les tiens se rapprochent à chaque journée",
+    prix:0.05, quoi:"les tiens se rapprochent à chaque journée",
     dit:[{c:'vie',t:"🏡 les tiens, chaque semaine"},{c:'risk',t:"⏳ six mois"}] },
   { id:'agents', ico:'🍽️', nom:"Une table pour les agents, le dimanche soir",
     sub:"Le même restaurant, la même table. Ils viennent te voir, et ils parlent de joueurs.",
-    prix:0.06, quoi:"ton réseau grandit : plus de dossiers au mercato, plus d'appels en juin",
+    prix:0.03, quoi:"ton réseau grandit : plus de dossiers au mercato, plus d'appels en juin",
     dit:[{c:'foot',t:"📇 ton réseau"},{c:'risk',t:"⏳ six mois"}] },
   { id:'seminaires', ico:'🎓', nom:"Des séminaires d'entraîneurs, un lundi sur deux",
     sub:"Une salle, un tableau, des collègues que tu ne connais pas et qui ne pensent pas comme toi.",
-    prix:0.08, quoi:"ton jeu progresse, même sans séance vidéo",
+    prix:0.04, quoi:"ton jeu progresse, même sans séance vidéo",
     dit:[{c:'foot',t:"📋 ton jeu"},{c:'risk',t:"⏳ six mois"}] },
 ];
 /* LE STAFF TECHNIQUE EST PAYÉ PAR LE CLUB (le propriétaire, 19/12/2026 : « le coach

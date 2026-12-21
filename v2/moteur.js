@@ -4917,27 +4917,27 @@ const ENTRETIEN = .12;
    un ans, **92 % des ouvertures n'offrent rien** (compte médian 0,03 contre 0,31 pour
    le moins cher), et à partir de vingt-six ans les neuf articles sont tous à portée.
    La boutique était donc un mur, puis une inondation : jamais une échelle.
-   Ce qui manquait est le bas. Ces quatre-là coûtent un quart à un demi salaire, ne
-   valent **que la saison en cours** — donc elles ne s'empilent pas et ne demandent
+   Ce qui manquait est le bas. Ces quatre-là ne valent que **six mois** (prix divisés
+   par deux le 21/12/2026 pour suivre la durée) — donc elles ne s'empilent pas et ne demandent
    aucun entretien, ce qui est précisément ce que l'entretien à 12 % protège côté staff
    — et chacune branche une mécanique qui existait déjà. On les reprend chaque année si
    on veut, et c'est de l'argent qui ne construit rien : l'arbitrage reste le même. */
 const PETITES = [
   { id:'tiensLa', ico:'✈️', nom:"Faire venir les tiens à chaque match",
     sub:"Le train, l'hôtel, les places. Ta mère n'a jamais vu ce stade.",
-    prix:0.03, quoi:"les tiens sont là toute la saison",
+    prix:0.015, quoi:"les tiens sont là pendant six mois",
     dit:[{c:'vie',t:"🏡 ils se rapprochent"},{c:'vie',t:"🏡 la saison ne les éloigne pas"},{c:'risk',t:"⏳ six mois"}] },
   { id:'logement', ico:'🚗', nom:"Un logement à côté du centre",
     sub:"Dix minutes à pied, au lieu d'une heure de route deux fois par jour.",
-    prix:0.06, quoi:"tu récupères mieux entre deux journées",
+    prix:0.03, quoi:"tu récupères mieux entre deux journées",
     dit:[{c:'foot',t:"🫁 récupération"},{c:'risk',t:"⏳ six mois"}] },
-  { id:'tete', ico:'🧠', nom:"Un préparateur mental pour la saison",
+  { id:'tete', ico:'🧠', nom:"Un préparateur mental pour six mois",
     sub:"Une heure le mardi, à parler de ce dont on ne parle pas au vestiaire.",
-    prix:0.1, quoi:"ta tête se recharge deux fois plus vite",
+    prix:0.05, quoi:"ta tête se recharge deux fois plus vite",
     dit:[{c:'foot',t:"🧠 la réserve remonte"},{c:'risk',t:"⏳ six mois"}] },
   { id:'images', ico:'🎬', nom:"Les images de l'adversaire, chaque semaine",
     sub:"Un étudiant te monte vingt minutes sur celui qui te marquera samedi.",
-    prix:0.02, quoi:"tu fais un peu plus souvent le bon geste",
+    prix:0.01, quoi:"tu fais un peu plus souvent le bon geste",
     dit:[{c:'foot',t:"⚽ les faits de match"},{c:'risk',t:"⏳ six mois"}] },
 ];
 function aPetite(id){ return !!(S.vie && (S.vie.petites || []).includes(id)); }

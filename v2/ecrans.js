@@ -1210,7 +1210,7 @@ function boutiqueHTML(){
         peut(q) ? '' : `Il te manque ${sous(Math.round((q - (S.argent || 0)) * 1000) / 1000)}.`);
   return `<h3>La boutique</h3>
     <p class="sub">${esc(sous(S.argent || 0))} de côté. ${a.length || ch.length || pe.length
-      ? `Tu as déjà ${[pe.length ? `${pe.length} chose${pe.length > 1 ? 's' : ''} pour la saison` : '',
+      ? `Tu as déjà ${[pe.length ? `${pe.length} chose${pe.length > 1 ? 's' : ''} pour six mois` : '',
           a.length ? `${a.length} chose${a.length > 1 ? 's' : ''} pour le football` : '',
           ch.length ? `${ch.length} chantier${ch.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(', ')}.`
       : `Rien d'acheté pour l'instant.`}</p>
