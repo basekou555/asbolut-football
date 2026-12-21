@@ -469,7 +469,7 @@ function cSousTitreDossier(x){
   else if (x.cle === 'centre') d.push("ton centre de formation");
   else if (x.cle === 'libre') d.push(x.age >= 29 ? "libre, son club ne l'a pas prolongé" : "libre, on l'a laissé partir");
   else if (x.cle === 'ds') d.push("le dossier du directeur sportif");
-  else d.push("de l'étranger");
+  else if (!x.de) d.push("de l'étranger");   // un dossier de club nomme déjà son club
   return d.join(' · ');
 }
 function cDossierHTML(){
@@ -503,12 +503,11 @@ function cDossierHTML(){
         : `<br><span class="sub">Aucune vente ne suffirait : ce dossier n'est pas pour cet été.</span>`}</div>` : ''}
     ${x.nego ? `<p class="narr" style="border-left:3px solid var(--gold);padding-left:10px">🤝 ${esc(x.nego.t)}</p>` : ''}
     ${x.demande ? `<p class="narr" style="border-left:3px solid var(--gold-dim);padding-left:10px">💬 <b>Il réclame ${esc(sous(x.sal))} par an</b> au lieu de ${esc(sous(x.salAvant))} avant de signer. À toi de voir.</p>` : ''}
-    ${x.prix && !x.nego ? optHTML('🤝', "Proposer moins", `${sous(Math.round(x.prix * .8 * 1000) / 1000)} au lieu de ${sous(x.prix)} — une seule tentative`,
-      [{c:'foot',t:"💰 jusqu'à 20 % de moins"},{c:'risk',t:"📵 son club peut raccrocher"}], "cProposerMoins()") : ''}
+    <!-- Les onglets servent à passer d'un dossier à l'autre : la rangée ne garde que les
+         deux décisions sur ce joueur-là, négocier et recruter (le propriétaire, 21/12/2026). -->
     <div class="row" style="margin-top:10px">
-      <button class="opt" style="flex:1" onclick="cCiblePrecedente()" ${m.idx ? '' : 'disabled'}><span class="ico">⬅️</span><span><b>Précédent</b></span></button>
+      ${x.prix && !x.nego ? `<button class="opt" style="flex:1" onclick="cProposerMoins()"><span class="ico">🤝</span><span><b>Négocier</b><span class="sub">${esc(sous(Math.round(x.prix * .8 * 1000) / 1000))} au lieu de ${esc(sous(x.prix))} · son club peut raccrocher</span></span></button>` : ''}
       <button class="opt" style="flex:1" onclick="cRecruter()" ${blo.length ? 'disabled' : ''}><span class="ico">✍️</span><span><b>${x.demande ? 'Accepter et signer' : 'Recruter'}</b></span></button>
-      <button class="opt" style="flex:1" onclick="cCibleSuivante()" ${m.idx < m.deck.length - 1 ? '' : 'disabled'}><span class="ico">➡️</span><span><b>Passer</b></span></button>
     </div>`;
 }
 /* L'effectif complet, pour vendre. C'est là qu'il choisit qui part (demande du

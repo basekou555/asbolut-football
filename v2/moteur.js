@@ -5422,7 +5422,7 @@ function lectureAgent(){
    le même à chaque fois qu'on la regarde, d'autant plus grand qu'il est mauvais. */
 function motAgentNego(o){
   const c = lectureAgent();
-  const qui = S.mode === 'coach' ? "Ton carnet" : "Ton agent";
+  const qui = "Ton agent";
   if (c < .25) return `${qui} n'en sait rien : tu négocies à l'aveugle.`;
   const lu = clamp((o.envie == null ? .5 : o.envie) + (o.bruit || 0) * (1 - c), 0, 1);
   const sur = c >= .7;
