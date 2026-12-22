@@ -501,7 +501,7 @@ function recrue(po, niveau, pris){
 function jeuneDuCentre(po, e, pris){
   const age = ri(18, 20);
   const v = clamp((e.vise || e.force) - rnd(3, 10), 38, 76);
-  return { n: nomAdverse(pris), p: po, a: age, v: dec1(v), t: potDe(v, age) };
+  return { n: nomAdverse(pris), p: po, a: age, v: dec1(v), t: potDe(v, age), c: 1 };
 }
 /* ET TON CLUB, LUI, GARDE LA PLACE LIBRE. Tu viens de toucher l'indemnité du départ :
    c'est à toi de la dépenser, pas au moteur de boucher le trou avec un gamin que tu n'as
@@ -4407,8 +4407,13 @@ function noterForme(nom, r, esp){
   e.fs = [...(e.fs || []), Math.round(ecart * 100) / 100].slice(-5);
 }
 function dynMatch(nous, eux){ return (dynDe(nous) - dynDe(eux)) * DYN_POIDS; }
-function autresMatchs(){
-  const eq = S.ligue.equipes.filter(e => e.nom !== S.club.nom && e.nom !== S.match.adv.nom);
+/* `tous` : la journée se joue sans toi (un entraîneur·euse renvoyé·e). Ton ancien club
+   et son dernier adversaire jouent alors comme les autres — sans ça, ils ne jouaient
+   plus un seul match jusqu'en mai, et le classement s'en ressentait. */
+function autresMatchs(tous){
+  const advNom = S.match && S.match.adv ? S.match.adv.nom : null;
+  const eq = tous ? S.ligue.equipes.slice()
+    : S.ligue.equipes.filter(e => e.nom !== S.club.nom && e.nom !== advNom);
   const m = shuffle(eq);
   for (let i = 0; i + 1 < m.length; i += 2){
     const a = m[i], b = m[i + 1];

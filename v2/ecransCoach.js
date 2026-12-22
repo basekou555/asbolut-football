@@ -11,7 +11,7 @@
 function cTopHTML(){
   const hors = { cbilan:"Le bilan", cvire:"La porte", coffres:"Les offres",
     cmercato:"Mercato", cvie:"La vie", cprepa:"Pr\u00e9paration",
-    ccarriere:"Fin du parcours" }[S.ecran];
+    ccarriere:"Fin du parcours", cappel:"Un appel" }[S.ecran];
   const pos = hors ? 0 : cPlace();
   return `<div class="top">
     <div><div class="who">${esc(S.moi.nom)}</div>
@@ -19,7 +19,7 @@ function cTopHTML(){
     <div class="meta">${S.annee}${hors ? '' : `-${S.annee + 1}`}<br>${hors
       ? esc(hors) : `${ordinal(Math.min(S.journee + 1, JOURNEES))} journée sur ${JOURNEES}`}
       <br>${hors ? (S.carriere ? `${S.carriere.saisons} saison${S.carriere.saisons > 1 ? 's' : ''}` : '')
-        : `${ordinal(pos)} · objectif ${S.objectif}ᵉ · ${abrDivision()}`}
+        : `${ordinal(pos)} · objectif ${cOrd(S.objectif)} · ${abrDivision()}`}
       <br><button class="rap" onclick="ouvrirRapport()" title="Signaler un problème">⚠</button></div>
   </div>`;
 }
@@ -92,7 +92,7 @@ function cSituationHTML(ouvert){
       ? ` · ${sous(S.vie.entretien)} par an pour ton staff` : ''}.`, 'arg',
       "Il se dépense à la trêve d'hiver et en juin, et ce qu'on garde se paie chaque année."),
     sc.length ? celSit('🧑‍🏫', "Ton staff",
-      sc.map(c => `${c.ico} ${minuscule(c.quoi)}`).join(' · '), 'stf',
+      sc.map(c => `${c.ico} ${minuscule(cNomStaff(c))}${cNivStaff(c.id) > 1 ? ' ' + '★'.repeat(cNivStaff(c.id)) : ''}`).join(' · '), 'stf',
       `Payé par le club, sur une enveloppe de ${sous(cEnveloppeStaff())} par an. Tu le choisis à la préparation de l'été.`) : '',
     st.length || pt.length ? celSit('🛎️', "Payé de ta poche",
       st.map(c => `${c.ico} ${minuscule(c.quoi)}`)
@@ -371,8 +371,8 @@ function ecranCBilan(){
     <div class="step">${S.annee}-${S.annee + 1} · ${esc(S.club.nom)} · c'est fini</div>
     <div class="big-ico">${b.pos === 1 ? '🏆' : b.descente ? '🪜' : b.atteint ? '✅' : '📉'}</div>
     <h2>${b.pos}ᵉ de ${esc(nomDivision(b.division))}</h2>
-    <p class="narr">${b.atteint ? `L'objectif était ${b.objectif}ᵉ. Il est tenu.`
-      : `L'objectif était ${b.objectif}ᵉ. Il ne l'est pas.`}${b.plus
+    <p class="narr">${b.atteint ? `L'objectif était ${cOrd(b.objectif)}. Il est tenu.`
+      : `L'objectif était ${cOrd(b.objectif)}. Il ne l'est pas.`}${b.plus
       ? (b.plus.ok ? ` Et ${b.plus.quoi === 'coupe' ? 'la coupe' : "l'Europe"}, qu'il voulait en plus, est dans l'armoire.`
         : ` Il voulait ${b.plus.quoi === 'coupe' ? 'la coupe' : "l'Europe"} en plus. Elle n'est pas venue.`) : ''}${
       b.descente ? ` <b>Vous descendez.</b>` : b.montee ? ` <b>Vous montez.</b>` : ''}</p>
@@ -441,7 +441,7 @@ function cCarriereHTML(){
   const c = S.carriere; if (!c || !c.annees.length) return '';
   return `<details class="fold"><summary>Ton parcours</summary><div class="notes">
     ${c.annees.map(a => `<div><span class="p">${String(a.annee).slice(2)}</span>
-      <span>${esc(a.club)} <i>${a.v}V ${a.n}N ${a.d}D · objectif ${a.objectif}ᵉ${a.vire ? ' · remercié en route' : ''}</i>${a.pos === 1 && a.div === 1 && !a.vire ? ' 🏆' : ''}${a.coupe ? ' 🏅' : ''}${a.euro ? ' ⭐' : ''}</span>
+      <span>${esc(a.club)} <i>${a.v}V ${a.n}N ${a.d}D · objectif ${cOrd(a.objectif)}${a.vire ? ' · remercié en route' : a.parti ? ` · parti à la ${a.journee}ᵉ journée` : ''}</i>${a.pos === 1 && a.div === 1 && !a.vire ? ' 🏆' : ''}${a.coupe ? ' 🏅' : ''}${a.euro ? ' ⭐' : ''}</span>
       <span class="n">${a.pos}ᵉ</span></div>`).join('')}
   </div><p class="sub">${c.saisons} saison${c.saisons > 1 ? 's' : ''} · ${c.titres} titre${c.titres > 1 ? 's' : ''} · ${c.coupes} coupe${c.coupes > 1 ? 's' : ''} · ${c.virages || 0} fois remercié${(c.virages || 0) > 1 ? '' : ''}.</p></details>`;
 }
@@ -461,8 +461,8 @@ function ecranCVire(){
     <div class="bloc perdu"><span class="i">🏛️</span><div><h4>Le président</h4>
       <p class="narr" style="margin:0">« On a fait ce qu'il fallait faire. Je ne dirai rien de plus. »</p></div></div>
     <p class="narr">${S.liens.presse > 56
-      ? `La presse n'a pas chargé. C'est ce qui fera qu'un téléphone sonnera.`
-      : `Personne n'a pris ta défense. Ça va se sentir cet été.`}</p>
+      ? `La presse n'a pas chargé. C'est ce qui fera qu'un téléphone sonnera — peut-être avant l'été : d'autres clubs vont craquer en route.`
+      : `Personne n'a pris ta défense. D'autres présidents vont virer leur entraîneur d'ici mai ; il faudra qu'on pense à toi.`}</p>
     <div class="btn-row"><button class="btn ghost" onclick="ouvrirJournal()">📓 Le journal</button>
       <button class="btn" onclick="cApresVirage()">La suite →</button></div>
   </div>${cCarriereHTML()}`;
@@ -512,7 +512,7 @@ function ecranCOffres(){
     <div class="sit">
       ${celSit('🪜', "La division", nomDivision(o.division), 'd', null)}
       ${celSit('📋', "L'an dernier", prec && prec.club === o.nom
-        ? `On te demandait ${prec.objectif || S.objectif}ᵉ, tu as fini ${prec.pos}ᵉ.` : `On te demandait ${S.objectif}ᵉ.`, 'o', null)}
+        ? `On te demandait ${cOrd(prec.objectif || S.objectif)}, tu as fini ${cOrd(prec.pos)}.` : `On te demandait ${cOrd(S.objectif)}.`, 'o', null)}
       ${celSit('💰', "Le contrat", `Aujourd'hui ${sous(S.salaire || 0)} par an. Pour rester : ${sous(o.salaire)}${r >= 1.06 ? ', une hausse.' : r <= .94 ? ', une baisse.' : ', à peu près pareil.'}`, 's', null)}
       ${celSit('🧱', "L'effectif", "Ton groupe : tu le connais, et il te connaît.", 'e', null)}
     </div>
@@ -537,7 +537,7 @@ function ecranCOffres(){
       le vestiaire, la direction et la presse sont à refaire · les tiens restent ici.</p>` : ''}
     <div class="sit">
       ${celSit('🪜', "La division", o.pays ? nomChampionnat(o.pays, S.annee) : nomDivision(o.division), 'd', null)}
-      ${celSit('📋', "Ce qu'on te demande", `${o.objectif}ᵉ, et ils le disent maintenant.`, 'o', null)}
+      ${celSit('📋', "Ce qu'on te demande", cObjectifsOffreTexte(o), 'o', null)}
       ${celSit('💰', "Le contrat", `${sous(o.salaire)} par an, ${o.ans} an${o.ans > 1 ? 's' : ''}. ${cMotSalaire(o)}${actuel ? ` Ton club te propose ${sous(actuel.salaire)} pour rester.` : ''}`, 's', null)}
       ${celSit('🧱', "L'effectif", cMotEffectif(o), 'e', null)}
     </div>
@@ -550,6 +550,46 @@ function ecranCOffres(){
     ${raccrocherHTML('cRaccrocher')}
   </div>${liensJournal()}`;
 }
+/* Tout ce qu'un club te demandera, pas seulement le championnat (le propriétaire,
+   22/12/2026 : « dans les offres des autres clubs, qu'on ait les objectifs »). */
+/* « 1er », jamais « 1ᵉ ». */
+const cOrd = n => n === 1 ? '1er' : n + 'ᵉ';
+function cObjectifsOffreTexte(o){
+  const p = [`${cOrd(o.objectif)} en championnat`];
+  if (o.objCoupe != null) p.push(`au moins ${C_MOT_COUPE[o.objCoupe]} de la coupe`);
+  if (o.objEuro != null) p.push(`${o.objEuro === 1 ? 'sortir des poules' : 'au moins ' + C_MOT_EURO[o.objEuro]} en Europe`);
+  else if (o.objCoupe != null) p.push(`pas d'Europe cette saison`);
+  return p.join(', ') + '.';
+}
+
+/* ---------------- un appel en cours de saison ---------------- */
+function ecranCAppel(){
+  const a = S.appel;
+  if (!a) return `<div class="card"><h2>L'appel est passé</h2>
+    <div class="btn-row"><button class="btn" onclick="S.ecran='csemaine';rendre()">Revenir à la semaine</button></div></div>`;
+  const reste = JOURNEES - a.journee;
+  const obj = [`finir ${cOrd(a.objectif)} — ils sont ${a.place}ᵉ`];
+  obj.push(a.coupe ? `aller au moins jusqu'à ${C_MOT_COUPE[a.coupe.obj]} de la coupe, où ils sont encore` : `plus rien en coupe, ils en sont sortis`);
+  const titre = a.libre ? `Un club t'appelle` : `On veut te débaucher`;
+  return `<div class="card">
+    <div class="step">${S.annee}-${S.annee + 1} · ${a.journee}ᵉ journée · il en reste ${reste}</div>
+    <div class="big-ico">📞</div>
+    <h2>${esc(titre)}</h2>
+    <p class="narr">${esc(a.nom)} vient de se séparer de son entraîneur. ${a.libre
+      ? `Le président a ton numéro depuis lundi.`
+      : `Le président a appelé ton agent, pas ton club. Partir maintenant, c'est laisser ${esc(S.club.nom)} en pleine saison.`}</p>
+    <div class="sit">
+      ${celSit('📉', "Où ils en sont", `${a.place}ᵉ, avec ${a.rang ? `le ${a.rang === 1 ? '1er' : a.rang + 'ᵉ'} effectif du championnat` : 'un effectif qui vaut bien mieux'}. ${cMotClub(a)}`, 'p', null)}
+      ${celSit('📋', "Ce qu'on te demande", obj.join(' ; ') + ". Pas d'Europe.", 'o', null)}
+      ${celSit('💰', "Le contrat", `${sous(a.salaire)} par an, jusqu'à la fin de la saison et ${a.ans} an${a.ans > 1 ? 's' : ''} de plus.`, 's', null)}
+    </div>
+    <p class="sub">${a.libre ? `Si tu dis non, tu attends l'été — ou un autre appel.`
+      : `Lâcher un club en pleine saison se paie : la presse parlera d'un entraîneur qui part quand ça l'arrange. Si tu restes, rien ne change.`}</p>
+    <div class="btn-row"><button class="btn ghost" onclick="cRefuserAppel()">Refuser</button>
+      <button class="btn" onclick="cAccepterAppel()">Prendre le banc de ${esc(a.nom)}</button></div>
+  </div>${liensJournal()}`;
+}
+
 function cMotClub(o){
   const d = o.force - S.club.force;
   return d > 6 ? `Un cran au-dessus de ce que tu as entre les mains aujourd'hui.`
@@ -850,12 +890,14 @@ ${(() => { const f = S.finances; if (!f || f.club !== S.club.nom || !f.vu) retur
     const rien = !ete && !mien.length && !duCentre.length && !(m.centre || []).length
       && !(m.in || []).length && !(m.out || []).length && !autres.length;
     corps = `${ete ? `<h3>Pendant l'été</h3>
-      ${ete.partis.length ? mvtHTML(ete.partis, 'out') : ''}
+      ${ete.partis.length ? mvtHTML(ete.partis.map(x => ({ ...x, somme: x.age >= 33 ? '' : 'fin de contrat, sans indemnité' })), 'out') : ''}
       ${ete.arrivees.length ? mvtHTML(ete.arrivees, 'in') : ''}` : ''}
-    ${mien.length ? `<h3>On t'a pris</h3>${mvtHTML(mien.map(x => ({ ...x, de: S.club.nom })), 'out')}` : ''}
+    ${mien.length ? `<h3>On t'a pris</h3>${mvtHTML(mien.map(x => ({ ...x, de: S.club.nom,
+      somme: x.niv != null && x.age != null ? sous(cValeur(x.niv, x.age) * .9) : '' })), 'out')}` : ''}
     ${duCentre.length || (m.centre || []).length ? `<p class="sub">${esc(etListe(duCentre.concat(m.centre || []).map(x => `${x.nom} (${x.age} ans)`)))} ${duCentre.length + (m.centre || []).length > 1 ? 'sont montés' : 'est monté'} du centre pour tenir le groupe.</p>` : ''}
     ${(m.in || []).length ? `<h3>Tes recrues</h3>${mvtHTML(m.in, 'in')}` : ''}
-    ${(m.out || []).length ? `<h3>Tes départs</h3>${mvtHTML(m.out.map(o => ({ ...o, de: S.club.nom })), 'out')}` : ''}
+    ${(m.out || []).length ? `<h3>Tes départs</h3>${mvtHTML(m.out.map(o => ({ ...o, de: S.club.nom,
+      somme: o.prix ? `${sous(o.prix)}${o.net != null ? `, dont ${sous(o.net)} pour ton budget` : ''}` : '' })), 'out')}` : ''}
     ${autres.length ? (() => {
       /* Six lignes visibles, le reste replié : c'est un décor, pas la décision. */
       const l = x => `<div><span class="i">🔁</span><span><b>${esc(x.nom)}</b>
@@ -927,9 +969,14 @@ function cStaffHTML(){
     <p class="sub">L'enveloppe du club : ${esc(sous(env))} par an, dont ${esc(sous(masse))} engagés.
       ${la.length ? "Ceux qui sont là restent si tu ne dis rien." : "Personne pour l'instant."}</p>
     ${S.staffNote ? `<p class="narr" style="border-left:3px solid var(--gold);padding-left:10px">${esc(S.staffNote)}</p>` : ''}
-    ${la.map(c => `<div class="mvts"><div class="in"><span class="i">${esc(c.ico)}</span>
-      <span><b>${esc(c.nom)}</b> <i>${esc(c.quoi)} — ${esc(sous(c.sal))} par an</i></span>
-      <button class="btn ghost mini" onclick="cRenvoyerStaff('${c.id}')">Ne pas le reconduire</button></div></div>`).join('')}
+    ${la.map(c => { const n = cNivStaff(c.id), sal = cSalStaff(c.id, n);
+      const haut = n < 3 ? cSalStaff(c.id, n + 1) : 0, manque = Math.round((haut - sal - libre) * 100) / 100;
+      const cran = n >= 3 ? `<i>Le plus haut niveau.</i>`
+        : `<i>⬆️ ${esc(minuscule(cNomStaff(c, n + 1)))} : ${esc(c.plus)} — ${esc(sous(haut))} par an.${manque > 1e-9 ? ` L'enveloppe ne suit pas : il manque ${esc(sous(manque))}.` : ''}</i>`;
+      return `<div class="mvts"><div class="in"><span class="i">${esc(c.ico)}</span>
+      <span><b>${esc(cNomStaff(c, n))}</b> ${'★'.repeat(n)}${'☆'.repeat(3 - n)} <i>${esc(c.quoi)} — ${esc(sous(sal))} par an</i><br>${cran}</span>
+      <span style="grid-column:2;display:flex;flex-wrap:wrap;gap:6px">${n < 3 && manque <= 1e-9 ? `<button class="btn mini" style="margin:0" onclick="cMonterStaff('${c.id}')">Monter d'un cran</button>` : ''}
+      <button class="btn ghost mini" style="margin:0" onclick="cRenvoyerStaff('${c.id}')">Ne pas le reconduire</button></span></div></div>`; }).join('')}
     ${pas.map(c => optHTML(c.ico, c.nom, `${c.sub} — ${sous(c.sal)} par an, sur l'enveloppe`, c.dit,
       c.sal <= libre + 1e-9 ? `cEmbaucher('${c.id}')` : null,
       c.sal <= libre + 1e-9 ? '' : `L'enveloppe est pleine : il faudrait ${sous(Math.round((c.sal - libre) * 100) / 100)} de plus.`)).join('')}`;

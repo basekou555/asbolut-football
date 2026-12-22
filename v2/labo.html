@@ -349,6 +349,9 @@ function uneSaisonCoach(iOrig, cyc){
        comme le banc du joueur·euse — c'est **le même choix sur les neuf lignes**, donc
        il ne biaise pas la comparaison des semaines, qui est la seule chose mesurée. */
     else if (e === 'ctreve'){ if (!S.ctreve.fait) cChoisirTreve('chez'); else cFinirTreve(); }
+    /* Un club en crise qui t'appelle en cours de saison : le banc dit non, sinon il
+       mesurerait un autre club que celui de sa ligne. */
+    else if (e === 'cappel') cRefuserAppel();
     else break;   /* la porte : un coach démis ne finit pas sa saison */
   }
   const moy = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;

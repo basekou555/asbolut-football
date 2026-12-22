@@ -236,7 +236,7 @@ const C_PREP_FR = 8, C_PREP_COUPE = 1.7;
 /* Ton staff a raison plus ou moins souvent : l'analyste vidéo et l'adjoint sont là
    pour ça, et ton propre jeu aussi. */
 function cJusteStaff(){
-  return clamp(.6 + (aCStaff('analyste') ? .16 : 0) + (aCStaff('adjoint') ? .05 : 0)
+  return clamp(.6 + cStaffVal('analyste', [.16, .22, .27], 0) + cStaffVal('adjoint', [.05, .07, .09], 0)
     + (cAxe('jeu') - 50) * .004, .52, .93);
 }
 function cPrepSem(){
@@ -350,7 +350,7 @@ const C_ATHLE_MAX = 6, C_ATHLE_OUBLI = .82;
    un stage à la trêve) qui s'en va vite, et le chantier, qui tient. */
 function cCondition(){ return clamp((S.grp.athle || 0) + chEff(cCh().condition) * C_ATHLE_MAX, 0, C_ATHLE_MAX); }
 function cRecup(){ return C_RECUP_FR * (1 + cCondition() * .05)
-  * (aCStaff('prepaPhys') ? 1.14 : 1); }
+  * cStaffVal('prepaPhys', [1.14, 1.21, 1.27], 1); }
 
 function cNouvellePartie(c){
   const base = {}; CAXES.forEach(a => base[a] = 50);
@@ -426,7 +426,7 @@ function cLireEffectif(neuf){
     const old = avant[j.n];
     if (old){ old.age = j.a; old.niv = Math.round(j.v); old.pot = j.t; old.poste = j.p; l.push(old); }
     else l.push({ nom:j.n, poste:j.p, age:j.a, niv: Math.round(j.v), pot:j.t,
-      forme:0, blesse:0, susp:0, prog:0, note:null });
+      forme:0, blesse:0, susp:0, prog:0, note:null, centre: j.c ? true : undefined });
   });
   S.equipe = l; S.concurrents = [];
   /* LA SAISON REPART DE ZÉRO, et elle ne le faisait pas. `relireClubSq()` remet les
@@ -446,7 +446,7 @@ function cLireEffectif(neuf){
 function cSyncEffectif(){
   const e = monClub(); if (!e || !S.equipe.length) return;
   e.sq = S.equipe.map(j => { if (j.pot == null) j.pot = potDe(j.niv, j.age);
-    return { n:j.nom, p:j.poste, a:j.age, v:j.niv, t:j.pot }; });
+    return { n:j.nom, p:j.poste, a:j.age, v:j.niv, t:j.pot, c: j.centre ? 1 : undefined }; });
   e.force = forceEffectif(e.sq);
   S.club.force = e.force;
 }
@@ -587,15 +587,24 @@ function cObjectifsTexte(){
    0,6 pour un milieu de Ligue 1, 2,7 pour un grand de France, 5,9 pour un grand
    d'Europe. Le palmarès vaut jusqu'à 80 % de plus — c'est ce qui rend un vainqueur
    cher, et c'est la seule chose du métier qui s'accumule. */
-const C_SAL_BASE = .22, C_SAL_PENTE = 10.5;
+const C_SAL_BASE = .22, C_SAL_PENTE = 10.5, C_SAL_HAUT = .8;
 /* `pays` est facultatif : sans lui on lit celui où tu entraînes. */
 function cSalaireDe(force, div, presse, pays){
   const era = typeof eraForYear === 'function' ? eraForYear(S.annee) : { marketSize:1 };
   const c = S.carriere || { titres:0, coupes:0 };
   const palmares = 1 + Math.min(.8, (c.titres || 0) * .12 + (c.coupes || 0) * .05);
-  return Math.round(C_SAL_BASE * Math.exp((force - 45) / C_SAL_PENTE)
+  let x = C_SAL_BASE * Math.exp((force - 45) / C_SAL_PENTE)
     * clamp(.65 + ((presse == null ? 50 : presse) - 50) * .006, .45, 1.15)
-    * ((div || 1) === 2 ? .45 : 1) * palmares * (era.marketSize || 1)
+    * ((div || 1) === 2 ? .45 : 1) * palmares;
+  /* LE HAUT DE LA COURBE, COMME POUR LES JOUEURS (le propriétaire, 22/12/2026 : « est-ce
+     que mon salaire de coach, il a été adapté par rapport à la masse salariale ? »). Non :
+     les salaires des joueurs avaient été tassés au sommet le matin même, pas le sien.
+     Mesuré dans un grand club d'aujourd'hui : 23,7 M€ par an pour lui, 22,9 M€ pour sa
+     star, 11 % de toute la masse — un entraîneur payé comme son meilleur joueur. Même
+     remède que `haut()` : au-dessus de `C_SAL_HAUT` il suit une racine, donc un club
+     moyen ne bouge pas et seul le sommet redescend. */
+  if (x > C_SAL_HAUT) x = C_SAL_HAUT * Math.sqrt(x / C_SAL_HAUT);
+  return Math.round(x * (era.marketSize || 1)
     * facteurPays(pays || S.pays || 'FR', S.annee) * 1000) / 1000;
 }
 function cSalaire(){
@@ -1549,7 +1558,7 @@ function cChoisirConsigne(id){
     if (o.frais) faits = co.fraisNeuf ? cFaireTactique(m, co.min, co.fraisNeuf, false) : cFaireFrais(m, co.min);
     /* TON BANC DÉCIDE DE CE QUE LA CONSIGNE RAPPORTE : il grossit l'effet voulu et
        amortit le prix. Depuis la tribune, tu passes moins bien. */
-    const k = clamp(1 + (cAxe('banc') - 50) * .012, .7, 1.35) * (S.tribune ? (aCStaff('adjoint') ? .93 : .8) : 1);
+    const k = clamp(1 + (cAxe('banc') - 50) * .012, .7, 1.35) * (S.tribune ? cStaffVal('adjoint', [.93, .97, 1], .8) : 1);
     const fn = o.n > 1 ? 1 + (o.n - 1) * k : 1 - (1 - o.n) / k;
     const fe = o.e < 1 ? 1 - (1 - o.e) * k : 1 + (o.e - 1) / k;
     m.fac = m.fac || { n:1, e:1 };
@@ -1626,8 +1635,8 @@ function cChoisirMoment(i){
   const ent = o.ligneCle ? (S.lignes[o.ligneCle] - 50) * .004 : 0;
   const cle = `${def.id}/${i}`;
   const usee = Math.min(C_LASSE_PMAX, C_LASSE_P * cFoisVu(cle));
-  const p = clamp(o.p + (cAxe('banc') - 50) * C_BANC + ent + (S.tribune ? (aCStaff('adjoint') ? -.03 : -.08) : 0) - usee
-    + (aCStaff('analyste') ? .06 : 0), .1, .93);
+  const p = clamp(o.p + (cAxe('banc') - 50) * C_BANC + ent + (S.tribune ? cStaffVal('adjoint', [-.03, -.015, 0], -.08) : 0) - usee
+    + cStaffVal('analyste', [.06, .085, .105], 0), .1, .93);
   const reussi = Math.random() < p;
   cNoterOption(cle);
   const iss = reussi ? o.ok : o.ko;
@@ -1786,7 +1795,7 @@ function cApresMatch(){
      assez vite, il se blesse ») : ici elle vaut pour vingt-deux personnes. */
   if (S.grp.fr < 48){
     const r = (48 - S.grp.fr) * .0007 * (1 - cCondition() * .085)
-      * (aCStaff('prepaPhys') ? .7 : 1);
+      * cStaffVal('prepaPhys', [.7, .58, .48], 1);
     S.equipe.forEach(j => { if (dispoDe(j) && Math.random() < r) j.blesse = ri(1, 4); });
   }
   // les jambes reviennent, et c'est la condition du groupe qui dit à quelle vitesse
@@ -1803,6 +1812,19 @@ function cApresMatch(){
   /* Quatre couperets par saison, pas un par journée : une mauvaise série ne doit
      pas être fatale la semaine même, mais elle doit pouvoir l'être. */
   if ([9, 17, 24, 30].includes(S.journee) && cDoitPartir()) return cVirer();
+  /* UN CLUB EN CRISE PEUT T'APPELER EN COURS DE SAISON (le propriétaire, 22/12/2026 :
+     « il y a certains clubs qui s'inquiètent, qui virent leur entraîneur au cours de
+     l'année… et du coup il y a des clubs qui sont intéressés »). Trois fenêtres, aux
+     quarts de saison : c'est là que les présidents tranchent, chez toi comme ailleurs. */
+  if (S.journee < JOURNEES && J_APPELS.includes(S.journee)){
+    S.arrets = 0; S.semaine = null; S.seance = null; S.match = null;
+    if (cProposerAppel(false)) return;
+  }
+  cSuiteSemaine();
+}
+/* La suite ordinaire d'une journée : la fin de saison, la trêve, le mercato d'hiver,
+   ou la semaine suivante. Un appel refusé ou accepté reprend ici. */
+function cSuiteSemaine(){
   if (S.journee >= JOURNEES) return cFinSaison();
   S.arrets = 0; S.semaine = null; S.seance = null; S.match = null;
   /* LE MERCATO D'HIVER, à la trêve. Le moteur le prévoyait déjà (budget au quart,
@@ -1905,12 +1927,118 @@ function cApresVirage(){
   S.carriere.virages = (S.carriere.virages || 0) + 1;
   /* La saison continue sans toi : on la joue jusqu'au bout pour que le championnat
      ait un champion, puis l'été arrive comme pour tout le monde. */
-  while (S.journee < JOURNEES){ autresMatchs(); S.journee++; }
+  /* Une seule fois par renvoi : un appel refusé fait repasser ici. */
+  if (S.vire && S.vire.compte) S.carriere.virages--;
+  if (S.vire) S.vire.compte = true;
+  /* `tous` : ton ancien club joue aussi ses matchs — sans toi, mais il les joue. Sans
+     ça il finissait la saison avec les points de ton dernier samedi. */
+  while (S.journee < JOURNEES){
+    autresMatchs(true); S.journee++;
+    /* Libre, tu restes joignable : d'autres présidents perdent patience. */
+    if (S.journee < JOURNEES && J_APPELS_LIBRE.includes(S.journee) && cProposerAppel(true)) return;
+  }
   S.bilan = { pos: cPlace(), division: S.division || 1, nbClubs: S.ligue.equipes.length,
     objectif: S.objectif, atteint:false, descente:false, montee:false,
     v:S.stats.v, n:S.stats.n, dd:S.stats.d, bp:S.stats.bp, bc:S.stats.bc, decisions:S.stats.decisions };
   cNoterSaison(S.bilan.pos, S.bilan.division, true);
   cOuvrirEte();
+}
+
+/* ================== UN APPEL EN COURS DE SAISON ==================
+   Le propriétaire, 22/12/2026 : « des offres toute l'année et pas que l'été… certains
+   clubs virent leur entraîneur au cours de l'année ». Un club de ton championnat qui
+   finit très en dessous de ce que vaut son effectif se sépare de son entraîneur et
+   cherche. Libre, tu es sur la liste ; sous contrat, il faut qu'il vaille le départ.
+   On ne regarde que ton championnat : c'est le seul qui se joue journée par journée,
+   donc le seul où « en crise » veut dire quelque chose. */
+const J_APPELS = [9, 17, 24];
+const J_APPELS_LIBRE = [12, 15, 19, 23, 27];
+function cTirerAppel(libre){
+  const eq = S.ligue.equipes, N = eq.length;
+  const cl = classementTrie(), parForce = eq.slice().sort((a, b) => b.force - a.force);
+  const refus = S.appelsRefus || [];
+  const crise = eq.filter(e => {
+    if (e.nom === S.club.nom || (S.vire && e.nom === S.vire.club) || refus.includes(e.nom)) return false;
+    if (!libre && e.force < S.club.force - 4) return false;
+    const pl = cl.findIndex(x => x.nom === e.nom) + 1, rg = parForce.findIndex(x => x.nom === e.nom) + 1;
+    return pl > N / 2 && pl - rg >= (libre ? 3 : 4) && Math.random() < .3 + (pl - rg) * .03;
+  });
+  if (!crise.length) return null;
+  const sommet = Math.max(...eq.map(e => e.force)), ref = Math.min(cCote(), sommet - 1);
+  const p = crise.map(e => { const d = e.force - ref; return d <= 0 ? Math.exp(-Math.abs(d) / 7) : Math.exp(-d / 3.2); });
+  let r = Math.random() * p.reduce((a, b) => a + b, 0), e = crise[0];
+  for (let i = 0; i < crise.length; i++){ r -= p[i]; if (r <= 0){ e = crise[i]; break; } }
+  const pl = cl.findIndex(x => x.nom === e.nom) + 1, rg = parForce.findIndex(x => x.nom === e.nom) + 1;
+  /* L'objectif est révisé : on ne te demande plus la place d'août, on te demande de
+     remonter — d'autant moins qu'il reste peu de journées. */
+  const reste = JOURNEES - S.journee;
+  const objectif = clamp(pl - Math.ceil(reste / 6), Math.min(Math.max(1, rg - 1), N - MONTEES), N - MONTEES);
+  /* Sa coupe : les tours déjà joués, et une chance qu'il y soit encore. */
+  const k = J_COUPE.filter(j => j < S.journee).length;
+  let enCoupe = k < TOURS_COUPE.length;
+  for (let t = 0; t < k && enCoupe; t++) enCoupe = Math.random() < (t < 2 ? .8 : .5);
+  const envie = rnd(.55, 1);
+  const div = S.division || 1;
+  return { nom: e.nom, force: Math.round(e.force), place: pl, rang: rg, journee: S.journee, objectif,
+    coupe: enCoupe ? { tour: k, obj: Math.min(4, k + 1) } : null, envie,
+    salaire: Math.round(cSalaireDe(e.force, div, S.liens.presse, null)
+      * (C_ENVIE_SAL + envie * C_ENVIE_AMP) * (aCAchat('avocat') ? 1.1 : 1) * 1000) / 1000,
+    ans: ri(1, 2), libre: !!libre };
+}
+/* Une chance qu'un appel tombe à cette fenêtre : libre, on pense à toi plus vite ; sous
+   contrat, un président hésite à débaucher. La presse et le réseau (`cAppel()`) jouent
+   comme l'été. */
+function cProposerAppel(libre){
+  if (S.mode !== 'coach' || typeof SIM_SANS_APPEL !== 'undefined') return false;
+  const ch = libre ? .5 + cAppel() * .15 : .12 + cAppel() * .1;
+  if (Math.random() >= ch) return false;
+  const a = cTirerAppel(libre); if (!a) return false;
+  S.appel = a;
+  jrn('offre', `${a.nom}, ${a.place}ᵉ, se sépare de son entraîneur et t'appelle.`);
+  S.ecran = 'cappel'; sauver(); rendre();
+  return true;
+}
+function cRefuserAppel(){
+  const a = S.appel; if (!a) return;
+  S.appelsRefus = [...(S.appelsRefus || []), a.nom];
+  S.appel = null;
+  jrn('offre', `Tu dis non à ${a.nom}.`);
+  if (a.libre) return cApresVirage();
+  sauver(); cSuiteSemaine();
+}
+function cAccepterAppel(){
+  const a = S.appel; if (!a) return;
+  const club = S.ligue.equipes.find(e => e.nom === a.nom); if (!club) return cRefuserAppel();
+  const div = S.division || 1;
+  /* La moitié de saison qu'on quitte reste dans la carrière, marquée, sans compter pour
+     une saison de plus : elle se compte au club où elle finit. */
+  if (a.libre) cNoterSaison(S.vire ? S.vire.place : cPlace(), div, true, true);
+  else cNoterSaison(cPlace(), div, false, true);
+  const clubQuitte = a.libre && S.vire ? S.vire.club : S.club.nom;
+  const quittes = (S.equipe || []).filter(j => j.age <= 32).sort((x, y) => y.niv - x.niv).slice(0, 8)
+    .map(j => ({ nom: j.nom, club: clubQuitte, an: S.annee }));
+  /* Partir sous contrat en pleine saison a un prix, et l'écran l'annonce avant le clic. */
+  if (!a.libre) S.liens.presse = clamp(S.liens.presse - 8, 0, 100);
+  if (!a.libre) S.anciens = [...quittes, ...(S.anciens || []).filter(x => !quittes.some(q => q.nom === x.nom))].slice(0, 24);
+  S.club = { nom: club.nom, force: Math.round(club.force) };
+  S.equipe = []; cLireEffectif(false);
+  S.lignes = { def:50, mil:50, att:50 }; S.ligneRef = { ...S.lignes };
+  /* Un président qui vient de virer quelqu'un te donne du temps : un peu plus que l'été. */
+  S.liens.president = 62; S.liens.direction = 50; S.liens.supporters = 46;
+  S.douce = 0; S.envBonus = 0; S.objectifPlus = null; S.dossierDS = null;
+  S.saisonsClub = 0; S.vire = null; S.appel = null; S.clubDescendu = false;
+  poserSalaire(a.salaire);
+  S.finances = null; cPoserPlafond();
+  S.stats = { j:0, v:0, n:0, d:0, bp:0, bc:0, decisions:0 };
+  S.objectif = S.objPromis = a.objectif;
+  S.coupe = a.coupe ? { vivant:true, tour:a.coupe.tour, hist:[], gagnee:false } : { vivant:false, tour:0, hist:[], gagnee:false };
+  S.objCoupe = a.coupe ? a.coupe.obj : null;
+  S.euro = { engage:false, vivant:false, tour:0, pts:0, hist:[], gagnee:false };
+  S.objEuro = null;
+  S.grp = { fr: 85, plan: 0, athle: 0 };
+  S.demandes = []; S.eqJour = null; S.serie = [];
+  jrn('offre', `Tu prends le banc de ${club.nom} à la ${S.journee}ᵉ journée, ${sous(a.salaire)} par an. On te demande ${cObjectifsTexte()}.`);
+  cSuiteSemaine();
 }
 
 /* ================== LES ARRÊTS ==================
@@ -2293,15 +2421,17 @@ function cFinSaison(){
    laissaient donc aucune trace, ce qui est l'inverse exact de ce que le mode est censé
    faire — « une carrière doit laisser une trace » est la phrase d'ouverture du projet.
    **Les trophées, eux, ne se comptent pas** : on n'était plus là en mai. */
-function cNoterSaison(pos, div, vire){
+function cNoterSaison(pos, div, vire, parti){
   S.carriere = S.carriere || { saisons:0, clubs:[], annees:[], titres:0, coupes:0, europes:0, montees:0, virages:0 };
   const c = S.carriere;
-  c.saisons++;
+  /* `parti` : une moitié de saison, quittée pour un autre banc. La saison se compte une
+     fois, au club où elle finit. */
+  if (!parti) c.saisons++;
   if (!c.clubs.includes(S.club.nom)) c.clubs.push(S.club.nom);
   /* Les pays traversés : le bilan de carrière les relit. */
   c.pays = c.pays || [];
   if (!c.pays.includes(S.pays || 'FR')) c.pays.push(S.pays || 'FR');
-  if (!vire){
+  if (!vire && !parti){
     if (pos === 1 && div === 1) c.titres++;
     if (div === 2 && pos <= MONTEES) c.montees++;
     if (S.coupe.gagnee) c.coupes++;
@@ -2309,7 +2439,8 @@ function cNoterSaison(pos, div, vire){
   }
   c.annees.push({ annee: S.annee, club: S.club.nom, pays: S.pays || 'FR', pos, div, objectif: S.objectif,
     v: S.stats.v, n: S.stats.n, d: S.stats.d,
-    coupe: !vire && S.coupe.gagnee, euro: !vire && S.euro.gagnee, vire: !!vire });
+    coupe: !vire && !parti && S.coupe.gagnee, euro: !vire && !parti && S.euro.gagnee, vire: !!vire,
+    parti: !!parti, journee: parti ? S.journee : undefined });
 }
 function cGrandSoir(){
   const l = S.journal.filter(x => x.annee === S.annee && x.type === 'match');
@@ -2573,18 +2704,26 @@ const CPETITES = [
    toi et non pour le club : l'attaché de presse et l'agent. */
 const C_STAFF = [
   { id:'adjoint', ico:'🧢', nom:"Un adjoint de confiance", sal:0.25,
-    sub:"Il tient la séance quand tu es au bureau, et le banc quand tu es en tribune.",
-    quoi:"le bureau coûte moins aux lignes, et la tribune moins au match",
-    dit:[{c:'foot',t:"✊ le bureau ne défait plus les lignes"},{c:'foot',t:"🎯 suspendu, tu restes sur le match"}] },
+    niv:["Un adjoint de confiance", "Un adjoint qui a déjà dirigé", "Un ancien entraîneur de haut niveau"],
+    plus:"suspendu, tu ne perds presque plus rien du match, et ton staff voit plus juste",
+    sub:"Il tient le banc quand tu es en tribune, et il a son mot sur l'adversaire.",
+    quoi:"la tribune coûte moins au match, et ton staff voit plus juste",
+    dit:[{c:'foot',t:"🎯 suspendu, tu restes sur le match"},{c:'foot',t:"🔎 ton staff lit mieux l'adversaire"}] },
   { id:'prepaPhys', ico:'💪', nom:"Un préparateur physique", sal:0.3,
+    niv:["Un préparateur physique", "Un préparateur venu d'un grand club", "Une cellule de performance"],
+    plus:"le groupe récupère encore plus vite, et se blesse encore moins",
     sub:"Celui qui connaît les corps avant les noms.",
     quoi:"le groupe récupère vite et se blesse moins",
     dit:[{c:'foot',t:"🫁 récupération"},{c:'foot',t:"🩼 moins de blessures"}] },
   { id:'analyste', ico:'🎥', nom:"Un analyste vidéo", sal:0.2,
+    niv:["Un analyste vidéo", "Une cellule vidéo à deux", "Une cellule vidéo et données"],
+    plus:"tes décisions en match réussissent plus, et l'adversaire se lit mieux",
     sub:"Il est derrière toi sur le banc, l'oreillette branchée, et il voit ce que tu ne vois pas.",
     quoi:"tes décisions en cours de match réussissent plus",
     dit:[{c:'foot',t:"🎯 les situations de match"}] },
   { id:'recruteur', ico:'🔍', nom:"Un recruteur", sal:0.2,
+    niv:["Un recruteur", "Une cellule de recrutement", "Un réseau de recruteurs jusqu'à l'étranger"],
+    plus:"encore plus de dossiers au mercato, et des clubs plus forts qui te lâchent leurs joueurs",
     sub:"Il dort dans les hôtels de province et il t'appelle à minuit.",
     quoi:"on te sort beaucoup plus de dossiers au mercato",
     dit:[{c:'foot',t:"📋 la table du mercato s'allonge"}] },
@@ -2600,9 +2739,28 @@ function cStaff(){
   return S.cstaff;
 }
 function aCStaff(id){ return !!S && S.mode === 'coach' && cStaff().includes(id); }
+/* TROIS NIVEAUX PAR MÉTIER (le propriétaire, 22/12/2026 : « est-ce qu'on peut faire
+   progresser le staff, recruter des gens plus forts ? Là j'ai du budget, mais je peux
+   pas recruter mieux »). Un niveau de plus coûte plus cher sur l'enveloppe et grossit
+   l'effet qui existait déjà — rien de nouveau n'est branché. Un grand club ne paie pas
+   tout le monde au plus haut : il faut choisir qui monter. Une sauvegarde d'avant n'a
+   pas `cstaffNiv` : chacun y est au premier niveau. */
+const C_STAFF_SAL = [1, 1.8, 2.8];
+function cNivStaff(id){
+  if (!aCStaff(id)) return 0;
+  return clamp(((S.cstaffNiv || {})[id]) || 1, 1, 3);
+}
+function cStaffVal(id, vals, sans){ const n = cNivStaff(id); return n ? vals[n - 1] : sans; }
+function cSalStaff(id, n){
+  const c = C_STAFF.find(x => x.id === id); if (!c) return 0;
+  return Math.round(c.sal * C_STAFF_SAL[(n || cNivStaff(id) || 1) - 1] * 100) / 100;
+}
+function cNomStaff(c, n){ return (c.niv || [])[(n || cNivStaff(c.id) || 1) - 1] || c.nom; }
 function cEnveloppeStaff(){
   const f = (S.club && S.club.force) || 50;
-  return Math.round((clamp(.2 + (f - 42) * .035, .2, 1.4) * ((S.division || 1) > 1 ? .75 : 1)
+  /* Au-dessus de 60, l'enveloppe grandit plus vite : c'est là qu'un club peut payer
+     un staff de renom, pas seulement un staff complet. */
+  return Math.round((clamp(.2 + (f - 42) * .035 + Math.max(0, f - 60) * .03, .2, 2) * ((S.division || 1) > 1 ? .75 : 1)
     + (S.envBonus || 0)) * 100) / 100;
 }
 /* Ce que l'arrêt `enveloppe` peut proposer : quelqu'un qui manque, que l'enveloppe ne
@@ -2618,32 +2776,58 @@ function cAchatPropose(){
   return l.length ? { id: pick(l).id } : null;
 }
 function cMasseStaff(){
-  return Math.round(cStaff().reduce((a, id) => a + ((C_STAFF.find(c => c.id === id) || {}).sal || 0), 0) * 100) / 100;
+  return Math.round(cStaff().reduce((a, id) => a + cSalStaff(id), 0) * 100) / 100;
+}
+/* Monter d'un cran : on garde la personne, on paie mieux, et l'effet grossit. */
+function cMonterStaff(id){
+  const c = C_STAFF.find(x => x.id === id), n = cNivStaff(id); if (!c || !n || n >= 3) return;
+  if (cMasseStaff() - cSalStaff(id, n) + cSalStaff(id, n + 1) > cEnveloppeStaff() + 1e-9) return;
+  S.cstaffNiv = Object.assign({}, S.cstaffNiv || {}, { [id]: n + 1 });
+  S.staffNote = `${cNomStaff(c, n + 1)} : c'est signé, sur l'enveloppe du club.`;
+  jrn('club', `${cNomStaff(c, n + 1)} remplace ${minuscule(cNomStaff(c, n))} dans ton staff.`);
+  sauver(); rendreSurPlace();
 }
 function cEmbaucher(id){
   const c = C_STAFF.find(x => x.id === id); if (!c || aCStaff(id)) return;
   if (cMasseStaff() + c.sal > cEnveloppeStaff() + 1e-9) return;
   S.cstaff = cStaff().concat(id);
+  S.cstaffNiv = Object.assign({}, S.cstaffNiv || {}, { [id]: 1 });
   S.staffNote = `${c.nom} commence lundi.`;
   jrn('club', `${c.nom} entre dans ton staff.`);
   sauver(); rendre();
 }
 function cRenvoyerStaff(id){
   const c = C_STAFF.find(x => x.id === id); if (!c) return;
+  const nom = cNomStaff(c);
   S.cstaff = cStaff().filter(x => x !== id);
-  S.staffNote = `Tu ne reconduis pas ${c.nom.toLowerCase()}. La place est libre sur l'enveloppe.`;
+  if (S.cstaffNiv) delete S.cstaffNiv[id];
+  S.staffNote = `Tu ne reconduis pas ${minuscule(nom)}. La place est libre sur l'enveloppe.`;
   jrn('club', `${c.nom} n'est pas reconduit.`);
   sauver(); rendre();
 }
 /* Chaque été : si l'enveloppe a baissé (un club plus petit, une descente), le dernier
    arrivé part le premier, et l'écran le dit. */
 function cRevoirStaff(){
-  const partis = [];
+  const partis = [], baisses = [];
+  /* D'abord on paie moins ceux qu'on avait fait monter (le plus haut d'abord) : un
+     club qui rétrécit garde ses gens avant de les perdre. */
+  while (cMasseStaff() > cEnveloppeStaff() + 1e-9){
+    const haut = cStaff().filter(id => cNivStaff(id) > 1).sort((a, b) => cNivStaff(b) - cNivStaff(a))[0];
+    if (!haut) break;
+    const c = C_STAFF.find(x => x.id === haut);
+    baisses.push(cNomStaff(c));
+    S.cstaffNiv[haut] = cNivStaff(haut) - 1;
+  }
   while (cStaff().length && cMasseStaff() > cEnveloppeStaff() + 1e-9){
     const id = S.cstaff[S.cstaff.length - 1]; S.cstaff = S.cstaff.slice(0, -1);
+    if (S.cstaffNiv) delete S.cstaffNiv[id];
     partis.push((C_STAFF.find(c => c.id === id) || {}).nom || id);
   }
-  S.staffNote = partis.length ? `L'enveloppe du club ne couvre plus tout le monde : ${liste(partis.map(x => x.toLowerCase()))} ${partis.length > 1 ? 'sont partis' : 'est parti'}.` : '';
+  S.staffNote = [
+    baisses.length ? `L'enveloppe du club a baissé : il a fallu redescendre d'un cran (${liste(baisses.map(x => minuscule(x)))}).` : '',
+    partis.length ? `L'enveloppe du club ne couvre plus tout le monde : ${liste(partis.map(x => x.toLowerCase()))} ${partis.length > 1 ? 'sont partis' : 'est parti'}.` : '',
+  ].filter(Boolean).join(' ');
+  baisses.forEach(n => jrn('club', `${n} : l'enveloppe ne paie plus ce niveau, on redescend d'un cran.`));
   partis.forEach(n => jrn('club', `${n} part : l'enveloppe ne le couvre plus.`));
 }
 const CBOUTIQUE = [
@@ -2797,6 +2981,9 @@ function cOuvrirEte(){
   S.moi.age++;
   if (S.moi.age >= C_FIN) return cFinCarriere("l'âge");
   noterRangs();
+  /* Le podium de la saison qui finit : c'est lui qui dit quels clubs joueront l'Europe,
+     donc ce que leurs offres peuvent te demander. Lu avant que les divisions bougent. */
+  S.podiumPasse = (S.division || 1) === 1 ? classementTrie().slice(0, 3).map(x => x.nom) : [];
   cSyncEffectif();
   const avantEte = (S.equipe || []).map(j => ({ nom:j.nom, poste:j.poste, age:j.age }));
   promotionsRelegations();
@@ -2980,7 +3167,14 @@ function cGenererOffres(){
        **59 % des offres** en portaient une, mesuré sur 314 intersaisons — autant dire
        que c'était la règle et non l'exception. */
     const promesse = envie > .62 && Math.random() < envie * .7 ? pick(C_PROMESSES).id : null;
-    l.push({ nom:e.nom, force:e.force, division:d2, rang, pays: e.pays || null,
+    /* TOUS SES OBJECTIFS, PAS SEULEMENT LA PLACE (le propriétaire, 22/12/2026 : « ce
+       serait bien que dans les offres des autres clubs… on ait les objectifs des
+       clubs »). Les mêmes règles que `cPoserObjectif()`, sur le rang de son effectif ;
+       l'Europe, s'il y va : son podium de l'an dernier en France, les quatre premiers
+       effectifs d'un championnat étranger (on ne simule pas leur saison). Un promu ne
+       la joue pas. */
+    const europe = e.pays ? rang <= 4 : (d2 === 1 && (S.podiumPasse || []).includes(e.nom));
+    l.push({ ...cObjectifsOffre(rang, europe), nom:e.nom, force:e.force, division:d2, rang, pays: e.pays || null,
       envie: Math.round(envie * 100) / 100, promesse, bruit: Math.round(rnd(-.35, .35) * 100) / 100,
       objectif: clamp(rang - 2 + (promesse === 'jeunes' ? 3 : 0), 1, Math.max(1, nDiv - MONTEES)),
       salaire: Math.round(cSalaireDe(e.force, d2, S.liens.presse, e.pays)
@@ -3012,7 +3206,12 @@ function cOffreActuelle(){
   return { actuel:true, nom:S.club.nom, force:e.force, division:S.division || 1, pays:null,
     envie: Math.round(clamp(.45 + (S.liens.president - 50) * .012, .1, .95) * 100) / 100,
     bruit: Math.round(rnd(-.35, .35) * 100) / 100, promesse:null,
-    objectif: S.objectif || cRangEffectif(), salaire: cSalaireRester(), ans: 2 };
+    objectif: S.objectif || cRangEffectif(), salaire: cSalaireRester(), ans: 2,
+    ...cObjectifsOffre(cRangEffectif(), (S.division || 1) === 1
+      && ((S.podiumPasse || []).includes(S.club.nom) || !!(S.coupe && S.coupe.gagnee))) };
+}
+function cObjectifsOffre(rang, europe){
+  return { europe: !!europe, objCoupe: rang <= 2 ? 3 : rang <= 5 ? 2 : 1, objEuro: europe ? (rang <= 2 ? 2 : 1) : null };
 }
 /* Une partie arrêtée sur cet écran avant que l'onglet existe : on le pose une fois. */
 function cAssurerActuelle(){
@@ -3105,6 +3304,7 @@ function cSignerOffre(){
   S.saisonsClub = 0;
   poserSalaire(o.salaire);
   S.clubDescendu = false;
+  S.europeOffre = !!o.europe;
   jrn('offre', `Tu signes à ${club.nom} (${nomDivision(S.division)}), ${sous(o.salaire)} par an.`
     + (o.promesse ? ` ${cPromesse(o.promesse).t}.` : ''));
   cDemarrerSaison();
@@ -3201,7 +3401,11 @@ function cDemarrerSaison(){
   CAXES.forEach(a => S.moi.plafond[a] = Math.min(C_PLAFOND_VIEUX, S.moi.plafond[a] + C_EXP_PLAFOND));
   const podium = S.bilan && S.bilan.pos <= 3 && S.bilan.division === 1;
   const coupe = S.coupe && S.coupe.gagnee;
-  S.euro = { engage: !!((S.division || 1) === 1 && (podium || coupe)), vivant:true, tour:0, pts:0, hist:[], gagnee:false };
+  /* Signé ailleurs, l'Europe est celle du club qu'on rejoint (son podium de l'an
+     dernier), pas celle qu'on vient de quitter : `S.europeOffre`, posé à la signature. */
+  const europe = S.europeOffre != null ? S.europeOffre : (podium || coupe);
+  S.europeOffre = null; S.appelsRefus = []; S.appel = null;
+  S.euro = { engage: !!((S.division || 1) === 1 && europe), vivant:true, tour:0, pts:0, hist:[], gagnee:false };
   S.coupe = { vivant:true, tour:0, hist:[], gagnee:false };
   S.bilan = null;
   cPoserObjectif();
@@ -3309,9 +3513,20 @@ const C_CAP_EFFECTIF = 22;
    faire n'importe quoi. */
 const C_SAL_ECART = .07;
 function cSalBase(st){ return salaireDe(st, 27, st, S.division || 1, null, true); }
+/* UN GAMIN DU CENTRE SIGNE UN PREMIER CONTRAT (le propriétaire, 22/12/2026 : « je suis à
+   Arsenal, et les jeunes du centre arrivent avec des contrats à 2 millions… ils ont
+   rarement ces montants-là sortis de centre de formation »). Il était payé comme
+   n'importe quel joueur de son âge et de son niveau **dans ce club**, donc la richesse
+   du club passait en entier sur un gamin de dix-neuf ans. Un premier contrat pro vaut
+   un cinquième de ça, et il court jusqu'à vingt-deux ans : après, il a signé son vrai
+   contrat. Le drapeau suit le joueur (`c` dans l'effectif du club). Mesuré à un tiers :
+   1,2 à 2,5 M€ à la Juventus pour des gamins de 18 à 21 ans, encore trop ; à un
+   cinquième, 0,7 à 1,4 M€. */
+const C_PREMIER_CONTRAT = .2;
 function cSalDe(j, st){
   if (st == null) st = cRecettes().st;
-  return cSalBase(st) * ageSal(j.age) * Math.exp(clamp(j.niv - st, -25, 25) * C_SAL_ECART);
+  const premier = (j.centre || j.cle === 'centre') && j.age <= 22 ? C_PREMIER_CONTRAT : 1;
+  return cSalBase(st) * ageSal(j.age) * premier * Math.exp(clamp(j.niv - st, -25, 25) * C_SAL_ECART);
 }
 function cMasse(){ const st = cRecettes().st; return (S.equipe || []).reduce((t, j) => t + cSalDe(j, st), 0); }
 /* LE PLAFOND SE POSE EN AOÛT, ET IL NE SUIT PAS TES DÉPENSES.
@@ -3523,7 +3738,7 @@ function cCandidatDS(profil, posteVoulu){
    voit** dans ce qu'on te propose. */
 function cRelais(){
   return clamp(((cAxe('reseau') - 50) * .6 + ((S.liens.direction || 50) - 50) * .4) / 28
-    + (aCStaff('recruteur') ? .35 : 0), -1, 1);
+    + cStaffVal('recruteur', [.35, .5, .62], 0), -1, 1);
 }
 /* ET ÇA SE DIT, sinon ça n'existe pas : une table longue ou courte sans raison
    affichée serait un chiffre de plus. La phrase nomme les deux jauges qui la font. */
@@ -3802,7 +4017,21 @@ function cPartVente(){
    prix du marché du même joueur : ce qui est en dessous passe par le plafond, ce qui
    est au-dessus n'entre qu'avec la part du club. */
 const C_PRIME_DEMANDE = [1.12, 1.4];
-function cPrixVente(j){ return Math.round(cValeur(j.niv, j.age) * .9 * 1000) / 1000; }
+/* UNE BONNE SAISON SE VEND (le propriétaire, 22/12/2026 : « mon meilleur attaquant est
+   parti… j'ai l'impression qu'il m'a pas rapporté beaucoup, alors qu'il a fait une
+   excellente saison »). La valeur ne lisait que le niveau et l'âge : une saison à 7,5
+   de moyenne ne valait pas un centime de plus qu'une saison à 5,8. La moyenne de la
+   saison (celle d'avant, tant que la nouvelle n'a pas commencé) fait bouger le prix
+   de −25 % à +35 %, à plein à partir de douze matchs. Les demandes des autres clubs
+   partent de ce prix, donc elles suivent aussi. */
+function cFormeVente(j){
+  let nb = 0, moy = null;
+  if (j.nb) { nb = j.nb; moy = j.sum / j.nb; }
+  else if (j.prev && j.prev.nb) { nb = j.prev.nb; moy = j.prev.moy; }
+  if (!nb || moy == null) return 1;
+  return 1 + clamp((moy - 6.3) * .3, -.25, .35) * Math.min(1, nb / 12);
+}
+function cPrixVente(j){ return Math.round(cValeur(j.niv, j.age) * .9 * cFormeVente(j) * 1000) / 1000; }
 function cNetVente(prix, marche){
   const m = S.marche, part = cPartVente();
   const base = Math.min(prix, marche == null ? prix : marche), prime = prix - base;
@@ -3940,7 +4169,7 @@ function cRecruter(){
     }
   }
   const j = { nom:x.nom, poste:x.poste, age:x.age, niv:x.niv, pot:x.pot,
-    forme:0, blesse:0, susp:0, prog:0, note:null, recrue:true };
+    forme:0, blesse:0, susp:0, prog:0, note:null, recrue:true, centre: x.cle === 'centre' || undefined };
   S.equipe.push(j);
   m.budget = Math.round((m.budget - x.prix) * 1000) / 1000;
   m.in.push({ ...x });
@@ -3976,7 +4205,7 @@ function cVendre(nom){
   const titulaire = cMonOnze(j.poste) <= j.niv;
   S.equipe.splice(S.equipe.indexOf(j), 1);
   const credit = cEncaisserVente(prix);
-  m.out.push({ nom:j.nom, poste:j.poste, age:j.age, niv:j.niv, prix, vers: vers ? vers.nom : null, titulaire });
+  m.out.push({ nom:j.nom, poste:j.poste, age:j.age, niv:j.niv, prix, net:credit, vers: vers ? vers.nom : null, titulaire });
   /* Vendre un titulaire casse la ligne : c'est le coût, et il est plus lourd que
      celui d'une recrue. Vendre un remplaçant ne coûte presque rien — c'est
      exactement ce qu'on veut qu'un coach apprenne. */
@@ -4040,13 +4269,13 @@ function cDemandeVendre(d, t){
       cSyncEffectif();
       const g = jeuneDuCentre(j.poste, e, nomsPris());
       S.equipe.push({ nom:g.n, poste:g.p, age:g.a, niv: Math.round(g.v), pot:g.t,
-        forme:0, blesse:0, susp:0, prog:0, note:null });
+        forme:0, blesse:0, susp:0, prog:0, note:null, centre:true });
       m.centre = (m.centre || []).concat([{ nom:g.n, age:g.a }]);
     }
     cSyncEffectif();
   }
   const credit = cEncaisserVente(d.prix, j ? cPrixVente(j) : d.prix);
-  m.out.push({ nom:d.nom, poste:d.poste, age:d.age, niv:d.niv, prix:d.prix, vers:d.vers, titulaire:d.tit });
+  m.out.push({ nom:d.nom, poste:d.poste, age:d.age, niv:d.niv, prix:d.prix, net:credit, vers:d.vers, titulaire:d.tit });
   m.dit = t || `${d.nom} part ${d.vers ? `à ${d.vers}` : "à l'étranger"} pour ${sous(d.prix)} : ${sous(credit)} entrent dans ton budget.`;
   jrn('mercato', m.dit);
   m.deck.forEach(y => { y.faisable = y.prix <= m.budget && cMasse() + y.sal <= cPlafondDur(); });

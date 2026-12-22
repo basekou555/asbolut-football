@@ -4560,6 +4560,36 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   l'écran de vie. L'usure d'une option répétée (`cLasse()`, posée le 13/10) reste la même ;
   elle ne se dit plus avant le clic.
 
+- **QUATRE RETOURS SUR LE COACH, ET UN STAFF QUI MONTE EN GAMME** (le propriétaire, 22/12/2026).
+  - **Des offres toute l'année** (« il y a certains clubs qui virent leur entraîneur au cours de
+    l'année… ils vont chercher des nouveaux coachs ») : un club qui renvoie le sien en cours de
+    saison peut t'appeler (`cTirerAppel()`, écran `cappel`) — sous contrat aux journées 9, 17 et 24,
+    libre aux journées 12 à 27. Accepter, c'est partir tout de suite (−8 avec la presse) ; refuser ne
+    coûte rien. Mesuré : 0,40 appel accepté par renvoi, 0,30 appel par saison sous contrat. **Chaque
+    offre dit tous ses objectifs** (championnat, coupe, Europe, `cObjectifsOffre()`), l'été comme en
+    cours de saison. `cOrd()` écrit « 1er ».
+  - **Le salaire du coach** suit la masse salariale : compressé au-dessus de `C_SAL_HAUT` = .8.
+    Mesuré : **12 M€ dans un club de force 66 et plus, 6,6 % de la masse salariale**. Reste à décider :
+    dans un petit club (force < 55) le coach touche 0,94 M€, à peu près la masse salariale entière de
+    l'effectif ; et la durée du contrat du coach n'est pas modélisée.
+  - **« Ce qui a bougé » dit ce que chaque départ a rapporté**, et une bonne saison fait monter le prix
+    de vente (`cFormeVente()`).
+  - **Un jeune du centre signe un premier contrat** (« dans un grand club ils arrivent avec des contrats
+    à 2 millions ») : `C_PREMIER_CONTRAT` = .2 sur son salaire jusqu'à 22 ans.
+  - **Le staff technique a trois niveaux** (« j'ai du budget, mais je peux pas recruter mieux ») : chaque
+    rôle a un nom par niveau (un adjoint de confiance → un adjoint qui a déjà dirigé → un ancien
+    entraîneur de haut niveau ; un recruteur → une cellule → un réseau jusqu'à l'étranger…), un salaire
+    ×1 / ×1,8 / ×2,8 (`C_STAFF_SAL`) et un effet qui monte (`cStaffVal()`) : analyste .16/.22/.27 de
+    justesse, adjoint .05/.07/.09, préparateur récupération ×1,14/1,21/1,27 et blessures ×.7/.58/.48,
+    recruteur .35/.5/.62 de relais, analyste en situation de match .06/.085/.105. On monte d'un cran à la
+    préparation de l'été (`cMonterStaff()`), sur l'enveloppe du club, et l'écran dit ce que le cran
+    suivant change, ce qu'il coûte, ou ce qui manque. L'enveloppe grandit plus vite au-dessus de 60
+    (+.03 par point) et plafonne à 2 au lieu de 1,4. Si elle baisse, on redescend d'abord d'un cran
+    avant de renvoyer quelqu'un. Mesuré, 6 carrières de 14 saisons : somme des niveaux **1,4** sous 50
+    de force, **5,1** de 62 à 68, **7,4 sur 12** au-dessus de 68 — un grand club ne paie pas tout le
+    monde au plus haut, il choisit. Zéro erreur, invariants du coach à zéro (score = film, buts hors du
+    terrain, notes), `tests/simulate.js` → `ERRORS: none`. **Aucune migration** : un niveau absent vaut 1.
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.

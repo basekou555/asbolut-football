@@ -52,7 +52,7 @@ function rendre(){
     csemaine:ecranCSemaine, carret:ecranCArret, cmoment:ecranCMoment, cconsigne:ecranCConsigne,
     cresultat:ecranCResultat, cbilan:ecranCBilan, cvire:ecranCVire,
     coffres:ecranCOffres, cmercato:ecranCMercato, cvie:ecranCVie,
-    cprepa:ecranCPrepa, ctreve:ecranCTreve, ccarriere:ecranCCarriere }[S.ecran];
+    cprepa:ecranCPrepa, ctreve:ecranCTreve, ccarriere:ecranCCarriere, cappel:ecranCAppel }[S.ecran];
   el.innerHTML = (S.ecran === 'tirage' ? '' : S.mode === 'coach' ? cTopHTML() : topHTML())
     + (f ? f() : `<div class="card"><h2>Écran inconnu</h2><p class="sub">${esc(S.ecran)}</p></div>`);
   window.scrollTo(0, 0);
@@ -434,6 +434,12 @@ function rapportDetail(){
     l.push(`la semaine : ${an ? 'un match de ' + an.c + ' mercredi' : 'pas de match en semaine'}`
       + `${S.eqJour ? ` · le coach t'a annoncé : ${S.eqJour.statut}` : ''}`);
     if (S.semaineArret) l.push(`  la semaine d'avant : « ${S.semaineArret.titre} » → « ${S.semaineArret.choix} »`);
+  }
+  else if (S.ecran === 'cappel' && S.appel){
+    const a = S.appel;
+    l.push(`appel : ${a.nom} · ${a.place}ᵉ · force ${a.force} · objectif ${a.objectif}ᵉ`
+      + ` · coupe ${a.coupe ? `tour ${a.coupe.tour}, viser ${a.coupe.obj}` : 'sortis'}`
+      + ` · salaire ${a.salaire} (le tien ${S.salaire}) · ${a.libre ? 'tu es libre' : 'sous contrat'}`);
   }
   else if (S.ecran === 'offres' || S.ecran === 'coffres'){
     const o = S.mode === 'coach' ? cOffreCourante() : offreCourante();
@@ -1338,7 +1344,7 @@ function mvtHTML(l, sens){
       ? (m.de ? `arrive de ${esc(m.de)}${m.div && m.div !== (S.division || 1) ? ` (${esc(abrDivision(m.div))})` : ''}`
         : m.etranger ? "arrive de l'étranger" : 'sort du centre de formation')
       : (m.vers ? `part à ${esc(m.vers)}${m.div && m.div !== (S.division || 1) ? ` (${esc(abrDivision(m.div))})` : ''}`
-        : m.age >= 33 ? 'raccroche' : "part à l'étranger")}</i></span>
+        : m.age >= 33 ? 'raccroche' : "part à l'étranger")}${m.somme ? ` · <b>${esc(m.somme)}</b>` : ''}</i></span>
   </div>`).join('')}</div>`;
 }
 function ecranMercato(){
