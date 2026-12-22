@@ -4470,6 +4470,15 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   « en profiter » prenait tout le compte **5 fois sur 24 → 0**, part médiane du compte **42 % →
   26 %** ; les tiens côté coach **2 sur 24 → 0** ; zéro erreur. Aucune migration.
 
+- **LE PLUS DÉCISIF NE FINIT PLUS DERNIER** (le propriétaire, 22/12/2026, rapport à l'appui :
+  « on a gagné 2-1, j'ai mis un but et une passe D, et j'ai 5,6, la note la plus basse de
+  l'équipe »). Décomposé : victoire amortie contre plus faible (+0,28), but +1, passe +0,4,
+  mais un centre raté sur coup franc −1,71 et un creux de forme −0,75. Mesuré, 2 047 matchs :
+  avec deux contributions ou plus **et un fait raté**, médiane **7,1** et moitié basse des tiens
+  **31 %** (8,5 et 3 % sans fait raté). `amortiDecisif()` : chaque but ou passe décisive retire un
+  tiers du coût des faits ratés (`1/(1 + .5 × contributions)`). Mesuré après : **8,1**, moitié
+  basse **10 %**, dernier 1 % ; sans contribution rien ne change. Aucune migration.
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.

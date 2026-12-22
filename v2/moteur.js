@@ -3837,7 +3837,18 @@ function poidsFaits(m){
   const p = l.filter(x => x > 0).sort((a, b) => b - a);
   const n = l.filter(x => x < 0).sort((a, b) => a - b);
   const somme = t => t.reduce((a, v, k) => a + v * (POIDS_FAIT[k] == null ? .25 : POIDS_FAIT[k]), 0);
-  return (somme(p) + somme(n)) * ECHELLE_FAIT;
+  return (somme(p) + somme(n) * amortiDecisif(m)) * ECHELLE_FAIT;
+}
+/* CE QUE TU AS FAIT AMORTIT CE QUE TU AS RATÉ (le propriétaire, 22/12/2026 : « je peux
+   être le joueur le plus décisif du match et avoir la moins bonne note… on a gagné 2-1,
+   j'ai mis un but et une passe D, et j'ai 5,6, la note la plus basse de l'équipe »).
+   Mesuré, 2 047 matchs : avec deux contributions ou plus et **un** fait raté, la note
+   médiane tombait de 8,5 à 7,1, et tu finissais dans la moitié basse des tiens 31 % du
+   temps (3 % sans fait raté). Un centre raté coûtait plus que le but et la passe réunis.
+   Le fait raté coûte toujours, mais chaque but ou passe décisive en retire un tiers. */
+function amortiDecisif(m){
+  const c = (m.buts || 0) + (m.passes || 0);
+  return 1 / (1 + .5 * c);
 }
 
 /* LA PART DE CHANCE D'UNE NOTE, ET POURQUOI ELLE N'EST PLUS AMORTIE (29/09/2026).
