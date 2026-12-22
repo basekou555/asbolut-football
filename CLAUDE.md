@@ -4554,6 +4554,12 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     club qui réussit longtemps grossit encore (jusqu'à 1,7 fois la base) — c'est voulu, mais le plafond
     se règle là si l'écart redevient trop grand.
 
+- **« DÉJÀ PRIS N FOIS » N'EST PLUS ÉCRIT SOUS LES OPTIONS DU COACH** (le propriétaire,
+  22/12/2026 : « tu peux retirer les vous avez pris cette décision x fois »). `cDireLasse()`
+  renvoie `null` : la ligne disparaît des arrêts, des situations de match, de la trêve et de
+  l'écran de vie. L'usure d'une option répétée (`cLasse()`, posée le 13/10) reste la même ;
+  elle ne se dit plus avant le clic.
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.

@@ -2149,7 +2149,7 @@ function cOuvrirArrets(){
    — une **décision de match** : elle prend moins souvent, parce qu'ils l'ont déjà
      entendue et que l'adversaire l'attend.
    Les deux plafonnent à six passages : au-delà, répéter ne coûte plus rien de plus. */
-const C_LASSE = .33, C_LASSE_P = .03, C_LASSE_PMAX = .15, C_LASSE_DIT = 3;
+const C_LASSE = .33, C_LASSE_P = .03, C_LASSE_PMAX = .15;
 function cFoisVu(cle){ return (S.vuOptions || {})[cle] || 0; }
 function cNoterOption(cle){ S.vuOptions = S.vuOptions || {}; S.vuOptions[cle] = cFoisVu(cle) + 1; }
 /* Les deux premiers passages sont pleins — on a le droit d'avoir une manière de
@@ -2163,12 +2163,10 @@ function cLasse(cle){
   const n = cFoisVu(cle);
   return n < 2 ? 1 : 1 / (1 + C_LASSE * (Math.min(n, 6) - 1) / 5);
 }
-/* Et ça se dit, sinon ça n'existe pas : l'option porte sa ligne dès le troisième
-   passage, avant le clic. */
-function cDireLasse(cle){
-  const n = cFoisVu(cle);
-  return n < C_LASSE_DIT ? null : `Déjà pris ${n} fois — ça porte moins.`;
-}
+/* La ligne « Déjà pris N fois — ça porte moins » est retirée (le propriétaire,
+   22/12/2026 : « tu peux retirer les vous avez pris cette décision x fois »). L'usure
+   reste : elle ne s'écrit plus sous l'option. */
+function cDireLasse(){ return null; }
 function cChoisirArret(i){
   const a = CARRETS.find(x => x.id === S.arret.id);
   const o = a.options[i] || a.options[0];
