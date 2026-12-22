@@ -1493,7 +1493,9 @@ function ecranVie(){
     ${fait ? `${boutiqueHTML()}
         <div class="btn-row"><button class="btn" onclick="finirVie()">La saison qui vient →</button></div>`
       : `<h3>Et cette année</h3>
-        ${VIE_CHOIX.map(c => optHTML(c.ico, c.nom, c.sub, c.dit, `choisirVie('${c.id}')`)).join('')}
+        ${VIE_CHOIX.map(c => optHTML(c.ico, c.nom, c.sub,
+          PART_VIE[c.id] ? ditAvecPrix(c.dit, prixVie(PART_VIE[c.id], baseVie()).q) : c.dit,
+          `choisirVie('${c.id}')`)).join('')}
         ${boutiqueHTML()}`}
   </div>`;
 }

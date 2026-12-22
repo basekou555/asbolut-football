@@ -2421,6 +2421,7 @@ function cEncaisserLaSaison(){
 /* TROIS FAÇONS DE PASSER L'ANNÉE, et aucune n'est gratuite — la règle des arrêts du
    30/09 vaut ici aussi. Ce sont celles du joueur·euse, dans les mots d'un coach : ce
    qu'il met de côté, ce qu'il rend aux siens, ce qu'il dépense pour tenir. */
+const CPART_VIE = { tiens:.3, staff:.3, former:.22 };
 const CVIE_CHOIX = [
   { id:'cote', ico:'🏦', nom:"Mettre de côté",
     sub:"Tu ne touches à rien. Le métier ne dure pas, et tu le sais.",
@@ -2724,20 +2725,22 @@ function cChoisirVie(id){
        toujours le même prix. Seuls les gains s'usent, jamais les coûts. */
     const cle = `vie/${c.id}`;
     const la = cLasse(cle);
+    /* Le même prix que le joueur·euse : il suit ton salaire et ne prend jamais plus de
+       quatre dixièmes du compte (`prixVie`, 22/12/2026). */
     if (c.id === 'tiens'){
-      const q = Math.min(S.argent || 0, (S.salaire || 0) * .45);
+      const { q, f } = prixVie(CPART_VIE.tiens, S.salaire);
       S.argent = Math.round(((S.argent || 0) - q) * 1000) / 1000;
-      bougerProches(14 * la);
+      bougerProches(14 * la * f);
       suite = `${sous(q)} pour eux. Ils ne t'ont rien demandé.`;
     } else if (c.id === 'staff'){
-      const q = Math.min(S.argent || 0, (S.salaire || 0) * .3);
+      const { q, f } = prixVie(CPART_VIE.staff, S.salaire);
       S.argent = Math.round(((S.argent || 0) - q) * 1000) / 1000;
-      cBougerAxe('jeu', 1.1 * la); cBougerAxe('banc', 1.1 * la); bougerProches(-5);
+      cBougerAxe('jeu', 1.1 * la * f); cBougerAxe('banc', 1.1 * la * f); bougerProches(-5);
       suite = `${sous(q)} de ta poche. Il sera là tous les matins avant toi.`;
     } else if (c.id === 'former'){
-      const q = Math.min(S.argent || 0, (S.salaire || 0) * .22);
+      const { q, f } = prixVie(CPART_VIE.former, S.salaire);
       S.argent = Math.round(((S.argent || 0) - q) * 1000) / 1000;
-      cBougerAxe('jeu', 1.5 * la); cBougerAxe('reseau', 1.2 * la); bougerProches(-8);
+      cBougerAxe('jeu', 1.5 * la * f); cBougerAxe('reseau', 1.2 * la * f); bougerProches(-8);
       suite = `${sous(q)} de billets d'avion. Tu rentres avec un carnet plein et six semaines de moins chez toi.`;
     } else if (c.id === 'profiter'){
       S.liens.presse = clamp(S.liens.presse + 11 * la);

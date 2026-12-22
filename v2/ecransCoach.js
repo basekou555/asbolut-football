@@ -978,7 +978,9 @@ function ecranCVie(){
         <div class="btn-row"><button class="btn ghost" onclick="ouvrirJournal()">📓 Le journal</button>
         <button class="btn" onclick="cFinirVie()">La saison qui vient →</button></div>`
       : `<h3>Et cette année</h3>
-        ${CVIE_CHOIX.map(c => optHTML(c.ico, c.nom, c.sub, c.dit, `cChoisirVie('${c.id}')`,
+        ${CVIE_CHOIX.map(c => optHTML(c.ico, c.nom, c.sub,
+          CPART_VIE[c.id] ? ditAvecPrix(c.dit, prixVie(CPART_VIE[c.id], S.salaire).q) : c.dit,
+          `cChoisirVie('${c.id}')`,
           cDireLasse(`vie/${c.id}`))).join('')}
         ${cBoutiqueHTML()}`}
   </div>`;

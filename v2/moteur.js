@@ -5062,6 +5062,26 @@ function acheter(id){
   sauver(); rendre();
 }
 
+/* CE QU'UNE ANNÉE DE VIE COÛTE (le propriétaire, 22/12/2026 : « faire venir les proches,
+   ça prend tout ton argent, et profiter, ça prend tout ton argent… c'est sûrement
+   proportionnel à ce qu'on gagne, mais que ça prenne tout, c'est beaucoup »). Mesuré
+   avant : « En profiter » coûtait 0,7 an de gains et vidait le compte une fois sur
+   cinq (toujours en début de carrière, quand il y a peu de côté) ; « les tiens » 0,55.
+   Le prix suit toujours ce que tu gagnes, plus bas, et il ne prend jamais plus de
+   `PART_COMPTE_MAX` de ce que tu as. Quand ton compte ne suffit pas à payer le prix
+   plein, tu fais avec ce que tu as, et l'effet suit (`f`, jamais sous la moitié). */
+const PART_COMPTE_MAX = .4;
+function prixVie(part, base){
+  const nominal = Math.max(0, (base || 0) * part);
+  const q = Math.round(Math.min(nominal, Math.max(0, S.argent || 0) * PART_COMPTE_MAX) * 1000) / 1000;
+  return { q, f: nominal > 0 ? clamp(q / nominal, .5, 1) : 1 };
+}
+/* La pastille d'argent d'une option dit son prix, pas « ça part vite ». */
+function ditAvecPrix(dit, q){
+  return dit.filter(x => !/^💰/.test(x.t)).concat({ c:'risk', t:`💰 ${sous(q)}` });
+}
+const PART_VIE = { tiens:.3, profiter:.4 };
+const baseVie = () => S.vie && S.vie.gagne || S.salaire || 0;
 const VIE_CHOIX = [
   { id:'cote', ico:'🏦', nom:"Mettre de côté",
     sub:"Tu ne touches à rien. Ton conseiller appelle ça être raisonnable.",
@@ -5777,16 +5797,16 @@ function faireVie(c){
   if (c.id === 'cote'){
     suite = `Tu n'as rien touché. ${sous(S.argent)} dorment quelque part, et personne au club n'en sait rien.`;
   } else if (c.id === 'tiens'){
-    const q = Math.min(S.argent, (S.vie.gagne || S.salaire) * .55);
+    const { q, f } = prixVie(PART_VIE.tiens, baseVie());
     S.argent = Math.round((S.argent - q) * 1000) / 1000;
-    bougerProches(16);
-    if (S.moi.base.ment < S.moi.pic.ment) bougerAxe('ment', Math.min(3, S.moi.pic.ment - S.moi.base.ment));
+    bougerProches(16 * f);
+    if (S.moi.base.ment < S.moi.pic.ment) bougerAxe('ment', Math.min(3 * f, S.moi.pic.ment - S.moi.base.ment));
     suite = `${sous(q)} partis en six semaines, et tu n'as pas compté. Ils étaient tous là, et tu es reparti la tête claire.`;
   } else {
-    const q = Math.min(S.argent, (S.vie.gagne || S.salaire) * .7);
+    const { q, f } = prixVie(PART_VIE.profiter, baseVie());
     S.argent = Math.round((S.argent - q) * 1000) / 1000;
-    S.liens.supporters = clamp(S.liens.supporters + 9);
-    if (S.moi.base.ment < S.moi.pic.ment) bougerAxe('ment', Math.min(2, S.moi.pic.ment - S.moi.base.ment));
+    S.liens.supporters = clamp(S.liens.supporters + 9 * f);
+    if (S.moi.base.ment < S.moi.pic.ment) bougerAxe('ment', Math.min(2 * f, S.moi.pic.ment - S.moi.base.ment));
     bougerProches(-7);
     suite = `${sous(q)} en un été. Tu as coupé, vraiment — et chez toi, on a lu ça dans les journaux comme tout le monde.`;
   }

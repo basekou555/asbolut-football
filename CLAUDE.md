@@ -4459,6 +4459,17 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   entraîneur·euse rendu sur 30 semaines, zéro erreur (seule la limite passe de six à huit). Aucune
   migration : une photo d'avant ne porte que des phrases et se lit toujours.
 
+- **UNE ANNÉE DE VIE NE PREND PLUS TOUT LE COMPTE** (le propriétaire, 22/12/2026 : « faire venir
+  les proches quand c'est l'été, ça prend tout ton argent, et profiter, ça prend tout ton argent…
+  c'est sûrement proportionnel à ce qu'on gagne, mais que ça prenne tout, c'est beaucoup »).
+  Le prix suit toujours ce qu'on gagne (joueur·euse : les tiens 30 %, en profiter 40 % de la
+  saison ; entraîneur·euse : les tiens 30 %, le staff 30 %, se former 22 % du salaire), mais
+  `prixVie()` le plafonne à **40 % du compte** (`PART_COMPTE_MAX`) ; quand le plafond mord, l'effet
+  baisse d'autant (`f`, jamais sous la moitié) et les coûts (les tiens qu'on laisse) restent pleins.
+  Le prix réel est affiché avant le clic (`ditAvecPrix()`). Mesuré, 6 + 6 carrières de 14 saisons :
+  « en profiter » prenait tout le compte **5 fois sur 24 → 0**, part médiane du compte **42 % →
+  26 %** ; les tiens côté coach **2 sur 24 → 0** ; zéro erreur. Aucune migration.
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.
