@@ -599,12 +599,19 @@ function cSaisonCible(x){
   const forme = clamp(1 + ecart * .03, .5, 1.6) * (tit ? 1 : .55) * entre(.6, 1.4);
   const buts = Math.round(nb * ({ A:.42, M:.13, D:.04, G:0 })[x.poste] * forme);
   const passes = Math.round(nb * ({ A:.15, M:.2, D:.06, G:0 })[x.poste] * forme * entre(.7, 1.3));
-  return { nb, moy, buts, passes, reserve, tit };
+  /* Tirés après les autres, pour ne rien changer à ce que le dossier disait déjà. */
+  const min = Math.round(nb * (reserve ? entre(62, 82) : tit ? entre(74, 86) : entre(28, 46)));
+  const jaunes = Math.round(nb * ({ A:.1, M:.15, D:.19, G:.04 })[x.poste] * entre(.5, 1.5));
+  const rouges = r() < nb * ({ A:.006, M:.008, D:.012, G:.004 })[x.poste] ? 1 : 0;
+  return { nb, moy, buts, passes, reserve, tit, min, jaunes, rouges };
 }
 function cSaisonCibleHTML(x){
   const s = cSaisonCible(x);
   const l = [`${s.nb} matchs${s.reserve ? ' en réserve' : s.tit ? '' : ', souvent remplaçant'}`, `${virg(s.moy)} de moyenne`];
   if (x.poste !== 'G'){ if (s.buts) l.push(`⚽ ${s.buts}`); if (s.passes) l.push(`👟 ${s.passes}`); }
+  if (s.jaunes) l.push(`🟨 ${s.jaunes}`);
+  if (s.rouges) l.push(`🟥 ${s.rouges}`);
+  l.push(`${s.min}′`);
   return `<div><span class="l">La saison passée</span><span class="v">${esc(l.join(' · '))}</span></div>`;
 }
 function cSousTitreDossier(x){
@@ -686,7 +693,7 @@ const TRIS_VENDRE = [
   { cle:'ligne',  nom:"par ligne" },
   { cle:'note',   nom:"note",    v: noteTri },
   { cle:'buts',   nom:"buts",    v: x => sansSaison(x) ? (x.prev.b || 0) * 100 + (x.prev.p || 0) : (x.b || 0) * 100 + (x.p || 0) },
-  { cle:'min',    nom:"minutes", v: x => x.min || 0 },
+  { cle:'min',    nom:"minutes", v: x => sansSaison(x) ? (x.prev.min || 0) : (x.min || 0) },
   { cle:'age',    nom:"âge",     v: x => -x.age },
   { cle:'sal',    nom:"salaire", v: x => x.sal },
   { cle:'val',    nom:"valeur",  v: x => x.brut },

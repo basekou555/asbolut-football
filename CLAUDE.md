@@ -4497,6 +4497,17 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   plafond sur 122). Zéro erreur, zéro rendu douteux. Aucune migration : le plafond est figé pour
   la saison en cours et se recalcule à la suivante.
 
+- **TOUTES LES STATS DANS LES TUILES ET LES DOSSIERS DU MERCATO** (le propriétaire, 22/12/2026 :
+  « t'as laissé que les buts et les passes décisives… les minutes de jeu… les cartons… remettre
+  toutes les infos »). Au mercato d'été, la saison courante est vide, donc les tuiles lisaient la
+  photo de l'an dernier (`j.prev`), qui ne gardait que matchs, moyenne, buts et passes. Elle garde
+  maintenant jaunes, rouges et minutes (`garderSaisonPassee()`), `statsJoueurHTML()` lit la même
+  liste sur la saison en cours ou sur la photo, et le tri par minutes aussi. Les dossiers
+  (`cSaisonCible()`) tirent minutes et cartons **après** le reste, donc ce qu'ils disaient déjà ne
+  change pas. Vérifié sur trois saisons de coach : 22 tuiles sur 22 avec leurs stats l'été (sauf
+  dans un club qu'on vient de rejoindre, où personne n'a joué pour toi), zéro rendu douteux. Une
+  photo d'avant ce lot n'a que buts et passes ; le reste revient l'été suivant.
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.

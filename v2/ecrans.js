@@ -698,7 +698,7 @@ const TRIS_EFF = [
   { cle:'ligne',  nom:"par ligne" },
   { cle:'note',   nom:"note",    v: noteTri },
   { cle:'buts',   nom:"buts",    v: x => sansSaison(x) ? (x.prev.b || 0) * 100 + (x.prev.p || 0) : (x.b || 0) * 100 + (x.p || 0) },
-  { cle:'min',    nom:"minutes", v: x => x.min || 0 },
+  { cle:'min',    nom:"minutes", v: x => sansSaison(x) ? (x.prev.min || 0) : (x.min || 0) },
   { cle:'age',    nom:"âge",     v: x => -x.age },
   { cle:'valeur', nom:"valeur",  v: x => x.val || 0, coach:true },
 ];
@@ -778,14 +778,15 @@ function tuileEffHTML(x, o = {}){
 const sansSaison = x => !x.nb && !x.min && x.res == null && !!x.prev;
 function statsJoueurHTML(x, qui){
   const p = [];
-  if (x.b) p.push(`\u26bd ${x.b}`);
-  if (x.p) p.push(`\u{1F45F} ${x.p}`);
-  if (x.ja) p.push(`\u{1F7E8} ${x.ja}`);
-  if (x.ro) p.push(`\u{1F7E5} ${x.ro}`);
-  if (x.min) p.push(`${Math.round(x.min)}\u2032`);
-  /* La saison passée, tant que la nouvelle n'a rien écrit : la moyenne est dans le coin
-     (en grisé), les matchs sur la ligne de l'âge, ici seulement ce qu'il a marqué. */
-  if (sansSaison(x)){ if (x.prev.b) p.unshift(`\u26bd ${x.prev.b}`); if (x.prev.p) p.splice(x.prev.b ? 1 : 0, 0, `\u{1F45F} ${x.prev.p}`); }
+  /* La saison passée, tant que la nouvelle n'a rien écrit (le propriétaire, 22/12/2026 :
+     « remettre toutes les infos ») : les mêmes faits, lus sur la photo de l'été. Une
+     photo d'avant ce lot n'a que buts et passes, le reste vaut alors zéro et se tait. */
+  const s = sansSaison(x) ? x.prev : x;
+  if (s.b) p.push(`\u26bd ${s.b}`);
+  if (s.p) p.push(`\u{1F45F} ${s.p}`);
+  if (s.ja) p.push(`\u{1F7E8} ${s.ja}`);
+  if (s.ro) p.push(`\u{1F7E5} ${s.ro}`);
+  if (s.min) p.push(`${Math.round(s.min)}\u2032`);
   if (qui) p.push(`<i>${qui}</i>`);
   return p.length ? `<span class="f">${p.join(' \u00b7 ')}</span>` : '';
 }

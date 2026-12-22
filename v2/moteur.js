@@ -4315,7 +4315,8 @@ function moyDe(j){ return j.nb ? j.sum / j.nb : null; }
    n'a rien écrit. */
 function garderSaisonPassee(j){
   /* Une saison à zéro match garde la photo d'avant : c'est la dernière vraie. */
-  if (j.nb) j.prev = { nb:j.nb, moy: j.sum / j.nb, b:j.sB || 0, p:j.sP || 0 };
+  if (j.nb) j.prev = { nb:j.nb, moy: j.sum / j.nb, b:j.sB || 0, p:j.sP || 0,
+    ja:j.sJ || 0, ro:j.sRC || 0, min:j.sMin || 0 };
 }
 function moyReserve(j){ return j.nbR ? j.sumR / j.nbR : null; }
 function effectifTrie(){
