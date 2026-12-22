@@ -398,6 +398,7 @@ function ecranCBilan(){
                 ? `Europe : éliminés ${TOURS_EURO[S.euro.hist[S.euro.hist.length - 1].t]}.`
                 : `Europe : sortis en phase de groupes.`) : ''
         ].filter(Boolean).join(' ')}</p></div></div>` : ''}
+    ${cFinancesBilanHTML(b.fin)}
     <h3>Le film de l'année</h3>
     ${b.grand ? `<div class="bloc"><span class="i">⭐</span><div><h4>Le dernier soir</h4>
       <p class="narr" style="margin:0">${esc(b.grand)}</p></div></div>` : ''}
@@ -420,6 +421,21 @@ function ecranCBilan(){
       <button class="btn" onclick="cOuvrirEte()">L'été →</button></div>
   </div>
   ${effectifHTML()}${classementHTML()}`;
+}
+/* CE QUE LA SAISON RAPPORTE AU CLUB (le propriétaire, 22/12/2026) : chaque objectif,
+   tenu ou non, et ce que ça fait à la masse salariale et au budget de l'été prochain.
+   Sans cet écran, la règle existerait sans qu'on la voie. */
+function cFinancesBilanHTML(f){
+  if (!f || !f.lignes) return '';
+  const tenus = f.lignes.filter(x => x.d >= 0).length, n = f.lignes.length;
+  const ton = tenus === n ? 'gagne' : tenus === 0 ? 'perdu' : '';
+  const nom = { championnat:'Championnat', coupe:'Coupe', Europe:'Europe' };
+  return `<div class="bloc ${ton}"><span class="i">💼</span><div><h4>Ce que la saison rapporte au club</h4>
+    <div class="notes" style="margin:4px 0">${f.lignes.map(x => `<div><span class="p">${x.d >= 0 ? '✅' : '❌'}</span>
+      <span class="n">${esc(nom[x.quoi] || x.quoi)} : ${esc(x.fait)}</span>
+      <span class="r">objectif : ${esc(x.obj)}</span></div>`).join('')}</div>
+    <p class="narr" style="margin:0">${tenus === n ? 'Tout est tenu' : tenus === 0 ? 'Rien n\'est tenu' : `${tenus} sur ${n}`} : ${
+      esc(cMotFinances(f.capR, f.capAvant, f.budF))} l'été prochain.</p></div></div>`;
 }
 function cCarriereHTML(){
   const c = S.carriere; if (!c || !c.annees.length) return '';
@@ -761,6 +777,18 @@ function cDemandeHTML(d, i){
    bandeau d'une ligne (budget, masse, effectif), trois onglets — recruter, vendre, ce
    qui a bougé — et la fermeture toujours à portée, avec le résumé de la fenêtre. */
 let filtreVendre = null;
+/* Les recettes en mots, jamais en chiffre (22/12/2026). */
+function cMotRecettes(){
+  const r = cRecettes();
+  const rec = r.rec >= 2 ? "ses dernières saisons ont rempli les caisses"
+    : r.rec >= .7 ? "de bonnes saisons récentes"
+    : r.rec <= -1.5 ? "des saisons qui ont vidé les caisses"
+    : r.rec <= -.5 ? "des saisons récentes sans grand-chose" : "rien de particulier ces dernières années";
+  const pro = r.pro >= 3 ? "un propriétaire qui met beaucoup d'argent"
+    : r.pro > 0 ? "un propriétaire qui en remet un peu"
+    : r.pro < 0 ? "un propriétaire qui ponctionne" : "un propriétaire qui ne met rien de plus";
+  return `Son histoire, ${rec}, et ${pro}.`;
+}
 function cMercVue(v){ if (!S.marche) return; S.marche.vue = v; S.marche.dit = null; sauver(); rendre(); window.scrollTo(0, 0); }
 function cFiltrerVendre(po){ filtreVendre = po; rendreSurPlace(); }
 function cAllerVendre(po){ filtreVendre = po || null; cMercVue('vendre'); }
@@ -800,6 +828,11 @@ function ecranCMercato(){
         <div><span class="l">Masse salariale</span><span class="v">${reste > 0
           ? `il te reste ${esc(sous(reste))} avant le plafond, et tu peux le dépasser de ${esc(sous(tolere))}`
           : `${esc(sous(-reste))} au-dessus du plafond — si tu fermes comme ça, la direction le notera`}<i class="sub" style="display:block">Le budget de transfert paie l'achat, une fois. La masse salariale, ce sont les salaires de tout le groupe, chaque année.</i></span></div>
+        <div><span class="l">Ce que le club gagne</span><span class="v">${esc(cMotRecettes())}<i class="sub" style="display:block">C'est ça qui fixe le plafond et le budget, pas la valeur de ton équipe : une équipe plus chère que ses recettes, il faut la financer en vendant.</i></span></div>
+${(() => { const f = S.finances; if (!f || f.club !== S.club.nom || !f.vu) return '';
+          return `<div><span class="l">Ce que la saison passée a rapporté</span><span class="v">${f.vu.tenus} objectif${
+            f.vu.tenus > 1 ? 's' : ''} tenu${f.vu.tenus > 1 ? 's' : ''} sur ${f.vu.sur}<i class="sub" style="display:block">${
+            esc(cMotFinances(f.vu.capR, f.vu.capAvant, f.vu.budF))}.</i></span></div>`; })()}
         <div><span class="l">Ce que ton réseau a sorti</span><span class="v">${m.deck.length} dossier${
           m.deck.length > 1 ? 's' : ''}<i class="sub" style="display:block">${esc(cMotRelais())}</i></span></div>
       </div></details>`;

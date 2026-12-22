@@ -548,6 +548,33 @@ function cPoserObjectif(){
   if (S.objectif === 1 && (S.division || 1) === 1 && prec && !prec.vire
       && prec.pos === 1 && prec.div === 1 && prec.club === S.club.nom)
     S.objectifPlus = (S.euro && S.euro.engage && Math.random() < .5) ? 'europe' : 'coupe';
+  /* LES OBJECTIFS DE COUPE ET D'EUROPE (le propriétaire, 22/12/2026 : « l'objectif de la
+     saison, ça peut être 9ᵉ du championnat, au moins les quarts de finale de la coupe, et
+     passer le premier tour de la Coupe d'Europe »). Ils suivent ce que vaut ton groupe
+     dans le championnat, comme l'objectif de place, et ce sont eux qui disent en juin ce
+     que la saison a rapporté au club. La coupe se compte en tours franchis
+     (`S.coupe.tour`), l'Europe en paliers (`cNiveauEuro()`). */
+  S.objCoupe = r <= 2 ? 3 : r <= 5 ? 2 : 1;
+  S.objEuro = (S.euro && S.euro.engage) ? (r <= 2 ? 2 : 1) : null;
+}
+const C_MOT_COUPE = ["les seizièmes", "les huitièmes", "les quarts", "les demi-finales", "la finale", "le trophée"];
+const C_MOT_EURO = ["la phase de groupes", "sortir des poules", "les demi-finales", "la finale", "le trophée"];
+/* Où l'Europe s'est arrêtée : 0 sortis en poules, 1 en quarts, 2 en demie, 3 en finale,
+   4 gagnée. Lu dans l'historique, la seule trace qui distingue « sortis en quarts » de
+   « pas encore joué ». */
+function cNiveauEuro(){
+  const e = S.euro || {};
+  if (e.gagnee) return 4;
+  const t = Math.max(-1, ...(e.hist || []).map(h => h.t));
+  return t >= 8 ? 3 : t >= 7 ? 2 : (t >= 6 || (t === 5 && e.vivant)) ? 1 : 0;
+}
+function cNiveauCoupe(){ const c = S.coupe || {}; return c.gagnee ? 5 : (c.tour || 0); }
+/* Les objectifs de la saison, en une phrase (la fiche, le journal, le bilan). */
+function cObjectifsTexte(){
+  const p = [`${S.objectif}ᵉ`];
+  if (S.objCoupe != null) p.push(`au moins ${C_MOT_COUPE[S.objCoupe]} de la coupe`);
+  if (S.objEuro != null) p.push(`${S.objEuro === 1 ? 'sortir des poules' : 'au moins ' + C_MOT_EURO[S.objEuro]} en Europe`);
+  return p.length > 1 ? p.slice(0, -1).join(', ') + ' et ' + p[p.length - 1] : p[0];
 }
 /* CE QU'ON PAIE UN BANC. Mesuré avant de toucher à la formule, une carrière entière :
    un entraîneur gagnait **2 à 25 k€ par an**, et son compte finissait à 93 k€ après
@@ -2250,6 +2277,10 @@ function cFinSaison(){
     phrase: cPhrasePresident(atteint, pos, desc, mont),
     ambition: cJugerAmbition(pos, desc, mont),
   };
+  /* Ce que la saison rapporte : rangé pour l'été, montré tout de suite dans le bilan. */
+  S.bilan.fin = cResultatsSaison(pos);
+  if (S.finances && S.finances.club === S.club.nom) S.finances.next = { capR:S.bilan.fin.capR, budF:S.bilan.fin.budF, capAvant:S.bilan.fin.capAvant,
+    tenus:S.bilan.fin.lignes.filter(x => x.d >= 0).length, sur:S.bilan.fin.lignes.length };
   cNoterSaison(pos, div, false);
   jrn('saison', `${S.club.nom} finit ${pos}ᵉ de ${nomDivision()} (objectif ${S.objectif}ᵉ). ${S.stats.v}V ${S.stats.n}N ${S.stats.d}D.`);
   S.saisonsClub++;
@@ -3177,7 +3208,7 @@ function cDemarrerSaison(){
   S.bilan = null;
   cPoserObjectif();
   cPoserPlafond();
-  jrn('saison', `${S.annee}-${S.annee + 1} à ${S.club.nom} : objectif ${S.objectif}ᵉ de ${nomDivision()}.`);
+  jrn('saison', `${S.annee}-${S.annee + 1} à ${S.club.nom} : ${cObjectifsTexte()}, en ${nomDivision()}.`);
   /* Et c'est ici que tu prends la main : le marché a tourné sans recruter pour toi,
      il t'a peut-être pris des joueurs, et la fenêtre s'ouvre sur ce qu'il en reste. */
   cOuvrirMercato(false);
@@ -3267,8 +3298,24 @@ function cFinirPrepa(){
 const C_CAP_EFFECTIF = 22;
 /* Ce qu'un joueur gagne chez toi : la même formule que la tienne, donc la même
    échelle d'époque (francs avant 2002). */
-function cSalDe(j){ return salaireDe(j.niv, j.age, S.club.force, S.division || 1, null, true); }
-function cMasse(){ return (S.equipe || []).reduce((t, j) => t + cSalDe(j), 0); }
+/* UN SALAIRE SE PAIE AVEC CE QUE LE CLUB GAGNE (22/12/2026). Deux défauts mesurés,
+   une carrière de quatorze saisons au même club : le salaire suivait la force **du
+   moment** de l'équipe, et il suivait la courbe d'un joueur, `((niv − 45)/30)^2,6`,
+   si raide en bas qu'un groupe à 55 qui gagne cinq points **triple** sa masse
+   salariale (mesuré : 1,2 fois le plafond la première année, 3,4 fois la quatrième).
+   Désormais on part de ce que ce club paie un joueur de son niveau (sa stature : son
+   histoire, ses dernières saisons, son propriétaire), et l'écart de niveau d'un joueur
+   à cette stature se paie à `C_SAL_ECART` le point : dix points de mieux, deux fois
+   plus cher. Au sommet c'est la même chose qu'avant (un joueur à 88 dans un club à 78
+   coûtait 1,99 fois le salaire du club, il en coûte 2,0) ; en bas, la courbe cesse de
+   faire n'importe quoi. */
+const C_SAL_ECART = .07;
+function cSalBase(st){ return salaireDe(st, 27, st, S.division || 1, null, true); }
+function cSalDe(j, st){
+  if (st == null) st = cRecettes().st;
+  return cSalBase(st) * ageSal(j.age) * Math.exp(clamp(j.niv - st, -25, 25) * C_SAL_ECART);
+}
+function cMasse(){ const st = cRecettes().st; return (S.equipe || []).reduce((t, j) => t + cSalDe(j, st), 0); }
 /* LE PLAFOND SE POSE EN AOÛT, ET IL NE SUIT PAS TES DÉPENSES.
    Première version : `salaireDe(force) × 22 × 1.12` — ce qu'un club de cette force
    paierait pour vingt-deux joueurs **à son niveau moyen**. Mesuré sur 60 clubs, avant
@@ -3284,18 +3331,94 @@ function cMasse(){ return (S.equipe || []).reduce((t, j) => t + cSalDe(j), 0); }
    donc pas la place avant ton premier clic, et un effectif bon marché te laisse de quoi
    dépenser. Et il est **figé pour la saison** (`S.plafondMasse`) : c'était le défaut
    nommé de la 1.0 — « chaque recrue relevait le plafond, qui autorisait la suivante ». */
+/* CE QUE LE CLUB GAGNE, EN POINTS DE STATURE (22/12/2026). Son histoire (`ancre`), ce
+   que ses dernières saisons ont rapporté (`rec`) et son propriétaire (`proprio`) — voir
+   `noterRecettes()`. Avant, le plafond se calculait sur la **force** de l'équipe et se
+   recalait chaque été à 12 % au-dessus de ta masse : mesuré, un club où l'on reste
+   gagnait un point de force par saison sur son poids historique (+7 en cinq ans), parce
+   que l'argent suivait l'équipe et l'équipe suivait l'argent. */
+function cClubLigue(){
+  return toutesLesEquipes().concat(S.ligue.autre || []).find(e => e.nom === S.club.nom) || null;
+}
+function cRecettes(){
+  const e = cClubLigue();
+  if (!e || e.ancre == null) return { anc:S.club.force, rec:0, pro:0, st:S.club.force };
+  if (e.proprio == null) e.proprio = tirerProprio();
+  const rec = e.rec || 0, pro = e.proprio || 0;
+  return { anc:e.ancre, rec, pro, st:clamp(e.ancre + rec + pro, 40, 82) };
+}
 function cPlafondBase(){
-  /* Un effectif type : onze au niveau du club, onze huit points en dessous. Avant, les
-     vingt-deux étaient comptés au niveau d'un titulaire, donc le plafond d'un grand
-     club passait le milliard (22/12/2026). */
-  const f = S.club.force, d = S.division || 1;
-  return (salaireDe(f, 27, f, d, null, true) + salaireDe(f - 8, 27, f, d, null, true))
-    * C_CAP_EFFECTIF / 2 * 1.12;
+  /* Un effectif type : onze au niveau de ce que le club gagne, onze huit points en
+     dessous (22/12/2026 : vingt-deux titulaires passaient le milliard). */
+  const b = cSalBase(cRecettes().st);
+  return b * (1 + Math.exp(-8 * C_SAL_ECART)) * C_CAP_EFFECTIF / 2;
+}
+/* Un effectif hérité un peu au-dessus de ce que le club gagne est toléré jusqu'à 12 %,
+   sans quoi signer dans un club à la masse lourde mettrait en faute dès le premier jour.
+   Au-delà, le plafond ne suit plus : c'est borné par les recettes, pas par la masse,
+   donc ça ne se cumule pas d'un été à l'autre. */
+/* CE QUE LA SAISON RAPPORTE AU CLUB (le propriétaire, 22/12/2026 : « si une équipe
+   atteint son objectif… ça maintient sa masse salariale au moins au même montant. Si
+   elle surperforme, elle aura du budget transfert, de la masse salariale en plus. Et
+   s'il y a des trophées gagnés, pareil… Si ce n'est pas atteint ou partiellement
+   atteint, il y a un aspect qui diminue et un aspect qui augmente »).
+   Deux argents, deux sources, et c'est ce qui rend le « partiellement » lisible :
+   - **la masse salariale vit du championnat** — la télévision, la billetterie, ce qui
+     revient chaque année. Objectif tenu : on garde au moins ce qu'on paie aujourd'hui
+     (les progrès du groupe sont financés) ; au-dessus, elle grandit ; en dessous, elle
+     se resserre, et un groupe devenu plus cher que ses recettes se finance en vendant.
+   - **le budget de transfert vit des coupes et du rang** — des primes, de l'argent qui
+     ne revient pas. Chaque objectif tenu l'ouvre, chaque objectif manqué le ferme.
+   Tout se dit en rapport à la stature du club (`cPlafondBase()`), donc une montée ou
+   une descente ne fausse rien, et tout repart de zéro quand on change de club : ce qu'on
+   a gagné ailleurs appartient à l'autre club. */
+const C_CAPR_MIN = .85, C_CAPR_MAX = 1.7;
+function cResultatsSaison(pos){
+  const lig = S.objectif - pos;
+  const cD = S.objCoupe == null ? null : cNiveauCoupe() - S.objCoupe;
+  const eD = S.objEuro == null ? null : cNiveauEuro() - S.objEuro;
+  const fin = S.finances && S.finances.club === S.club.nom ? S.finances : null;
+  const capR0 = fin ? fin.capR : 1, masseR = cMasse() / cPlafondBase();
+  const capR = clamp(lig >= 0 ? Math.max(capR0, masseR) * (1 + Math.min(lig, 6) * .03)
+    : capR0 * (1 + Math.max(lig, -6) * .04), C_CAPR_MIN, C_CAPR_MAX);
+  let budF = 1 + (lig >= 0 ? .05 * Math.min(lig, 5) : .05 * Math.max(lig, -4));
+  if (cD != null) budF += cD >= 0 ? .1 + .08 * Math.min(cD, 3) : -.12;
+  if (S.coupe.gagnee) budF += .15;
+  if (eD != null) budF += eD >= 0 ? .15 + .12 * Math.min(eD, 3) : -.15;
+  if (S.euro.gagnee) budF += .25;
+  /* PARTIELLEMENT TENU, UN ASPECT BAISSE ET L'AUTRE MONTE (sa règle) : le championnat
+     manqué fait baisser la masse ; une coupe ou l'Europe tenue doit alors faire monter
+     le budget, quelle que soit la place. */
+  const coupesTenues = (cD != null && cD >= 0 ? 1 : 0) + (eD != null && eD >= 0 ? 1 : 0);
+  if (lig < 0 && coupesTenues) budF = Math.max(budF, 1 + .06 * coupesTenues);
+  /* Et l'inverse : le championnat tenu garde la masse, une coupe manquée coupe le budget. */
+  const coupesManquees = (cD != null && cD < 0 ? 1 : 0) + (eD != null && eD < 0 ? 1 : 0);
+  if (lig >= 0 && coupesManquees) budF = Math.min(budF, 1 - .05 * coupesManquees);
+  budF = clamp(budF, .5, 2.2);
+  const l = [{ quoi:'championnat', obj:`${S.objectif}ᵉ`, fait:`${pos}ᵉ`, d:lig }];
+  if (cD != null) l.push({ quoi:'coupe', obj:`au moins ${C_MOT_COUPE[S.objCoupe]}`,
+    fait: S.coupe.gagnee ? 'gagnée' : cNiveauCoupe() >= 4 ? 'battus en finale' : `sortis ${TOURS_COUPE[cNiveauCoupe()]}`, d:cD });
+  if (eD != null) l.push({ quoi:'Europe', obj:S.objEuro === 1 ? 'sortir des poules' : `au moins ${C_MOT_EURO[S.objEuro]}`,
+    fait: S.euro.gagnee ? 'gagnée' : ['sortis en poules', 'sortis en quarts', 'sortis en demie', 'battus en finale'][cNiveauEuro()], d:eD });
+  return { lignes:l, capR, capAvant:capR0, budF, masseR };
 }
 function cPoserPlafond(){
-  S.plafondMasse = Math.max(cPlafondBase(), cMasse() * 1.12);
+  const base = cPlafondBase();
+  if (!S.finances || S.finances.club !== S.club.nom){
+    /* Un nouveau club paie déjà son effectif : on part de là, sans s'endetter au-delà. */
+    S.finances = { club:S.club.nom, capR: clamp(cMasse() / base, 1, 1.3), budF:1, an:S.annee };
+  } else if (S.finances.next && S.finances.an !== S.annee){
+    S.finances.capR = S.finances.next.capR; S.finances.budF = S.finances.next.budF;
+    S.finances.vu = S.finances.next; S.finances.an = S.annee; S.finances.next = null;
+  }
+  S.plafondMasse = base * S.finances.capR;
 }
-function cPlafond(){ return S.plafondMasse || cPlafondBase(); }
+function cPlafond(){
+  /* Une sauvegarde d'avant ce lot (ou un club qu'on vient de rejoindre) n'a pas encore
+     ses finances : on les pose au premier besoin, sur l'effectif qu'il paie. */
+  if (!S.finances || S.finances.club !== S.club.nom) cPoserPlafond();
+  return S.plafondMasse || cPlafondBase();
+}
 /* LA LIMITE DURE : on peut dépasser le plafond de 14 %, pas plus. Au-delà, la recrue est
    bloquée. Entre les deux, c'est permis, et ça se paie à la fermeture de la fenêtre
    (la direction, −7). Une seule définition, lue par le blocage, la table et le bandeau. */
@@ -3313,7 +3436,7 @@ function cValeur(niv, age){
    rapporté : un président content ouvre le tiroir, un président qui doute le ferme.
    L'hiver vaut le quart de l'été — de quoi réparer, pas de quoi reconstruire. */
 function cBudget(hiver){
-  const base = cPlafond() * .40;
+  const base = cPlafond() * .40 * ((S.finances && S.finances.club === S.club.nom && S.finances.budF) || 1);
   const f = clamp(.45 + (S.liens.president - 50) * .011 + (S.liens.direction - 50) * .006, .25, 1.6);
   return Math.round(base * f * (hiver ? .25 : 1) * 1000) / 1000;
 }
@@ -3591,7 +3714,8 @@ function cCibles(budget, hiver){
     if (pris.has(d.nom)) d.nom = nomAdverse(pris);
     l.push(d);
   }
-  l.forEach(x => { x.sal = Math.round(salaireDe(x.niv, x.age, S.club.force, S.division || 1, null, true)
+  const stRec = cRecettes().st;
+  l.forEach(x => { x.sal = Math.round(cSalDe(x, stRec)
     * (x.salMult || 1) * 1000) / 1000; });
   /* Faisable d'abord, hors de portée en dernier — c'est le tri de la 1.0, et c'est
      celui qu'il avait validé : on ne veut pas feuilleter dix dossiers injouables.
@@ -4077,8 +4201,23 @@ function cDireObjectif(){
     : p <= S.objectif + 3 ? `${p}ᵉ pour un objectif ${S.objectif}ᵉ — ça se joue de peu.`
     : `${p}ᵉ pour un objectif ${S.objectif}ᵉ. Il faut remonter.`;
   /* Et ce qu'il demande en plus, sinon on ne le découvrirait qu'au bilan. */
-  return base + (S.objectifPlus === 'coupe' ? ` Et il veut la coupe.`
+  /* Les objectifs de coupe et d'Europe décident du budget de l'été prochain : ils
+     doivent se lire pendant la saison, pas seulement au bilan. */
+  const autres = [];
+  if (S.objCoupe != null) autres.push(`au moins ${C_MOT_COUPE[S.objCoupe]} de la coupe`);
+  if (S.objEuro != null) autres.push(`${S.objEuro === 1 ? 'sortir des poules' : 'au moins ' + C_MOT_EURO[S.objEuro]} en Europe`);
+  return base + (autres.length ? ` La direction attend aussi ${autres.join(' et ')}.` : '')
+    + (S.objectifPlus === 'coupe' ? ` Et il veut la coupe.`
     : S.objectifPlus === 'europe' ? ` Et il veut l'Europe.` : '');
+}
+/* Ce que la saison passée a fait à l'argent du club, en mots (fiche du mercato, bilan). */
+function cMotFinances(capR, capAvant, budF){
+  const dc = capR / (capAvant || 1) - 1, db = budF - 1;
+  const m = dc > .015 ? `la masse salariale monte de ${Math.round(dc * 100)} %`
+    : dc < -.015 ? `la masse salariale baisse de ${Math.round(-dc * 100)} %` : 'la masse salariale est maintenue';
+  const b = db > .015 ? `le budget de transfert prend ${Math.round(db * 100)} %`
+    : db < -.015 ? `le budget de transfert perd ${Math.round(-db * 100)} %` : 'le budget de transfert ne bouge pas';
+  return m + ', ' + b;
 }
 function cDireAxe(a){
   const v = cAxe(a);

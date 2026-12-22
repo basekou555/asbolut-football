@@ -734,6 +734,26 @@ function noterRangs(){
   });
   (S.ligue.autre || []).forEach(e => { e.rang = null; });
 }
+/* LES RECETTES D'UN CLUB (le propriétaire, 22/12/2026 : « la masse salariale dans la vraie
+   vie, elle se calcule en fonction des recettes du club, de l'investissement du
+   propriétaire »). Deux choses en points de stature, qui s'ajoutent à l'ancre (son
+   histoire) pour dire ce qu'il peut payer — et **jamais** à ce que vaut son effectif du
+   moment, sinon l'argent suit l'équipe et l'équipe suit l'argent :
+   - `rec`, ce que les dernières saisons ont rapporté : une bonne place se garde trois ou
+     quatre ans, une mauvaise aussi (rappel de 40 % par été, borné de −3 à +4) ;
+   - `proprio`, ce que le propriétaire met ou retire : rien la plupart du temps, beaucoup
+     pour un sur cinq, il ponctionne pour un sur huit, et le club change de mains un
+     été sur seize. Seul ton club en fait des salaires ; les autres en gardent la trace
+     pour le jour où tu les rejoins. */
+function tirerProprio(){
+  const t = Math.random();
+  return t < .2 ? dec1(rnd(1.5, 5)) : t < .33 ? -dec1(rnd(1, 3)) : 0;
+}
+function noterRecettes(e, rang, N){
+  const place = rang ? (N / 2 - rang) / (N / 2) : 0;
+  e.rec = dec1(clamp((e.rec || 0) * .6 + place * 1.6 + (rang === 1 ? .8 : 0), -3, 4));
+  if (e.proprio == null || Math.random() < .06) e.proprio = tirerProprio();
+}
 function promotionsRelegations(){
   const mienne = S.ligue.equipes || [], autre = S.ligue.autre || [];
   if (!monPays().d2) return renouvelerElite();
@@ -829,6 +849,7 @@ function faireVivreLigue(){
          et rappel vers son potentiel. La force n'est plus posée, elle **découle** de
          l'effectif une fois qu'il a vieilli et que le marché a fait son travail. */
       e.vise = clamp(e.force * .45 + e.pot * .55 + elan + rnd(-TIRAGE_CLUB, TIRAGE_CLUB), 42, 80);
+      noterRecettes(e, rang, N);
       if (!e.sq) e.sq = creerEffectifAdverse(e.force, pris);
       vieillirEffectif(e, pris);
       e.rang = null;
@@ -4733,9 +4754,10 @@ function bilanSuite(pos, note){
    confirmé quelques centaines, et une star quelques millions. */
 /* LE SALAIRE SUIT LE PAYS. `pays` est facultatif : sans lui on lit celui où tu joues,
    donc tous les appels existants continuent de dire la même chose. */
+function ageSal(age){ return age <= 19 ? .3 : age <= 21 ? .5 : age <= 23 ? .75 : age <= 31 ? 1 : age <= 33 ? .85 : .7; }
 function salaireDe(niv, age, force, div, pays, compresse){
   const base = Math.pow(Math.max(0, niv - 45) / 30, 2.6) * 3.2;
-  const ageF = age <= 19 ? .3 : age <= 21 ? .5 : age <= 23 ? .75 : age <= 31 ? 1 : age <= 33 ? .85 : .7;
+  const ageF = ageSal(age);
   const clubF = clamp(.45 + (force - 50) * .045, .35, 2.2);
   const era = typeof eraForYear === 'function' ? eraForYear(S ? S.annee : 2018) : { marketSize:1 };
   let x = base * ageF * clubF * ((div || 1) === 2 ? .45 : 1);

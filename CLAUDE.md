@@ -4508,6 +4508,52 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   dans un club qu'on vient de rejoindre, où personne n'a joué pour toi), zéro rendu douteux. Une
   photo d'avant ce lot n'a que buts et passes ; le reste revient l'été suivant.
 
+- **L'ARGENT D'UN CLUB SUIT SES RECETTES ET SES OBJECTIFS, PLUS SON EFFECTIF** (le propriétaire,
+  22/12/2026 : « la masse salariale et le budget de transfert, si pour les meilleurs clubs elle fait
+  que monter, ça crée un déséquilibre… dans la vraie vie elle se calcule en fonction des recettes du
+  club, de l'investissement du propriétaire », puis : « si une équipe atteint son objectif… ça
+  maintient sa masse salariale ; si elle surperforme… budget transfert et masse salariale en plus ;
+  et les trophées… au moins les quarts de la coupe, passer le premier tour de la Coupe d'Europe… si
+  c'est partiellement atteint, un aspect diminue et un aspect augmente »). Mesuré avant : le plafond
+  partait de la masse héritée ×1,12 chaque saison, et la masse suivait la courbe convexe des joueurs —
+  cinq points de mieux dans l'effectif triplaient les salaires, donc un club qui gagne voyait son
+  plafond grimper sans fin (masse/base **3,4 à 7** après quatre à huit ans).
+  - **Les recettes d'un club** (moteur.js, `noterRecettes()`, chaque été pour tous les clubs) :
+    `rec`, ses résultats récents (lissés, la place compte, le titre en plus), et `proprio`, son
+    propriétaire (un sur cinq investit, un sur huit se sert, retiré 6 % des étés). `cRecettes().st`
+    = ancre + rec + proprio : la **stature** du club, ce qu'il peut payer.
+  - **Un salaire se compare à la stature** (`cSalDe()`) : celui d'un joueur au niveau du club, puis
+    ×2 tous les dix points au-dessus (`C_SAL_ECART`), avec la courbe d'âge (`ageSal()`, extraite de
+    `salaireDe()`). La masse salariale (`cMasse()`) et les salaires des dossiers en découlent.
+    `cPlafondBase()` est la masse d'un effectif normal pour cette stature.
+  - **Les objectifs décident de l'argent de l'été suivant** (`cResultatsSaison()`, au bilan).
+    `cPoserObjectif()` pose aussi un objectif de **coupe** (`S.objCoupe` : les huitièmes, les quarts
+    ou les demies selon le rang de l'effectif) et d'**Europe** quand on y est (`S.objEuro` : sortir
+    des poules, ou les demies pour un des deux plus gros). Le championnat décide de la masse :
+    tenu → **au moins maintenue** (+3 % par place de mieux), manqué → −4 % par place. Le budget de
+    transfert lit tout : championnat ±5 % par place, coupe tenue +10 % et plus, manquée −12 %, Europe
+    +15 % ou −15 %, un trophée en plus. Et **la règle « partiellement atteint »** est forcée dans les
+    deux sens : championnat manqué mais une coupe tenue → le budget monte malgré tout ; championnat
+    tenu mais une coupe manquée → le budget baisse. La masse est bornée entre 0,85 et 1,7 fois la
+    base. Rangé dans `S.finances` (le nom `S.fin` était déjà pris par la fin de carrière), remis à
+    zéro quand on change de club, appliqué par `cPoserPlafond()` au début de la saison suivante.
+  - **À l'écran** : la fiche dit les objectifs de coupe et d'Europe pendant la saison
+    (`cDireObjectif()`) ; le bilan a un bloc **Ce que la saison rapporte au club** (chaque objectif,
+    ✅ ou ❌, et ce que ça fait à la masse et au budget, `cFinancesBilanHTML()`) ; le détail du budget
+    du mercato rappelle ce que la saison passée a rapporté et ce que le club gagne (`cMotRecettes()`).
+  - **Mesuré**, 10 carrières de 14 saisons : masse/base **0,82 à 1,18** pendant les cinq premières
+    années au même club (contre 3,4 à 7 avant) ; seuls les clubs qui réussissent huit ans de suite
+    montent à 1,65. Objectifs : tout tenu → masse +4 à +13 %, budget **+31 à +63 %** ; rien tenu →
+    masse −11 à −18 %, budget **−27 à −42 %** ; à moitié → masse −6 à −9 %, budget +7 à +11 %. Zéro
+    rendu douteux sur les bilans et les mercatos ; score = film **0 écart**, **0 but hors du terrain**
+    sur 938 matchs ; `tests/simulate.js` → `ERRORS: none`.
+  - **Aucune migration** : une sauvegarde d'avant n'a ni `finances` ni objectifs de coupe ; `cPlafond()`
+    les pose au premier besoin sur l'effectif qu'on paie. Vérifié sur une partie de la version en
+    ligne reprise à la 17ᵉ journée, deux saisons jouées, zéro erreur.
+  - **Ce qui reste** : le mode joueur·euse n'est pas touché (ses salaires gardent leur courbe), et un
+    club qui réussit longtemps grossit encore (jusqu'à 1,7 fois la base) — c'est voulu, mais le plafond
+    se règle là si l'écart redevient trop grand.
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.
