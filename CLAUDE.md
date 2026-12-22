@@ -4479,6 +4479,24 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   tiers du coût des faits ratés (`1/(1 + .5 × contributions)`). Mesuré après : **8,1**, moitié
   basse **10 %**, dernier 1 % ; sans contribution rien ne change. Aucune migration.
 
+- **LES SALAIRES DU COACH REVIENNENT SUR TERRE** (le propriétaire, 22/12/2026 : « la masse
+  salariale du Real Madrid est à 500 millions, et j'ai des joueurs qui peuvent avoir des
+  prétentions salariales de genre 80 millions »). La cause : la courbe des salaires est convexe
+  et multipliée par la richesse du club, puis par ×4 d'affichage depuis le 05/10 ; et le plafond
+  comptait les vingt-deux joueurs au niveau d'un titulaire. `salaireDe()` prend un sixième
+  paramètre `compresse` : au-dessus de `SEUIL_SAL` (1,5 en interne) le salaire suit une racine
+  (`haut()`), donc **rien ne change pour un club moyen** et seul le haut se tasse. Le mode
+  entraîneur·euse l'utilise partout (salaires, valeur, dossiers) ; le joueur·euse non (sa
+  boutique est calibrée sur la courbe actuelle). `cPlafondBase()` compte onze joueurs au niveau du
+  club et onze huit points en dessous. Mesuré, 8 carrières de 16 saisons, grands clubs depuis
+  2018 : le mieux payé **57 → 26 M€** de médiane (max **126 → 49**), masse salariale **411 → 298
+  M€** (max **1 422 → 688**), plafond max **2 246 → 828 M€**, la plus grosse valeur **199 →
+  122 M€** (max **439 → 214**), budget de transfert **136 → 74 M€** et prix du plus cher dossier
+  **163 → 103 M€**. Aucun plafond dépassé à l'ouverture d'été ; l'hiver, la progression des
+  joueurs pousse la masse au-dessus de la tolérance **3 fois sur 123** (avant : 4 au-dessus du
+  plafond sur 122). Zéro erreur, zéro rendu douteux. Aucune migration : le plafond est figé pour
+  la saison en cours et se recalcule à la suivante.
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.

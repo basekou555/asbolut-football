@@ -3267,7 +3267,7 @@ function cFinirPrepa(){
 const C_CAP_EFFECTIF = 22;
 /* Ce qu'un joueur gagne chez toi : la même formule que la tienne, donc la même
    échelle d'époque (francs avant 2002). */
-function cSalDe(j){ return salaireDe(j.niv, j.age, S.club.force, S.division || 1); }
+function cSalDe(j){ return salaireDe(j.niv, j.age, S.club.force, S.division || 1, null, true); }
 function cMasse(){ return (S.equipe || []).reduce((t, j) => t + cSalDe(j), 0); }
 /* LE PLAFOND SE POSE EN AOÛT, ET IL NE SUIT PAS TES DÉPENSES.
    Première version : `salaireDe(force) × 22 × 1.12` — ce qu'un club de cette force
@@ -3285,7 +3285,12 @@ function cMasse(){ return (S.equipe || []).reduce((t, j) => t + cSalDe(j), 0); }
    dépenser. Et il est **figé pour la saison** (`S.plafondMasse`) : c'était le défaut
    nommé de la 1.0 — « chaque recrue relevait le plafond, qui autorisait la suivante ». */
 function cPlafondBase(){
-  return salaireDe(S.club.force, 27, S.club.force, S.division || 1) * C_CAP_EFFECTIF * 1.12;
+  /* Un effectif type : onze au niveau du club, onze huit points en dessous. Avant, les
+     vingt-deux étaient comptés au niveau d'un titulaire, donc le plafond d'un grand
+     club passait le milliard (22/12/2026). */
+  const f = S.club.force, d = S.division || 1;
+  return (salaireDe(f, 27, f, d, null, true) + salaireDe(f - 8, 27, f, d, null, true))
+    * C_CAP_EFFECTIF / 2 * 1.12;
 }
 function cPoserPlafond(){
   S.plafondMasse = Math.max(cPlafondBase(), cMasse() * 1.12);
@@ -3300,7 +3305,7 @@ function cPlafondDur(){ return cPlafond() * C_TOLERANCE_MASSE; }
    d'époque sans la recalculer, avec la courbe des valeurs : un jeune se paie cher
    parce qu'on achète ce qu'il sera, un trentenaire ne se paie presque plus. */
 function cValeur(niv, age){
-  const sal = salaireDe(niv, age, 62, 1);
+  const sal = salaireDe(niv, age, 62, 1, null, true);
   const k = age <= 21 ? 7 : age <= 24 ? 6 : age <= 28 ? 4.5 : age <= 31 ? 2.6 : age <= 33 ? 1.3 : .6;
   return Math.max(.002, sal * k);
 }
@@ -3586,7 +3591,7 @@ function cCibles(budget, hiver){
     if (pris.has(d.nom)) d.nom = nomAdverse(pris);
     l.push(d);
   }
-  l.forEach(x => { x.sal = Math.round(salaireDe(x.niv, x.age, S.club.force, S.division || 1)
+  l.forEach(x => { x.sal = Math.round(salaireDe(x.niv, x.age, S.club.force, S.division || 1, null, true)
     * (x.salMult || 1) * 1000) / 1000; });
   /* Faisable d'abord, hors de portée en dernier — c'est le tri de la 1.0, et c'est
      celui qu'il avait validé : on ne veut pas feuilleter dix dossiers injouables.

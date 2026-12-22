@@ -4732,14 +4732,28 @@ function bilanSuite(pos, note){
    confirmé quelques centaines, et une star quelques millions. */
 /* LE SALAIRE SUIT LE PAYS. `pays` est facultatif : sans lui on lit celui où tu joues,
    donc tous les appels existants continuent de dire la même chose. */
-function salaireDe(niv, age, force, div, pays){
+function salaireDe(niv, age, force, div, pays, compresse){
   const base = Math.pow(Math.max(0, niv - 45) / 30, 2.6) * 3.2;
   const ageF = age <= 19 ? .3 : age <= 21 ? .5 : age <= 23 ? .75 : age <= 31 ? 1 : age <= 33 ? .85 : .7;
   const clubF = clamp(.45 + (force - 50) * .045, .35, 2.2);
   const era = typeof eraForYear === 'function' ? eraForYear(S ? S.annee : 2018) : { marketSize:1 };
-  return Math.max(.004, base * ageF * clubF * ((div || 1) === 2 ? .45 : 1) * (era.marketSize || 1)
+  let x = base * ageF * clubF * ((div || 1) === 2 ? .45 : 1);
+  if (compresse) x = haut(x);
+  return Math.max(.004, x * (era.marketSize || 1)
     * facteurPays(pays || paysCourant(), S ? S.annee : 2018));
 }
+/* LE HAUT DE LA COURBE, RAMENÉ À LA VRAIE VIE (le propriétaire, 22/12/2026 : « la masse
+   salariale du Real Madrid, elle est à 500 millions… et là j'ai des joueurs qui peuvent
+   avoir des prétentions salariales de genre 80 millions »). La courbe est convexe en
+   niveau **et** multipliée par la richesse du club : mesuré en Angleterre en 2024, un
+   joueur à 84 dans un club à 78 réclamait **118 M€** par an, et le plafond salarial d'un
+   club à 78 valait **1,9 Md€**. Sous `SEUIL_SAL` rien ne change (un club moyen paie
+   pareil) ; au-dessus, on passe à la racine carrée. Mesuré après : la star d'un grand
+   club anglais à 44 M€, un titulaire à 27 M€, et la valeur d'un très grand joueur à
+   150 M€ au lieu de 308. Lu par le mode entraîneur·euse seulement : le salaire du
+   joueur·euse a son économie (la boutique) calibrée sur l'ancienne courbe. */
+const SEUIL_SAL = 1.5;
+function haut(x){ return x <= SEUIL_SAL ? x : SEUIL_SAL * Math.sqrt(x / SEUIL_SAL); }
 /* La monnaie, à l'échelle de l'époque (francs avant 2002) et à la virgule française
    comme tous les autres nombres du jeu. */
 function sous(v){
