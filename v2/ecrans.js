@@ -1036,7 +1036,19 @@ function faitsHTML(f){
 }
 function filmHTML(m){
   const lignes = [];
-  m.evs.forEach(e => {
+  /* Un fait de match et l'événement qu'il a produit tiennent sur une ligne : le fait
+     devient la légende de son but, de son arrêt, de son carton. */
+  const legende = {}, fusionnes = new Set();
+  (m.moments || []).forEach(f => {
+    if (f.choix == null) return;
+    const e = m.evs.find(x => x.fait === f.id);
+    if (!e) return;
+    legende[m.evs.indexOf(e)] = `${f.chaud ? '<b>Sous pression</b> · ' : ''}${esc(f.choix)} — ${esc(f.txt || '')}`;
+    fusionnes.add(f);
+  });
+  const avecLegende = (i, l) => { if (legende[i] != null){ l.t += ` — <i>${legende[i]}</i>`; l.moi = true; } return l; };
+  m.evs.forEach((e, i) => {
+    const n0 = lignes.length;
     const eux = !e.nous, qui = e.qui || (eux ? `un joueur de ${m.adv.nom}` : "un coéquipier");
     if (e.type === 'but') lignes.push({ min:e.min, moi:!!(e.moi || e.passeMoi), ico:'⚽',
       t: (e.moi ? `<b>Ton but</b>` : e.passeMoi ? `But de ${esc(qui)}, <b>sur ta passe</b>`
@@ -1053,6 +1065,7 @@ function filmHTML(m){
     if (e.type === 'penratee') lignes.push({ min:e.min, moi:!!e.moi, ico:'❌',
       t: e.moi ? `<b>Ton penalty</b> — manqué` : `Penalty manqué par ${esc(qui)}` });
     if (e.type === 'blessure') lignes.push({ min:e.min, moi:false, ico:'🩼', t: `Sortie sur blessure — ${esc(qui)}` });
+    if (lignes.length > n0) avecLegende(i, lignes[n0]);
   });
   // le coach change : ça fait vivre le groupe, et ça te concerne quand c'est toi
   (m.chgVus || []).forEach(c => {
@@ -1063,7 +1076,7 @@ function filmHTML(m){
         : c.moiS ? `<b>Tu sors</b>, ${esc(c.e)} entre`
         : `${esc(c.e)} entre, ${esc(c.s)} sort`) + tact });
   });
-  m.moments.forEach(f => lignes.push({ min:f.min, moi:true, ico: f.reussi ? '🎯' : '💨',
+  m.moments.filter(f => !fusionnes.has(f)).forEach(f => lignes.push({ min:f.min, moi:true, ico: f.reussi ? '🎯' : '💨',
     t: `${f.chaud ? '<b>' + (f.reussi ? 'Sous pression' : 'Sous pression') + '</b> · ' : ''}${esc(f.choix)} — ${esc(f.txt || '')}` }));
   if (m.perduLeFil) lignes.push({ min:m.perduLeFil + 1, moi:true, ico:'🌫️',
     t: `<b>Tu as perdu le fil</b> — ${90 - m.perduLeFil >= 20 ? "vingt minutes à côté de la partie" : "la fin du match à côté de la partie"}` });

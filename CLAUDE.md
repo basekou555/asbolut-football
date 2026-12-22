@@ -4436,6 +4436,15 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     coach (« Penalty pour X » et rien), comme avant ; l'égalisation tardive est rare (0,4 %) parce
     que le football l'est.
 
+- **UN FAIT DE MATCH ET SON BUT TIENNENT SUR UNE LIGNE** (le propriétaire, 22/12/2026, capture à
+  l'appui : « j'ai pas 3 buts sur ce match »). Il en avait deux, et le compteur le disait ; mais le
+  film montrait « Ton but » à la 32ᵉ puis, à la même minute, « 🎯 Frapper — Au fond. » : deux lignes
+  pour un seul but, qui se lisaient comme trois. `ecrireFait()` marque ce qu'il écrit (`e.fait`,
+  l'identifiant du fait) et `filmHTML()` pose le fait en légende de son événement (« ⚽ Ton but —
+  Reprendre de volée — Lucarne. »). Un fait sans événement garde sa ligne. Mesuré, 816 matchs :
+  un ⚽ par but **816 fois sur 816**, 315 faits joués, chacun sur **une** ligne, 93 fusionnés, zéro
+  rendu douteux. Aucune migration : un match d'avant garde ses deux lignes.
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.

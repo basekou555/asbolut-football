@@ -3452,6 +3452,14 @@ function suiteMatch(){
 function ecrireFait(m, f, quoi){
   const min = f.min;
   const tri = () => m.evs.sort((a, b) => a.min - b.min);
+  /* Ce que le fait écrit porte son identifiant : le film affiche alors le fait et son
+     but sur une seule ligne. Deux lignes (« Ton but » puis « Frapper — au fond ») se
+     lisaient comme deux buts (le propriétaire, 22/12/2026 : « j'ai pas 3 buts »). */
+  const avant = new Set(m.evs);
+  try { ecrireFaitQuoi(m, f, quoi, min, tri); }
+  finally { m.evs.forEach(e => { if (!avant.has(e) && e.fait == null) e.fait = f.id; }); }
+}
+function ecrireFaitQuoi(m, f, quoi, min, tri){
   quoi.forEach(k => {
     if (k === 'but'){
       m.bn++; m.buts++;
