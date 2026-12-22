@@ -543,21 +543,44 @@ function celSit(ico, nom, txt, cle, pq){
    disent la même chose. On garde la photo des phrases de la semaine passée (`S.sitVu`,
    une fois par journée) et on ne remonte que celles qui ont changé, sans leur ligne
    d'explication ; tout le reste est replié, intact, sous « Toute ta situation ». */
+/* CE QUI BOUGE SANS CHANGER DE MOT (le propriétaire, 22/12/2026 : « on voit jamais si
+   ma fraîcheur est modifiée… si je suis passé troisième à quatrième dans la hiérarchie,
+   on voit pas ces changements-là »). Deux défauts : (1) on ne comparait que les phrases,
+   et une phrase est une bande — la fraîcheur peut perdre quinze points sans quitter
+   « En jambes » ; (2) le rang au poste n'était pas une case, donc jamais comparé. Une
+   case peut maintenant porter un nombre caché (`n`, jamais affiché) : s'il a bougé d'au
+   moins `seuil`, la case remonte avec la direction en mots. `prio` range ce qui compte
+   d'abord : ta place et tes jambes avant les jauges. */
+function chiffreSit(nom, n, seuil, sens, prio){
+  const c = SIT_COLLECT && [...SIT_COLLECT].reverse().find(x => x.nom === nom);
+  if (c && n != null && isFinite(n)) Object.assign(c, { n, seuil, sens, prio });
+}
+const SENS_JAUGE = (h, b) => d => d > 0 ? h : b;
 function sitCourte(complet){
   const cases = SIT_COLLECT || []; SIT_COLLECT = null;
   const cle = `${S.annee}-${S.journee}`;
-  const now = {}; cases.forEach(c => { now[c.nom] = c.txt; });
+  const now = {}; cases.forEach(c => { now[c.nom] = c.n == null ? c.txt : { t: c.txt, n: c.n }; });
   if (S.sitVuJ !== cle){ S.sitPrec = S.sitVu || null; S.sitVu = now; S.sitVuJ = cle; }
   const prec = S.sitPrec;
-  const bouge = prec ? cases.filter(c => prec[c.nom] !== c.txt) : cases.slice(0, 4);
-  const vus = bouge.slice(0, 6);
+  /* une photo d'avant ce lot ne porte que des phrases : elle se lit toujours */
+  const pt = v => v && typeof v === 'object' ? v.t : v;
+  const pn = v => v && typeof v === 'object' ? v.n : null;
+  const bouge = prec ? cases.map(c => {
+    const a = prec[c.nom], an = pn(a);
+    const d = c.n != null && an != null ? c.n - an : 0;
+    const sens = c.sens && Math.abs(d) >= c.seuil ? c.sens(d, an, c.n) : '';
+    return pt(a) === c.txt && !sens ? null : { ...c, sens };
+  }).filter(Boolean).map((c, i) => ({ c, i }))
+    .sort((x, y) => ((x.c.prio ?? 50) - (y.c.prio ?? 50)) || x.i - y.i).map(x => x.c)
+    : cases.filter(c => !c.cache).slice(0, 4);
+  const vus = bouge.slice(0, 8);
   const tete = !prec ? "Où tu en es" : vus.length ? "Ce qui a bougé depuis la semaine dernière"
     : "Rien n'a bougé depuis la semaine dernière.";
   return `<div class="card sit-court">
     <div class="step">Ta situation</div>
     <p class="sub" style="margin:0 0 8px">${esc(tete)}</p>
     ${vus.length ? `<div class="sit">${vus.map(c => `<div${c.cle ? ' class="cle"' : ''}><span class="k">${c.ico} ${esc(c.nom)}</span>
-      <span class="v">${esc(c.txt)}</span></div>`).join('')}</div>` : ''}
+      <span class="v">${c.sens ? `<b>${esc(c.sens)}</b> ` : ''}${esc(c.txt)}</span></div>`).join('')}</div>` : ''}
     <details class="fold sit-tout"><summary>Toute ta situation</summary>${complet}</details>
   </div>`;
 }
@@ -612,6 +635,25 @@ function situationHTML(ouvert){
   const ach = (S.vie && S.vie.achats) || [];
   const pet = (S.vie && S.vie.petites) || [];
   const chs = ((S.vie && S.vie.chantiers) || []).filter(x => !x.coule);
+  /* Ce qui bouge sans changer de mot : le nombre reste caché, seule la direction se dit. */
+  liensVus().forEach(k => chiffreSit(LIEN_NOM[k], S.liens[k], 3,
+    SENS_JAUGE("En hausse depuis la semaine dernière.", "En baisse depuis la semaine dernière."), 40));
+  chiffreSit("Les tiens", S.vie && S.vie.proches, 3,
+    SENS_JAUGE("Ça se resserre avec les tiens.", "Tu t'éloignes un peu des tiens."), 45);
+  chiffreSit("Ta ligne", S.lignes[cle], 3,
+    SENS_JAUGE("L'entente a monté cette semaine.", "L'entente a baissé cette semaine."), 30);
+  chiffreSit("Fra\u00eecheur", S.etats.fraicheur, 6,
+    SENS_JAUGE("Plus frais que la semaine dernière.", "Moins frais que la semaine dernière."), 10);
+  chiffreSit("Mental", S.moi.base.ment, 1.5,
+    SENS_JAUGE("Ta tête se recharge.", "Ta tête s'est entamée cette semaine."), 20);
+  /* Ta place au poste : la hiérarchie est affichée plus bas, mais elle n'était pas une
+     case, donc jamais comparée. Elle ne se rend pas dans la fiche (elle y est déjà en
+     entier) : elle n'existe que pour « ce qui a bougé ». */
+  if (SIT_COLLECT && monPoste().length >= 2){
+    const r = monRang();
+    SIT_COLLECT.push({ ico: '\u{1F3AF}', nom: "Ta place", txt: direRang(), n: r.rang, seuil: 1, prio: 0,
+      sens: (d, a, b) => d < 0 ? `Tu passes de ${rangOrd(a)} \u00e0 ${rangOrd(b)}.` : `Tu recules de ${rangOrd(a)} \u00e0 ${rangOrd(b)}.` });
+  }
   const hors = celSit('\u{1F4B0}', "Ton compte", `${sous(S.argent || 0)} de côté. `
       + (S.vie && S.vie.entretien ? `Ton staff coûte ${sous(S.vie.entretien)} par an.`
         : `La boutique ouvre à la trêve d'hiver et en juin.`))

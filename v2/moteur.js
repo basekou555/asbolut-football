@@ -6123,9 +6123,10 @@ function monRang(){
   const l = monPoste();
   return { rang: l.findIndex(x => x.moi) + 1, sur: l.length, places: FORMATION[S.moi.poste] };
 }
+const rangOrd = n => n === 1 ? '1er' : `${n}\u1d49`;
 function direRang(){
   const r = monRang();
-  return `${r.rang}\u1d49 sur ${r.sur} \u00e0 ton poste, ${r.places} place${r.places > 1 ? 's' : ''} dans le onze.`;
+  return `${rangOrd(r.rang)} sur ${r.sur} \u00e0 ton poste, ${r.places} place${r.places > 1 ? 's' : ''} dans le onze.`;
 }
 function direCommentMonter(){
   const r = monRang();

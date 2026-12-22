@@ -4445,6 +4445,20 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   un ⚽ par but **816 fois sur 816**, 315 faits joués, chacun sur **une** ligne, 93 fusionnés, zéro
   rendu douteux. Aucune migration : un match d'avant garde ses deux lignes.
 
+- **« CE QUI A BOUGÉ » VOIT LA FRAÎCHEUR ET TON RANG** (le propriétaire, 22/12/2026 : « on voit
+  jamais si ma fraîcheur est modifiée… si je suis passé de troisième à quatrième dans la
+  hiérarchie »). Trois causes : on ne comparait que les **phrases**, or une phrase est une bande
+  (la fraîcheur perd quinze points sans quitter « En jambes ») ; le rang au poste n'était **pas
+  une case**, donc jamais comparé ; et l'affichage s'arrêtait à six cases, prises dans l'ordre de
+  la fiche (les jauges d'abord). Une case porte maintenant un nombre caché (`chiffreSit()`,
+  jamais affiché) : s'il a bougé d'un seuil, elle remonte avec la direction en mots (« Plus frais
+  que la semaine dernière », « Tu passes de 3ᵉ à 2ᵉ »). Rang, fraîcheur, mental, ta ligne, les
+  jauges et les tiens ; tri par importance (`prio` : ta place, puis la fraîcheur) ; huit cases au
+  plus. `rangOrd()` écrit « 1er ». Mesuré, 528 semaines de joueur·euse : rang changé **67 fois,
+  vu 67** ; fraîcheur changée de 6 points ou plus **138 fois, vue 138** ; zéro rendu douteux. Mode
+  entraîneur·euse rendu sur 30 semaines, zéro erreur (seule la limite passe de six à huit). Aucune
+  migration : une photo d'avant ne porte que des phrases et se lit toujours.
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.
