@@ -4766,9 +4766,21 @@ function salaireDe(niv, age, force, div, pays, compresse){
   const clubF = clamp(.45 + (force - 50) * .045, .35, 2.2);
   const era = typeof eraForYear === 'function' ? eraForYear(S ? S.annee : 2018) : { marketSize:1 };
   let x = base * ageF * clubF * ((div || 1) === 2 ? .45 : 1);
-  if (compresse) x = haut(x);
-  return Math.max(.004, x * (era.marketSize || 1)
+  if (compresse !== false) x = haut(x);
+  return Math.max(salaireMin(div, age, pays), x * (era.marketSize || 1)
     * facteurPays(pays || paysCourant(), S ? S.annee : 2018));
+}
+/* UN SALAIRE MINIMUM PAR DIVISION (le propriétaire, 23/12/2026, sur le salaire d'un coach dans
+   un petit club). La courbe des salaires tombe à son plancher sous le niveau 50 : un club de
+   bas de Ligue 1 payait donc tout son effectif quelques milliers d'euros par an, et sa masse
+   salariale entière valait moins que son entraîneur (179 % mesurés à force 42). Un joueur de
+   l'élite touche au moins un vrai salaire de pro, un joueur de D2 un salaire modeste ; l'âge,
+   l'époque et le pays le modulent comme le reste. */
+const SAL_MIN_D1 = .12, SAL_MIN_D2 = .035;
+function salaireMin(div, age, pays){
+  const era = typeof eraForYear === 'function' ? eraForYear(S ? S.annee : 2018) : { marketSize:1 };
+  return ((div || 1) === 2 ? SAL_MIN_D2 : SAL_MIN_D1) * ageSal(age == null ? 27 : age)
+    * (era.marketSize || 1) * facteurPays(pays || paysCourant(), S ? S.annee : 2018);
 }
 /* LE HAUT DE LA COURBE, RAMENÉ À LA VRAIE VIE (le propriétaire, 22/12/2026 : « la masse
    salariale du Real Madrid, elle est à 500 millions… et là j'ai des joueurs qui peuvent
@@ -4778,8 +4790,12 @@ function salaireDe(niv, age, force, div, pays, compresse){
    club à 78 valait **1,9 Md€**. Sous `SEUIL_SAL` rien ne change (un club moyen paie
    pareil) ; au-dessus, on passe à la racine carrée. Mesuré après : la star d'un grand
    club anglais à 44 M€, un titulaire à 27 M€, et la valeur d'un très grand joueur à
-   150 M€ au lieu de 308. Lu par le mode entraîneur·euse seulement : le salaire du
-   joueur·euse a son économie (la boutique) calibrée sur l'ancienne courbe. */
+   150 M€ au lieu de 308. D'abord lu par le mode entraîneur·euse seulement ; **appliqué au
+   joueur·euse aussi depuis le 23/12/2026** (le propriétaire : « est-ce que côté joueur, ça
+   continue à monter infiniment pour les gros clubs ? »). Mesuré avant, douze carrières
+   depuis 2010 : 21 M€ de médiane entre 26 et 29 ans, jusqu'à 49 M€, et un compte de 131 à
+   830 M€ en fin de carrière — les prix de la boutique étant fixes depuis le 19/12, plus rien
+   n'y coûtait rien. La compression est désormais la règle ; `compresse === false` la retire. */
 const SEUIL_SAL = 1.5;
 function haut(x){ return x <= SEUIL_SAL ? x : SEUIL_SAL * Math.sqrt(x / SEUIL_SAL); }
 /* La monnaie, à l'échelle de l'époque (francs avant 2002) et à la virgule française

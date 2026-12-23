@@ -4571,7 +4571,7 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   - **Le salaire du coach** suit la masse salariale : compressé au-dessus de `C_SAL_HAUT` = .8.
     Mesuré : **12 M€ dans un club de force 66 et plus, 6,6 % de la masse salariale**. Reste à décider :
     dans un petit club (force < 55) le coach touche 0,94 M€, à peu près la masse salariale entière de
-    l'effectif ; et la durée du contrat du coach n'est pas modélisée.
+    l'effectif *(réglé le 23/12/2026, voir plus bas)*.
   - **« Ce qui a bougé » dit ce que chaque départ a rapporté**, et une bonne saison fait monter le prix
     de vente (`cFormeVente()`).
   - **Un jeune du centre signe un premier contrat** (« dans un grand club ils arrivent avec des contrats
@@ -4589,6 +4589,39 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     de force, **5,1** de 62 à 68, **7,4 sur 12** au-dessus de 68 — un grand club ne paie pas tout le
     monde au plus haut, il choisit. Zéro erreur, invariants du coach à zéro (score = film, buts hors du
     terrain, notes), `tests/simulate.js` → `ERRORS: none`. **Aucune migration** : un niveau absent vaut 1.
+
+- **LES SALAIRES TIENNENT AUX DEUX BOUTS, ET LE COACH A UN CONTRAT** (le propriétaire, 23/12/2026 :
+  « tu me recommandes quoi pour le salaire des coachs dans les petits clubs et pour la durée du
+  contrat ? Et côté joueur… est-ce que ça continue à monter infiniment pour les gros clubs ? », puis
+  « fais les trois dans cet ordre et fusionne »).
+  1. **Le joueur·euse a la même compression du haut que le coach** : `salaireDe()` passe par `haut()`
+     sauf si on lui dit `compresse === false`. Mesuré, 6 carrières de 14 saisons depuis 2010 : salaire
+     médian **0,5 M€ à 18-21 ans, 12 à 22-25, 14 à 26-29**, le plus haut d'une carrière **11 à 34 M€**
+     (au lieu de grimper sans fin dans les grands clubs). La boutique, à prix fixes, ne bouge pas.
+  2. **Un salaire minimum par division** (`salaireMin()`, `SAL_MIN_D1` = .12, `SAL_MIN_D2` = .035,
+     modulé par l'âge, l'époque et le pays) : sous le niveau 50 la courbe tombait à zéro, donc un petit
+     club payait tout son effectif quelques milliers d'euros. **Le salaire du coach devient une part de
+     la masse salariale du club** (`cSalaireDe()` : 3,5 %, jusqu'à +2,5 points avec le palmarès, la
+     presse ±15 %, plancher à 1,2 fois le minimum). Mesuré, 8 carrières de coach : dans un club sous 55
+     de force, **0,49 M€ et 5,3 % de la masse** (contre 0,94 et 84 %) ; au-dessus de 66, **13,5 M€ et
+     8 %**. Ce que ça coûte : un coach débutant est plus pauvre (compte 0,35 M€ au lieu de 1,2 au
+     départ).
+  3. **Le contrat du coach dure un à trois ans** (`S.ccontrat`, les saisons qui restent, celle en cours
+     comprise ; décompté une fois par été dans `cOuvrirEte()`). Les offres d'été portent 1 à 3 ans
+     (3 avec la promesse « on ne te juge pas en novembre »), les appels en cours de saison la fin de
+     saison plus 1 ou 2 ans. **Viré, le club te doit 60 % du salaire des saisons qui restaient**
+     (`C_INDEMNITE`), versé tout de suite et dit sur l'écran du renvoi. **Partir sous contrat, c'est
+     être racheté** (`cRachat()`, 80 % du reste, au prorata en cours de saison) : l'offre le dit, le
+     journal aussi. **Un an avant la fin, le président décide** (`cModeContrat()`) : à 45 de confiance
+     et plus il prolonge (l'onglet « Ton club » propose deux ou trois ans), en dessous il ne propose
+     rien et on finit l'année ; au terme, sous 55, le contrat n'est pas renouvelé et l'on est libre.
+     Mesuré, 8 carrières de 14 saisons : l'onglet « Ton club » en mode *prolonge* 43 fois, *fin* 7,
+     *en cours* 22 ; 15 renvois dont 12 avec indemnité ; 8 contrats arrivés au bout sans
+     renouvellement ; 21 rachats ; durées signées 1 an ×15, 2 ans ×54, 3 ans ×30 ; zéro erreur, zéro
+     texte cassé.
+  - **Vérifié** : invariants du coach à zéro (score = film, buts hors du terrain, notes) ;
+    `tests/simulate.js` → `ERRORS: none` ; staff par niveaux et anciennes sauvegardes rejoués.
+    **Aucune migration** : une sauvegarde sans `ccontrat` vaut deux saisons de contrat.
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).

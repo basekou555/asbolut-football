@@ -98,6 +98,11 @@ function cSituationHTML(ouvert){
       st.map(c => `${c.ico} ${minuscule(c.quoi)}`)
         .concat(pt.map(c => `${c.ico} ${minuscule(c.quoi)}`)).join(' · '), 'poche',
       "Ce que tu t'offres à toi : l'attaché de presse, l'agent, et ce qui ne dure que six mois.") : '',
+    celSit('✍️', "Ton contrat", cContratReste() > 1
+      ? `${sous(S.salaire || 0)} par an, jusqu'en juin ${S.annee + cContratReste()}.`
+      : `${sous(S.salaire || 0)} par an. Il finit en juin.`, 'ctr',
+      cContratReste() > 1 ? "Viré avant la fin, le club te doit une indemnité ; un autre club devra te racheter."
+        : "Un an avant la fin, le club prolonge ou ne propose rien. Le président décide."),
     tr.length ? celSit('🏗️', "Ce que tu as bâti", tr.map(x => x.nom).join(' · '), 'ch',
       "C'est la seule chose du parcours qui te survit.") : '',
   ].filter(Boolean).join('');
@@ -463,6 +468,9 @@ function ecranCVire(){
     <p class="narr">${S.liens.presse > 56
       ? `La presse n'a pas chargé. C'est ce qui fera qu'un téléphone sonnera — peut-être avant l'été : d'autres clubs vont craquer en route.`
       : `Personne n'a pris ta défense. D'autres présidents vont virer leur entraîneur d'ici mai ; il faudra qu'on pense à toi.`}</p>
+    <p class="narr">💰 ${S.vire.indemnite
+      ? `Le club te paie jusqu'en juin, et te doit ${sous(S.vire.indemnite)} pour ${S.vire.restait} saison${S.vire.restait > 1 ? 's' : ''} de contrat qui restai${S.vire.restait > 1 ? 'ent' : 't'}. C'est sur ton compte.`
+      : `Ton contrat finissait en juin : le club te paie jusque-là, rien de plus.`}</p>
     <div class="btn-row"><button class="btn ghost" onclick="ouvrirJournal()">📓 Le journal</button>
       <button class="btn" onclick="cApresVirage()">La suite →</button></div>
   </div>${cCarriereHTML()}`;
@@ -508,15 +516,20 @@ function ecranCOffres(){
     <div class="big-ico">✍️</div>
     <h2>Ton club · ${esc(o.nom)}</h2>
     ${negoDitHTML()}
-    <p class="narr">Ce que ${esc(o.nom)} met sur la table pour que tu restes. Le montant suit ce que le président pense de toi.</p>
+    <p class="narr">${o.mode === 'cours' ? `Tu es sous contrat : encore ${o.ans} saisons ici, au même salaire. Tu peux tenter de le renégocier.`
+      : o.mode === 'fin' ? `Il te reste une saison de contrat, et le président ne propose pas de prolonger. Si tu restes, c'est ta dernière année ici — l'été prochain, tu seras libre.`
+      : o.mode === 'prolonge' ? `Il te reste une saison de contrat : ${esc(o.nom)} te propose de prolonger. Le montant suit ce que le président pense de toi.`
+      : `Ton contrat arrive à son terme, et ${esc(o.nom)} te propose d'en signer un nouveau. Le montant suit ce que le président pense de toi.`}</p>
     <div class="sit">
       ${celSit('🪜', "La division", nomDivision(o.division), 'd', null)}
       ${celSit('📋', "L'an dernier", prec && prec.club === o.nom
         ? `On te demandait ${cOrd(prec.objectif || S.objectif)}, tu as fini ${cOrd(prec.pos)}.` : `On te demandait ${cOrd(S.objectif)}.`, 'o', null)}
-      ${celSit('💰', "Le contrat", `Aujourd'hui ${sous(S.salaire || 0)} par an. Pour rester : ${sous(o.salaire)}${r >= 1.06 ? ', une hausse.' : r <= .94 ? ', une baisse.' : ', à peu près pareil.'}`, 's', null)}
+      ${celSit('💰', "Le contrat", o.mode === 'cours' || o.mode === 'fin'
+        ? `${sous(o.salaire)} par an, encore ${o.ans} saison${o.ans > 1 ? 's' : ''}.`
+        : `Aujourd'hui ${sous(S.salaire || 0)} par an. Pour rester : ${sous(o.salaire)}${r >= 1.06 ? ', une hausse' : r <= .94 ? ', une baisse' : ', à peu près pareil'}, ${o.ans} ans.`, 's', null)}
       ${celSit('🧱', "L'effectif", "Ton groupe : tu le connais, et il te connaît.", 'e', null)}
     </div>
-    ${negoHTML(o)}
+    ${o.mode === 'fin' ? '' : negoHTML(o)}
     <p class="sub">${autres ? "Les autres clubs sont dans les onglets : signer ici, c'est les laisser." : "Si tu restes, c'est à ce prix-là."}</p>
     <div class="btn-row"><button class="btn" onclick="cSignerOffre()">Rester à ${esc(o.nom)}</button></div>
     ${raccrocherHTML('cRaccrocher')}
@@ -538,11 +551,12 @@ function ecranCOffres(){
     <div class="sit">
       ${celSit('🪜', "La division", o.pays ? nomChampionnat(o.pays, S.annee) : nomDivision(o.division), 'd', null)}
       ${celSit('📋', "Ce qu'on te demande", cObjectifsOffreTexte(o), 'o', null)}
-      ${celSit('💰', "Le contrat", `${sous(o.salaire)} par an, ${o.ans} an${o.ans > 1 ? 's' : ''}. ${cMotSalaire(o)}${actuel ? ` Ton club te propose ${sous(actuel.salaire)} pour rester.` : ''}`, 's', null)}
+      ${celSit('💰', "Le contrat", `${sous(o.salaire)} par an, ${o.ans} an${o.ans > 1 ? 's' : ''}. ${cMotSalaire(o)}${actuel ? ` Ton club te propose ${sous(actuel.salaire)} pour rester.` : ''}${!S.libre && cContratReste() > 0
+        ? ` Tu es sous contrat : ${esc(o.nom)} paierait ${sous(cRachat())} pour te faire venir.` : ''}`, 's', null)}
       ${celSit('🧱', "L'effectif", cMotEffectif(o), 'e', null)}
     </div>
     ${negoHTML(o)}
-    <p class="sub">${S.libre ? `Tu es libre. ${reste > 0 ? `Il reste quelque chose derrière, tu ne sais pas quoi.` : `C'est peut-être la dernière.`}`
+    <p class="sub">${S.libre ? `Tu es libre${S.contratFini ? ` : ton contrat à ${esc(S.club.nom)} est arrivé à son terme et le président ne l'a pas renouvelé` : ''}. ${reste > 0 ? `Il reste quelque chose derrière, tu ne sais pas quoi.` : `C'est peut-être la dernière.`}`
       : `Tu as encore un banc : pour y rester, c'est l'onglet « Ton club ».`}</p>
     <div class="btn-row">
       ${S.libre ? `<button class="btn ghost" onclick="cPasserOffre()">Refuser</button>` : ''}

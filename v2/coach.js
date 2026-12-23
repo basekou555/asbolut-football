@@ -395,6 +395,7 @@ function cNouvellePartie(c){
   cPoserObjectif();
   cPoserPlafond();
   poserSalaire(cSalaire());
+  S.ccontrat = 2;
   S.vie.anVie = S.annee;
   jrn('debut', `${S.moi.nom}, entraîneur·euse de ${S.club.nom}. ${nomDivision()}, objectif ${S.objectif}ᵉ.`);
   /* LA PREMIÈRE SAISON A SON MERCATO AUSSI. Un entraîneur qui signe recrute — et
@@ -589,7 +590,23 @@ function cObjectifsTexte(){
    cher, et c'est la seule chose du métier qui s'accumule. */
 const C_SAL_BASE = .22, C_SAL_PENTE = 10.5, C_SAL_HAUT = .8;
 /* `pays` est facultatif : sans lui on lit celui où tu entraînes. */
+/* LE BANC SE PAIE EN PART DE LA MASSE SALARIALE (le propriétaire, 23/12/2026 : « tu me
+   recommandes quoi pour le salaire des coachs dans les petits clubs ? »). La courbe à soi
+   ci-dessous ne regardait pas ce que le club paie ses joueurs : mesuré, un coach touchait
+   179 % de la masse d'un club de force 42 et 3 % de celle d'un grand. Un entraîneur vaut une
+   part de ce que son club met sur le terrain — 3,5 % au départ, jusqu’à 6 % avec un palmarès —
+   modulée par la presse, avec un plancher un peu au-dessus du salaire minimum de la division. */
+const C_PART_MASSE = .035, C_PART_PALMARES = .025;
 function cSalaireDe(force, div, presse, pays){
+  const c = S.carriere || { titres:0, coupes:0 };
+  const masse = salaireDe(force, 27, force, div || 1, pays || S.pays || 'FR', true)
+    * (1 + Math.exp(-8 * C_SAL_ECART)) * C_CAP_EFFECTIF / 2;
+  const part = C_PART_MASSE + Math.min(C_PART_PALMARES, (c.titres || 0) * .005 + (c.coupes || 0) * .002);
+  const x = masse * part * clamp(1 + ((presse == null ? 50 : presse) - 50) * .006, .8, 1.15);
+  return Math.round(Math.max(1.2 * salaireMin(div || 1, 40, pays || S.pays || 'FR'), x) * 1000) / 1000;
+}
+/* L'ancienne courbe, gardée pour mémoire et pour comparer : elle n'est plus appelée. */
+function cSalaireAncien(force, div, presse, pays){
   const era = typeof eraForYear === 'function' ? eraForYear(S.annee) : { marketSize:1 };
   const c = S.carriere || { titres:0, coupes:0 };
   const palmares = 1 + Math.min(.8, (c.titres || 0) * .12 + (c.coupes || 0) * .05);
@@ -1914,8 +1931,15 @@ function cDoitPartir(){
   return !(S.liens.direction > 62 && Math.random() < .45);
 }
 function cVirer(){
-  S.vire = { annee: S.annee, journee: S.journee, club: S.club.nom, place: cPlace() };
-  jrn('fin', `Tu es démis de tes fonctions à ${S.club.nom}, ${cPlace()}ᵉ après ${S.journee} journées.`);
+  /* Le club te paie jusqu'en juin (le salaire de la saison tombe au bilan, comme pour
+     tout le monde) et te doit une indemnité pour les saisons qui restaient. */
+  const restait = Math.max(0, cContratReste() - 1);
+  const indemnite = Math.round((S.salaire || 0) * restait * C_INDEMNITE * 1000) / 1000;
+  S.argent = Math.round(((S.argent || 0) + indemnite) * 1000) / 1000;
+  S.vire = { annee: S.annee, journee: S.journee, club: S.club.nom, place: cPlace(), restait, indemnite };
+  S.ccontrat = 1;
+  jrn('fin', `Tu es démis de tes fonctions à ${S.club.nom}, ${cPlace()}ᵉ après ${S.journee} journées.`
+    + (indemnite ? ` Indemnité : ${sous(indemnite)} pour ${restait} saison${restait > 1 ? 's' : ''} de contrat.` : ` Ton contrat finissait en juin.`));
   S.ecran = 'cvire'; sauver(); rendre();
 }
 
@@ -2019,6 +2043,7 @@ function cAccepterAppel(){
     .map(j => ({ nom: j.nom, club: clubQuitte, an: S.annee }));
   /* Partir sous contrat en pleine saison a un prix, et l'écran l'annonce avant le clic. */
   if (!a.libre) S.liens.presse = clamp(S.liens.presse - 8, 0, 100);
+  if (!a.libre) jrn('offre', `${club.nom} te rachète ${sous(cRachat((JOURNEES - S.journee) / JOURNEES))} à ${S.club.nom}.`);
   if (!a.libre) S.anciens = [...quittes, ...(S.anciens || []).filter(x => !quittes.some(q => q.nom === x.nom))].slice(0, 24);
   S.club = { nom: club.nom, force: Math.round(club.force) };
   S.equipe = []; cLireEffectif(false);
@@ -2028,6 +2053,8 @@ function cAccepterAppel(){
   S.douce = 0; S.envBonus = 0; S.objectifPlus = null; S.dossierDS = null;
   S.saisonsClub = 0; S.vire = null; S.appel = null; S.clubDescendu = false;
   poserSalaire(a.salaire);
+  S.ccontrat = (a.ans || 1) + 1;   // la fin de cette saison, puis les années promises
+  S.ccVu = null;
   S.finances = null; cPoserPlafond();
   S.stats = { j:0, v:0, n:0, d:0, bp:0, bc:0, decisions:0 };
   S.objectif = S.objPromis = a.objectif;
@@ -2978,6 +3005,8 @@ function cOuvrirEte(){
      rangs, les divisions s'échangent, les deux championnats vieillissent, **puis**
      les offres — donc un club t'appelle avec la force qu'il a vraiment cet été. */
   cEncaisserLaSaison();
+  /* Une saison de contrat de moins, une seule fois par été. */
+  if (S.ccVu !== S.annee){ S.ccVu = S.annee; S.ccontrat = cContratReste() - 1; }
   S.moi.age++;
   if (S.moi.age >= C_FIN) return cFinCarriere("l'âge");
   noterRangs();
@@ -3085,7 +3114,10 @@ function cRangEtranger(pays, force, dk){
    personne n'appelle le parcours s'arrête proprement au lieu de planter. */
 function cGenererOffres(){
   const cote = cCote();
-  const libre = !!S.vire || (S.bilan && S.liens.president < 32) || !!S.clubDescendu;
+  /* Un contrat qui arrive à son terme ne se renouvelle que si le président le veut. */
+  S.contratFini = !S.vire && !S.clubDescendu && cContratReste() <= 0 && S.liens.president < C_RENOUVELLE;
+  const libre = !!S.vire || (S.bilan && S.liens.president < 32) || !!S.clubDescendu || S.contratFini;
+  if (S.contratFini) jrn('offre', `Ton contrat à ${S.club.nom} arrive à son terme. Le président ne te le renouvelle pas.`);
   /* UN ENTRAÎNEUR AUSSI PEUT PARTIR. Les mêmes règles que pour le joueur·euse : seuls
      les clubs d'histoire appellent de l'étranger, et avant Bosman c'est rare. */
   const dkO = typeof decadeKey === 'function' ? decadeKey(S.annee) : '10';
@@ -3201,12 +3233,38 @@ function cSalaireRester(){
   const act = S.salaire || neuf;
   return Math.round(Math.max(act * .8, (act + neuf) / 2) * 1000) / 1000;
 }
+/* LA DURÉE DU CONTRAT (le propriétaire, 23/12/2026 : la durée du contrat du coach
+   n'était pas modélisée). `S.ccontrat` compte les saisons qui restent, celle en cours
+   comprise ; il perd une saison chaque été. Quatre conséquences :
+   - viré avant la fin, le club te doit `C_INDEMNITE` de ton salaire par saison qui restait ;
+   - partir sous contrat, c'est te faire racheter (`C_RACHAT`) — écrit à l'écran et au journal ;
+   - un an avant la fin, le club prolonge (président à `C_PROLONGE` ou plus) ou ne propose rien :
+     tu joues alors ta dernière année au même salaire, et l'été d'après tu es libre ;
+   - à terme, il ne renouvelle que si le président est à `C_RENOUVELLE` ou plus. */
+const C_INDEMNITE = .6, C_RACHAT = .8, C_PROLONGE = 45, C_RENOUVELLE = 55;
+function cContratReste(){ return S.ccontrat == null ? 2 : S.ccontrat; }
+/* Ce qu'un club paie pour te faire partir : ton salaire sur ce qui reste, plus `frac` de la
+   saison en cours quand on part en route. */
+function cRachat(frac){
+  const reste = Math.max(0, cContratReste() - (frac == null ? 0 : 1)) + (frac || 0);
+  return Math.round((S.salaire || 0) * reste * C_RACHAT * 1000) / 1000;
+}
+function cModeContrat(){
+  const reste = cContratReste();
+  if (reste >= 2) return 'cours';
+  if (reste === 1) return S.liens.president >= C_PROLONGE ? 'prolonge' : 'fin';
+  return 'nouveau';
+}
 function cOffreActuelle(){
   const e = (S.ligue.equipes || []).find(x => x.nom === S.club.nom) || S.club;
-  return { actuel:true, nom:S.club.nom, force:e.force, division:S.division || 1, pays:null,
+  const mode = cModeContrat();
+  const garde = mode === 'cours' || mode === 'fin';
+  return { actuel:true, nom:S.club.nom, force:e.force, division:S.division || 1, pays:null, mode,
     envie: Math.round(clamp(.45 + (S.liens.president - 50) * .012, .1, .95) * 100) / 100,
     bruit: Math.round(rnd(-.35, .35) * 100) / 100, promesse:null,
-    objectif: S.objectif || cRangEffectif(), salaire: cSalaireRester(), ans: 2,
+    objectif: S.objectif || cRangEffectif(),
+    salaire: garde && S.salaire ? S.salaire : cSalaireRester(),
+    ans: garde ? Math.max(1, cContratReste()) : ri(2, 3),
     ...cObjectifsOffre(cRangEffectif(), (S.division || 1) === 1
       && ((S.podiumPasse || []).includes(S.club.nom) || !!(S.coupe && S.coupe.gagnee))) };
 }
@@ -3302,7 +3360,10 @@ function cSignerOffre(){
   /* Voir `signerOffre()` : avoir fait monter les enchères se paie auprès du président. */
   if (o.nego && o.nego.type === 'plus') S.liens.president = clamp(S.liens.president - 5);
   S.saisonsClub = 0;
+  const rachat = !S.libre && cContratReste() > 0 ? cRachat() : 0;
   poserSalaire(o.salaire);
+  S.ccontrat = o.ans || 2; S.ccVu = S.annee;
+  if (rachat) jrn('offre', `${club.nom} te rachète ${sous(rachat)} à ${clubQuitte}.`);
   S.clubDescendu = false;
   S.europeOffre = !!o.europe;
   jrn('offre', `Tu signes à ${club.nom} (${nomDivision(S.division)}), ${sous(o.salaire)} par an.`
@@ -3321,9 +3382,10 @@ function cResterAuClub(){
      Le montant est celui de l'onglet « Ton club », négocié ou non. */
   const a = (S.offres || []).find(x => x.actuel);
   poserSalaire(a ? a.salaire : cSalaireRester());
+  S.ccontrat = a ? a.ans : Math.max(1, cContratReste()); S.ccVu = S.annee;
   if (a && a.clause === 'budget') S.liens.direction = clamp(S.liens.direction + 12);
   if (a && a.nego && a.nego.type === 'plus' && a.nego.issue !== 'non') S.liens.president = clamp(S.liens.president - 5);
-  jrn('offre', `Tu restes à ${S.club.nom}. ${sous(S.salaire)} par an.`);
+  jrn('offre', `Tu restes à ${S.club.nom}. ${sous(S.salaire)} par an, ${S.ccontrat} saison${S.ccontrat > 1 ? 's' : ''} de contrat.`);
   cDemarrerSaison();
 }
 function cFinCarriere(raison){
@@ -3526,7 +3588,9 @@ const C_PREMIER_CONTRAT = .2;
 function cSalDe(j, st){
   if (st == null) st = cRecettes().st;
   const premier = (j.centre || j.cle === 'centre') && j.age <= 22 ? C_PREMIER_CONTRAT : 1;
-  return cSalBase(st) * ageSal(j.age) * premier * Math.exp(clamp(j.niv - st, -25, 25) * C_SAL_ECART);
+  const x = cSalBase(st) * ageSal(j.age) * premier * Math.exp(clamp(j.niv - st, -25, 25) * C_SAL_ECART);
+  /* Le salaire minimum de la division vaut pour chacun (un premier contrat en touche la moitié). */
+  return Math.max(salaireMin(S.division || 1, j.age) * (premier < 1 ? .5 : 1), x);
 }
 function cMasse(){ const st = cRecettes().st; return (S.equipe || []).reduce((t, j) => t + cSalDe(j, st), 0); }
 /* LE PLAFOND SE POSE EN AOÛT, ET IL NE SUIT PAS TES DÉPENSES.
