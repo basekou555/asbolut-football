@@ -733,7 +733,13 @@ function cDossierHTML(){
       <span class="sub"><button class="lien" onclick="cAllerVendre('${x.poste}')">Voir ton effectif à ce poste →</button></span></div>` : ''}
     ${x.nego ? `<p class="narr" style="border-left:3px solid var(--gold);padding-left:10px">🤝 ${esc(x.nego.t)}</p>` : ''}
     ${x.demande ? `<p class="narr" style="border-left:3px solid var(--gold-dim);padding-left:10px">💬 <b>Il réclame ${esc(sous(x.sal))} par an</b> au lieu de ${esc(sous(x.salAvant))} avant de signer. À toi de voir.</p>` : ''}
+    ${x.negoSal ? `<p class="narr" style="border-left:3px solid var(--gold);padding-left:10px">🤝 ${esc(x.negoSal.t)}</p>` : ''}
+    ${x.demande ? `<div class="row" style="margin-top:10px">
+      <button class="opt" style="flex:1" onclick="cRepondreSalaire('moitie')"><span class="ico">✂️</span><span><b>Couper la poire en deux</b><span class="sub">${esc(sous(Math.round((x.sal + x.salAvant) / 2 * 1000) / 1000))} · il dit oui le plus souvent</span></span></button>
+      <button class="opt" style="flex:1" onclick="cRepondreSalaire('non')"><span class="ico">✋</span><span><b>Refuser la hausse</b><span class="sub">${esc(sous(x.salAvant))} · il peut partir</span></span></button>
+    </div>` : ''}
     <div class="row" style="margin-top:10px">
+      ${!x.demande && !x.negoSal && x.cle !== 'centre' && x.sal > cSalMinDe(x) * 1.03 ? `<button class="opt" style="flex:1" onclick="cRepondreSalaire('baisse')"><span class="ico">📉</span><span><b>Proposer moins de salaire</b><span class="sub">${esc(sous(Math.max(cSalMinDe(x), Math.round(x.sal * .85 * 1000) / 1000)))} par an · il peut partir</span></span></button>` : ''}
       ${x.prix && !x.nego ? `<button class="opt" style="flex:1" onclick="cProposerMoins()"><span class="ico">🤝</span><span><b>Négocier</b><span class="sub">${esc(sous(Math.round(x.prix * .8 * 1000) / 1000))} · il peut raccrocher</span></span></button>` : ''}
       <button class="opt" style="flex:1" onclick="cRecruter()" ${blo.length ? 'disabled' : ''}><span class="ico">✍️</span><span><b>${x.demande ? 'Accepter et signer' : 'Recruter'}</b>${blo.length ? `<span class="sub">bloqué : voir ci-dessus</span>` : ''}</span></button>
     </div>`;

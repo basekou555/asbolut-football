@@ -4676,6 +4676,31 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     vraie sauvegarde de la version en ligne arrêtée sur un écran de résultat, et sur deux parties
     reprises en semaine et à la trêve, deux saisons entières jouées.
 
+- **UNE RECRUE QUI RÉCLAME PLUS, ON PEUT LUI RÉPONDRE — ET CE QU'ON SIGNE COMPTE VRAIMENT** (le
+  propriétaire, 23/12/2026 : « j'ai plein de joueurs qui demandent une augmentation de salaire pour
+  signer. Mais moi, je peux pas négocier une baisse de salaire… libre à eux de refuser. Libre à moi
+  aussi de refuser leur augmentation, mais je peux pas. Il n'y a pas de couper la poire en deux, il
+  n'y a pas de refuser »). Au mercato du coach, une seule tentative par dossier
+  (`cRepondreSalaire()`), et chaque réponse peut le faire partir :
+  - **quand il réclame plus** : ✂️ *couper la poire en deux* (il accepte **83 %** du temps, part
+    17 %) ou ✋ *refuser la hausse* (il revient à son salaire **49 %**, coupe la poire en deux 26 %,
+    part **25 %**) ;
+  - **quand il ne réclame rien** : 📉 *proposer moins de salaire* (−15 % une fois sur cinq, −7 % la
+    moitié du temps, il part une fois sur quatre). Jamais pour un gamin du centre, et **jamais sous
+    le minimum de la division** (`cSalMinDe()`) : le bouton disparaît quand on y est déjà.
+  Ton réseau et la direction (`cRelais()`) rendent le joueur plus conciliant, un ancien joueur à toi
+  bien plus. Mesuré sur 300 tentatives par réponse.
+  - **UN DÉFAUT PLUS ANCIEN, TROUVÉ EN MESURANT** : le salaire d'un joueur signé était toujours
+    recalculé par `cSalDe()` (niveau, stature du club, âge). Tout ce que le dossier affichait —
+    l'augmentation qu'il réclamait, la baisse obtenue — **disparaissait à la signature** : c'était
+    décoratif. `j.salX` garde maintenant l'écart négocié (×0,6 à ×1,8), appliqué **après** le
+    minimum de la division, et il se rapproche du marché d'un tiers chaque été (`cOuvrirEte()`,
+    ×0,6 de l'écart) : un contrat se renégocie avec le temps. Mesuré : salaire payé = salaire
+    affiché sur 224 signatures (10 à moins de 1,1 % d'écart, l'arrondi d'affichage).
+  - **Vérifié** : les trois boutons rendus à 430 px sans texte cassé ; `tests/simulate.js` →
+    `ERRORS: none` ; carrières de coach avec mercatos, zéro erreur ; **aucune migration** (un joueur
+    sans `salX` est payé au prix du marché, comme avant).
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.

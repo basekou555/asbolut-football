@@ -3006,7 +3006,10 @@ function cOuvrirEte(){
      les offres — donc un club t'appelle avec la force qu'il a vraiment cet été. */
   cEncaisserLaSaison();
   /* Une saison de contrat de moins, une seule fois par été. */
-  if (S.ccVu !== S.annee){ S.ccVu = S.annee; S.ccontrat = cContratReste() - 1; }
+  if (S.ccVu !== S.annee){ S.ccVu = S.annee; S.ccontrat = cContratReste() - 1;
+    /* Un salaire négocié revient vers le marché d'un été à l'autre : un contrat se renégocie. */
+    (S.equipe || []).forEach(j => { if (!j.salX) return; j.salX = 1 + (j.salX - 1) * .6;
+      if (Math.abs(j.salX - 1) < .03) delete j.salX; }); }
   S.moi.age++;
   if (S.moi.age >= C_FIN) return cFinCarriere("l'âge");
   noterRangs();
@@ -3588,9 +3591,13 @@ const C_PREMIER_CONTRAT = .2;
 function cSalDe(j, st){
   if (st == null) st = cRecettes().st;
   const premier = (j.centre || j.cle === 'centre') && j.age <= 22 ? C_PREMIER_CONTRAT : 1;
+  /* `salX` : ce qu'il a obtenu en signant, au-dessus ou en dessous du marché (23/12/2026).
+     Sans lui, la négociation du salaire ne valait que le jour de la signature. */
   const x = cSalBase(st) * ageSal(j.age) * premier * Math.exp(clamp(j.niv - st, -25, 25) * C_SAL_ECART);
-  /* Le salaire minimum de la division vaut pour chacun (un premier contrat en touche la moitié). */
-  return Math.max(salaireMin(S.division || 1, j.age) * (premier < 1 ? .5 : 1), x);
+  /* Le salaire minimum de la division vaut pour chacun (un premier contrat en touche la moitié),
+     et une baisse négociée ne passe pas dessous. */
+  const min = salaireMin(S.division || 1, j.age) * (premier < 1 ? .5 : 1);
+  return Math.max(min, Math.max(min, x) * (j.salX || 1));
 }
 function cMasse(){ const st = cRecettes().st; return (S.equipe || []).reduce((t, j) => t + cSalDe(j, st), 0); }
 /* LE PLAFOND SE POSE EN AOÛT, ET IL NE SUIT PAS TES DÉPENSES.
@@ -4181,6 +4188,50 @@ function cDemandeSalaire(x){
   x.demande = true;
   return true;
 }
+/* RÉPONDRE SUR LE SALAIRE (le propriétaire, 23/12/2026 : « plein de joueurs demandent
+   une augmentation pour signer, mais moi je ne peux pas négocier une baisse… il n'y a
+   pas de couper la poire en deux, il n'y a pas de refuser »). Trois réponses à une
+   demande — accepter (`cRecruter`), couper la poire en deux, tenir son salaire d'avant —
+   et, sans demande, proposer moins. Une seule tentative par dossier, et le joueur peut
+   partir : plus on serre, plus il risque de dire non. Ton carnet et la direction
+   (`cRelais()`) aident un peu, un ancien joueur beaucoup. */
+/* Le salaire minimum de la division pour ce joueur : une baisse ne passe pas dessous. */
+function cSalMinDe(x){ return salaireMin(S.division || 1, x.age) * ((x.centre || x.cle === 'centre') && x.age <= 22 ? .5 : 1); }
+function cRepondreSalaire(choix){
+  const m = S.marche, x = cCibleCourante();
+  if (!m || !x || x.negoSal) return;
+  if (choix !== 'baisse' && !x.demande) return;
+  if (choix === 'baisse' && (x.demande || x.cle === 'centre')) return;
+  const r3 = v => Math.round(v * 1000) / 1000;
+  const r = clamp(.5 + cRelais() * .1 + (x.cle === 'ancien' ? .2 : 0) + rnd(-.32, .32), 0, 1);
+  m.dit = null;
+  x.demandeVue = true;
+  let t = null;
+  if (choix === 'moitie'){
+    if (r >= .3){ x.sal = r3((x.sal + x.salAvant) / 2); t = `Il accepte de couper la poire en deux : ${sous(x.sal)} par an.`; }
+  } else if (choix === 'non'){
+    if (r >= .55){ x.sal = x.salAvant; t = `Il cède : il signera à ${sous(x.sal)} par an, comme prévu.`; }
+    else if (r >= .38){ x.sal = r3((x.sal + x.salAvant) / 2); t = `Il ne lâche pas tout : ${sous(x.sal)} par an, et c'est son dernier mot.`; }
+  } else {
+    if (r >= .6){ x.sal = r3(x.sal * .85); t = `Il accepte de baisser : ${sous(x.sal)} par an.`; }
+    else if (r >= .32){ x.sal = r3(x.sal * .93); t = `Il fait un pas : ${sous(x.sal)} par an, pas moins.`; }
+  }
+  if (t && x.sal < cSalMinDe(x)){ x.sal = Math.round(cSalMinDe(x) * 1000) / 1000;
+    t = `Il accepte de baisser jusqu'au minimum de la division : ${sous(x.sal)} par an.`; }
+  if (!t){
+    const d = `${x.nom} n'a pas apprécié. Il signera ailleurs.`;
+    jrn('mercato', d);
+    m.deck.splice(m.idx, 1);
+    if (m.idx >= m.deck.length) m.idx = Math.max(0, m.deck.length - 1);
+    m.dit = d;
+    return (sauver(), rendre());
+  }
+  x.demande = false;
+  x.negoSal = { t };
+  jrn('mercato', `${x.nom} : ${t}`);
+  m.deck.forEach(y => { y.faisable = y.prix <= m.budget && cMasse() + y.sal <= cPlafondDur(); });
+  sauver(); rendre();
+}
 /* CE QUI BLOQUE, DIT AVANT LE CLIC ET **AU CENTIME** — avec la vente qui suffirait.
    C'est la seule chose que la coquille validée demandait et que le moteur ne faisait
    pas : « ce qui bloque est écrit au centime avec la vente qui suffirait — c'est ton
@@ -4234,6 +4285,11 @@ function cRecruter(){
   }
   const j = { nom:x.nom, poste:x.poste, age:x.age, niv:x.niv, pot:x.pot,
     forme:0, blesse:0, susp:0, prog:0, note:null, recrue:true, centre: x.cle === 'centre' || undefined };
+  /* LE SALAIRE SIGNÉ EST CELUI QU'IL TOUCHE. Le salaire d'un joueur se recalcule chaque
+     semaine sur son niveau et la stature du club ; ce que la négociation a fait (sa
+     hausse, ta baisse, la prime d'un joueur libre) est gardé comme un écart au marché. */
+  { const base = cSalDe(j); const k = base > 0 ? x.sal / base : 1;
+    if (Math.abs(k - 1) > .02) j.salX = Math.round(clamp(k, .6, 1.8) * 1000) / 1000; }
   S.equipe.push(j);
   m.budget = Math.round((m.budget - x.prix) * 1000) / 1000;
   m.in.push({ ...x });
