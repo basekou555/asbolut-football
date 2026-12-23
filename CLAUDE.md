@@ -4623,6 +4623,59 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     `tests/simulate.js` → `ERRORS: none` ; staff par niveaux et anciennes sauvegardes rejoués.
     **Aucune migration** : une sauvegarde sans `ccontrat` vaut deux saisons de contrat.
 
+- **LE PLAN DU COACH, LA MI-TEMPS, LES GESTES, ET UNE SEMAINE QUI SE LIT D'UN COUP D'ŒIL**
+  (le propriétaire, 23/12/2026, milieu à Chelsea, ses quatre axes au plafond : il veut le plan de
+  jeu du coach, des choix sur la façon de le jouer, et une tension entre suivre le plan et se
+  montrer — « même si je peux pas faire un match à moi tout seul, faut que j'ai plus de
+  possibilités de jeu » ; puis « profite pour améliorer ui/ux de la page du joueur, je passe
+  encore beaucoup de temps à chercher les infos du joueur, fraîcheur par exemple »).
+  - **Le coach a un plan pour chaque match** (`planDuCoach()`, gardé dans `S.planJ`), tiré de la
+    manière de jouer de l'adversaire — l'ADN du club et la touche de son entraîneur, les mêmes
+    que côté entraîneur·euse (`cStyleClub()`) — et de sa réponse habituelle. Il est **juste deux
+    fois sur trois** (mesuré : 66 %). **Il l'explique selon sa confiance en toi** : clair à 55 et
+    plus, flou à 40, vague en dessous (mesuré : 42 / 33 / 25 %). L'écran de la semaine le dit, et
+    le résultat dit s'il a tenu (`planResHTML()`).
+  - **Dans les faits du samedi, deux étiquettes** (`enrichirMoments()`) : 📋 *dans le plan*
+    (une option de plus, 0,58 de base, rendue meilleure par un plan clair et juste, et qui pèse
+    sur le score une fois sur trois quand le plan était le bon — elle rassure le coach, pas le
+    stade) et ⭐ *pour toi* (l'option qui te met en avant : le stade et l'agent aiment, le coach
+    moins, et beaucoup moins quand elle rate). Mesuré : le plan est proposé dans **40 %** des
+    faits, l'option « pour toi » repérée dans **21 %**.
+  - **La mi-temps est une décision** (`ecranMiTemps()`, `choisirMiTemps()`) quand tu es sur le
+    terrain et que le match se joue (deux buts d'écart au plus) : jouer la consigne, demander le
+    ballon, servir les autres. Mesuré : **0,74 par match joué**. *Aucune n'est gratuite* — la
+    première version donnait +1,5 de confiance du coach à chaque mi-temps pour la consigne, et
+    « lever le pied » repassait devant au banc d'essai (25,6 matchs contre 24,5) : la consigne
+    coûte maintenant un peu de stade et ne paie le coach que si le plan était juste, servir les
+    autres coûte l'agent, demander le ballon coûte le coach. Le gain de confiance de l'option du
+    plan est descendu de 1,5 à 0,8 pour la même raison.
+  - **Au plafond, on travaille un geste** (`GESTES`, `travaillerGeste()`) : deux par axe et par
+    poste, appris en six bonnes séances. Un geste appris ouvre une option meilleure (+0,15) dans
+    les faits qui l'appellent, et le sang-froid (mental) efface le coût de la pression. Mesuré :
+    l'option geste apparaît dans **30 %** des faits, et une carrière en a sept ou huit sur huit
+    après quatre ou cinq saisons. « Ta situation » a une case **Tes gestes**.
+  - **Une bande d'état en tête de la semaine** (`etatHTML()`) : fraîcheur, corps, mental, ta
+    place, le coach et son plan, en mots et en couleur, avec une flèche quand ça a bougé.
+    « Ce qui a bougé » ne répète plus ce que la bande montre déjà.
+  - **UN BUG ANCIEN, ET C'EST LE PLUS GROS DU LOT** : écouter sa cuisse dans un fait de match
+    posait la blessure comme un **objet** au lieu d'un nombre. L'écran affichait « [object
+    Object] journée d'absence », et surtout le compte à rebours ne savait pas décrémenter un
+    objet : **le joueur restait à l'infirmerie jusqu'à la fin de la saison**. Mesuré au banc
+    d'essai, sur la version en ligne avec ce seul correctif : **21,0 → 23,7 matchs par saison**
+    (quartier·D, deux séances puis un repos). C'est tout l'écart entre la version en ligne et
+    celle-ci ; le plan, les faits et la mi-temps, désactivés un par un, ne bougent les matchs que
+    dans le bruit. Et « de le » / « de les » s'écrivent « du » / « des » (`deNom()`).
+  - **Vérifié** : banc de la semaine à 150 saisons par ligne — « toujours lever le pied » n'est
+    le meilleur nulle part ; académie·M matchs « le mental » 25,7±0,40 / trace « ton poste » +7,1 ;
+    quartier·D matchs « deux séances » 24,5±0,43 / trace « le physique » +10,3 ; étranger·A la
+    technique est nominalement devant sur les deux (23,8 et +9,8) mais à 0,4 match de « deux
+    séances », dans l'erreur-type, comme aux mesures précédentes de ce croisement. 2 176 matchs :
+    score = film **0 écart**, 0 but hors du terrain, 0 note fausse, **0 texte cassé** ;
+    `tests/simulate.js` → `ERRORS: none` ; 4 carrières par mode sur 10 saisons, zéro erreur ;
+    **aucune migration** (`VERSION` reste à 15 : un match sans `plan` n'en a pas) — vérifié sur une
+    vraie sauvegarde de la version en ligne arrêtée sur un écran de résultat, et sur deux parties
+    reprises en semaine et à la trêve, deux saisons entières jouées.
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.

@@ -1416,7 +1416,18 @@ function choisirSemaine(id){
     /* Le compte rendu doit apprendre la règle en la faisant sentir, sans chiffre. */
     if (S.seanceRepare){ S.seance.repare = true; S.seanceRepare = false;
       S.seance.texte = `Tu as remis de l'ordre dans ta tête. Ce que la saison t'avait pris, tu en reprends une partie.`; }
-    else if (S.seance.plafond) S.seance.texte += ` À ce niveau-là tu ne progresses plus vraiment, mais c'est prêt pour samedi.`;
+    else if (S.seance.plafond){
+      /* AU PLAFOND, LA SÉANCE CONSTRUIT UN GESTE (le propriétaire, 23/12/2026 : ses
+         quatre axes au plafond, « l'entraînement ne m'apporte plus rien »). L'axe ne
+         monte plus ; ce qui avance, c'est un geste précis, qui ouvre une option de
+         plus quand un fait de match l'appellera. */
+      const g = travaillerGeste(a, tirage);
+      S.seance.geste = g.appris ? g.appris.nom : null;
+      S.seance.texte += g.appris
+        ? ` À ce niveau-là, tu ne travailles plus un axe mais un geste : « ${g.appris.nom} » est à toi. Il t'ouvrira une option de plus quand un fait de match l'appellera.`
+        : g.en ? ` L'axe ne monte plus : tu travailles un geste, « ${g.en.nom.charAt(0).toLowerCase()}${g.en.nom.slice(1)} »${g.presque ? ", et c'est presque là" : " — tu commences à le sentir"}.`
+        : ` À ce niveau-là tu ne progresses plus vraiment, et tu as déjà tous les gestes de cet axe. C'est prêt pour samedi.`;
+    }
     else if (S.seance.terrain) S.seance.texte += ` C'est un terrain que tu connais : ça répondra vite, ça ne montera plus beaucoup.`;
     else S.seance.texte += ` Tu pars de loin sur ce point-là : ça ne se verra pas samedi, mais ça reste.`;
     /* Le remboursement du physique doit se voir, sinon il n'existe pas (la règle du
@@ -2866,6 +2877,217 @@ const ATTITUDES = [
 ];
 function attitudeDe(){ return ATTITUDES.find(a => a.id === S.attitude) || ATTITUDES[0]; }
 function choisirAttitude(id){ S.attitude = id; sauver(); rendreSurPlace(); }
+/* ===================== LE PLAN DU COACH, ET CE QUE TU EN FAIS =====================
+   Le propriétaire, 23/12/2026, milieu à Chelsea avec ses quatre axes au plafond :
+   « il n'y a que l'attitude qui influence un match… même si je peux pas faire un
+   match à moi tout seul, faut que j'ai plus de possibilités de jeu ». Quatre choses :
+   (1) le coach prépare chaque match contre la manière de jouer de l'adversaire (la
+   même mémoire que le mode entraîneur·euse : `cStyleClub()`) et te le dit d'autant
+   plus clairement qu'il te fait confiance ; (2) un fait de match peut se jouer « dans
+   le plan » (l'équipe) ou « pour toi » (ta note, ton nom, au prix du coach) ; (3) une
+   décision à la mi-temps ; (4) un axe arrivé au plafond construit des gestes, qui
+   ouvrent une meilleure option quand un fait de match les appelle. */
+const PLAN_FAITS = ['relance', 'sortie', 'corner', 'tacle', 'horsjeu', 'retour', 'longue',
+  'tir', 'coupfranc', 'faute', 'presse', 'face', 'hjA', 'volee'];
+// le fait → l'option qui joue pour toi (frapper, la tenter, le prendre de front…)
+const POUR_TOI = { tir:0, coupfranc:0, face:0, volee:0, penA:0, longue:0, montee:0, grand:0 };
+const PLAN_CLARTE = { clair:.06, flou:0, vague:-.08 };
+/* Le coach se trompe parfois : il lit l'adversaire comme ton staff le ferait, avec la
+   même tendance (`C_TENDANCE`), et il a vu juste deux fois sur trois. */
+function planDuCoach(){
+  if (S.mode === 'coach' || typeof cStyleClub !== 'function') return null;
+  const adv = adversaire(S.journee); if (!adv) return null;
+  const p0 = S.planJ;
+  if (p0 && p0.j === S.journee && p0.annee === S.annee && p0.adv === adv.nom) return p0;
+  const r = cStyleClub(adv.nom);
+  const style = Math.random() < C_PART_ADN ? r.adn : r.touche;
+  const t = r.tend[style] || 0;
+  const bonne = Math.random() < C_TENDANCE ? t : 1 - t;
+  const rep = Math.random() < .66 ? bonne : 1 - bonne;
+  const c = S.liens.coach;
+  S.planJ = { j:S.journee, annee:S.annee, adv:adv.nom, style, rep, bon: rep === bonne,
+    clarte: c >= 55 ? 'clair' : c >= 40 ? 'flou' : 'vague' };
+  return S.planJ;
+}
+function planInfo(p){
+  if (!p || typeof STYLES_ADV === 'undefined' || !STYLES_ADV[p.style]) return null;
+  const st = STYLES_ADV[p.style], rp = st.rep[p.rep] || st.rep[0];
+  return { st, rp, def: !!rp.def };
+}
+/* Ce que tu sais du plan dépend de ce que le coach pense de toi. */
+// « de le pressing » → « du pressing », « de les » → « des »
+const deNom = s => /^le /i.test(s) ? 'du ' + s.slice(3) : /^les /i.test(s) ? 'des ' + s.slice(4) : 'de ' + s;
+function direPlan(p){
+  const i = planInfo(p); if (!i) return null;
+  if (p.clarte === 'clair') return `Contre ${i.st.nom}, il veut « ${i.rp.l} ». Il te l'a expliqué : ${i.rp.staff}`;
+  if (p.clarte === 'flou') return `Il a parlé ${deNom(i.st.nom)} et de « ${i.rp.l} », sans te dire ce qu'il attend de toi.`;
+  return `Il a parlé au groupe ${deNom(i.st.nom)}. Toi, tu n'as eu que des bribes : il ne te parle pas beaucoup en ce moment.`;
+}
+function libellePlan(p){
+  const i = planInfo(p);
+  if (!i) return "Faire ce que le coach a demandé";
+  return p.clarte === 'clair' ? `Suivre le plan : « ${i.rp.l} »`
+    : p.clarte === 'flou' ? "Suivre le plan, tel que tu l'as compris" : "Faire ce que tu crois qu'il attend";
+}
+/* LES GESTES. Un axe au plafond ne monte plus : la séance n'y était plus que des
+   jambes perdues. Elle construit désormais un geste, quelques séances à la fois, et
+   un geste ouvre une option de plus — plus sûre — quand un fait de match l'appelle. */
+const GESTES = {
+  tech: [{ id:'feinte', nom:"La feinte de frappe" }, { id:'oriente', nom:"Le contrôle orienté" },
+    { id:'aveugle', nom:"La passe sans regarder" }],
+  phys: [{ id:'appel', nom:"L'appel en profondeur" }, { id:'repli', nom:"Le retour à toute vitesse" }],
+  ment: [{ id:'froid', nom:"Le sang-froid" }],
+  spec: { G:[{ id:'pied', nom:"Le jeu au pied" }, { id:'lecture', nom:"La lecture du tireur" }],
+    D:[{ id:'anticipe', nom:"L'interception anticipée" }, { id:'tete', nom:"Le jeu de tête" }],
+    M:[{ id:'troisieme', nom:"La passe au troisième homme" }, { id:'cadence', nom:"Le changement de rythme" }],
+    A:[{ id:'premier', nom:"L'appel au premier poteau" }, { id:'dos', nom:"Le jeu dos au but" }] },
+};
+const GESTE_SEUIL = 6;
+function gestesAxe(a){ const g = GESTES[a]; return Array.isArray(g) ? g : (g && g[S.moi.poste]) || []; }
+function mesGestes(){ return (S.moi.gestes && S.moi.gestes.acquis) || []; }
+function aGeste(id){ return mesGestes().includes(id); }
+function gesteDeAxe(a){
+  const l = gestesAxe(a).filter(g => aGeste(g.id));
+  return l.length ? l[l.length - 1] : null;
+}
+/* Une séance au plafond avance le geste suivant de cet axe ; à GESTE_SEUIL il est à toi. */
+function travaillerGeste(a, tirage){
+  const g = S.moi.gestes = S.moi.gestes || { prog:{}, acquis:[] };
+  const suivant = gestesAxe(a).find(x => !g.acquis.includes(x.id));
+  if (!suivant) return { fini:true };
+  g.prog[a] = (g.prog[a] || 0) + tirage;
+  if (g.prog[a] >= GESTE_SEUIL){
+    g.prog[a] = 0; g.acquis.push(suivant.id);
+    jrn('semaine', `Un geste de plus : ${suivant.nom.toLowerCase()}.`);
+    return { appris: suivant };
+  }
+  return { en: suivant, presque: g.prog[a] >= GESTE_SEUIL * .55 };
+}
+/* Les options de plus, posées une fois que les faits sont tirés. Ce sont des données
+   (pas des fonctions) : `m.moments` passe par la sauvegarde. */
+function enrichirMoments(m){
+  if (!m.moments || !m.moments.length) return;
+  const p = m.plan;
+  let gesteMis = false;
+  m.moments.forEach(f => {
+    const opts = f.opts.map((o, i) => ({ ...o, de: i }));
+    if (POUR_TOI[f.id] != null && opts[POUR_TOI[f.id]]) opts[POUR_TOI[f.id]].toi = true;
+    if (!gesteMis && f.axe && f.axe !== 'ment'){
+      const g = gesteDeAxe(f.axe);
+      if (g){
+        const best = opts.reduce((a, o) => ((o.ok && o.ok.n) || 0) > ((a.ok && a.ok.n) || 0) ? o : a, opts[0]);
+        opts.push({ ...best, l:`${g.nom} : ${best.l.charAt(0).toLowerCase()}${best.l.slice(1)}`,
+          p: Math.min(.92, best.p + .15), geste: g.id, toi: false });
+        gesteMis = true;
+      }
+    }
+    if (p && PLAN_FAITS.includes(f.id)){
+      const i = planInfo(p);
+      opts.push({ l: libellePlan(p), p:.58, plan:true,
+        ok:{ t: i && i.def ? "Tu tiens ta place dans le plan, et le bloc ferme tout." : "Tu joues le plan : le ballon circule comme à la vidéo.",
+          n:.25, e:{ coach:.8, ligne:1 } },
+        ko:{ t:"Tu fais ce qui était prévu ; cette fois le ballon ne passe pas par toi.", n:-.15, e:{ coach:-.3 } } });
+    }
+    f.opts = opts;
+  });
+}
+/* Un moment « chaud » se juge sur le score à sa minute : recalculé quand la mi-temps
+   a changé la suite du match. */
+function poserChaud(m){
+  m.moments.forEach(f => {
+    let n = 0, e = 0;
+    m.evs.filter(x => x.type === 'but' && x.min < f.min).forEach(x => x.nous ? n++ : e++);
+    /* Être mené à la vingtième minute n'est pas encore la pression : sans ce
+       seuil, sept faits sur dix étaient « chauds » et le mot ne voulait plus
+       rien dire. */
+    const mene = e > n && f.min >= 55, tard = f.min >= 75;
+    f.chaud = mene || (tard && Math.abs(n - e) <= 1);
+    f.ctx = mene && tard ? "Vous êtes menés et il ne reste presque plus rien."
+      : mene ? "Vous êtes menés, le stade s'impatiente."
+      : tard ? "Fin de match, tout se joue là." : null;
+  });
+}
+/* Un but qu'on peut retirer ou donner : jamais un penalty (il doit finir quelque part),
+   jamais un but né d'un fait (il est déjà écrit). */
+function butLibre(m, nous, apres, f){
+  return m.evs.filter(e => e.type === 'but' && !!e.nous === nous && e.min > apres
+    && !e.pen && e.fait == null && (!f || f(e)));
+}
+function scoreA(m, min){
+  let n = 0, e = 0;
+  m.evs.forEach(x => { if (x.type === 'but' && x.min <= min) x.nous ? n++ : e++; });
+  return { n, e };
+}
+/* LA MI-TEMPS. Quand tu es sur le terrain à la pause et que le match se joue encore
+   (deux buts d'écart au plus), le vestiaire est une décision. */
+function miTempsDue(m){
+  if (!m || m.mtFait || m.comp || S.faitAnnexe || !m.minutes || S.mode === 'coach') return false;
+  const e0 = m.entree || 0;
+  if (e0 > 45 || e0 + m.minutes <= 50) return false;
+  const s = scoreA(m, 45);
+  return Math.abs(s.n - s.e) <= 2;
+}
+const MITEMPS = [
+  { id:'consigne', ico:'📋', l:"Appliquer ce qu'il demande",
+    sub:"Tu fais ton travail dans son plan. Lui le verra ; le stade, non." },
+  { id:'ballon', ico:'⭐', l:"Réclamer le ballon",
+    sub:"Tu veux peser sur la deuxième période. Le stade aime ça ; lui, pas forcément." },
+  { id:'service', ico:'🤝', l:"Jouer pour les autres",
+    sub:"Tu cherches tes coéquipiers plutôt que le but. Ta ligne le sentira ; ton nom, lui, ne circulera pas." },
+];
+function choisirMiTemps(id){
+  const m = S.match, o = MITEMPS.find(x => x.id === id); if (!m || !o) return;
+  const e0 = m.entree || 0, fin = e0 + (m.minutes || 0);
+  const dansMaFenetre = e => e.min > 45 && e.min >= e0 && e.min <= fin;
+  const i = planInfo(m.plan);
+  let txt = '';
+  if (id === 'consigne'){
+    if (m.plan && m.plan.bon && Math.random() < .3){
+      if (i && i.def){
+        const c = butLibre(m, false, 45);
+        if (c.length){ m.evs.splice(m.evs.indexOf(pick(c)), 1); m.be = Math.max(0, m.be - 1);
+          txt = "Le plan tient : ils n'ont plus trouvé la faille de la première période."; }
+      } else {
+        const min = ri(Math.max(50, e0 + 1), Math.max(51, Math.min(88, fin)));
+        m.bn++; m.evs.push({ type:'but', nous:true, min, qui: surLeBanc(m, min, 'but') });
+        m.evs.sort((a, b) => a.min - b.min);
+        txt = "Le plan paie : la deuxième période se joue exactement comme il l'avait dit.";
+      }
+    }
+    if (!txt) txt = m.plan && !m.plan.bon ? "Tu fais ce qu'il demande. Le plan, lui, ne marche pas vraiment."
+      : "Tu fais ce qu'il demande, sans éclat.";
+    /* Aucune option de la mi-temps n'est gratuite (la règle des arrêts du 30/09) :
+       mesuré au banc, +1,5 de coach sans contrepartie à chaque match faisait de tout
+       le monde un titulaire indiscutable et tassait l'écart entre les semaines. */
+    effetFait({ coach: m.plan && m.plan.bon ? .5 : 0, supporters:-1 }, "la consigne de la mi-temps");
+  } else if (id === 'ballon'){
+    const c = butLibre(m, true, 45, e => dansMaFenetre(e) && !e.moi && !e.passeMoi);
+    if (c.length && Math.random() < .5){
+      const e = pick(c); e.qui = S.moi.nom; e.moi = true; delete e.passe; m.buts++;
+      txt = "Ils te l'ont donné, et tu l'as mis au fond.";
+    }
+    if (Math.random() < .12){
+      const min = ri(Math.max(50, e0 + 1), Math.max(51, Math.min(88, fin)));
+      m.be++; m.evs.push({ type:'but', nous:false, min, qui: buteurAdverse(m.adv) || m.adv.nom });
+      m.evs.sort((a, b) => a.min - b.min);
+      txt += (txt ? ' ' : '') + "Mais derrière toi, ça a laissé un trou.";
+    }
+    if (!txt) txt = "Tu as réclamé le ballon toute la deuxième période. Il est peu venu.";
+    effetFait({ coach:-1.5, supporters:1.5 }, "« réclamer le ballon », à la mi-temps");
+  } else {
+    const c = butLibre(m, true, 45, e => dansMaFenetre(e) && !e.moi && !e.passe && !e.passeMoi);
+    if (c.length && Math.random() < .55){
+      const e = pick(c); e.passeMoi = true; m.passes++;
+      txt = `Tu as cherché les autres, et ${e.qui} a fini ton travail.`;
+    }
+    if (!txt) txt = "Tu as joué pour les autres. Ça ne se voit pas au score ; eux l'ont vu.";
+    effetFait({ ligne:1.5, agent:-1 }, "« jouer pour les autres », à la mi-temps");
+  }
+  m.miTemps = { choix:id, l:o.l, txt };
+  jrn('moment', `Mi-temps — ${o.l} : ${txt}`);
+  poserChaud(m);
+  suiteMatch();
+}
 function lancerMatch(){
   const adv = adversaire(S.journee);
   const eq = equipeDuJourLue();
@@ -3046,24 +3268,16 @@ function lancerMatch(){
       evs.sort((a, b) => a.min - b.min);
     }
   }
+  /* Le plan du coach existe que tu joues ou non : l'écran de résultat dit s'il a vu juste. */
+  m.plan = planDuCoach();
   // faits de match : zéro à deux, seulement si je suis sur le terrain
   if (m.minutes){
     tirerMoments(m, entree, sortie);
     /* Un « mauvais soir » doit être une situation nommée, pas un aléa invisible.
        Un fait de match qui tombe quand vous êtes menés, ou dans une fin serrée,
        est plus dur — et c'est là, et seulement là, que le mental se voit. */
-    m.moments.forEach(f => {
-      let n = 0, e = 0;
-      evs.filter(x => x.type === 'but' && x.min < f.min).forEach(x => x.nous ? n++ : e++);
-      /* Être mené à la vingtième minute n'est pas encore la pression : sans ce
-         seuil, sept faits sur dix étaient « chauds » et le mot ne voulait plus
-         rien dire. */
-      const mene = e > n && f.min >= 55, tard = f.min >= 75;
-      f.chaud = mene || (tard && Math.abs(n - e) <= 1);
-      f.ctx = mene && tard ? "Vous êtes menés et il ne reste presque plus rien."
-        : mene ? "Vous êtes menés, le stade s'impatiente."
-        : tard ? "Fin de match, tout se joue là." : null;
-    });
+    poserChaud(m);
+    enrichirMoments(m);
   }
   m.entree = entree;
   m.arret = S.semaineArret || null; S.semaineArret = null;
@@ -3461,6 +3675,10 @@ function suiteMatch(){
     if (f.min >= e0 && f.min <= fin) break;
     m.moments.splice(S.momentIdx, 1);
   }
+  // la mi-temps se joue avant le premier fait de la deuxième période
+  if (miTempsDue(m) && (S.momentIdx >= m.moments.length || m.moments[S.momentIdx].min > 45)){
+    m.mtFait = true; S.ecran = 'mitemps'; sauver(); return rendre();
+  }
   if (S.momentIdx < m.moments.length){ S.ecran = 'moment'; sauver(); return rendre(); }
   finirMatch();
 }
@@ -3696,6 +3914,10 @@ function effetFait(e, raison){
 }
 function choisirMoment(i){
   const m = S.match, f = m.moments[S.momentIdx], o = f.opts[i];
+  /* `enrichirMoments()` recopie les options avec leur rang d'origine (`de`) : c'est lui
+     qui décide de la variante gardien et de « qui tire ». L'option du plan n'en a pas :
+     elle n'est jamais la tienne. Une sauvegarde d'avant n'a pas de `de`. */
+  const idx = o.de != null ? o.de : o.plan ? -1 : i;
   /* L'axe du fait décide d'abord, mais la technique pèse sur **tous** les faits :
      c'est elle qui fait que le geste sort, quel que soit le geste. Quand le fait
      est déjà technique, on ne la compte pas deux fois. */
@@ -3704,13 +3926,14 @@ function choisirMoment(i){
   /* PRESSION : un moment chaud coûte douze points de réussite, et le mental les
      rend — ou les aggrave quand il est bas. C'est le seul endroit où il agit sur
      le terrain, et l'écran le dit avant le clic. */
-  const pression = f.chaud ? .12 * (1 - clamp(encaisse(), -.6, 1)) : 0;
+  // le sang-froid, un geste du mental : la pression ne te coûte plus rien
+  const pression = f.chaud && !aGeste('froid') ? .12 * (1 - clamp(encaisse(), -.6, 1)) : 0;
   /* CERTAINES OPTIONS SONT RÉCOMPENSÉES PAR UNE SÉANCE PRÉCISE (le propriétaire,
      29/09/2026, sur le penalty du gardien : « on garde la lecture contre le
      réflexe »). Lire sa course est payé par ta séance de poste, tenir jusqu'au
      bout par ton mental : deux options, deux entraînements. */
   const aide = o.aide ? ((S.moi.base[o.aide] + S.moi.boost[o.aide]) - 50) * .006 : 0;
-  const gk = f.gk && f.gk[i] && S.moi.poste === 'G' ? f.gk[i] : null;
+  const gk = f.gk && f.gk[idx] && S.moi.poste === 'G' ? f.gk[idx] : null;
   const bonus = (f.axe === 'tech' ? (techV - 50) * .009
       : (axeV - 50) * .006 + (techV - 50) * .005)
     + aide + (gk && gk.p ? gk.p : 0)
@@ -3719,7 +3942,9 @@ function choisirMoment(i){
     + (aAchat('video') ? .06 : 0)
     /* La version louée à la saison, deux fois moins forte que l'analyste à toi. */
     + (aPetite('images') ? .035 : 0)
-    + (S.etats.fraicheur - 80) * .001 - pression;
+    + (S.etats.fraicheur - 80) * .001 - pression
+    /* Suivre le plan : ce que tu en as compris, puis s'il était juste. */
+    + (o.plan && m.plan ? (PLAN_CLARTE[m.plan.clarte] || 0) + (m.plan.bon ? .08 : -.08) : 0);
   const reussi = Math.random() < clamp(o.p + bonus, .05, .95);
   const r = reussi ? o.ok : o.ko;
   /* « Tu sors à l'heure de jeu » et « tu joues les quatre-vingt-dix » étaient des
@@ -3727,7 +3952,8 @@ function choisirMoment(i){
      l'inverse. L'issue l'écrit maintenant, donc la note et la fraîcheur suivent. */
   if (r.mins != null && m.comp && m.minutes) m.minutes = Math.max(f.min, Math.min(90, r.mins));
   f.choix = o.l; f.reussi = reussi; f.txt = r.t;
-  f.choixMoi = i === 0;
+  f.choixMoi = idx === 0;
+  f.plan = !!o.plan; f.toi = !!o.toi; f.geste = o.geste || null;
   /* TES FAITS DE MATCH N'ÉTAIENT COMPTÉS NULLE PART (le propriétaire, 02/10/2026 :
      « pourquoi mon fait de match n'est pas comptabilisé dans résultat et dans mes
      stat »). Le but d'un penalty entrait bien dans le score et dans tes buts, mais le
@@ -3745,6 +3971,18 @@ function choisirMoment(i){
   if (reussi && f.chaud) f.tenu = true;
   // ce que l'issue écrit dans le match : score, film, pastilles
   if (r.ev) ecrireFait(m, f, r.ev);
+  /* Le plan juste, bien joué, pèse sur le score une fois sur trois : un but de l'équipe
+     s'il était offensif, un but en moins plus tard s'il était défensif. */
+  if (o.plan && reussi && m.plan && m.plan.bon && Math.random() < .3){
+    const pi = planInfo(m.plan);
+    if (pi && pi.def){
+      const c = butLibre(m, false, f.min);
+      if (c.length){ m.evs.splice(m.evs.indexOf(pick(c)), 1); m.be = Math.max(0, m.be - 1);
+        f.txt += " Et le bloc a tenu : ils n'ont plus rien trouvé ensuite."; }
+    } else { ecrireFait(m, f, ['equipe']); f.txt += " Trois passes plus tard, c'est au fond."; }
+  }
+  /* Jouer pour toi : ton nom circule quand ça passe, le coach le note quand ça casse. */
+  if (o.toi) effetFait(reussi ? { supporters:2, agent:1.5, coach:-.6 } : { coach:-1.5 }, `« ${o.l} », à la ${f.min}ᵉ`);
   // ce qu'elle vaut sur ta note : zéro quand l'événement la paie déjà
   if (r.n) (m.noteFaits = m.noteFaits || []).push(r.n);
   // et le deuxième effet, fusionné avec la variante gardien quand il y en a une
@@ -3752,11 +3990,11 @@ function choisirMoment(i){
   effetFait(eff, `« ${o.l} », à la ${f.min}ᵉ`);
   if (f.blesse){
     S.etats.blessure = ri(2, 5);
-    m.blessure = { n:S.etats.blessure, pourquoi:"Cette cuisse que tu as voulu tenir" };
+    m.blessure = S.etats.blessure; m.pourquoi = "Cette cuisse que tu as voulu tenir.";
     // on ne finit pas un match sur une cuisse qui a lâché : le staff te sort
     sortirDuMatch(m, f.min);
   }
-  jrn('moment', `${f.min}ᵉ — ${f.q} → ${o.l} : ${r.t}`);
+  jrn('moment', `${f.min}ᵉ — ${f.q} → ${o.l} : ${f.txt}`);
   S.momentIdx++;
   if (S.faitAnnexe){
     const { info, m: ma } = S.faitAnnexe; S.faitAnnexe = null; S.match = null;
@@ -4616,7 +4854,7 @@ function avancerVite(n){
   for (let i = 0; i < n && S.journee < JOURNEES; i++){
     choisirSemaine('normale');
     if (S.ecran === 'arret') choisirArret(0);
-    while (S.ecran === 'moment') choisirMoment(0);
+    while (S.ecran === 'moment' || S.ecran === 'mitemps') S.ecran === 'mitemps' ? choisirMiTemps('consigne') : choisirMoment(0);
     if (S.journee < JOURNEES) apresMatch(); else break;
   }
   rendre();
@@ -6448,7 +6686,7 @@ function charger(){
        n'a rien à reconstruire : `liens.selection` existait déjà à 0, et les trois
        autres jauges avaient leur valeur, elles n'avaient simplement aucun lecteur. */
     if (d.v === 12){
-      if (d.match || d.faitAnnexe || d.ecran === 'moment' || d.ecran === 'resultat'){
+      if (d.match || d.faitAnnexe || d.ecran === 'moment' || d.ecran === 'mitemps' || d.ecran === 'resultat'){
         d.match = null; d.faitAnnexe = null; d.annexe = null; d.momentIdx = 0;
         d.eqJour = null; d.arret = null; d.semaine = null; d.seance = null;
         d.ecran = 'semaine';

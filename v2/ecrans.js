@@ -38,11 +38,78 @@ function optHTML(ico, titre, sub, dit, onclick, note){
     + `${note ? `<span class="sub manque">${esc(note)}</span>` : ''}${pills(dit)}</span></button>`;
 }
 
+/* L'ESSENTIEL EN UN COUP D'ŒIL (le propriétaire, 23/12/2026 : « je passe encore beaucoup
+   de temps à chercher les infos du joueur, fraîcheur par exemple »). Six pastilles en tête
+   de la semaine, chacune un mot et une couleur, avec une flèche quand ça a bougé depuis
+   la semaine dernière : tes jambes, ton corps, ta tête, ta place, le coach et son plan
+   pour samedi. Le détail reste dans « Ta situation », juste en dessous. */
+function etatHTML(){
+  const fr = S.etats.fraicheur, ment = S.moi.base.ment + S.moi.boost.ment, pic = S.moi.pic.ment;
+  const r = monPoste().length >= 2 ? monRang() : null, coach = S.liens.coach;
+  const cle = `${S.annee}-${S.journee}`;
+  const cur = { fr, tete: ment - pic, rang: r ? r.rang : null, coach };
+  if (S.etatVuJ !== cle){ S.etatPrec = S.etatVu || null; S.etatVu = cur; S.etatVuJ = cle; }
+  const p = S.etatPrec || {};
+  /* `mieux` : la flèche dit si c'est mieux ou moins bien, pas si le nombre monte */
+  const fl = (a, b, s, inv) => a == null || b == null || Math.abs(a - b) < s ? ''
+    : (a > b) !== !!inv ? ' <i class="up">▲</i>' : ' <i class="dn">▼</i>';
+  const ch = (ico, nom, mot, ton, f) => `<div class="et ${ton}"><span class="k">${ico} ${esc(nom)}</span><b>${esc(mot)}${f || ''}</b></div>`;
+  const l = [];
+  l.push(ch('\u{1FAC1}', "Fraîcheur", fr > 88 ? "Frais" : fr > 72 ? "En jambes" : fr > 58 ? "Émoussé"
+    : fr > 20 ? "Vidé" : fr > 0 ? "À bout" : "Dans le rouge",
+    fr > 72 ? 'ok' : fr > 58 ? 'moy' : 'mal', fl(fr, p.fr, 6)));
+  const cp = S.etats.corps;
+  l.push(S.etats.blessure > 0 ? ch('\u{1FA7C}', "Corps", `Blessé · ${S.etats.blessure} j.`, 'mal')
+    : S.etats.suspension > 0 ? ch('\u{1F7E5}', "Corps", `Suspendu · ${S.etats.suspension} m.`, 'mal')
+    : ch('\u{1FA7C}', "Corps", cp > 89 ? "Rien ne fait mal" : cp > 80 ? "Quelques douleurs"
+      : cp > 71 ? "Récupère moins vite" : "Il lâche", cp > 80 ? 'ok' : cp > 71 ? 'moy' : 'mal'));
+  const t = ment - pic;
+  l.push(ch('\u{1F9E0}', "Mental", t >= -2 ? "Entier" : t >= -7 ? "Un peu entamé" : t >= -14 ? "Entamé" : "À plat",
+    t >= -2 ? 'ok' : t >= -14 ? 'moy' : 'mal', fl(t, p.tete, 1.5)));
+  if (r) l.push(ch('\u{1F3AF}', "Ta place", `${rangOrd(r.rang)} sur ${r.sur}`,
+    r.rang <= r.places ? 'ok' : r.rang === r.places + 1 ? 'moy' : 'mal', fl(r.rang, p.rang, 1, true)));
+  l.push(ch('\u{1F3BD}', "Le coach", coach >= 65 ? "Compte sur toi" : coach >= 50 ? "Correct"
+    : coach >= 40 ? "Réservé" : "Pas dans ses plans",
+    coach >= 50 ? 'ok' : coach >= 40 ? 'moy' : 'mal', fl(coach, p.coach, 3)));
+  const pl = typeof planDuCoach === 'function' ? planDuCoach() : null, pi = pl && planInfo(pl);
+  if (pi) l.push(ch('\u{1F4CB}', "Son plan", pl.clarte === 'vague' ? "Des bribes" : `${pi.st.ico || ''} ${pi.st.nom}`.trim(),
+    pl.clarte === 'clair' ? 'ok' : pl.clarte === 'flou' ? 'moy' : 'mal'));
+  return `<div class="etat">${l.join('')}</div>`;
+}
+/* Le plan du coach pour samedi, dit comme le coach te le dit : clair s'il te fait
+   confiance, flou s'il hésite, des bribes s'il ne te parle plus. */
+function planHTML(){
+  const p = typeof planDuCoach === 'function' ? planDuCoach() : null, d = p && direPlan(p);
+  return d ? `<p class="narr plan"><b>📋 Le plan du coach.</b> ${esc(d)}</p>` : '';
+}
+/* Les gestes : ce qu'un axe au plafond construit encore. */
+function direGestes(){
+  const a = mesGestes(); if (!a.length) return null;
+  const noms = [];
+  ['tech', 'phys', 'ment', 'spec'].forEach(k => gestesAxe(k).forEach(g => { if (a.includes(g.id)) noms.push(g.nom); }));
+  return noms.length ? `${noms.join(' · ')}. Quand un fait de match l'appelle, il t'ouvre une option plus sûre.` : null;
+}
+/* ---------------- la mi-temps ---------------- */
+function ecranMiTemps(){
+  const m = S.match, s = scoreA(m, 45);
+  const gauche = m.adv.dom ? S.club.nom : m.adv.nom, droite = m.adv.dom ? m.adv.nom : S.club.nom;
+  const score = m.adv.dom ? `${s.n}-${s.e}` : `${s.e}-${s.n}`;
+  const etat = s.n > s.e ? "Vous menez." : s.n < s.e ? "Vous êtes menés." : "Rien n'est fait.";
+  const d = m.plan && direPlan(m.plan);
+  return `<div class="card">
+    <div class="step">${esc(gauche)} – ${esc(droite)} · la mi-temps · ${score}</div>
+    <h2>Quinze minutes dans le vestiaire</h2>
+    <p class="narr">${esc(etat)} ${m.entree ? `Tu es entré à la ${ordinal(m.entree)}.` : "Tu as joué la première période."} Ce que tu fais de la deuxième, c'est maintenant.</p>
+    ${d ? `<p class="narr plan"><b>📋 Le plan.</b> ${esc(d)}</p>` : ''}
+    ${MITEMPS.map(o => optHTML(o.ico, o.l, o.sub, null, `choisirMiTemps('${o.id}')`)).join('')}
+  </div>`;
+}
+
 /* ---------------- rendu ---------------- */
 function rendre(){
   const el = app(); if (!el) return;
   if (!S) { el.innerHTML = creationHTML(); window.scrollTo(0, 0); return; }
-  const f = { semaine:ecranSemaine, arret:ecranArret, moment:ecranMoment,
+  const f = { semaine:ecranSemaine, arret:ecranArret, moment:ecranMoment, mitemps:ecranMiTemps,
     resultat:ecranResultat, bilan:ecranBilan, journal:ecranJournal,
     ete:ecranEte, offres:ecranOffres, mercato:ecranMercato, vie:ecranVie, treve:ecranTreve,
     carriere:ecranCarriere, tirage:ecranTirage,
@@ -410,7 +477,7 @@ function rapportDetail(){
     if (m.notes && m.notes.length) l.push(`  notes : ${m.notes.map(n =>
       `${n.nom} ${n.note}${n.min != null ? '/' + n.min + "'" : ''}`).join(' · ')}`);
   };
-  if (S.ecran === 'moment' || S.ecran === 'cmoment' || S.ecran === 'cconsigne'){
+  if (S.ecran === 'moment' || S.ecran === 'cmoment' || S.ecran === 'cconsigne' || S.ecran === 'mitemps'){
     faitDit(m && m.moments ? m.moments[S.momentIdx] : null);
     if (S.faitAnnexe) l.push("  (fait de mercredi : coupe ou Europe)");
     matchDit();
@@ -562,7 +629,7 @@ function chiffreSit(nom, n, seuil, sens, prio){
   if (c && n != null && isFinite(n)) Object.assign(c, { n, seuil, sens, prio });
 }
 const SENS_JAUGE = (h, b) => d => d > 0 ? h : b;
-function sitCourte(complet){
+function sitCourte(complet, exclure){
   const cases = SIT_COLLECT || []; SIT_COLLECT = null;
   const cle = `${S.annee}-${S.journee}`;
   const now = {}; cases.forEach(c => { now[c.nom] = c.n == null ? c.txt : { t: c.txt, n: c.n }; });
@@ -579,7 +646,9 @@ function sitCourte(complet){
   }).filter(Boolean).map((c, i) => ({ c, i }))
     .sort((x, y) => ((x.c.prio ?? 50) - (y.c.prio ?? 50)) || x.i - y.i).map(x => x.c)
     : cases.filter(c => !c.cache).slice(0, 4);
-  const vus = bouge.slice(0, 8);
+  /* `exclure` : ce que le bandeau d'état dit déjà en tête de l'écran ne remonte pas une
+     deuxième fois ici (le détail reste dans « Toute ta situation »). */
+  const vus = bouge.filter(c => !(exclure || []).includes(c.nom)).slice(0, 8);
   const tete = !prec ? "Où tu en es" : vus.length ? "Ce qui a bougé depuis la semaine dernière"
     : "Rien n'a bougé depuis la semaine dernière.";
   return `<div class="card sit-court">
@@ -617,7 +686,8 @@ function situationHTML(ouvert){
     + celSit('\u{1FA7C}', "Blessure", direCorps())
     + celSit('\u{1F4AA}', "Ton corps", direFond())
     + celSit('\u26bd', "Technique", direGeste())
-    + celSit('\u{1F9E0}', "Mental", direEncaisse());
+    + celSit('\u{1F9E0}', "Mental", direEncaisse())
+    + (direGestes() ? celSit('\u2728', "Tes gestes", direGestes()) : '');
   /* TA QUALITÉ ET TON DÉFAUT NE SONT PAS DES JAUGES (le propriétaire, 27/09/2026 :
      « je ne comprends pas ce que représente nerfs d'acier et ischios en verre,
      pourquoi ils sont là et comme cela »). Ils étaient rangés dans la même grille
@@ -677,7 +747,8 @@ function situationHTML(ouvert){
     <h3>Toi</h3><div class="sit">${toi}${tire}</div>
     <h3>En dehors du terrain</h3><div class="sit">${hors}</div>
     <p class="narr" style="margin-top:12px">${esc(direStaff())}</p>
-    <p class="sub">${S.stats.matchs} match${S.stats.matchs > 1 ? 's' : ''} jou\u00e9${S.stats.matchs > 1 ? 's' : ''}${S.stats.titus ? `, dont ${S.stats.titus} comme titulaire` : ''}${S.stats.buts ? ` \u00b7 ${S.stats.buts} but${S.stats.buts > 1 ? 's' : ''}` : ''}${S.stats.notes.length ? ` \u00b7 moyenne ${virg(moyenneNotes())}` : ''}.</p>`);
+    <p class="sub">${S.stats.matchs} match${S.stats.matchs > 1 ? 's' : ''} jou\u00e9${S.stats.matchs > 1 ? 's' : ''}${S.stats.titus ? `, dont ${S.stats.titus} comme titulaire` : ''}${S.stats.buts ? ` \u00b7 ${S.stats.buts} but${S.stats.buts > 1 ? 's' : ''}` : ''}${S.stats.notes.length ? ` \u00b7 moyenne ${virg(moyenneNotes())}` : ''}.</p>`,
+    ["Fra\u00eecheur", "Mental", "Ta place", LIEN_NOM.coach]);
 }
 
 /* L'effectif, rang\u00e9 par ligne et en tuiles. Le propri\u00e9taire, 27/09/2026 :
@@ -899,10 +970,11 @@ function ecranSemaine(){
   const entete = adv.dom ? `${S.club.nom} reçoit ${adv.nom}` : `${S.club.nom} se déplace à ${adv.nom}`;
   /* L'ordre qu'il a demand\u00e9 : ta situation d'abord, les choix ensuite, puis
      l'effectif, puis le classement — « le classement qui est plus annexe ». */
-  return `${situationHTML(true)}
+  return `${etatHTML()}${situationHTML(true)}
   <div class="card">
     <div class="step">${esc(entete)}</div>
     <h2>Ta semaine</h2>
+    ${planHTML()}
     ${direMercredi() ? `<p class="narr" style="margin:0 0 8px"><b>${esc(direMercredi())}</b> Ce que tu travailles se paiera deux fois cette semaine.</p>` : ''}
     ${empeche === 'blessure' ? `<div class="lack"><b>Tu es à l'infirmerie.</b> Encore ${S.etats.blessure} journée${S.etats.blessure > 1 ? 's' : ''}. Ce que tu fais de la semaine compte quand même.</div>` : ''}
     ${empeche === 'suspension' ? `<div class="lack"><b>Tu es suspendu.</b> Encore ${S.etats.suspension} match${S.etats.suspension > 1 ? 's' : ''}. Tu t'entraînes sans jouer.</div>` : ''}
@@ -959,11 +1031,32 @@ function ecranMoment(){
     <h2>${esc(f.q)}</h2>
     ${f.ctx ? `<div class="lack"><b>${esc(f.ctx)}</b> ${esc(direTete())}</div>` : ''}
     <p class="narr">${m.entree ? `Tu es entré à la ${ordinal(m.entree)}. ` : ''}Une seconde pour décider.</p>
-    ${f.opts.map((o, i) => `<button class="opt" onclick="choisirMoment(${i})"><span class="ico">⚡</span><span><b>${esc(o.l)}</b></span></button>`).join('')}
+    ${f.opts.some(o => o.plan) && m.plan && direPlan(m.plan) ? `<p class="narr plan"><b>📋 Le plan.</b> ${esc(direPlan(m.plan))}</p>` : ''}
+    ${f.opts.map((o, i) => `<button class="opt" onclick="choisirMoment(${i})"><span class="ico">${o.plan ? '📋' : o.geste ? '✨' : o.toi ? '⭐' : '⚡'}</span><span><b>${esc(o.l)}</b>${tagsOpt(o)}</span></button>`).join('')}
     <p class="sub">Tes axes et le hasard trancheront. Tu ne sauras jamais si l'autre option aurait marché.</p>
   </div>`;
 }
 
+/* Après le match : le plan était-il le bon, ce que tu en as fait, et ta mi-temps. Un
+   match d'avant ce lot n'a pas de `plan` : la ligne se tait. */
+function planResHTML(m){
+  const i = m.plan && planInfo(m.plan);
+  const mt = m.miTemps ? `<p class="narr"><b>À la mi-temps — ${esc(m.miTemps.l)}.</b> ${esc(m.miTemps.txt)}</p>` : '';
+  if (!i) return mt;
+  const fs = (m.moments || []).filter(f => f.choixMoi != null);
+  const suivi = fs.filter(f => f.plan).length, perso = fs.filter(f => f.toi).length;
+  const toi = !m.minutes ? '' : suivi && !perso ? " Tu l'as suivi." : perso && !suivi ? " Toi, tu as joué pour toi."
+    : suivi && perso ? " Tu l'as suivi, et tu as aussi joué pour toi." : '';
+  return `<p class="narr plan"><b>📋 Le plan — « ${esc(i.rp.l)} ».</b> ${esc(m.plan.bon ? i.rp.ok : i.rp.ko)}${toi}</p>${mt}`;
+}
+/* Ce que dit une option avant le clic : dans le plan du coach, pour toi, ou ton geste. */
+function tagsOpt(o){
+  const t = [];
+  if (o.plan) t.push({ t: "dans le plan", c: 'foot' });
+  if (o.geste) t.push({ t: "ton geste", c: 'foot' });
+  if (o.toi) t.push({ t: "pour toi", c: 'vie' });
+  return t.length ? ' ' + pills(t) : '';
+}
 /* ---------------- le résultat ---------------- */
 /* Le mercredi de coupe ou d'Europe : lu, pas opéré — « la coupe doit devenir
    jouable comme suite de décisions, pas de matchs à opérer ». Ce qu'on en retient
@@ -1044,6 +1137,7 @@ function ecranResultat(){
         m.arret.suite ? ` ${esc(m.arret.suite)}` : ''}</p>` : ''}
       ${m.seance ? `<p class="narr">${esc(m.seance.texte)}</p>` : ''}` : ''}
     ${m.attitude && m.attitude !== 'normal' && m.minutes ? `<p class="sub">Ton attitude : ${esc((ATTITUDES.find(a => a.id === m.attitude) || {}).nom || '')}.</p>` : ''}
+    ${planResHTML(m)}
     <h3>Le film du match</h3>
     <div class="tl">${filmHTML(m)}</div>
     ${m.notes && m.notes.length > 1 ? `<h3>Les notes du match</h3>

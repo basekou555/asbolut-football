@@ -132,6 +132,8 @@ function uneSaison(iOrig, poste, polF){
       nFaits++; if (f.reussi) nReussis++;
     }
     else if (S.ecran === 'resultat') apresMatch();
+    // la mi-temps : le même choix sur toutes les lignes, pour ne pas biaiser la comparaison
+    else if (S.ecran === 'mitemps') choisirMiTemps('consigne');
     /* LA TRÊVE D'HIVER COUPE LA SAISON EN DEUX. Sans cette branche le banc s'arrêtait
        à la 17ᵉ journée et toutes les lignes affichaient une demi-saison. Le banc ne
        fait pas les courses : il rentre chez lui, c'est-à-dire le choix qui ne touche
