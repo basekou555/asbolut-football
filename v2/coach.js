@@ -2484,7 +2484,7 @@ function cFinSaison(){
   };
   /* Ce que la saison rapporte : rangé pour l'été, montré tout de suite dans le bilan. */
   S.bilan.fin = cResultatsSaison(pos);
-  if (S.finances && S.finances.club === S.club.nom) S.finances.next = { capR:S.bilan.fin.capR, budF:S.bilan.fin.budF, capAvant:S.bilan.fin.capAvant,
+  if (S.finances && S.finances.club === S.club.nom) S.finances.next = { capR:S.bilan.fin.capR, budF:S.bilan.fin.budF, capAvant:S.bilan.fin.capAvant, staffF:S.bilan.fin.staffF,
     tenus:S.bilan.fin.lignes.filter(x => x.d >= 0).length, sur:S.bilan.fin.lignes.length };
   cNoterSaison(pos, div, false);
   jrn('saison', `${S.club.nom} finit ${pos}ᵉ de ${nomDivision()} (objectif ${S.objectif}ᵉ). ${S.stats.v}V ${S.stats.n}N ${S.stats.d}D.`);
@@ -2835,13 +2835,27 @@ function cSalStaff(id, n){
   return Math.round(c.sal * C_STAFF_SAL[(n || cNivStaff(id) || 1) - 1] * 100) / 100;
 }
 function cNomStaff(c, n){ return (c.niv || [])[(n || cNivStaff(c.id) || 1) - 1] || c.nom; }
+/* L'ENVELOPPE DU STAFF VIT DES RÉSULTATS, COMME LA MASSE SALARIALE (le propriétaire,
+   24/12/2026 : « j'ai fait une bonne saison, mais niveau staff, j'ai pas pu l'augmenter
+   comme ça devrait être… on peut incorporer la masse salariale du staff dans une partie
+   de la masse salariale de l'équipe, comme ça il augmente de manière cohérente »). Elle
+   ne lisait que la force du club, qui ne bouge presque pas d'un été à l'autre. Elle
+   suit maintenant ce que la saison rapporte (`staffF`, posé au bilan par
+   `cResultatsSaison()` à partir de la masse et du budget), et la clause qu'on peut
+   négocier dans son contrat (`S.staffClause`, +30 % tant qu'on reste au club).
+   Une proportion fixe de la masse n'était pas possible : la masse est en monnaie
+   d'époque et à paliers (les salaires minimums), le staff non — mesuré, la même part
+   donnait de 5 % à 86 % de ce que le club paie aujourd'hui. */
+const C_STAFF_CLAUSE = 1.3;
 function cEnveloppeStaff(){
   const f = (S.club && S.club.force) || 50;
   /* Au-dessus de 60, l'enveloppe grandit plus vite : c'est là qu'un club peut payer
      un staff de renom, pas seulement un staff complet. */
-  return Math.round((clamp(.2 + (f - 42) * .035 + Math.max(0, f - 60) * .03, .2, 2) * ((S.division || 1) > 1 ? .75 : 1)
-    + (S.envBonus || 0)) * 100) / 100;
+  const base = clamp(.2 + (f - 42) * .035 + Math.max(0, f - 60) * .03, .2, 2) * ((S.division || 1) > 1 ? .75 : 1);
+  return Math.round((Math.min(3.2, base * cStaffF() * cStaffClauseF()) + (S.envBonus || 0)) * 100) / 100;
 }
+function cStaffF(){ return (S.finances && S.club && S.finances.club === S.club.nom && S.finances.staffF) || 1; }
+function cStaffClauseF(){ return S.staffClause && S.club && S.staffClause === S.club.nom ? C_STAFF_CLAUSE : 1; }
 /* Ce que l'arrêt `enveloppe` peut proposer : quelqu'un qui manque, que l'enveloppe ne
    couvre pas, et que ton salaire peut payer. */
 function cStaffHorsEnveloppe(){
@@ -3061,7 +3075,10 @@ function cOuvrirEte(){
   if (S.ccVu !== S.annee){ S.ccVu = S.annee; S.ccontrat = cContratReste() - 1;
     /* Un salaire négocié revient vers le marché d'un été à l'autre : un contrat se renégocie. */
     (S.equipe || []).forEach(j => { if (!j.salX) return; j.salX = 1 + (j.salX - 1) * .6;
-      if (Math.abs(j.salX - 1) < .03) delete j.salX; }); }
+      if (Math.abs(j.salX - 1) < .03) delete j.salX; });
+    /* Ce qu'on a payé pour lui s'efface d'un cinquième chaque été. */
+    (S.equipe || []).forEach(j => { if (!j.ancre) return; j.ancre = Math.round(j.ancre * .8 * 1000) / 1000;
+      if (j.ancre <= cValeur(j.niv, j.age)) delete j.ancre; }); }
   S.moi.age++;
   if (S.moi.age >= C_FIN) return cFinCarriere("l'âge");
   noterRangs();
@@ -3412,6 +3429,7 @@ function cSignerOffre(){
   if (o.promesse) cPoserPromesse(o.promesse);
   /* La clause négociée : la direction s'est engagée sur le mercato. */
   if (o.clause === 'budget') S.liens.direction = clamp(S.liens.direction + 12);
+  S.staffClause = o.clause === 'staff' ? club.nom : null;
   /* Voir `signerOffre()` : avoir fait monter les enchères se paie auprès du président. */
   if (o.nego && o.nego.type === 'plus') S.liens.president = clamp(S.liens.president - 5);
   S.saisonsClub = 0;
@@ -3439,6 +3457,7 @@ function cResterAuClub(){
   poserSalaire(a ? a.salaire : cSalaireRester());
   S.ccontrat = a ? a.ans : Math.max(1, cContratReste()); S.ccVu = S.annee;
   if (a && a.clause === 'budget') S.liens.direction = clamp(S.liens.direction + 12);
+  if (a && a.clause === 'staff') S.staffClause = S.club.nom;
   if (a && a.nego && a.nego.type === 'plus' && a.nego.issue !== 'non') S.liens.president = clamp(S.liens.president - 5);
   jrn('offre', `Tu restes à ${S.club.nom}. ${sous(S.salaire)} par an, ${S.ccontrat} saison${S.ccontrat > 1 ? 's' : ''} de contrat.`);
   cDemarrerSaison();
@@ -3731,12 +3750,17 @@ function cResultatsSaison(pos){
   const coupesManquees = (cD != null && cD < 0 ? 1 : 0) + (eD != null && eD < 0 ? 1 : 0);
   if (lig >= 0 && coupesManquees) budF = Math.min(budF, 1 - .05 * coupesManquees);
   budF = clamp(budF, .5, 2.2);
+  /* Le staff suit la masse et prend la moitié de ce que le budget a fait : une saison
+     où tout est tenu l'ouvre d'un quart à près de moitié, une saison ratée le resserre
+     d'un quart. */
+  const staffF0 = (fin && fin.staffF) || 1;
+  const staffF = clamp(staffF0 * (capR / capR0) * (1 + (budF - 1) * .5), .6, 2.5);
   const l = [{ quoi:'championnat', obj:`${S.objectif}ᵉ`, fait:`${pos}ᵉ`, d:lig }];
   if (cD != null) l.push({ quoi:'coupe', obj:`au moins ${C_MOT_COUPE[S.objCoupe]}`,
     fait: S.coupe.gagnee ? 'gagnée' : cNiveauCoupe() >= 4 ? 'battus en finale' : `sortis ${TOURS_COUPE[cNiveauCoupe()]}`, d:cD });
   if (eD != null) l.push({ quoi:'Europe', obj:S.objEuro === 1 ? 'sortir des poules' : `au moins ${C_MOT_EURO[S.objEuro]}`,
     fait: S.euro.gagnee ? 'gagnée' : ['sortis en poules', 'sortis en quarts', 'sortis en demie', 'battus en finale'][cNiveauEuro()], d:eD });
-  return { lignes:l, capR, capAvant:capR0, budF, masseR };
+  return { lignes:l, capR, capAvant:capR0, budF, masseR, staffF, staffAvant:staffF0 };
 }
 function cPoserPlafond(){
   const base = cPlafondBase();
@@ -3745,6 +3769,7 @@ function cPoserPlafond(){
     S.finances = { club:S.club.nom, capR: clamp(cMasse() / base, 1, 1.3), budF:1, an:S.annee };
   } else if (S.finances.next && S.finances.an !== S.annee){
     S.finances.capR = S.finances.next.capR; S.finances.budF = S.finances.next.budF;
+    if (S.finances.next.staffF) S.finances.staffF = S.finances.next.staffF;
     S.finances.vu = S.finances.next; S.finances.an = S.annee; S.finances.next = null;
   }
   S.plafondMasse = base * S.finances.capR;
@@ -3767,6 +3792,20 @@ function cValeur(niv, age){
   const sal = salaireDe(niv, age, 62, 1, null, true);
   const k = age <= 21 ? 7 : age <= 24 ? 6 : age <= 28 ? 4.5 : age <= 31 ? 2.6 : age <= 33 ? 1.3 : .6;
   return Math.max(.002, sal * k);
+}
+/* UNE SEULE VALEUR MARCHANDE, POUR TOUT LE MONDE (le propriétaire, 24/12/2026 : « quand
+   j'achète un joueur, la plupart du temps, sa valeur marchande baisse… et la valeur de
+   mes joueurs, par rapport à la valeur des joueurs des autres équipes, elle est
+   inférieure »). Deux chiffres différents portaient le même nom : un dossier affichait
+   le **prix demandé** (jusqu'à 30 % au-dessus du marché), et l'onglet Vendre affichait
+   ce qu'une vente mettrait **dans ton budget**, c'est-à-dire 90 % de la valeur moins la
+   part du club — environ les sept dixièmes. Acheter à 10 et lire 7 le lendemain, c'était
+   ça. La valeur marchande est maintenant la même chose partout : le niveau, l'âge et la
+   saison qu'il fait. Et ce qu'on a payé tient lieu de plancher (`ancre`), qui s'efface
+   d'un cinquième chaque été : un joueur ne perd pas sa valeur le jour où il signe. */
+function cValeurMarche(j){
+  const v = cValeur(j.niv, j.age) * cFormeVente(j);
+  return Math.round(Math.max(v, j.ancre || 0) * 1000) / 1000;
 }
 /* L'enveloppe de l'été. Elle suit ce que le club pèse, et ce que ta saison a
    rapporté : un président content ouvre le tiroir, un président qui doute le ferme.
@@ -4154,7 +4193,7 @@ function cFormeVente(j){
   if (!nb || moy == null) return 1;
   return 1 + clamp((moy - 6.3) * .3, -.25, .35) * Math.min(1, nb / 12);
 }
-function cPrixVente(j){ return Math.round(cValeur(j.niv, j.age) * .9 * cFormeVente(j) * 1000) / 1000; }
+function cPrixVente(j){ return Math.round(cValeurMarche(j) * .9 * 1000) / 1000; }
 function cNetVente(prix, marche){
   const m = S.marche, part = cPartVente();
   const base = Math.min(prix, marche == null ? prix : marche), prime = prix - base;
@@ -4342,6 +4381,7 @@ function cRecruter(){
      hausse, ta baisse, la prime d'un joueur libre) est gardé comme un écart au marché. */
   { const base = cSalDe(j); const k = base > 0 ? x.sal / base : 1;
     if (Math.abs(k - 1) > .02) j.salX = Math.round(clamp(k, .6, 1.8) * 1000) / 1000; }
+  if (x.prix > 0) j.ancre = x.prix;
   S.equipe.push(j);
   m.budget = Math.round((m.budget - x.prix) * 1000) / 1000;
   m.in.push({ ...x });

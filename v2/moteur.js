@@ -4678,8 +4678,8 @@ function effectifTrie(){
   /* `niv` et `val` servent au tri de l'effectif : trier par valeur marchande était
      impossible sans elles. La valeur n'existe qu'en mode entraîneur·euse — un
      joueur·euse ne vend personne, et l'afficher serait un chiffre sans conséquence. */
-  const vaut = j => (S.mode === 'coach' && typeof cValeur === 'function')
-    ? cValeur(j.niv, j.age) : null;
+  const vaut = j => (S.mode === 'coach' && typeof cValeurMarche === 'function')
+    ? cValeurMarche(j) : null;
   S.equipe.forEach(j => l.push({ nom:j.nom, poste:j.poste, age:j.age, nb:j.nb || 0,
     niv:j.niv, val: vaut(j),
     moy: moyDe(j), res: moyReserve(j), nbR: j.nbR || 0,
@@ -5915,7 +5915,18 @@ const NEGO_CLAUSES = {
     sub:"Que la direction s'engage, par écrit, sur ce qu'elle mettra cet été.",
     dit:[{c:'foot',t:"💳 la direction part de plus haut avec toi"}] },
 };
-function clauseNego(){ return NEGO_CLAUSES[S.mode === 'coach' ? 'coach' : 'joueur']; }
+/* LE BUDGET DU STAFF SE NÉGOCIE AUSSI (le propriétaire, 24/12/2026 : « ce serait bien
+   que je puisse demander du budget pour le staff, quand je négocie mon contrat »). Une
+   deuxième clause, pour l'entraîneur·euse seulement : l'enveloppe du staff +30 % tant
+   que tu restes dans ce club. */
+const NEGO_CLAUSE_STAFF = { id:'staff', ico:'🧢', t:"De l'argent pour ton staff",
+  sub:"Que le club écrive dans ton contrat ce qu'il mettra sur ton staff, et pas seulement sur l'effectif.",
+  subClub:"Que le club relève l'enveloppe de ton staff, écrite dans le contrat.",
+  dit:[{c:'foot',t:"🧢 l'enveloppe du staff +30 %, tant que tu restes"}] };
+function clauseNego(type){
+  if (type === 'staff' && S.mode === 'coach') return NEGO_CLAUSE_STAFF;
+  return NEGO_CLAUSES[S.mode === 'coach' ? 'coach' : 'joueur'];
+}
 /* Ce que vaut la lecture de ton agent, de 0 (aveugle) à 1 (formel). */
 function lectureAgent(){
   return S.mode === 'coach'
@@ -5961,7 +5972,7 @@ function negocier(type){
     else if (o.actuel) return refusMaison(`${o.nom} ne rouvre pas ton contrat : ${sous(o.salaire)} par an, c'est tout. ${coach ? 'Le président' : 'Le club'} a noté la demande.`);
     else return negoRetire(o, `${o.nom} a raccroché. Tu as demandé trop, et ils ont appelé quelqu'un d'autre.`);
   } else {
-    const cl = clauseNego();
+    const cl = clauseNego(type);
     if (r >= .55){ o.clause = cl.id;
       o.nego = { type, issue:'ok', t:`${o.nom} accepte : ${cl.t.toLowerCase()}, écrit dans le contrat.` }; }
     else if (r >= .3) o.nego = { type, issue:'non', t:`${o.nom} refuse la clause. L'offre reste telle quelle.` };

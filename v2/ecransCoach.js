@@ -447,7 +447,13 @@ function cFinancesBilanHTML(f){
       <span class="n">${esc(nom[x.quoi] || x.quoi)} : ${esc(x.fait)}</span>
       <span class="r">objectif : ${esc(x.obj)}</span></div>`).join('')}</div>
     <p class="narr" style="margin:0">${tenus === n ? 'Tout est tenu' : tenus === 0 ? 'Rien n\'est tenu' : `${tenus} sur ${n}`} : ${
-      esc(cMotFinances(f.capR, f.capAvant, f.budF))} l'été prochain.</p></div></div>`;
+      esc(cMotFinances(f.capR, f.capAvant, f.budF))} l'été prochain.${f.staffF && f.staffAvant
+      ? ` ${esc(cMotStaffF(f.staffF / f.staffAvant - 1))}` : ''}</p></div></div>`;
+}
+function cMotStaffF(d){
+  const p = Math.round(Math.abs(d) * 100);
+  return p < 3 ? "L'enveloppe du staff ne bouge pas."
+    : d > 0 ? `L'enveloppe du staff grandit de ${p} %.` : `L'enveloppe du staff se resserre de ${p} %.`;
 }
 function cCarriereHTML(){
   const c = S.carriere; if (!c || !c.annees.length) return '';
@@ -730,6 +736,7 @@ function cDossierHTML(){
       ? `<i class="pill vie">Le profil que tu as demandé au directeur sportif</i>` : ''}</div>
     <div class="sheet">
       ${cSaisonCibleHTML(x)}
+      ${x.prix ? cValeurDossierHTML(x) : ''}
       <div><span class="l">Ce qu'il coûte</span><span class="v money">${x.prix ? esc(sous(x.prix)) : 'libre'} · ${esc(sous(x.sal))} par an${x.demande ? ` <i class="sub">(au lieu de ${esc(sous(x.salAvant))})</i>` : ''}</span></div>
       ${miens ? `<div><span class="l">À son poste, tu as</span><span class="v">${miens}</span></div>` : ''}
     </div>
@@ -786,6 +793,13 @@ function cTrierVendre(cle){
   else triVendre = { cle, sens:-1 };
   rendreSurPlace();
 }
+/* La valeur marchande d'un dossier, et l'écart avec ce que son club demande : c'est ce
+   que tu paies en plus (ou en moins) du marché, et c'est dit avant le clic. */
+function cValeurDossierHTML(x){
+  const v = cValeur(x.niv, x.age), e = Math.round((x.prix / v - 1) * 100);
+  const mot = e >= 3 ? `on t'en demande ${e} % de plus` : e <= -3 ? `${-e} % en dessous du marché` : 'au prix du marché';
+  return `<div><span class="l">Valeur marchande</span><span class="v money">${esc(sous(v))} <i class="sub">— ${esc(mot)}</i></span></div>`;
+}
 function cVendreHTML(){
   /* La valeur affichée est ce que la vente mettrait dans ton budget : le prix (×.9),
      moins la part du club et dans la limite de l'enveloppe — ce que `cVendre()` crédite. */
@@ -800,7 +814,7 @@ function cVendreHTML(){
     const j = x.j;
     const peut = (S.equipe || []).filter(y => y.poste === j.poste).length > FORMATION[j.poste];
     return tuileEffHTML(x, { poste: plat, recrue: j.recrue,
-      bas: `<span class="money"><b>${esc(sous(x.vente))}</b> pour ton budget · ${esc(sous(x.sal))}/an</span>${peut
+      bas: `<span class="money"><b>${esc(sous(x.val || 0))}</b> · ${esc(sous(x.vente))} si tu le vends · ${esc(sous(x.sal))}/an</span>${peut
         ? `<button class="mini" onclick="cVendre('${j.nom.replace(/'/g, "\\'")}')">Vendre</button>`
         : `<span class="sub">le onze</span>`}` });
   };
@@ -818,7 +832,9 @@ function cVendreHTML(){
     <div class="tris defile">${tris}</div>
     ${corps}
     <p class="sub">Pour chacun, sa moyenne, ses matchs, puis sa saison : \u26bd buts · \u{1F45F} passes décisives ·
-      \u{1F7E8}\u{1F7E5} cartons · minutes jouées ; son salaire et ce que sa vente te rapporterait.<br>
+      \u{1F7E8}\u{1F7E5} cartons · minutes jouées ; puis sa valeur marchande, ce que sa vente mettrait dans ton
+      budget et son salaire. Vendu par toi, un joueur part à 90 % de sa valeur, et le club garde sa part
+      (${Math.round((1 - cPartVente()) * 100)} % aujourd'hui) : c'est la différence entre les deux chiffres.<br>
       Appuie sur un bouton pour trier, une deuxième fois pour renverser le sens.
       Vendre un titulaire casse sa ligne — pas un remplaçant.</p>`;
 }
@@ -994,6 +1010,7 @@ function cStaffHTML(){
   const la = C_STAFF.filter(c => aCStaff(c.id)), pas = C_STAFF.filter(c => !aCStaff(c.id));
   return `<h3>Ton staff — payé par le club</h3>
     <p class="sub">L'enveloppe du club : ${esc(sous(env))} par an, dont ${esc(sous(masse))} engagés.
+      Elle suit tes résultats, comme la masse salariale${cStaffClauseF() > 1 ? ', et ton contrat la relève de 30 %' : ''}.
       ${la.length ? "Ceux qui sont là restent si tu ne dis rien." : "Personne pour l'instant."}</p>
     ${S.staffNote ? `<p class="narr" style="border-left:3px solid var(--gold);padding-left:10px">${esc(S.staffNote)}</p>` : ''}
     ${la.map(c => { const n = cNivStaff(c.id), sal = cSalStaff(c.id, n);

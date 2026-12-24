@@ -1376,7 +1376,9 @@ function negoHTML(o){
     ${optHTML('💰', "Demander plus", `${sous(plus)} par an au lieu de ${sous(o.salaire)}`,
       [{c:'foot',t:"💰 jusqu'à 20 % de plus"},{c:'risk',t: o.actuel ? "🚪 ils peuvent refuser net" : "📵 ils peuvent raccrocher"},
        {c:'risk',t: S.mode === 'coach' ? "🏛️ le président s'en souviendra" : "🏟️ le club s'en souviendra"}], "negocier('plus')")}
-    ${clauseOk ? optHTML(cl.ico, cl.t, o.actuel && cl.subClub ? cl.subClub : cl.sub, cl.dit.concat([{c:'risk',t: o.actuel ? "🚪 ils peuvent refuser net" : "📵 ils peuvent raccrocher"}]), "negocier('clause')") : ''}`;
+    ${clauseOk ? optHTML(cl.ico, cl.t, o.actuel && cl.subClub ? cl.subClub : cl.sub, cl.dit.concat([{c:'risk',t: o.actuel ? "🚪 ils peuvent refuser net" : "📵 ils peuvent raccrocher"}]), "negocier('clause')") : ''}
+    ${S.mode === 'coach' && !(o.actuel && S.staffClause === S.club.nom) ? (cs => optHTML(cs.ico, cs.t, o.actuel ? cs.subClub : cs.sub,
+      cs.dit.concat([{c:'risk',t: o.actuel ? "🚪 ils peuvent refuser net" : "📵 ils peuvent raccrocher"}]), "negocier('staff')"))(clauseNego('staff')) : ''}`;
 }
 function ecranOffres(){
   const o = offreCourante();

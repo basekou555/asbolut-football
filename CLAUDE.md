@@ -4722,6 +4722,35 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   bien qu'elle soit au-dessus »). `cApprocheHTML()` est rendue juste après les jambes, avant
   « Préparer samedi ». Vérifié sur 2 047 semaines.
 
+- **UNE SEULE VALEUR MARCHANDE, ET UN STAFF QUI SUIT LES RÉSULTATS** (le propriétaire, 24/12/2026 :
+  « quand j'achète un joueur, la plupart du temps, sa valeur marchande baisse… la valeur de mes
+  joueurs, par rapport à celle des joueurs des autres équipes, elle est inférieure… ce serait bien de
+  pouvoir négocier une augmentation du budget du staff… ou incorporer la masse salariale du staff dans
+  une partie de la masse salariale de l'équipe »).
+  - **Deux chiffres portaient le même nom.** Un dossier affichait le **prix demandé** (×0,8 à ×1,3 du
+    marché) ; l'onglet Vendre affichait ce qu'une vente mettrait **dans ton budget** (90 % de la valeur
+    moins la part du club, soit environ 0,72). Acheter à 10 et lire 7 le lendemain, c'était ça, et c'est
+    aussi pourquoi tes joueurs paraissaient valoir moins que ceux des autres. `cValeurMarche(j)` (niveau,
+    âge, saison) est la seule valeur affichée partout ; l'onglet Vendre montre la valeur **puis** « X si
+    tu le vends », avec la part du club dite en clair ; un dossier dit sa valeur marchande et l'écart
+    avec le prix demandé (« on t'en demande 15 % de plus »).
+  - **Ce qu'on a payé tient lieu de plancher** (`j.ancre`), qui perd un cinquième chaque été. Mesuré,
+    22 recrues sur 12 carrières : **0 valeur sous le prix payé** juste après l'achat (médiane 1,13 fois le
+    prix, puisqu'un remplaçant ou un ancien joueur s'achète sous le marché).
+  - **L'enveloppe du staff vit des résultats** (`S.finances.staffF`, posé au bilan par
+    `cResultatsSaison()` : elle suit la masse et la moitié de ce que fait le budget de transfert, bornée
+    entre ×0,6 et ×2,5, plafonnée à 3,2 au total). Une part fixe de la masse n'était pas possible : la
+    masse est en monnaie d'époque et à paliers, le staff non — mesuré, la même part donnait de 5 % à 86 %
+    de l'enveloppe actuelle selon le club. Le bilan le dit (« L'enveloppe du staff grandit de 24 % »,
+    27 bilans sur 27), et l'écran du staff aussi. Mesuré, 8 carrières de 8 saisons : facteur médian 1,
+    90ᵉ centile 1,49, maximum 1,68 ; enveloppe 0,36 / 0,66 / 1,41 (10ᵉ / médiane / 90ᵉ).
+  - **Une deuxième clause dans la négociation du coach** : « De l'argent pour ton staff », +30 % sur
+    l'enveloppe tant qu'on reste dans ce club (`S.staffClause`), avec les mêmes risques que l'autre
+    clause. Mesuré sur 24 tentatives : 10 acceptées, 7 refusées, 7 clubs qui raccrochent.
+  - **Vérifié** : 12 carrières d'entraîneur·euse avec tous les écrans, zéro erreur, zéro texte cassé ;
+    22 tuiles de l'onglet Vendre à 390 px sans débordement ; `tests/simulate.js` → `ERRORS: none`.
+    **Aucune migration** : sans `staffF` le facteur vaut 1, sans `ancre` la valeur est celle du marché.
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.
