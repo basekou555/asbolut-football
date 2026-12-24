@@ -20,7 +20,7 @@ function cTopHTML(){
       ? esc(hors) : `${ordinal(Math.min(S.journee + 1, JOURNEES))} journée sur ${JOURNEES}`}
       <br>${hors ? (S.carriere ? `${S.carriere.saisons} saison${S.carriere.saisons > 1 ? 's' : ''}` : '')
         : `${ordinal(pos)} · objectif ${cOrd(S.objectif)} · ${abrDivision()}`}
-      <br><button class="rap" onclick="ouvrirRapport()" title="Signaler un problème">⚠</button></div>
+      <br>${boutonAide()}<button class="rap" onclick="ouvrirRapport()" title="Signaler un problème">⚠</button></div>
   </div>`;
 }
 
@@ -185,7 +185,6 @@ function ecranCSemaine(){
     <p class="sub" style="margin:-2px 0 6px">${st.ico} ${esc(st.t)} ${esc(origine)} <b>Ton staff : ${esc(st.rep[p.hint].staff)}</b> ${esc(cDireStaffFiable())}</p>
     ${prep}
     <h3 style="margin-top:12px">Avancer un chantier</h3>
-    <p class="sub" style="margin:-2px 0 6px">Un peu de fatigue, rien samedi. Un chantier ne rend presque rien tant qu'il est en construction ; <b>opérationnel</b>, il paie à chaque match et une séance de temps en temps suffit à le garder.</p>
     ${travaux}
     <h3 style="margin-top:12px">Récupérer</h3>
     ${optHTML('🧊', "Une semaine de récupération", "Soins, bains froids, séances légères : tout tourne autour des jambes.",
@@ -233,7 +232,7 @@ function cApprocheHTML(adv){
   return `<h3 style="margin-top:12px">Ton approche samedi</h3>
   ${adv ? `<p class="sub" style="margin:0 0 6px">${esc(cDireFavori(adv))}</p>` : ''}
   <div class="tris">${CAPPROCHES.map(x => `<button class="tri${x.id === a.id ? ' on' : ''}" onclick="cChoisirApproche('${x.id}')">${x.ico} ${esc(x.nom)}</button>`).join('')}</div>
-  <p class="sub" style="margin:-4px 0 0">${esc(a.dit)}${a.id === 'equilibre' ? '' : " Elle reste jusqu'à ce que tu la changes."}</p>`;
+  <p class="sub" style="margin:-4px 0 0">${esc(a.dit)}</p>`;
 }
 function cDireMercredi(){
   const info = matchAnnexe(S.journee);
@@ -325,7 +324,10 @@ function cAnnexeHTML(a){
     : a.cadres >= 8 ? `Tu as aligné ${a.cadres} de tes cadres. `
     : a.cadres >= 7 ? `Tu as laissé souffler deux ou trois cadres : ${a.cadres} sur le terrain. `
     : `Tu as fait tourner : ${a.cadres} cadres seulement. `;
-  return `${a.joue ? '' : `<h3>Mercredi — ${COMP_NOM[a.comp]}</h3>`}
+  /* Joué : le score est en tête de l'écran, donc pas de cadre ni de titre en double
+     (le propriétaire, 24/12/2026). On garde le texte. */
+  if (a.joue) return `<p class="narr">${suiteAnnexeHTML(a)}${esc(rot)}${esc(cMotMercredi(fr))}</p>`;
+  return `<h3>Mercredi — ${COMP_NOM[a.comp]}</h3>
     <div class="bloc ${ton}"><span class="i">${ico}</span><div>
       <h4>${enTeteAnnexe(a, tours)}</h4>
       <p class="narr" style="margin:0">${suiteAnnexeHTML(a)}${esc(rot)}${esc(cMotMercredi(fr))}</p></div></div>`;
@@ -800,6 +802,19 @@ function cValeurDossierHTML(x){
   const mot = e >= 3 ? `on t'en demande ${e} % de plus` : e <= -3 ? `${-e} % en dessous du marché` : 'au prix du marché';
   return `<div><span class="l">Valeur marchande</span><span class="v money">${esc(sous(v))} <i class="sub">— ${esc(mot)}</i></span></div>`;
 }
+/* L'aide du mercato : ce que la page affichait pour s'expliquer. */
+function cAideMercato(){
+  return [
+    { t:"Valeur marchande et vente", l:[
+      "La valeur marchande est la même partout : le niveau, l'âge et la saison qu'il fait. Ce que tu as payé pour un joueur lui sert de plancher, et ce plancher s'efface d'un cinquième chaque été.",
+      "Sur un dossier, son club demande souvent plus que la valeur : c'est écrit sous la valeur.",
+      `Vendu par toi, un joueur part à 90 % de sa valeur, et le club garde sa part (${Math.round((1 - cPartVente()) * 100)} % aujourd'hui, selon le président et la direction) : c'est la différence entre « valeur » et « si tu le vends ».`,
+      "Vendre un titulaire casse sa ligne — pas un remplaçant."] },
+    { t:"Les couleurs des dossiers", l:["Elles comparent le joueur à ton onze au même poste : vert, il change ton onze ; puis au-dessus, au niveau, un cran sous, bien en dessous."] },
+    { t:"Les demandes des autres clubs", l:["Tu réponds avant de fermer le mercato. Sans réponse, c'est non."] },
+    { t:"Ne rien faire", l:["C'est une décision aussi — mais on te la reprochera si le groupe ne tient pas."] },
+    aideEffectif()];
+}
 function cVendreHTML(){
   /* La valeur affichée est ce que la vente mettrait dans ton budget : le prix (×.9),
      moins la part du club et dans la limite de l'enveloppe — ce que `cVendre()` crédite. */
@@ -831,12 +846,7 @@ function cVendreHTML(){
   return `<div class="tris defile">${filtres}</div>
     <div class="tris defile">${tris}</div>
     ${corps}
-    <p class="sub">Pour chacun, sa moyenne, ses matchs, puis sa saison : \u26bd buts · \u{1F45F} passes décisives ·
-      \u{1F7E8}\u{1F7E5} cartons · minutes jouées ; puis sa valeur marchande, ce que sa vente mettrait dans ton
-      budget et son salaire. Vendu par toi, un joueur part à 90 % de sa valeur, et le club garde sa part
-      (${Math.round((1 - cPartVente()) * 100)} % aujourd'hui) : c'est la différence entre les deux chiffres.<br>
-      Appuie sur un bouton pour trier, une deuxième fois pour renverser le sens.
-      Vendre un titulaire casse sa ligne — pas un remplaçant.</p>`;
+`;
 }
 /* Une demande d'un autre club : qui, combien, ce qu'en pense le joueur, et trois réponses. */
 function cDemandeHTML(d, i){
@@ -924,7 +934,6 @@ ${(() => { const f = S.finances; if (!f || f.club !== S.club.nom || !f.vu) retur
     ong('vendre', `Vendre${nDem ? ` <i class="alerte">${nDem}</i>` : ''}`)}${ong('bouge', "Ce qui a bougé")}</div>`;
   let corps;
   if (vue === 'vendre') corps = `${nDem ? `<h3>On vient te les demander</h3>
-      <p class="sub">Tu réponds avant de fermer le mercato. Sans réponse, c'est non.</p>
       ${m.demandes.map((d, i) => cDemandeHTML(d, i)).join('')}` : ''}
     ${m.dit ? `<p class="narr" style="border-left:3px solid var(--gold-dim);padding-left:10px;margin-top:14px">🤝 ${esc(m.dit)}</p>` : ''}
     <h3>Ton effectif</h3>
@@ -961,7 +970,6 @@ ${(() => { const f = S.finances; if (!f || f.club !== S.club.nom || !f.vu) retur
     ${bandeau}
     ${onglets}
     ${corps}
-    ${!nIn && !nOut ? `<p class="sub" style="margin-top:14px">Tu n'as encore rien fait. Ne rien faire est une décision aussi — mais on te la reprochera si le groupe ne tient pas.</p>` : ''}
     <div class="mfin"><span class="sub">${esc(resume)}</span>
       <button class="btn" onclick="cFermerMercato()">Fermer le mercato →</button></div>
   </div>
@@ -1009,9 +1017,8 @@ function cStaffHTML(){
   const env = cEnveloppeStaff(), masse = cMasseStaff(), libre = Math.round((env - masse) * 100) / 100;
   const la = C_STAFF.filter(c => aCStaff(c.id)), pas = C_STAFF.filter(c => !aCStaff(c.id));
   return `<h3>Ton staff — payé par le club</h3>
-    <p class="sub">L'enveloppe du club : ${esc(sous(env))} par an, dont ${esc(sous(masse))} engagés.
-      Elle suit tes résultats, comme la masse salariale${cStaffClauseF() > 1 ? ', et ton contrat la relève de 30 %' : ''}.
-      ${la.length ? "Ceux qui sont là restent si tu ne dis rien." : "Personne pour l'instant."}</p>
+    <p class="sub">L'enveloppe du club : ${esc(sous(env))} par an, dont ${esc(sous(masse))} engagés.${
+      cStaffClauseF() > 1 ? ' Ton contrat la relève de 30 %.' : ''}${la.length ? '' : " Personne pour l'instant."}</p>
     ${S.staffNote ? `<p class="narr" style="border-left:3px solid var(--gold);padding-left:10px">${esc(S.staffNote)}</p>` : ''}
     ${la.map(c => { const n = cNivStaff(c.id), sal = cSalStaff(c.id, n);
       const haut = n < 3 ? cSalStaff(c.id, n + 1) : 0, manque = Math.round((haut - sal - libre) * 100) / 100;
@@ -1052,7 +1059,6 @@ function cBoutiqueHTML(){
     ${CPETITES.filter(c => c.id !== 'langue' || cAEtranger() || aCPetite(c.id)).map(c => ligne(c, cCout(c), aCPetite(c.id), `cAcheterPetite('${c.id}')`,
       aCPetite(c.id) ? `${c.quoi} — ${motReste(c.id)}` : null)).join('')}
     <h4 class="sub" style="margin:12px 0 4px">Ceux qui travaillent pour toi, pas pour le club — ça se paie chaque année</h4>
-    <p class="sub">Ton adjoint, ton préparateur, ton analyste et ton recruteur sont payés par le club : tu les choisis à la préparation de l'été.</p>
     ${CBOUTIQUE.map(c => ligne(c, cCout(c), aCAchat(c.id), `cAcheter('${c.id}')`)).join('')}
     <h4 class="sub" style="margin:12px 0 4px">Ce qui restera après — la seule chose qui survit au parcours</h4>
     ${CCHANTIERS.map(c => { const d = ch.find(x => x.id === c.id);

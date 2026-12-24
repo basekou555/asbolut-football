@@ -312,7 +312,7 @@ function topHTML(){
       ? esc(hors) : `${ordinal(Math.min(S.journee + 1, JOURNEES))} journée sur ${JOURNEES}`}
       <br>${hors ? (S.carriere ? `${S.carriere.saisons} saison${S.carriere.saisons > 1 ? 's' : ''}` : '')
         : `${esc(S.club.nom)} ${ordinal(pos)} · ${abrDivision()}`}
-      <br><button class="rap" onclick="ouvrirRapport()" title="Signaler un problème">⚠</button></div>
+      <br>${boutonAide()}<button class="rap" onclick="ouvrirRapport()" title="Signaler un problème">⚠</button></div>
   </div>`;
 }
 function maPlace(){ return classementTrie().findIndex(x => x.nom === S.club.nom) + 1; }
@@ -329,6 +329,72 @@ function maPlace(){ return classementTrie().findIndex(x => x.nom === S.club.nom)
    Rien n'est sauvegardé : `RAP` vit le temps de la fenêtre. */
 let RAP = null;
 
+/* ====================== L'AIDE DE CET ÉCRAN ======================
+   Le propriétaire, 24/12/2026 : « il y a de plus en plus d'explications dans
+   l'affichage du jeu, et ça prend de plus en plus de place », puis : « chaque
+   explication doit rester dans la page où elle était posée… il faut un bouton aide
+   quand tu es dans la page Mercato, adapté au Mercato ». Donc pas d'aide générale :
+   un **?** à côté du ⚠, seulement sur les écrans qui en ont une, et qui ne dit que
+   ce qui concerne cet écran. Ce que la page affichait pour expliquer (une légende, une
+   règle) vit ici ; ce qui décrit l'état du moment reste sur la page. */
+function aideEffectif(){
+  return { t:"L'effectif", l:[
+    "Vingt-deux joueurs, onze titulaires. Pour chacun, sa moyenne, ses matchs, puis ce qu'il a fait de sa saison : \u26bd buts · \u{1F45F} passes décisives · \u{1F7E8}\u{1F7E5} cartons · minutes jouées"
+      + (S.mode === 'coach' ? ", et dessous sa valeur marchande et son salaire." : "."),
+    "En gris : la saison passée, tant qu'il n'a pas rejoué.",
+    "Appuie sur un bouton de tri, une deuxième fois pour renverser le sens.",
+    "L'entente du vestiaire, c'est la moyenne des trois lignes (défense, milieu, attaque)."] };
+}
+function aidePastilles(){
+  return { t:"Les notes du match", l:[
+    "⚽ but · 👟 passe décisive · 🟨 🟥 cartons · 🩼 sorti blessé · 🧤 penalty arrêté · 🛡️ but sauvé · ❌ penalty manqué.",
+    "Les minutes ne s'affichent que quand elles ne valent pas 90.",
+    "« Avec la réserve » : ceux qui n'étaient pas dans le groupe ont joué avec la réserve. Leur note compte moins pour leur forme."] };
+}
+function aideEcran(){
+  const e = S && S.ecran;
+  if (!e) return null;
+  if (e === 'semaine') return [
+    { t:"Ton attitude", l:["Elle reste jusqu'à ce que tu la changes. Elle ne pèse sur le score que si tu commences le match."] },
+    aideEffectif()];
+  if (e === 'csemaine') return [
+    { t:"L'approche", l:["Elle reste jusqu'à ce que tu la changes : aucun clic de plus d'une semaine sur l'autre."] },
+    { t:"Les chantiers", l:["Un chantier coûte un peu de fatigue et ne rapporte rien samedi.",
+      "Tant qu'il est en construction, il ne rend presque rien ; une fois opérationnel, il paie à chaque match, et une séance de temps en temps suffit à le garder.",
+      "Sans entretien, il s'oublie un peu chaque semaine."] },
+    aideEffectif()];
+  if (e === 'bilan' || e === 'cbilan') return [aideEffectif()];
+  if (e === 'moment') return [{ t:"Les faits de match", l:[
+    "Tes axes et le hasard trancheront.", "Tu ne sauras jamais si l'autre option aurait marché."] }];
+  if (e === 'resultat' || e === 'cresultat') return [aidePastilles()];
+  if (e === 'offres') return [{ t:"Les offres", l:[
+    "Elles arrivent une à la fois. Refuser la fait disparaître : la suivante peut être pire, ou ne pas venir.",
+    "Négocier : une seule tentative par offre."] }];
+  if (e === 'cmercato' && typeof cAideMercato === 'function') return cAideMercato();
+  if (e === 'cprepa') return [{ t:"Ton staff", l:[
+    "Il est payé par le club, sur une enveloppe qui suit tes résultats, comme la masse salariale.",
+    "Ceux qui sont là restent si tu ne dis rien.",
+    "Tu peux faire relever l'enveloppe de 30 % en négociant ton contrat."] }];
+  if (e === 'cvie' || e === 'ctreve') return [{ t:"La boutique", l:[
+    "Ton adjoint, ton préparateur, ton analyste et ton recruteur sont payés par le club : tu les choisis à la préparation de l'été.",
+    "Ici, tu ne paies que ce qui travaille pour toi, chaque année, et ce qui restera après."] }];
+  return null;
+}
+function boutonAide(){
+  return aideEcran() ? `<button class="rap" onclick="ouvrirAide()" title="Aide de cet écran">?</button> ` : '';
+}
+function ouvrirAide(){
+  const a = aideEcran(); if (!a) return;
+  fermerAide();
+  const f = document.createElement('div');
+  f.className = 'modal'; f.id = 'modalAide';
+  f.onclick = ev => { if (ev.target === f) fermerAide(); };
+  f.innerHTML = `<div class="card no-sticky"><h2>Aide</h2>
+    ${a.map(s => `<h3>${esc(s.t)}</h3>${s.l.map(x => `<p class="narr" style="margin:0 0 6px">${esc(x)}</p>`).join('')}`).join('')}
+    <div class="btn-row"><button class="btn" onclick="fermerAide()">Fermer</button></div></div>`;
+  document.body.appendChild(f);
+}
+function fermerAide(){ const f = document.getElementById('modalAide'); if (f) f.remove(); }
 function ouvrirRapport(){
   /* On capture AVANT d'ouvrir la fenêtre : c'est l'écran sur lequel il était qui
      pose problème, pas celui du rapport. */
@@ -814,11 +880,6 @@ function effectifHTML(){
   return `<details class="fold"${effOuvert ? ' open' : ''}><summary>L'effectif</summary>
     ${trisEffHTML()}
     ${corps}
-    <p class="sub">Vingt-deux joueurs, onze titulaires. Pour chacun, sa moyenne, ses matchs, puis ce qu'il a fait de sa saison :
-      \u26bd buts \u00b7 \u{1F45F} passes d\u00e9cisives \u00b7 \u{1F7E8}\u{1F7E5} cartons \u00b7 minutes jou\u00e9es${
-      S.mode === 'coach' ? ', et dessous sa valeur marchande et son salaire' : ''}. En gris : la saison pass\u00e9e, tant qu'il n'a pas rejou\u00e9.<br>
-      Appuie sur un bouton pour trier, une deuxi\u00e8me fois pour renverser le sens.<br>
-      L'entente du vestiaire, c'est la moyenne de ces trois lignes.</p>
   </details>`;
 }
 /* UNE TUILE EN TROIS LIGNES (le propriétaire, 21/12/2026 : « sur la même ligne, le nom
@@ -900,7 +961,7 @@ function attitudeHTML(){
   const a = attitudeDe();
   return `<h3>Ton attitude samedi</h3>
   <div class="tris">${ATTITUDES.map(x => `<button class="tri${x.id === a.id ? ' on' : ''}" onclick="choisirAttitude('${x.id}')">${x.ico} ${esc(x.nom)}</button>`).join('')}</div>
-  <p class="sub" style="margin:-4px 0 0">${esc(a.dit)}${a.id === 'normal' ? '' : " Elle reste jusqu'à ce que tu la changes."}</p>`;
+  <p class="sub" style="margin:-4px 0 0">${esc(a.dit)}</p>`;
 }
 function classementHTML(){
   const t = classementTrie();
@@ -1033,7 +1094,6 @@ function ecranMoment(){
     <p class="narr">${m.entree ? `Tu es entré à la ${ordinal(m.entree)}. ` : ''}Une seconde pour décider.</p>
     ${f.opts.some(o => o.plan) && m.plan && direPlan(m.plan) ? `<p class="narr plan"><b>📋 Le plan.</b> ${esc(direPlan(m.plan))}</p>` : ''}
     ${f.opts.map((o, i) => `<button class="opt" onclick="choisirMoment(${i})"><span class="ico">${o.plan ? '📋' : o.geste ? '✨' : o.toi ? '⭐' : '⚡'}</span><span><b>${esc(o.l)}</b>${tagsOpt(o)}</span></button>`).join('')}
-    <p class="sub">Tes axes et le hasard trancheront. Tu ne sauras jamais si l'autre option aurait marché.</p>
   </div>`;
 }
 
@@ -1150,8 +1210,7 @@ function ecranResultat(){
     ${m.reserveVue && m.reserveVue.length ? `<h3>Avec la réserve</h3>
       <div class="notes">${m.reserveVue.map(j => `<div>
         <span class="p">${j.poste}</span><span>${esc(j.nom)}</span>
-        <span class="n">${virg(j.note)}</span></div>`).join('')}</div>
-      <p class="sub">Ceux qui n'étaient pas dans le groupe ont joué avec la réserve.</p>` : ''}
+        <span class="n">${virg(j.note)}</span></div>`).join('')}</div>` : ''}
     ${m.mvt && m.mvt.length ? `<h3>Ce que ça change</h3><div class="mvt">${m.mvt.map(x =>
       `<div><span class="${x.up ? 'up' : 'dn'}">${LIEN_ICO[x.k] || '•'}</span><span>${esc(x.mot)}</span></div>`).join('')}</div>` : ''}
     <div class="btn-row">${mer
@@ -1167,10 +1226,11 @@ function merBlocHTML(m){
   const a = m.slim || { comp: m.mer.c, tour: m.mer.t, adv: m.adv.nom, bn: m.bn, be: m.be, res: m.res };
   const tours = a.comp === 'coupe' ? TOURS_COUPE : TOURS_EURO;
   const ton = a.res === 'V' ? 'gagne' : a.res === 'D' ? 'perdu' : '';
-  const ico = a.comp === 'coupe' ? '🏅' : '⭐';
-  return `<div class="bloc ${ton}"><span class="i">${ico}</span><div>
-      <h4>${enTeteAnnexe(a, tours)}</h4>
-      <p class="narr" style="margin:0">${suiteAnnexeHTML(a)}${m.minutes ? 'Samedi, tes jambes s\'en souviendront.' : ''}</p></div></div>`;
+  /* Le match a été joué : le score et le résultat sont déjà en tête de l'écran. Pas de
+     cadre ni de titre en double (le propriétaire, 24/12/2026 : « retirer le carré et
+     garder le texte explicatif »). */
+  const txt = `${suiteAnnexeHTML(a)}${m.minutes ? 'Samedi, tes jambes s\'en souviendront.' : ''}`;
+  return txt ? `<p class="narr">${txt}</p>` : '';
 }
 /* Ce qu'un joueur a fait, à côté de sa note. Les minutes ne s'affichent que
    quand elles ne valent pas 90 — « l'économie d'affichage, je trouve que c'est
@@ -1437,7 +1497,7 @@ function ecranOffres(){
     ${club ? `<p class="sub">✍️ Aujourd'hui ${esc(sous(S.salaire || 0))} par an à ${esc(club.nom)} ; pour rester, ils te proposent ${esc(sous(club.salaire))} — c'est l'onglet « Ton club ».</p>` : ''}
     ${negoHTML(o)}
     ${S.libre ? `<p class="sub">${esc(S.club.nom)} n'a pas prolongé : tu n'as pas de club si tu refuses tout.</p>`
-      : `<p class="sub">Refuser la fait disparaître. La suivante peut être pire, ou ne pas venir.</p>`}
+      : ''}
     <div class="btn-row">
       <button class="btn ghost" onclick="passerOffre()">Refuser</button>
       <button class="btn" onclick="signerOffre()">Signer</button></div>

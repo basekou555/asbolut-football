@@ -4751,6 +4751,31 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     22 tuiles de l'onglet Vendre à 390 px sans débordement ; `tests/simulate.js` → `ERRORS: none`.
     **Aucune migration** : sans `staffF` le facteur vaut 1, sans `ancre` la valeur est celle du marché.
 
+- **UNE AIDE PAR ÉCRAN, ET LE MERCREDI SANS CADRE** (le propriétaire, 24/12/2026 : « il y a de plus
+  en plus d'explications dans l'affichage du jeu, et ça prend de plus en plus de place… un petit point
+  d'interrogation à côté du bouton signaler », puis : « chaque explication doit rester dans la page où
+  elle était posée… il faut un bouton aide quand tu es dans la page Mercato, adapté au Mercato » ; et
+  « sur les matchs de coupe et d'Europe, le rectangle de résultats est resté… retirer le carré et
+  garder le texte explicatif »).
+  - **Un ? à côté du ⚠** (`boutonAide()`, `ouvrirAide()`, `aideEcran()` dans `ecrans.js`), seulement
+    sur les écrans qui ont une aide, et qui ne dit que ce qui concerne cet écran. Règle de tri : une
+    explication générale (une légende, une règle) va dans l'aide ; ce qui décrit l'état du moment reste
+    sur la page. Les lignes grises sous les cases de « Ta situation » restent : elles changent avec
+    l'état.
+  - **Ce qui a quitté les pages** : la légende de l'effectif (semaine, bilan, mercato) ; « elle reste
+    jusqu'à ce que tu la changes » sous l'attitude et l'approche ; l'explication des chantiers ; « tes
+    axes et le hasard trancheront » sous un fait de match ; la phrase sur la réserve après le match ;
+    « refuser la fait disparaître » sur une offre ; au mercato, la valeur et la vente (avec la part du
+    club du moment), les demandes sans réponse, « ne rien faire est une décision » ; au staff, « elle
+    suit tes résultats, ceux qui sont là restent » ; dans la boutique du coach, « ton staff est payé par
+    le club ». L'aide du résultat ajoute la légende des pastilles (⚽ 👟 🟨 🟥 🩼 🧤 🛡️ ❌).
+  - **Le mercredi joué n'a plus de cadre** (`merBlocHTML()`, `cAnnexeHTML()` avec `joue`) : le score
+    et le résultat sont déjà en tête, le cadre les répétait. Il reste le texte (la qualification, la
+    rotation, les jambes). Le cadre reste quand le mercredi est lu sur l'écran du samedi (non joué).
+  - **Vérifié** : quatre carrières (deux par mode, deux saisons) avec tous les écrans, le ? ouvert et
+    refermé à chaque passage sur douze écrans, zéro texte cassé, zéro fenêtre qui reste ; plus aucun
+    cadre de résultat sur 22 mercredis joués ; `tests/simulate.js` → `ERRORS: none`. Aucune migration.
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.
