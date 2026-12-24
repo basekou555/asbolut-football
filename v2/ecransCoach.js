@@ -543,6 +543,7 @@ function ecranCOffres(){
         ? `${sous(o.salaire)} par an, encore ${o.ans} saison${o.ans > 1 ? 's' : ''}.`
         : `Aujourd'hui ${sous(S.salaire || 0)} par an. Pour rester : ${sous(o.salaire)}${r >= 1.06 ? ', une hausse' : r <= .94 ? ', une baisse' : ', à peu près pareil'}, ${o.ans} ans.`, 's', null)}
       ${celSit('🧱', "L'effectif", "Ton groupe : tu le connais, et il te connaît.", 'e', null)}
+      ${cMoyensCel(o)}
     </div>
     ${o.mode === 'fin' ? '' : negoHTML(o)}
     <p class="sub">${autres ? "Les autres clubs sont dans les onglets : signer ici, c'est les laisser." : "Si tu restes, c'est à ce prix-là."}</p>
@@ -569,6 +570,7 @@ function ecranCOffres(){
       ${celSit('💰', "Le contrat", `${sous(o.salaire)} par an, ${o.ans} an${o.ans > 1 ? 's' : ''}. ${cMotSalaire(o)}${actuel ? ` Ton club te propose ${sous(actuel.salaire)} pour rester.` : ''}${!S.libre && cContratReste() > 0
         ? ` Tu es sous contrat : ${esc(o.nom)} paierait ${sous(cRachat())} pour te faire venir.` : ''}`, 's', null)}
       ${celSit('🧱', "L'effectif", cMotEffectif(o), 'e', null)}
+      ${cMoyensCel(o, actuel)}
     </div>
     ${negoHTML(o)}
     <p class="sub">${S.libre ? `Tu es libre${S.contratFini ? ` : ton contrat à ${esc(S.club.nom)} est arrivé à son terme et le président ne l'a pas renouvelé` : ''}. ${reste > 0 ? `Il reste quelque chose derrière, tu ne sais pas quoi.` : `C'est peut-être la dernière.`}`
@@ -619,6 +621,18 @@ function ecranCAppel(){
   </div>${liensJournal()}`;
 }
 
+/* Les moyens du club, à côté du contrat : ce que tu aurais pour recruter, ce qu'il paie
+   déjà, ce qu'il met sur ton staff. Face à une autre offre, le budget de ton club en
+   rappel, pour comparer. */
+function cMoyensCel(o, actuel){
+  const m = cFinancesOffre(o); if (!m) return '';
+  const a = actuel ? cFinancesOffre(actuel) : null;
+  const marge = m.plafond - m.masse, env = m.estime ? 'environ ' : '';
+  return celSit('🏦', o.actuel ? "Les moyens l'an prochain" : "Les moyens",
+    `Transferts : ${env}${sous(m.budget)}${a ? ` (chez toi : ${sous(a.budget)})` : ''}. `
+    + `Salaires : ${env}${sous(m.masse)} engagés, plafond ${sous(m.plafond)}${marge > m.plafond * .02 ? ` — ${sous(marge)} de marge` : ' — rien de libre'}. `
+    + `Staff : ${env}${sous(m.staff)} par an${a ? ` (chez toi : ${sous(a.staff)})` : ''}.`, 'm', null);
+}
 function cMotClub(o){
   const d = o.force - S.club.force;
   return d > 6 ? `Un cran au-dessus de ce que tu as entre les mains aujourd'hui.`

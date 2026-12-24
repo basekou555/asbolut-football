@@ -371,6 +371,13 @@ function aideEcran(){
     "Elles arrivent une à la fois. Refuser la fait disparaître : la suivante peut être pire, ou ne pas venir.",
     "Négocier : une seule tentative par offre."] }];
   if (e === 'cmercato' && typeof cAideMercato === 'function') return cAideMercato();
+  if (e === 'coffres') return [{ t:"Les moyens d'un club", l:[
+    "Transferts : l'argent qu'il te donnerait pour recruter cet été, avec le président et la direction que tu trouverais en arrivant.",
+    "Salaires : ce qu'il paie déjà son effectif, et le plafond qu'on te fixerait. En arrivant dans un club, il n'y a souvent rien de libre : pour recruter, il faudra vendre.",
+    "Staff : l'enveloppe qu'il met sur ton adjoint, ton préparateur, ton analyste et ton recruteur.",
+    "Ce sont les chiffres d'avant le marché d'été, qui peut les déplacer un peu. « Environ » : un club étranger que tu ne connais pas encore."] },
+    { t:"Les offres", l:["Sous contrat, tu passes d'un club à l'autre par les onglets. Libre, elles arrivent une à la fois : refuser la fait disparaître.",
+      "Négocier : une seule tentative par offre."] }];
   if (e === 'cprepa') return [{ t:"Ton staff", l:[
     "Il est payé par le club, sur une enveloppe qui suit tes résultats, comme la masse salariale.",
     "Ceux qui sont là restent si tu ne dis rien.",

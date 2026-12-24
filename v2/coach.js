@@ -3397,6 +3397,58 @@ function cVoirOffre(i){
 function cPasserOffre(){ S.raccroche = 0; S.negoDit = null; S.offreIdx = (S.offreIdx || 0) + 1;
   if (!cOffreCourante() && S.libre) return cFinCarriere("personne n'a rappelé");
   sauver(); rendre(); }
+/* LES MOYENS D'UN CLUB QUI T'APPELLE (le propriétaire, 24/12/2026 : « sur les offres des
+   clubs, ce serait bien qu'il y ait la masse salariale, le budget de transfert proposé et
+   tout »). Les mêmes formules que pour ton club (`cPlafondBase()`, `cPoserPlafond()`,
+   `cBudget()`, `cEnveloppeStaff()`), appliquées à sa stature et à ce que tu y trouverais
+   en signant : un président à 58 (72 s'il promet la patience), une direction à 50 (68 avec
+   carte blanche, +12 avec la clause), l'enveloppe du staff sans les résultats d'une saison
+   que tu n'y as pas encore faite. Pour ton club, c'est ce que la saison passée a rapporté
+   à la suivante. Un club étranger qu'on n'a jamais vu n'a pas encore d'effectif : sa
+   masse est alors estimée (`estime`). */
+function cFinancesOffre(o){
+  if (!o) return null;
+  if (o.actuel){
+    const fin = S.finances && S.finances.club === S.club.nom ? S.finances : null;
+    const nx = (fin && fin.next) || fin || { capR:1, budF:1, staffF:1 };
+    const plafond = cPlafondBase() * (nx.capR || 1);
+    const f = clamp(.45 + (S.liens.president - 50) * .011
+      + (clamp(S.liens.direction + (o.clause === 'budget' ? 12 : 0)) - 50) * .006, .25, 1.6);
+    const fs = (S.club.force || 50);
+    const sBase = clamp(.2 + (fs - 42) * .035 + Math.max(0, fs - 60) * .03, .2, 2) * ((S.division || 1) > 1 ? .75 : 1);
+    const clause = o.clause === 'staff' || cStaffClauseF() > 1 ? C_STAFF_CLAUSE : 1;
+    return { masse: cMasse(), plafond, budget: plafond * .40 * (nx.budF || 1) * f,
+      staff: Math.min(3.2, sBase * (nx.staffF || 1) * clause) + (S.envBonus || 0), estime:false };
+  }
+  const pays = o.pays || paysCourant(), ailleurs = o.pays && o.pays !== paysCourant();
+  const garde = ailleurs ? S.mondes && S.mondes[o.pays] : null;
+  const lg = ailleurs ? garde && garde.ligue : S.ligue;
+  const e = lg ? [...(lg.equipes || []), ...(lg.autre || [])].find(x => x.nom === o.nom) : null;
+  /* Un pays qu'on a déjà connu garde ses deux divisions : le club qui appelle peut y être
+     en bas (`autre`), et c'est là qu'on signerait. */
+  const dG = (garde && garde.division) || 1;
+  const div = !ailleurs ? (o.division || 1)
+    : e && (lg.autre || []).includes(e) ? (dG === 1 ? 2 : 1) : (garde ? dG : 1);
+  const st = e && e.ancre != null ? clamp(e.ancre + (e.rec || 0) + (e.proprio || 0), 40, 82) : o.force;
+  const sb = salaireDe(st, 27, st, div, pays, true);
+  const base = sb * (1 + Math.exp(-8 * C_SAL_ECART)) * C_CAP_EFFECTIF / 2;
+  let masse = base * 1.05, estime = true;
+  if (e && e.sq && e.sq.length){
+    estime = false;
+    masse = e.sq.reduce((t, j) => {
+      const premier = j.c && j.a <= 22 ? C_PREMIER_CONTRAT : 1;
+      const min = salaireMin(div, j.a, pays) * (premier < 1 ? .5 : 1);
+      return t + Math.max(min, sb * ageSal(j.a) * premier * Math.exp(clamp(j.v - st, -25, 25) * C_SAL_ECART));
+    }, 0);
+  }
+  const plafond = base * clamp(masse / base, 1, 1.3);
+  const pres = (o.promesse === 'patience' ? 72 : 58) - (o.nego && o.nego.type === 'plus' && o.nego.issue !== 'non' ? 5 : 0);
+  const dir = clamp((o.promesse === 'budget' ? 68 : 50) + (o.clause === 'budget' ? 12 : 0));
+  const f = clamp(.45 + (pres - 50) * .011 + (dir - 50) * .006, .25, 1.6);
+  const sBase = clamp(.2 + (o.force - 42) * .035 + Math.max(0, o.force - 60) * .03, .2, 2) * (div > 1 ? .75 : 1);
+  return { masse, plafond, budget: plafond * .40 * f,
+    staff: Math.min(3.2, sBase * (o.clause === 'staff' ? C_STAFF_CLAUSE : 1)), estime };
+}
 function cSignerOffre(){
   const o = cOffreCourante(); if (!o) return;
   if (o.actuel) return cResterAuClub();

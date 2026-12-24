@@ -4776,6 +4776,27 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     refermé à chaque passage sur douze écrans, zéro texte cassé, zéro fenêtre qui reste ; plus aucun
     cadre de résultat sur 22 mercredis joués ; `tests/simulate.js` → `ERRORS: none`. Aucune migration.
 
+- **LES MOYENS DU CLUB SUR CHAQUE OFFRE** (le propriétaire, 24/12/2026 : « sur les offres des clubs,
+  ce serait bien qu'il y ait la masse salariale, budget de transfert proposé et tout »). Une case
+  **Les moyens** sur chaque offre d'été du coach, ton club compris : le budget de transferts, la masse
+  salariale engagée et le plafond (avec la marge, ou « rien de libre »), l'enveloppe du staff ; face à
+  une autre offre, ceux de ton club en rappel.
+  - **`cFinancesOffre(o)`** (coach.js) refait les calculs de `cPlafondBase()`, `cPoserPlafond()`,
+    `cBudget()` et `cEnveloppeStaff()` sur la stature du club qui appelle et sur ce que tu y
+    trouverais en signant : président à 58 (72 avec la promesse de patience, −5 si tu as fait monter
+    le salaire), direction à 50 (68 avec carte blanche, +12 avec la clause), clause du staff comprise.
+    Pour ton club, c'est ce que la saison passée a rapporté à la suivante (`S.finances.next`).
+  - **Un pays déjà connu garde ses deux divisions** : le club qui appelle peut y être en bas, et c'est
+    là qu'on signerait (le calcul le croyait en première division : quatre fois trop d'argent annoncé).
+  - **Mesuré**, 70 signatures sur 10 carrières, chiffre annoncé contre chiffre trouvé en arrivant :
+    clubs connus **0,1 % d'écart médian** (budget, plafond, masse), 20 % au pire quand le marché
+    d'été, qui tourne après la signature, change l'effectif ; ton club **0,0 %** ; un club étranger
+    jamais vu n'a pas d'effectif avant qu'on signe, donc sa masse est estimée (« environ », 5 %
+    médian, jusqu'au double). Zéro texte cassé ; l'aide de l'écran des offres explique les trois
+    chiffres ; `tests/simulate.js` → `ERRORS: none`. Aucune migration.
+  - **Ce qui n'est pas fait** : l'appel en cours de saison n'a pas cette case — son argent serait
+    celui du mercato d'hiver, que le calcul ne sait pas encore annoncer.
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.
