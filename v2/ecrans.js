@@ -1027,7 +1027,7 @@ function ecranMoment(){
   const droite = m.adv.dom ? m.adv.nom : S.club.nom;
   const score = m.adv.dom ? `${n}-${e}` : `${e}-${n}`;
   return `<div class="card">
-    <div class="step">${esc(gauche)} – ${esc(droite)} · ${ordinal(f.min)} minute · ${score}</div>
+    <div class="step">${m.mer ? COMP_NOM[m.mer.c] + ' · ' : ''}${esc(gauche)} – ${esc(droite)} · ${m.mer && f.tab ? 'tirs au but' : ordinal(f.min) + ' minute'} · ${score}</div>
     <h2>${esc(f.q)}</h2>
     ${f.ctx ? `<div class="lack"><b>${esc(f.ctx)}</b> ${esc(direTete())}</div>` : ''}
     <p class="narr">${m.entree ? `Tu es entré à la ${ordinal(m.entree)}. ` : ''}Une seconde pour décider.</p>
@@ -1126,18 +1126,20 @@ function ecranResultat(){
     : m.noteReserve != null ? `Hors du groupe · match avec la réserve, note ${virg(m.noteReserve)}`
     : "Hors du groupe";
   const fin = S.journee + 1 >= JOURNEES;
+  const mer = !!m.mer;
+  const toursM = mer ? (m.mer.c === 'coupe' ? TOURS_COUPE : TOURS_EURO) : null;
   return `<div class="card">
-    <div class="step">${ordinal(S.journee + 1)} journée · terminé</div>
+    <div class="step">${mer ? `Mercredi — ${COMP_NOM[m.mer.c]} · ${esc(toursM[m.mer.t])}` : `${ordinal(S.journee + 1)} journée · terminé`}</div>
     <div class="score"><span class="big">${score}</span><div><b>${esc(gauche)}</b> – ${esc(droite)}<br><span class="sub">${maLigne}</span></div></div>
-    ${annexeHTML(m.annexe)}${selecHTML(m.selec)}
-    ${m.arret || m.seance ? `<h3>Ta semaine</h3>
+    ${mer ? merBlocHTML(m) : annexeHTML(m.annexe) + selecHTML(m.selec)}
+    ${!mer && (m.arret || m.seance) ? `<h3>Ta semaine</h3>
       ${m.arret ? `<p class="narr" style="margin-bottom:6px"><b>${esc(m.arret.titre)}</b> \u2014 tu as choisi : \u00ab ${esc(m.arret.choix)} \u00bb.${
         /* Ce que la décision a produit tout de suite, quand il y a quelque chose à
            dire : une prime tombée, un salaire renégocié, un poste qui change. */
         m.arret.suite ? ` ${esc(m.arret.suite)}` : ''}</p>` : ''}
       ${m.seance ? `<p class="narr">${esc(m.seance.texte)}</p>` : ''}` : ''}
     ${m.attitude && m.attitude !== 'normal' && m.minutes ? `<p class="sub">Ton attitude : ${esc((ATTITUDES.find(a => a.id === m.attitude) || {}).nom || '')}.</p>` : ''}
-    ${planResHTML(m)}
+    ${mer ? '' : planResHTML(m)}
     <h3>Le film du match</h3>
     <div class="tl">${filmHTML(m)}</div>
     ${m.notes && m.notes.length > 1 ? `<h3>Les notes du match</h3>
@@ -1152,9 +1154,23 @@ function ecranResultat(){
       <p class="sub">Ceux qui n'étaient pas dans le groupe ont joué avec la réserve.</p>` : ''}
     ${m.mvt && m.mvt.length ? `<h3>Ce que ça change</h3><div class="mvt">${m.mvt.map(x =>
       `<div><span class="${x.up ? 'up' : 'dn'}">${LIEN_ICO[x.k] || '•'}</span><span>${esc(x.mot)}</span></div>`).join('')}</div>` : ''}
-    <div class="btn-row"><button class="btn" onclick="apresMatch()">${fin ? "Le bilan de la saison" : "La semaine suivante"}</button></div>
+    <div class="btn-row">${mer
+      ? `<button class="btn" onclick="finirMercredi()">La suite de la semaine</button>`
+      : `<button class="btn" onclick="apresMatch()">${fin ? "Le bilan de la saison" : "La semaine suivante"}</button>`}</div>
   </div>
-  ${classementHTML()}${liensJournal()}`;
+  ${mer ? '' : classementHTML()}${liensJournal()}`;
+}
+/* LE MERCREDI JOUÉ : ce qu'il décide (le tour, la qualification) en tête, puis ce
+   qu'il coûte à samedi. Le score, le film et les notes viennent du même match que
+   tout le reste de l'écran, donc ils ne peuvent pas se contredire. */
+function merBlocHTML(m){
+  const a = m.slim || { comp: m.mer.c, tour: m.mer.t, adv: m.adv.nom, bn: m.bn, be: m.be, res: m.res };
+  const tours = a.comp === 'coupe' ? TOURS_COUPE : TOURS_EURO;
+  const ton = a.res === 'V' ? 'gagne' : a.res === 'D' ? 'perdu' : '';
+  const ico = a.comp === 'coupe' ? '🏅' : '⭐';
+  return `<div class="bloc ${ton}"><span class="i">${ico}</span><div>
+      <h4>${enTeteAnnexe(a, tours)}</h4>
+      <p class="narr" style="margin:0">${suiteAnnexeHTML(a)}${m.minutes ? 'Samedi, tes jambes s\'en souviendront.' : ''}</p></div></div>`;
 }
 /* Ce qu'un joueur a fait, à côté de sa note. Les minutes ne s'affichent que
    quand elles ne valent pas 90 — « l'économie d'affichage, je trouve que c'est
@@ -1195,9 +1211,9 @@ function filmHTML(m){
     const eux = !e.nous, qui = e.qui || (eux ? `un joueur de ${m.adv.nom}` : "un coéquipier");
     if (e.type === 'but') lignes.push({ min:e.min, moi:!!(e.moi || e.passeMoi), ico:'⚽',
       t: (e.moi ? `<b>Ton but</b>` : e.passeMoi ? `But de ${esc(qui)}, <b>sur ta passe</b>`
-        : eux ? `But de ${esc(qui)} <i>(${esc(m.adv.nom)})</i>`
+        : eux ? (qui === m.adv.nom ? `But de ${esc(qui)}` : `But de ${esc(qui)} <i>(${esc(m.adv.nom)})</i>`)
         : e.passe ? `But de ${esc(qui)}, servi par ${esc(e.passe)}` : `But de ${esc(qui)}`)
-        + (e.pen ? ` <i>sur penalty</i>` : '') + (e.note && !e.pen ? ` — <i>${esc(e.note)}</i>` : '') });
+        + (e.pen ? ` <i>sur penalty</i>` : '') + (e.prolong ? ` <i>en prolongation</i>` : '') + (e.note && !e.pen ? ` — <i>${esc(e.note)}</i>` : '') });
     if (e.type === 'jaune') lignes.push({ min:e.min, moi:!!e.moi, ico:'🟨', t: `${esc(e.moi ? S.moi.nom : qui)} averti` });
     if (e.type === 'rouge') lignes.push({ min:e.min, moi:!!e.moi, ico:'🟥', t: `${esc(e.moi ? S.moi.nom : qui)} exclu` });
     if (e.type === 'penalty') lignes.push({ min:e.min, moi:!!e.arrete, ico:'🎪',

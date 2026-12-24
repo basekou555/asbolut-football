@@ -180,6 +180,7 @@ function ecranCSemaine(){
     ${merc ? `<p class="narr" style="margin:0 0 8px"><b>${esc(merc)}</b> Les jambes de mercredi seront celles de samedi.</p>` : ''}
     ${S.tribune ? `<div class="lack"><b>Tu es suspendu de banc.</b> Tu suivras le match depuis la tribune : tes décisions passeront moins bien.</div>` : ''}
     <p class="sub" style="margin:0 0 4px">🫁 ${esc(cDireJambes())}</p>
+    ${cApprocheHTML(adv)}
     <h3 style="margin-top:12px">Préparer samedi</h3>
     <p class="sub" style="margin:-2px 0 6px">${st.ico} ${esc(st.t)} ${esc(origine)} <b>Ton staff : ${esc(st.rep[p.hint].staff)}</b> ${esc(cDireStaffFiable())}</p>
     ${prep}
@@ -189,7 +190,6 @@ function ecranCSemaine(){
     <h3 style="margin-top:12px">Récupérer</h3>
     ${optHTML('🧊', "Une semaine de récupération", "Soins, bains froids, séances légères : tout tourne autour des jambes.",
       [{ c:'foot', t:"🫁 les jambes reviennent" }, { c:'risk', t:"rien de construit" }], `cChoisirSemaine('repos')`)}
-    ${cApprocheHTML(adv)}
   </div>
   ${ficheAdvHTML(adv, cConnaitreAdvHTML(adv.nom))}
   ${effectifHTML()}${liensJournal()}`;
@@ -226,7 +226,7 @@ function cConnaitreAdvHTML(nom){
 }
 /* L'APPROCHE DE SAMEDI (19/12/2026) : elle reste jusqu'à ce qu'on la change, donc
    elle ne coûte pas de clic, et « comme d'habitude » est l'option de ne rien faire.
-   Qui est favori se lit dans la fiche de l'adversaire, juste en dessous. */
+   Elle est en tête de la semaine, avant les séances (le propriétaire, 24/12/2026). */
 function cApprocheHTML(adv){
   const a = cApprocheDe();
   /* L'approche se lit contre le favori : c'est ici qu'on le dit, pas dans la fiche. */
@@ -264,7 +264,7 @@ function ecranCMoment(){
   const m = S.match, f = m.moments[S.momentIdx];
   const sc = `${f.cx.nous} – ${f.cx.eux}`;
   return `<div class="card">
-    <div class="step">${f.min}ᵉ minute · ${esc(S.club.nom)} ${sc} ${esc(m.adv.nom)}</div>
+    <div class="step">${m.mer ? COMP_NOM[m.mer.c] + ' · ' : ''}${f.min}ᵉ minute · ${esc(S.club.nom)} ${sc} ${esc(m.adv.nom)}</div>
     <div class="big-ico">${f.ico}</div>
     <h2>${esc(f.titre)}</h2>
     <p class="narr">${esc(f.texte)}</p>
@@ -281,7 +281,7 @@ function ecranCConsigne(){
   const ctx = sc.d < 0 ? (sc.d === -1 ? "Vous êtes menés d'un but." : "Vous êtes menés de deux buts.")
     : sc.d === 0 ? "C'est à égalité." : "Vous menez d'un but.";
   return `<div class="card">
-    <div class="step">${co.min}ᵉ minute · ${esc(S.club.nom)} ${sc.n} – ${sc.e} ${esc(m.adv.nom)}</div>
+    <div class="step">${m.mer ? COMP_NOM[m.mer.c] + ' · ' : ''}${co.min}ᵉ minute · ${esc(S.club.nom)} ${sc.n} – ${sc.e} ${esc(m.adv.nom)}</div>
     <div class="big-ico">${def.ico}</div>
     <h2>${esc(def.titre)}</h2>
     <p class="narr">${esc(ctx + ' ' + def.texte(co, m))}</p>
@@ -325,7 +325,7 @@ function cAnnexeHTML(a){
     : a.cadres >= 8 ? `Tu as aligné ${a.cadres} de tes cadres. `
     : a.cadres >= 7 ? `Tu as laissé souffler deux ou trois cadres : ${a.cadres} sur le terrain. `
     : `Tu as fait tourner : ${a.cadres} cadres seulement. `;
-  return `<h3>Mercredi — ${COMP_NOM[a.comp]}</h3>
+  return `${a.joue ? '' : `<h3>Mercredi — ${COMP_NOM[a.comp]}</h3>`}
     <div class="bloc ${ton}"><span class="i">${ico}</span><div>
       <h4>${enTeteAnnexe(a, tours)}</h4>
       <p class="narr" style="margin:0">${suiteAnnexeHTML(a)}${esc(rot)}${esc(cMotMercredi(fr))}</p></div></div>`;
@@ -335,12 +335,18 @@ function ecranCResultat(){
   const gauche = m.adv.dom ? S.club.nom : m.adv.nom, droite = m.adv.dom ? m.adv.nom : S.club.nom;
   const score = m.adv.dom ? `${m.bn} – ${m.be}` : `${m.be} – ${m.bn}`;
   const fin = S.journee + 1 >= JOURNEES;
-  const ligne = `${m.res === 'V' ? 'Victoire' : m.res === 'N' ? 'Match nul' : 'Défaite'} · ${cPlace()}ᵉ au classement`;
+  /* Le mercredi joué (le propriétaire, 23/12/2026 : « il faut qu'on puisse jouer le
+     match à part entière aussi, comme les matchs du week-end ») : le même écran, sans
+     ce qui n'appartient qu'au samedi — la semaine, le classement, ce que ça change. */
+  const mer = !!m.mer;
+  const toursM = mer ? (m.mer.c === 'coupe' ? TOURS_COUPE : TOURS_EURO) : null;
+  const ligne = mer ? `${motScore(m)}${m.tab ? ' · tirs au but' : m.prolong ? ' · après prolongation' : ''}`
+    : `${m.res === 'V' ? 'Victoire' : m.res === 'N' ? 'Match nul' : 'Défaite'} · ${cPlace()}ᵉ au classement`;
   return `<div class="card">
-    <div class="step">${ordinal(S.journee + 1)} journée · terminé</div>
+    <div class="step">${mer ? `Mercredi — ${COMP_NOM[m.mer.c]} · ${esc(toursM[m.mer.t])}` : `${ordinal(S.journee + 1)} journée · terminé`}</div>
     <div class="score"><span class="big">${score}</span><div><b>${esc(gauche)}</b> – ${esc(droite)}<br><span class="sub">${esc(ligne)}</span></div></div>
-    ${cAnnexeHTML(m.annexe)}
-    ${m.arret || m.seance ? `<h3>Ta semaine</h3>
+    ${mer ? cAnnexeHTML(m.slim ? { ...m.slim, joue: true } : null) : cAnnexeHTML(m.annexe)}
+    ${!mer && (m.arret || m.seance) ? `<h3>Ta semaine</h3>
       ${m.arret ? `<p class="narr" style="margin-bottom:6px"><b>${esc(m.arret.titre)}</b> — tu as choisi : « ${esc(m.arret.choix)} ».${
         m.arret.suite ? ` ${esc(m.arret.suite)}` : ''}</p>` : ''}
       ${m.seance ? `<p class="narr">${esc(m.seance.texte)}</p>` : ''}${cPrepLigne(m)}` : ''}
@@ -358,11 +364,12 @@ function ecranCResultat(){
       <div class="notes">${m.reserveVue.map(j => `<div>
         <span class="p">${j.poste}</span><span>${esc(j.nom)}</span>
         <span class="n">${virg(j.note)}</span></div>`).join('')}</div>` : ''}
-    ${m.mvt && m.mvt.length ? `<h3>Ce que ça change</h3><div class="mvt">${m.mvt.map(x =>
+    ${!mer && m.mvt && m.mvt.length ? `<h3>Ce que ça change</h3><div class="mvt">${m.mvt.map(x =>
       `<div><span class="${x.up ? 'up' : 'dn'}">${CLIEN_ICO[x.k] || LIEN_ICO[x.k] || '•'}</span><span>${esc(x.mot)}</span></div>`).join('')}</div>` : ''}
-    <div class="btn-row"><button class="btn" onclick="cApresMatch()">${fin ? "Le bilan de la saison" : "La semaine suivante"}</button></div>
+    <div class="btn-row">${mer ? `<button class="btn" onclick="cFinirMercredi()">La suite de la semaine</button>`
+      : `<button class="btn" onclick="cApresMatch()">${fin ? "Le bilan de la saison" : "La semaine suivante"}</button>`}</div>
   </div>
-  ${classementHTML()}${liensJournal()}`;
+  ${mer ? '' : classementHTML()}${liensJournal()}`;
 }
 
 /* ---------------- le bilan : le temps où l'on souffle ---------------- */

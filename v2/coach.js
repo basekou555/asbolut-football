@@ -708,8 +708,14 @@ function cChoisirSemaine(id){
   /* MERCREDI AVANT SAMEDI, comme pour le joueur·euse : le match de coupe ou
      d'Europe se joue avant qu'on pose le groupe du week-end, donc ses jambes
      entrent dans le onze de samedi. C'est là qu'est l'arbitrage de la rotation. */
-  const info = matchAnnexe(S.journee);
-  S.annexe = info ? cJouerAnnexe(info) : null;
+  /* LE MERCREDI SE JOUE (le propriétaire, 23/12/2026 : « étant donné que la Coupe
+     et l'Europe, c'est devenu un objectif à part entière, il faut qu'on puisse jouer
+     le match à part entière aussi, comme les matchs du week-end »). Mêmes situations
+     de match, même mi-temps, même film ; le banc d'essai garde la simulation d'un
+     coup, pour ne pas mesurer des décisions qu'il ne prend pas. */
+  const info = matchAnnexe(S.journee); const joue = !!info && !SIM;
+  S.annexe = info && !joue ? cJouerAnnexe(info) : null;
+  if (joue) return cLancerMatch(info);
   cApresSemaine();
 }
 function cApresSemaine(){ cPoserEquipeDuJour(); cOuvrirArrets(); }
@@ -1114,14 +1120,18 @@ const CMOMENTS = [
 ];
 
 /* ---------------- le match ---------------- */
-function cLancerMatch(){
-  const adv = adversaire(S.journee);
-  const eq = cEquipeDuJourLue();
+function cLancerMatch(info){
+  /* `info` : le match de coupe ou d'Europe de la semaine. Le groupe n'est pas celui
+     de samedi (il n'est pas encore posé, et le coach tourne davantage en coupe), la
+     préparation de la semaine vise l'adversaire de samedi, le stade et l'élan du
+     championnat ne jouent pas. */
+  const adv = info ? { ...advAnnexe(info), dom: !!info.dom } : adversaire(S.journee);
+  const eq = info ? equipeDuJour(info.c === 'coupe' ? ROTATION_COUPE : ROTATION) : cEquipeDuJourLue();
   const fo = cFormeOnze(eq.onze);
-  const nous = cForce(eq.ecart, fo);
-  const porte = adv.dom ? clamp((S.liens.supporters - 50) * .034, -1.2, 1.2) : 0;
-  const dyn = dynMatch(S.club.nom, adv.nom);
-  const diff = nous - adv.force + (adv.dom ? 2.4 : -2.4) + porte + dyn;
+  const nous = cForce(eq.ecart, fo) - (info ? (S.grp.plan || 0) : 0);
+  const porte = adv.dom && !info ? clamp((S.liens.supporters - 50) * .034, -1.2, 1.2) : 0;
+  const dyn = info ? 0 : dynMatch(S.club.nom, adv.nom);
+  const diff = nous - adv.force + (adv.dom ? 2.4 : -2.4) + porte + dyn + (info ? 1.2 : 0);
   /* L'APPROCHE (19/12/2026) : plus de buts des deux côtés, ou moins. Ça ne fait
      pas gagner tout seul — ça sert celui qui vaut plus quand on ouvre, et celui qui
      vaut moins quand on ferme. C'est une lecture de l'adversaire, pas un bonus. */
@@ -1141,6 +1151,13 @@ function cLancerMatch(){
     consignes: [{ k:'mt', min:45 }, { k:'chg', min:65 }],
     detail: cDetailForce(eq.ecart, fo), formeOnze: fo,
     ecartForce: (S.club.force + eq.ecart) - adv.force };
+  if (info){
+    m.mer = { c: info.c, t: info.t, dom: !!info.dom, finale: !!info.finale };
+    m.comp = info.c; m.tour = info.t;
+    m.detail = m.detail.filter(x => x.k !== 'plan');
+    /* Tirs au but ou prolongation : tiré au coup de sifflet final (`cFinMercredi()`),
+       pas ici — les consignes et les situations réécrivent le score en route. */
+  }
 
   const mins = shuffle([...Array(90).keys()].map(i => i + 1));
   let evs = [];
@@ -1183,6 +1200,7 @@ function cLancerMatch(){
 
   cTirerMoments(m);
   S.match = m; S.momentIdx = 0;
+  if (info){ cSuiteMatch(); return; }   // la semaine de samedi reste entière
   m.arret = S.semaineArret || null; S.semaineArret = null;
   m.annexe = S.annexe || null; S.annexe = null;
   m.seance = S.seance || null;
@@ -1687,6 +1705,7 @@ function cChoisirMoment(i){
 
 /* ---------------- la fin du match ---------------- */
 function cFinirMatch(){
+  if (S.match.mer) return cFinMercredi(S.match);
   const m = S.match, res = m.bn > m.be ? 'V' : m.bn < m.be ? 'D' : 'N';
   const g0 = { ...S.liens }, l0 = { ...S.lignes };
   m.semaine = S.semaine;
@@ -1772,6 +1791,39 @@ function cFinirMatch(){
   m.detailFin = cDetailForce(m.ecartOnze, m.formeOnze);
   S.dernier = m; S.ecran = 'cresultat';
   jrn('match', `${m.adv.dom ? '' : '(ext.) '}${S.club.nom} ${m.bn}-${m.be} ${m.adv.nom}.`);
+  sauver(); rendre();
+}
+/* LA FIN DU MATCH DE MERCREDI, vue du banc. Ni classement, ni président, ni stade :
+   c'est la suite de la coupe ou de l'Europe qui le juge (`suiteAnnexe()`, qui écrit
+   aussi le journal et les trophées). Ce que le mercredi coûte à samedi, lui, est le
+   même qu'avant : les jambes du groupe et la forme de ceux qui ont joué. */
+function cFinMercredi(m){
+  /* Un nul se décide aux tirs au but une fois sur deux, en prolongation sinon. Tiré
+     sur le score final : tiré au coup d'envoi, il ne tombait que 3 fois sur 37 nuls. */
+  m.tab = m.bn === m.be && Math.random() < .5;
+  trancherMer(m);
+  const res = m.tab ? (m.tabNous ? 'V' : 'D') : m.bn > m.be ? 'V' : m.bn < m.be ? 'D' : 'N';
+  m.res = res;
+  notesEquipe(m);
+  S.grp.fr = clamp(S.grp.fr - C_MERCREDI_FR, 0, 100);
+  (m.onze || []).forEach(x => { if (x.ref) bougerForme(x.ref, (res === 'V' ? .3 : -.2)); });
+  if (res === 'V') cBougerVestiaire(1.2); else if (res === 'D') cBougerVestiaire(-.9);
+  m.fr = Math.round(S.grp.fr);
+  const forts = (S.equipe || []).slice().sort((a, b) => b.niv - a.niv).slice(0, 11).map(x => x.nom);
+  m.cadres = (m.onze || []).filter(x => forts.includes(x.nom)).length;
+  const slim = { comp: m.mer.c, tour: m.mer.t, adv: m.adv.nom, bn: m.bn, be: m.be,
+    tab: !!m.tab, tabNous: !!m.tabNous, prolong: !!m.prolong, res, fr: m.fr, cadres: m.cadres,
+    ecartForce: m.ecartForce };
+  suiteAnnexe(m.mer, slim);
+  m.suite = slim.suite; m.slim = slim;
+  S.dernier = m; S.ecran = 'cresultat';
+  sauver(); rendre();
+}
+/* La semaine reprend où elle en était : le groupe de samedi se pose après le
+   mercredi, donc ses jambes y entrent. La journée n'est pas finie. */
+function cFinirMercredi(){
+  S.match = null; S.dernier = null; S.momentIdx = 0;
+  cApresSemaine();
   sauver(); rendre();
 }
 function cApresMatch(){

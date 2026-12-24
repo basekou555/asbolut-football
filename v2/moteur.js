@@ -1448,12 +1448,21 @@ function choisirSemaine(id){
   /* MERCREDI AVANT SAMEDI. Le match de coupe ou d'Europe se joue **avant** qu'on
      pose le groupe du week-end : ses minutes et sa fatigue entrent donc dans le
      choix du onze de samedi, ce qui est exactement le coût qu'on veut. */
-  S.annexe = matchAnnexe(S.journee) ? jouerAnnexe(matchAnnexe(S.journee)) : null;
+  /* LE MERCREDI SE JOUE COMME LE SAMEDI (le propriétaire, 23/12/2026 : « étant donné
+     que la Coupe et l'Europe, c'est devenu un objectif à part entière, il faut qu'on
+     puisse jouer le match à part entière aussi, comme les matchs du week-end »). Même
+     moteur, mêmes faits de match, même mi-temps, même film et mêmes notes ; puis
+     `finirMercredi()` rend la main à la semaine. Le banc d'essai garde le chemin
+     court, qui ne demande aucun clic. */
+  const ann = matchAnnexe(S.journee);
+  const joue = !!ann && S.mode !== 'coach' && !SIM;
+  S.annexe = ann && !joue ? jouerAnnexe(ann) : null;
   /* La fenêtre internationale, au même endroit et pour la même raison : ses jambes
      doivent entrer dans le choix du onze de samedi. */
   S.selecVue = (S.selec && S.selec.dedans && J_SELEC.includes(S.journee)) ? jouerSelection() : null;
   /* Un fait de mercredi prend la main : l'écran du moment s'ouvre, et la semaine
      reprend où elle en était une fois le choix fait. */
+  if (joue) return lancerMatch(ann);
   if (S.faitAnnexe) return;
   apresSemaine();
 }
@@ -3021,7 +3030,7 @@ function scoreA(m, min){
 /* LA MI-TEMPS. Quand tu es sur le terrain à la pause et que le match se joue encore
    (deux buts d'écart au plus), le vestiaire est une décision. */
 function miTempsDue(m){
-  if (!m || m.mtFait || m.comp || S.faitAnnexe || !m.minutes || S.mode === 'coach') return false;
+  if (!m || m.mtFait || (m.comp && !m.mer) || S.faitAnnexe || !m.minutes || S.mode === 'coach') return false;
   const e0 = m.entree || 0;
   if (e0 > 45 || e0 + m.minutes <= 50) return false;
   const s = scoreA(m, 45);
@@ -3088,9 +3097,16 @@ function choisirMiTemps(id){
   poserChaud(m);
   suiteMatch();
 }
-function lancerMatch(){
-  const adv = adversaire(S.journee);
-  const eq = equipeDuJourLue();
+/* LA COUPE ET L'EUROPE SE JOUENT COMME LE SAMEDI (le propriétaire, 23/12/2026 :
+   « étant donné que la Coupe et l'Europe, c'est devenu un objectif à part entière,
+   il faut qu'on puisse jouer le match à part entière aussi, comme les matchs du
+   week-end »). `info` vient de `matchAnnexe()` : le même moteur, le même film, les
+   mêmes faits et la même mi-temps — mais ni classement, ni dynamique, ni cartons
+   comptés pour le championnat. Le groupe est tiré avec la rotation de la
+   compétition, avant que le coach pose celui de samedi, comme avant. */
+function lancerMatch(info){
+  const adv = info ? { ...advAnnexe(info), dom: !!info.dom } : adversaire(S.journee);
+  const eq = info ? equipeDuJour(info.c === 'coupe' ? ROTATION_COUPE : ROTATION) : equipeDuJourLue();
   const statut = eq.statut;
   const nous = S.club.force + eq.ecart + (vestiaire() - 50) * .04
     + (statut === 'titulaire' ? (niveauJour() - S.club.force) * .12 : 0);
@@ -3100,9 +3116,11 @@ function lancerMatch(){
      ta popularité s'ajoute à l'avantage du terrain — jusqu'à ±1,2 quand le terrain
      lui-même vaut 2,4. À l'extérieur le stade n'est pas le tien : elle ne fait
      rien. C'est un demi-avantage du terrain qu'on gagne ou qu'on perd. */
-  const porte = adv.dom ? clamp((S.liens.supporters - 50) * .034, -1.2, 1.2) : 0;
-  const dyn = dynMatch(S.club.nom, adv.nom);
-  const diff = nous - eux + (adv.dom ? 2.4 : -2.4) + porte + dyn;
+  const porte = adv.dom && !info ? clamp((S.liens.supporters - 50) * .034, -1.2, 1.2) : 0;
+  const dyn = info ? 0 : dynMatch(S.club.nom, adv.nom);
+  /* Le mercredi garde le +1,2 de l'ancien chemin : c'est sur lui que les tours de
+     coupe et d'Europe avaient été calibrés (une coupe une saison sur sept). */
+  const diff = nous - eux + (adv.dom ? 2.4 : -2.4) + porte + dyn + (info ? 1.2 : 0);
   /* L'ENTENTE DE TA LIGNE CHANGE TON FOOTBALL, pas seulement une jauge — c'est la
      condition que posait le propriétaire, et sans elle la ligne ne serait qu'un
      nombre de plus. Derrière (gardien, défenseur) : on encaisse moins quand on se
@@ -3269,10 +3287,23 @@ function lancerMatch(){
     }
   }
   /* Le plan du coach existe que tu joues ou non : l'écran de résultat dit s'il a vu juste. */
-  m.plan = planDuCoach();
+  if (info){
+    m.mer = { c: info.c, t: info.t, dom: !!info.dom, finale: !!info.finale };
+    m.comp = info.c; m.tour = info.t;
+    /* Un nul à élimination directe se départage : une fois sur deux le match va au
+       bout et ce sont les tirs au but, sinon la prolongation. Décidé dès le coup
+       d'envoi pour que le fait des tirs au but puisse se tirer ; réglé dans
+       `finirMatch()`, parce qu'un fait de match peut encore changer le score. */
+    if (!(info.c === 'euro' && info.t <= 5) && bn === be && Math.random() < .5) m.tab = true;
+  }
+  m.plan = info ? null : planDuCoach();
   // faits de match : zéro à deux, seulement si je suis sur le terrain
   if (m.minutes){
     tirerMoments(m, entree, sortie);
+    if (info){
+      const fa = momentSemaine(info, m);
+      if (fa){ m.moments = m.moments.filter(x => Math.abs(x.min - fa.min) > 2); m.moments.push(fa); m.moments.sort((a, b) => a.min - b.min); }
+    }
     /* Un « mauvais soir » doit être une situation nommée, pas un aléa invisible.
        Un fait de match qui tombe quand vous êtes menés, ou dans une fin serrée,
        est plus dur — et c'est là, et seulement là, que le mental se voit. */
@@ -3280,11 +3311,13 @@ function lancerMatch(){
     enrichirMoments(m);
   }
   m.entree = entree;
-  m.arret = S.semaineArret || null; S.semaineArret = null;
-  m.annexe = S.annexe || null; S.annexe = null;
-  /* La fenêtre internationale se lit sur l'écran de résultat, comme le mercredi :
-     `apresMatch()` remet l'état de la semaine à zéro, donc elle doit voyager sur `m`. */
-  m.selec = S.selecVue || null; S.selecVue = null;
+  if (!info){
+    m.arret = S.semaineArret || null; S.semaineArret = null;
+    m.annexe = S.annexe || null; S.annexe = null;
+    /* La fenêtre internationale se lit sur l'écran de résultat, comme le mercredi :
+       `apresMatch()` remet l'état de la semaine à zéro, donc elle doit voyager sur `m`. */
+    m.selec = S.selecVue || null; S.selecVue = null;
+  }
   S.match = m; S.momentIdx = 0;
   suiteMatch();
 }
@@ -3672,7 +3705,8 @@ function suiteMatch(){
   const e0 = m.entree || 0, fin = e0 + (m.minutes || 0);
   while (S.momentIdx < m.moments.length){
     const f = m.moments[S.momentIdx];
-    if (f.min >= e0 && f.min <= fin) break;
+    const tabHors = f.tab && m.mer && (!m.tab || m.bn !== m.be);
+    if (!tabHors && f.min >= e0 && f.min <= fin) break;
     m.moments.splice(S.momentIdx, 1);
   }
   // la mi-temps se joue avant le premier fait de la deuxième période
@@ -4161,8 +4195,57 @@ function photoAvantMatch(){
     fraicheur: S.etats.fraicheur, corps: S.etats.corps, axes: { ...S.moi.base } };
 }
 function moyenneNotes(){ const n = S.stats.notes; return n.length ? n.reduce((a, b) => a + b, 0) / n.length : 6; }
+/* UN MATCH DE COUPE OU D'EUROPE SE DÉCIDE (le propriétaire, 23/12/2026 : « la Coupe et
+   l'Europe, c'est devenu un objectif à part entière, il faut qu'on puisse jouer le match
+   à part entière aussi »). Le match du mercredi passe par le moteur du samedi ; seul le
+   nul d'un match à élimination directe demande une suite. Les tirs au but étaient
+   tirés à part du fait qui les raconte, donc « tu marques le dernier » pouvait tomber
+   sur une élimination : quand le fait a été joué, c'est lui qui tranche. La
+   prolongation écrit son but dans le film, pour que le score ne le contredise pas. */
+function trancherMer(m){
+  if ((m.mer.c === 'euro' && m.mer.t <= 5) || m.bn !== m.be){ m.tab = false; return; }
+  if (m.tab){
+    const f = (m.moments || []).find(x => (x.id === 'tab' || x.id === 'tabG') && x.choix);
+    m.tabNous = f ? !!f.reussi : Math.random() < .5 + (m.ecartForce || 0) * .006;
+    return;
+  }
+  m.prolong = true;
+  const min = ri(95, 119);
+  if (Math.random() < .5 + (m.ecartForce || 0) * .012){
+    m.evs.push({ type:'but', nous:true, min, qui: surLeBanc(m, 90, 'but'), prolong:true }); m.bn++;
+  } else {
+    m.evs.push({ type:'but', nous:false, min, qui: buteurAdverse(m.adv) || m.adv.nom, prolong:true }); m.be++;
+  }
+}
+/* LA FIN DU MATCH DE MERCREDI. Il se joue avec le moteur de samedi, mais il ne
+   compte ni au classement ni dans les statistiques de championnat : on rend sa
+   suite à la coupe ou à l'Europe (`suiteAnnexe()`, qui écrit aussi le journal),
+   et l'écran de résultat se lit comme celui de samedi. `S.annexe` reste vide : le
+   samedi d'après n'a plus à rappeler ce mercredi, il a eu son propre écran. */
+function finMercredi(m, res){
+  const slim = { comp: m.mer.c, tour: m.mer.t, adv: m.adv.nom, bn: m.bn, be: m.be,
+    statut: m.statut, minutes: m.minutes, note: m.note, buts: m.buts, passes: m.passes,
+    tab: !!m.tab, tabNous: !!m.tabNous, prolong: !!m.prolong, res, ecartForce: m.ecartForce };
+  suiteAnnexe(m.mer, slim);
+  m.suite = slim.suite; m.slim = slim;
+  if (m.minutes) jrn('match', `Mercredi · toi : ${m.minutes} min, note ${nb(m.note)}${m.buts ? `, ${m.buts} but${m.buts > 1 ? 's' : ''}` : ''}${m.passes ? `, ${m.passes} passe${m.passes > 1 ? 's' : ''}` : ''}`
+    + (m.blessure ? ` · sorti touché, ${m.blessure} journée${m.blessure > 1 ? 's' : ''} d'absence` : ''));
+  S.ecran = 'resultat'; sauver(); rendre();
+}
+/* Après le mercredi, la semaine reprend où elle en était : le coach pose son
+   groupe de samedi (les minutes et les jambes de mercredi y entrent), puis les
+   arrêts. On ne passe pas par `apresMatch()` : la journée n'est pas finie. */
+function finirMercredi(){
+  const m = S.dernier;
+  if (m && m.blessure && (S.etats.blessure || 0) < m.blessure) S.etats.blessure = m.blessure;
+  S.match = null; S.dernier = null; S.momentIdx = 0;
+  apresSemaine();
+}
 function finirMatch(){
-  const m = S.match, res = m.bn > m.be ? 'V' : m.bn < m.be ? 'D' : 'N';
+  const m = S.match;
+  if (m.mer) trancherMer(m);
+  const res = m.mer && m.tab ? (m.tabNous ? 'V' : 'D') : m.bn > m.be ? 'V' : m.bn < m.be ? 'D' : 'N';
+  const mer = !!m.mer;
   /* Une sauvegarde v15 prise en plein match n'a pas de photo : on retombe alors sur
      l'ancien comportement (l'état du moment) plutôt que de planter. */
   const av = m.av || photoAvantMatch();
@@ -4184,7 +4267,7 @@ function finirMatch(){
       + poidsFaits(m) + poidsCartons(m)
       - (m.perduLeFil ? .7 : 0) + (m.moments.some(f => f.tenu) ? .35 : 0) + aleaNote());
     m.note = Math.round(m.note * 10) / 10;
-    S.sansJouer = 0;
+    if (!mer) S.sansJouer = 0;
     S.stats.matchs++; S.stats.minutes += m.minutes; S.stats.buts += m.buts; S.stats.passes += m.passes;
     S.stats.notes.push(m.note); if (m.statut === 'titulaire') S.stats.titus++;
     /* LA MÊME PORTÉE QUE TES COÉQUIPIERS, sinon la colonne de l'effectif ne veut
@@ -4195,18 +4278,21 @@ function finirMatch(){
        marqué en championnat, et c'était ta ligne à toi. `S.stats.ch` ne compte que
        le championnat, et c'est elle que l'effectif affiche. */
     S.stats.ch = S.stats.ch || { b:0, p:0, ja:0, ro:0, min:0 };
+    if (!mer){
     S.stats.ch.b += m.buts; S.stats.ch.p += m.passes; S.stats.ch.min += m.minutes;
     /* Les cartons se comptent comme `poidsCartons()` les compte — un fait de match
        incrémente `m.jaune`, le moteur pousse un événement : il faut les deux, et
        `m.rouge` n'est posé que plus bas, donc on ne peut pas le lire ici. */
     S.stats.ch.ja += (m.evs || []).filter(e => e.type === 'jaune' && e.moi).length + (m.jaune || 0);
     S.stats.ch.ro += (m.evs || []).some(e => e.type === 'rouge' && e.moi) ? 1 : 0;
+    }
     /* Entrer en jeu coûte moins que commencer : on arrive frais, sur une demi-heure.
        Depuis que tu entres 71 % des fois où tu es sur le banc, le total de minutes
        a bondi et la fraîcheur s'effondrait — « lever le pied » redevenait la
        meilleure politique partout, ce qui tue le choix de la semaine. */
-    S.etats.fraicheur = clampFr(S.etats.fraicheur
-      - (m.minutes / 90) * ri(10, 16) * (m.entree ? .7 : 1) * chargePhys());
+    // le mercredi garde son prix d'avant : c'est lui qui coûte samedi
+    S.etats.fraicheur = clampFr(S.etats.fraicheur - (mer ? 7 + m.minutes * .14
+      : (m.minutes / 90) * ri(10, 16) * (m.entree ? .7 : 1) * chargePhys()));
     /* L'USURE S'ACCUMULE, ET ELLE COÛTE PLUS CHER QUAND ON FINIT SUR LES JAMBES. */
     S.etats.corps = clamp(S.etats.corps - (m.minutes / 90) * .4 * (S.etats.fraicheur < 55 ? 1.6 : 1), 0, 100);
     let dCoach = clamp((m.note - 6.2) * 2.4, -4, 4);
@@ -4215,7 +4301,7 @@ function finirMatch(){
       if (amorti > .15) m.amortiCoach = true;              // à dire, sinon ça n'existe pas
       dCoach *= (1 - amorti);
     }
-    S.liens.coach = clamp(S.liens.coach + dCoach);
+    S.liens.coach = clamp(S.liens.coach + dCoach * (mer ? .5 : 1));
     // ta ligne te juge sur ta note : c'est avec eux que tu viens de jouer
     bougerLigne(LIGNE_DU_POSTE[S.moi.poste], m.note >= 7 ? 1.4 : m.note < 5.5 ? -1.2 : 0);
     /* LE STADE OUBLIE (29/09/2026). Cette ligne n'a jamais fait que monter — pas de
@@ -4225,9 +4311,9 @@ function finirMatch(){
        de +1,20, c'est-à-dire pas une décision. Un public s'entretient : il revient
        de 2 % par journée vers ce qu'il donne à n'importe qui, et ce que tu fais
        samedi l'en écarte. */
-    S.liens.supporters = clamp(S.liens.supporters * .95 + 46 * .05
-      + (m.buts ? 1.5 : 0) + (m.passes ? .7 : 0) + (m.note >= 7.5 ? 1.2 : 0) - (m.note < 5.4 ? 1.4 : 0));
-    S.etats.forme = clamp(S.etats.forme + (m.note >= 7 ? 5 : m.note >= 6 ? 1 : -4));
+    S.liens.supporters = clamp((mer ? S.liens.supporters : S.liens.supporters * .95 + 46 * .05)
+      + ((m.buts ? 1.5 : 0) + (m.passes ? .7 : 0) + (m.note >= 7.5 ? 1.2 : 0) - (m.note < 5.4 ? 1.4 : 0)) * (mer ? .5 : 1));
+    S.etats.forme = clamp(S.etats.forme + (m.note >= 7 ? 5 : m.note >= 6 ? 1 : -4) * (mer ? .5 : 1));
     /* Le propriétaire : « un joueur qui sort, il peut en vouloir au coach. »
        Pour toi ça se paie en tête et en confiance du coach, pas en rancune. */
     if (m.sorti && m.sorti < 62){
@@ -4279,10 +4365,13 @@ function finirMatch(){
     }
     m.jaunes = m.evs.filter(e => e.type === 'jaune' && e.moi).length + m.jaune;
     m.rouge = m.evs.some(e => e.type === 'rouge' && e.moi);
-    S.cartons += m.jaunes;
-    if (m.rouge){ m.suspendu = 2; S.cartons = 0; }
-    else if (S.cartons >= 5){ m.suspendu = 1; S.cartons = 0; }
-  } else {
+    // les cartons du championnat ne se comptent qu'en championnat
+    if (!mer){
+      S.cartons += m.jaunes;
+      if (m.rouge){ m.suspendu = 2; S.cartons = 0; }
+      else if (S.cartons >= 5){ m.suspendu = 1; S.cartons = 0; }
+    }
+  } else if (!mer){
     /* Un coach ne perd pas indéfiniment confiance en quelqu'un qu'il n'utilise
        simplement pas. Sans ce plancher, ne pas jouer faisait baisser `coach`,
        qui pèse .16 dans `valeurAuPoste()`, donc on jouait encore moins : la même
@@ -4304,6 +4393,7 @@ function finirMatch(){
   bougerLigne('def', m.be === 0 ? 1.1 : m.be >= 3 ? -1.2 : 0);
   bougerLigne('att', m.bn >= 2 ? 1 : m.bn === 0 ? -1 : 0);
   bougerLigne('mil', res === 'V' ? .8 : res === 'D' ? -.8 : 0);
+  if (!mer){
   AXES.forEach(a => S.moi.boost[a] *= .5);
   // classement
   const c = S.ligue.classement;
@@ -4314,6 +4404,7 @@ function finirMatch(){
   c[m.adv.nom].pts += res === 'D' ? 3 : res === 'N' ? 1 : 0;
   c[m.adv.nom][res === 'D' ? 'v' : res === 'N' ? 'n' : 'd']++;
   noterForme(S.club.nom, res, m.esp); noterForme(m.adv.nom, res === 'V' ? 'D' : res === 'D' ? 'V' : 'N', -(m.esp || 0));
+  }
   /* Ce que ton attitude laisse après le match, quand tu as joué : jouer pour les
      autres soude ta ligne, tenir ta place rassure le coach. Prendre des risques ne
      laisse rien ici : son prix et son gain sont dans le match lui-même. */
@@ -4328,7 +4419,7 @@ function finirMatch(){
   /* Hors du groupe mais valide : tu as joué avec la réserve. Ça ne compte pas
      dans tes statistiques de première, mais une bonne sortie se voit — c'est la
      route du retour, celle qui manquait à un jeune écarté du groupe. */
-  if (m.noteReserve != null){
+  if (m.noteReserve != null && !mer){
     S.reserveMatchs = (S.reserveMatchs || 0) + 1;
     S.liens.coach = clamp(S.liens.coach + (m.noteReserve - 6.1) * .5);
     S.etats.fraicheur = clamp(S.etats.fraicheur - ri(4, 8));
@@ -4336,7 +4427,7 @@ function finirMatch(){
     m.mvtReserve = m.noteReserve >= 7 ? "Le coach a eu un retour sur ton match."
       : m.noteReserve >= 6 ? "Une sortie correcte, rien de plus." : "Même là, tu n'as pas existé.";
   }
-  autresMatchs();
+  if (!mer) autresMatchs();
   S.dernier = m;
   // ce qui a bougé, en direction seulement : l'écran n'aura jamais le chiffre
   m.mvt = [];
@@ -4369,7 +4460,7 @@ function finirMatch(){
      d'abord : `m.mvt` est ce que l'écran de résultat affiche, or `apresMatch()`
      tourne **après** cet écran. Le joueur n'aurait donc jamais vu une promesse se
      tenir ou se retourner contre lui — une conséquence invisible n'existe pas. */
-  reglerPromesses(m);
+  if (!mer) reglerPromesses(m);
   if (m.blessure) m.mvt.push({ k:'blessure', up:false,
     mot:`${m.pourquoi || ''} ${m.blessure} journée${m.blessure > 1 ? 's' : ''} d'absence.`.trim() });
   if (m.suspendu) m.mvt.push({ k:'suspension', up:false, mot:`Suspendu ${m.suspendu} match${m.suspendu > 1 ? 's' : ''}.` });
@@ -4383,7 +4474,8 @@ function finirMatch(){
     m.coupsTete = S.coupsTete.slice();
   }
   S.coupsTete = [];
-  if (m.noteReserve != null) m.mvt.push({ k:'reserve', up: m.noteReserve >= 6.1, mot: m.mvtReserve });
+  if (m.noteReserve != null && !mer) m.mvt.push({ k:'reserve', up: m.noteReserve >= 6.1, mot: m.mvtReserve });
+  if (mer) return finMercredi(m, res);
   jrn('match', `J${S.journee + 1} · ${m.adv.dom ? S.club.nom + ' – ' + m.adv.nom : m.adv.nom + ' – ' + S.club.nom} ${m.adv.dom ? m.bn + '-' + m.be : m.be + '-' + m.bn}`
     + (m.minutes ? ` · toi : ${m.minutes} min, note ${nb(m.note)}${m.buts ? `, ${m.buts} but${m.buts > 1 ? 's' : ''}` : ''}${m.passes ? `, ${m.passes} passe${m.passes > 1 ? 's' : ''}` : ''}` : ` · ${m.statut === 'banc' ? 'resté sur le banc' : m.statut === 'blesse' ? "à l'infirmerie" : m.statut === 'suspendu' ? 'suspendu' : 'hors du groupe'}`)
     + (m.noteReserve != null ? ` · match avec la réserve, note ${nb(m.noteReserve)}` : '')
@@ -4483,15 +4575,18 @@ function notesEquipe(m){
       + (derriere ? (m.be === 0 ? .7 * duelE : m.be >= 4 ? -.7 : 0) : 0)) * a
       + cumul(f.b, POIDS_BUT_AUTRE) + f.p * PASSE_NOTE_AUTRE - f.j * .25 - f.r * 1.3 - (f.pm || 0) * 1.1;
     x.ref.note = Math.round(plafonnerNote(n) * 10) / 10;
-    x.ref.sum = (x.ref.sum || 0) + x.ref.note; x.ref.nb = (x.ref.nb || 0) + 1;
+    // le mercredi ne compte pas dans la saison de championnat qu'affiche l'effectif
+    if (!m.mer){ x.ref.sum = (x.ref.sum || 0) + x.ref.note; x.ref.nb = (x.ref.nb || 0) + 1; }
     /* CE QU'ILS FONT SUR LA SAISON, PAS SEULEMENT CE SOIR (le propriétaire,
        04/10/2026 : « j'aimerais bien savoir les stats des joueurs, qui fait des
        passes décisives, etc. »). Les faits du match existaient déjà, nommés, pour
        la note et pour les pastilles — ils n'étaient simplement jamais additionnés.
        Ce sont les **mêmes** faits, donc l'effectif ne peut pas contredire le film. */
+    if (!m.mer){
     x.ref.sB = (x.ref.sB || 0) + f.b; x.ref.sP = (x.ref.sP || 0) + f.p;
     x.ref.sJ = (x.ref.sJ || 0) + f.j; x.ref.sRC = (x.ref.sRC || 0) + f.r;
     x.ref.sMin = (x.ref.sMin || 0) + minutes;
+    }
     // une bonne note, c'est une place la semaine prochaine
     bougerForme(x.ref, (x.ref.note - 6.1) * .9 * a);
     /* CE QU'ILS ONT FAIT SE LIT À CÔTÉ DE LEUR NOTE (le propriétaire, 27/09/2026 :
@@ -4511,7 +4606,7 @@ function notesEquipe(m){
      une note — mais elle n'a pas le même impact que celle du joueur qui a joué
      avec le onze. » Elle est comptée à part (`sumR`/`nbR`) et pèse un tiers sur
      la forme : c'est la route lente vers le groupe, et elle existe. */
-  (m.reserve || []).forEach(x => {
+  (m.mer ? [] : m.reserve || []).forEach(x => {
     if (x.moi){
       // hors du groupe mais valide : toi aussi, tu joues avec la réserve
       m.noteReserve = Math.round(clamp(6.1 + (x.niv - S.club.force) * .04 + rnd(-1.5, 1.5), 3, 10) * 10) / 10;
@@ -4523,7 +4618,7 @@ function notesEquipe(m){
     x.ref.sumR = (x.ref.sumR || 0) + x.ref.noteR; x.ref.nbR = (x.ref.nbR || 0) + 1;
     bougerForme(x.ref, (x.ref.noteR - 6.1) * .3);
   });
-  m.reserveVue = (m.reserve || []).filter(x => x.ref && !x.moi)
+  m.reserveVue = (m.mer ? [] : m.reserve || []).filter(x => x.ref && !x.moi)
     .map(x => ({ nom:x.nom, poste:x.poste, note:x.ref.noteR }));
 
   // sortir tôt, c'est une vexation : on s'en souvient deux ou trois journées
@@ -4853,8 +4948,11 @@ function finirTreve(){
 function avancerVite(n){
   for (let i = 0; i < n && S.journee < JOURNEES; i++){
     choisirSemaine('normale');
+    const joue = () => { while (S.ecran === 'moment' || S.ecran === 'mitemps') S.ecran === 'mitemps' ? choisirMiTemps('consigne') : choisirMoment(0); };
+    joue();
+    if (S.ecran === 'resultat' && S.dernier && S.dernier.mer) finirMercredi();
     if (S.ecran === 'arret') choisirArret(0);
-    while (S.ecran === 'moment' || S.ecran === 'mitemps') S.ecran === 'mitemps' ? choisirMiTemps('consigne') : choisirMoment(0);
+    joue();
     if (S.journee < JOURNEES) apresMatch(); else break;
   }
   rendre();

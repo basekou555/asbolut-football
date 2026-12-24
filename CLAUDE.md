@@ -4701,6 +4701,27 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     `ERRORS: none` ; carrières de coach avec mercatos, zéro erreur ; **aucune migration** (un joueur
     sans `salX` est payé au prix du marché, comme avant).
 
+- **LA COUPE ET L'EUROPE SE JOUENT COMME LE SAMEDI** (le propriétaire, 24/12/2026 : « étant donné
+  que la Coupe et l'Europe, c'est devenu un objectif à part entière, il faut qu'on puisse jouer le
+  match à part entière aussi, comme les matchs du week-end »). Le mercredi était simulé en un coup
+  (`jouerAnnexe()` / `cJouerAnnexe()`) ; il passe désormais par le même moteur que le samedi.
+  - **Joueur·euse** : `lancerMatch(info)` pose `m.mer` ; faits de match, mi-temps et film comme un
+    samedi, puis `trancherMer()` (prolongation ou tirs au but sur un nul, jamais en poules
+    d'Europe), `finMercredi()` et l'écran de résultat avec la suite (qualifié, éliminé). Les
+    compteurs de saison de l'effectif ne comptent toujours que le championnat.
+  - **Entraîneur·euse** : `cLancerMatch(info)`, situations de match et consignes comme un samedi,
+    puis `cFinMercredi()` ; la rotation et les jambes qui restent sont toujours dites.
+  - **Un nul se tranche au coup de sifflet final**, pas au coup d'envoi : tiré au coup d'envoi côté
+    coach, les consignes réécrivaient le score et la séance ne tombait que **3 fois sur 37 nuls**.
+  - Le banc d'essai (`SIM`) garde l'ancienne simulation du mercredi, donc il ne bouge pas.
+  - **Mesuré** : joueur·euse, 6 carrières × 8 saisons — 292 mercredis dont 220 joués, 18 tirs au
+    but, 15 prolongations ; coach, 8 × 8 — 225 mercredis, 22 tirs au but, 14 prolongations, 222
+    consignes. Les deux : score = film **0 écart**, notes justes, 0 texte cassé, rechargement en
+    plein mercredi repris sans erreur ; `tests/simulate.js` → `ERRORS: none`.
+- **L'APPROCHE DU COACH PASSE AU-DESSUS DES SÉANCES** (le propriétaire, 24/12/2026 : « j'aimerais
+  bien qu'elle soit au-dessus »). `cApprocheHTML()` est rendue juste après les jambes, avant
+  « Préparer samedi ». Vérifié sur 2 047 semaines.
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.
