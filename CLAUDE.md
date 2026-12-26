@@ -4856,6 +4856,27 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   - **Vérifié**, 6 carrières par mode sur 8 saisons : offre ou échec annoncé **42 fois sur 42**
     (joueur·euse) et **48 sur 48** (coach), 0 texte cassé, 0 erreur ; `tests/simulate.js` →
     `ERRORS: none`. **Aucune migration** (`priseEnCharge`, `agentEchec` absents valent « rien »).
+  - **Quatre pistes par saison, choisies selon ta situation** (le propriétaire, 26/12/2026 :
+    « qu'on n'ait que 4 propositions parmi les 6… mais que les 6 existent », puis « pas forcément
+    au hasard, plutôt en fonction de l'avancement dans le jeu et des conditions du joueur ») :
+    `ciblesPossibles()` garde les `NB_CIBLES` = 4 pistes au plus fort poids (`poidsCibles()`, lu
+    sur `situationAgent()`), plus un peu de jeu (`ALEA_CIBLES` = 1) pour que deux saisons
+    semblables ne donnent pas toujours les mêmes, rendues dans leur ordre habituel. Ce qui pèse :
+    la phase de carrière (joueur·euse : avant 22 ans, 22-29, 30 et plus ; coach : trois premières
+    saisons, puis 55 ans), l'écart entre ce que tu vaux et ton club, ce que ton club ou ton
+    président pense de toi, le contrat qui arrive au bout, le temps de jeu, les années au club,
+    l'argent de côté (plus de huit ans de salaire : « l'argent n'est plus un problème ») et les
+    tiens. Plus ambitieux au cœur de la carrière quand tu dépasses ton club ; le club de cœur en
+    fin de carrière ou quand l'argent ne compte plus ; le gros contrat tant que l'argent compte ;
+    rester quand on t'aime et que le contrat finit ; construire (coach) quand le président doute
+    ou que tu vaux plus que ton club. Calculé une fois à l'ouverture de l'arrêt.
+    Mesuré, 4 carrières par mode sur 14 saisons (100 arrêts) : toujours **4 options**, l'offre
+    promise ou l'échec annoncé **41 fois sur 41** (joueur·euse) et **56 sur 56** (coach), zéro erreur,
+    zéro texte cassé. Joueur·euse : le club de cœur sort **21 %** des fois en début de carrière, 67 %
+    au milieu, **100 %** en fin ou quand on est riche ; le gros contrat 100 % tant que l'argent compte,
+    **0 %** en fin de carrière riche. Coach : construire 79 % au début, le club de cœur **19 %** au
+    milieu et **88 %** en fin de carrière, rester 71 % au début et 25 % ensuite. Premier réglage : le
+    club de cœur du coach ne sortait jamais en milieu de carrière (d'où +0,8 après huit saisons).
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).

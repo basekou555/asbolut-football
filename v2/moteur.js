@@ -5900,7 +5900,59 @@ function ciblesPossibles(extras){
   l.push('ailleurs');
   if (clubCoeur()) l.push('coeur');
   l.push('rester');
-  return l.concat(extras);
+  /* Quatre pistes sur toutes celles qui existent (le propriétaire, 26/12/2026 : « six
+     propositions, c'est beaucoup… mais que les six existent », puis : « pas forcément au
+     hasard, plutôt en fonction de l'avancement dans le jeu et des conditions du
+     joueur »). Chaque piste reçoit un poids tiré de ta situation, plus un peu de jeu
+     pour que deux saisons semblables ne donnent pas toujours les mêmes quatre. */
+  const toutes = l.concat(extras);
+  const p = poidsCibles();
+  const gardees = toutes.map(id => ({ id, v: (p[id] || 1) + Math.random() * ALEA_CIBLES }))
+    .sort((a, b) => b.v - a.v).slice(0, NB_CIBLES).map(x => x.id);
+  return toutes.filter(id => gardees.includes(id));
+}
+const NB_CIBLES = 4, ALEA_CIBLES = 1;
+/* Ce qu'un agent proposerait de lui-même à quelqu'un dans ta situation. */
+function situationAgent(){
+  const coach = S.mode === 'coach';
+  const annees = (S.carriere && S.carriere.annees) || [];
+  let anClub = 0;
+  for (let i = annees.length - 1; i >= 0 && annees[i].club === S.club.nom; i--) anClub++;
+  const age = S.moi.age, saisons = annees.length;
+  const phase = coach ? (saisons < 4 ? 'debut' : age >= 55 ? 'fin' : 'milieu')
+    : (age < 22 ? 'debut' : age >= 30 ? 'fin' : 'milieu');
+  const vaut = coach ? (typeof cCote === 'function' ? cCote() : S.club.force) : niveau();
+  const sal = S.salaire || 0;
+  return {
+    coach, phase, anClub, saisons,
+    marge: vaut - S.club.force,                       // tu dépasses ton club de combien
+    content: coach ? S.liens.president : S.liens.club, // ce que ton club pense de toi
+    finContrat: coach ? (S.ccontrat || 2) <= 1 : (S.contrat || 0) <= 1,
+    joue: coach ? 1 : (S.stats.titus || 0) / Math.max(1, S.journee - 1),
+    riche: sal > 0 && (S.argent || 0) > sal * 8,      // l'argent n'est plus un problème
+    proches: S.vie ? S.vie.proches : 50
+  };
+}
+function poidsCibles(){
+  const s = situationAgent(), m = s.marge;
+  const debut = s.phase === 'debut', milieu = s.phase === 'milieu', fin = s.phase === 'fin';
+  return {
+    // tu as grandi plus vite que ton club : on vise plus haut, surtout au cœur de la carrière
+    ambitieux: 1 + Math.max(0, m) * .25 + (milieu ? 1 : 0) - (fin ? 1.5 : 0) - (s.saisons < 2 ? .6 : 0),
+    haut: 1 + Math.max(0, m) * .2 + (debut ? .8 : 0) - (fin ? 1 : 0),
+    // partir loin : quand la carrière est lancée et que rien ne te retient ici
+    ailleurs: 1 + (milieu ? .5 : 0) + (s.proches < 45 ? .6 : 0) - (s.proches > 75 ? .8 : 0)
+      - (debut && !s.coach ? 1 : 0),
+    // rentrer : en fin de carrière, quand l'argent ne compte plus, ou après des années loin
+    coeur: .5 + (fin ? 2 : 0) + (s.riche ? 1.2 : 0) + (s.saisons >= 8 ? .8 : 0) - (debut ? 1 : 0),
+    // rester : on t'aime ici, tu joues, ton contrat arrive au bout
+    rester: 1 + (s.content - 50) * .04 + (s.finContrat ? 1 : 0) + (s.joue > .6 ? .5 : 0)
+      + (s.anClub >= 3 ? .5 : 0) - (m > 6 ? 1 : 0),
+    // l'argent : tant qu'il compte
+    contrat: 1 + (s.riche ? -1.5 : .5) + (debut ? .3 : 0),
+    // construire : un président qui doute, un coach plus fort que son club
+    projet: 1 + (S.liens.president < 45 ? 1 : 0) + (s.saisons < 4 ? .5 : 0) + (m > 4 ? .8 : 0)
+  };
 }
 /* Ce que ton agent n'a pas obtenu : écrit sur l'écran des offres, l'été même. */
 function motRienTrouve(v){
