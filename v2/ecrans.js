@@ -834,7 +834,8 @@ function situationHTML(ouvert){
       sens: (d, a, b) => d < 0 ? `Tu passes de ${rangOrd(a)} \u00e0 ${rangOrd(b)}.` : `Tu recules de ${rangOrd(a)} \u00e0 ${rangOrd(b)}.` });
   }
   const hors = celSit('\u{1F4B0}', "Ton compte", `${sous(S.argent || 0)} de côté. `
-      + (S.vie && S.vie.entretien ? `Ton staff coûte ${sous(S.vie.entretien)} par an.`
+      + (S.priseEnCharge && S.priseEnCharge === S.club.nom && ach.length ? `Ton club paie ton staff.`
+        : S.vie && S.vie.entretien ? `Ton staff coûte ${sous(S.vie.entretien)} par an.`
         : `La boutique ouvre à la trêve d'hiver et en juin.`))
     + (ach.length ? celSit('\u{1F6CE}\ufe0f', "Ton staff", ach.map(id => {
         const c = BOUTIQUE.find(x => x.id === id); return c ? `${c.ico} ${nomStaff(c).toLowerCase()} — ${quoiStaff(c)}` : ''; })
@@ -1477,6 +1478,15 @@ function negoHTML(o){
     ${S.mode === 'coach' && !(o.actuel && S.staffClause === S.club.nom) ? (cs => optHTML(cs.ico, cs.t, o.actuel ? cs.subClub : cs.sub,
       cs.dit.concat([{c:'risk',t: o.actuel ? "🚪 ils peuvent refuser net" : "📵 ils peuvent raccrocher"}]), "negocier('staff')"))(clauseNego('staff')) : ''}`;
 }
+/* Ce que ton agent n'a pas obtenu, et ce qu'il est allé chercher : dits sur l'écran des
+   offres, dans les deux modes. */
+function agentEchecHTML(){
+  const e = S.agentEchec;
+  return e && e.annee === S.annee ? `<p class="narr" style="border-left:3px solid var(--line);padding-left:10px">🤝 ${esc(e.t)}</p>` : '';
+}
+function cibleHTML(o){
+  return o && o.cible ? `<p class="narr" style="border-left:3px solid var(--gold);padding-left:10px">${esc(motCible(o))}</p>` : '';
+}
 function ecranOffres(){
   const o = offreCourante();
   const ent = offreEntrante();
@@ -1485,7 +1495,7 @@ function ecranOffres(){
     <div class="step">Mercato ${S.annee} · ${S.moi.age} ans</div>
     <div class="big-ico">📞</div>
     <h2>Plus personne n'appelle</h2>
-    ${negoDitHTML()}
+    ${negoDitHTML()}${agentEchecHTML()}
     <p class="narr">${S.negoDit ? `Il n'y a plus d'autre proposition.`
       : `${esc(S.club.nom)} n'a pas prolongé, et aucun club n'est venu. Il va falloir trouver autre chose.`}</p>
     ${situationTete()}
@@ -1504,7 +1514,8 @@ function ecranOffres(){
     ${onglets}
     <div class="big-ico">✍️</div>
     <h2>Ton club · ${esc(o.nom)}</h2>
-    ${negoDitHTML()}
+    ${negoDitHTML()}${agentEchecHTML()}
+    ${cibleHTML(o)}
     <p class="narr">Ce que ${esc(o.nom)} met sur la table pour que tu restes. Le montant suit ce que le club pense de toi.${ent || S.negoDit ? '' : ' Aucun autre club n\'a appelé cet été : tu as une saison pour changer ça.'}</p>
     <div class="sit">
       ${celSit('🪜', "La division", nomDivision(o.div), 'd', null)}
@@ -1526,10 +1537,10 @@ function ecranOffres(){
     <div class="big-ico">📞</div>
     <h2>${esc(o.nom)}</h2>
     <p class="sub">${o.pays ? `${PAYS[o.pays].dr} ${esc(nomChampionnat(o.pays, S.annee))}` : esc(nomDivision(o.div))}${o.salaire ? ` · ${esc(sous(o.salaire))} par an sur ${o.ans} ans` : ''}</p>
-    ${o.cible ? `<p class="narr" style="border-left:3px solid var(--gold);padding-left:10px">${esc(motCible(o))}</p>` : ''}
+    ${cibleHTML(o)}
     ${o.pays ? `<p class="narr" style="border-left:3px solid var(--gold-dim);padding-left:10px">
       <b>Changer de pays.</b> ${esc(motEtranger(o))}</p>` : ''}
-    ${negoDitHTML()}
+    ${negoDitHTML()}${agentEchecHTML()}
     <p class="narr">${esc(motClub(o))} ${esc(motPlace(o.force))}${o.salaire ? ` ${esc(motSalaire(o.salaire))}` : ''}</p>
     ${situationTete()}
     ${club ? `<p class="sub">✍️ Aujourd'hui ${esc(sous(S.salaire || 0))} par an à ${esc(club.nom)} ; pour rester, ils te proposent ${esc(sous(club.salaire))} — c'est l'onglet « Ton club ».</p>` : ''}

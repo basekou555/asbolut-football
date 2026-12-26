@@ -4827,6 +4827,35 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     42** côté joueur·euse et **48 sur 48** côté coach (avant le repli à l'étranger : 46 sur 47),
     12 retours au club de cœur signés, 0 texte cassé, 0 erreur ; `tests/simulate.js` → `ERRORS:
     none`. **Aucune migration** : une sauvegarde sans `cibleAgent` n'a pas d'offre promise.
+- **SIX PISTES POUR L'AGENT, ET CHACUNE A SA PART D'INCONNU** (le propriétaire, 26/12/2026 :
+  « l'autre championnat, il faut que mon joueur rentre dans leur budget… si je suis l'un des
+  meilleurs, je ne vais pas dans un club de deuxième partie de tableau allemande » ; « rester avec
+  un meilleur salaire, et si le club ne peut pas augmenter le salaire, il paye des trucs dans la
+  boutique » ; « un club plus ambitieux, sans dire où » ; côté coach : « un club qui te laisse
+  construire… ou sinon on met les deux »).
+  - **Les pistes** (`ciblesPossibles()`) : *plus ambitieux* (un des quatre plus forts d'un
+    championnat, ici ou ailleurs, plus fort que ton club — l'option ne dit pas lequel,
+    `clubsAmbitieux()`), *plus grand ici*, *un autre championnat*, *ton club de cœur*, *rester mieux
+    payé*, *le plus gros contrat* ; le coach a en plus *un club qui te laisse construire*.
+  - **Un autre championnat, à ton niveau** : on ne tire plus que des clubs à cinq points au plus de
+    ce que tu vaux (sinon les trois plus proches). Mesuré : écart au club actuel −2 à +9.
+  - **Le grand club d'ici peut dire non** (`grandVeut()`, 30 à 90 % selon l'écart) : l'écran des
+    offres le dit en le nommant, et le journal aussi (`S.agentEchec`, `agentEchecHTML()`). Mesuré :
+    3 refus sur 9 (joueur·euse), 3 sur 7 (coach).
+  - **Rester, mieux payé** (`issueRester()`) : ton club (le président côté coach) peut refuser ;
+    s'il accepte, il monte le salaire de 20 à 35 %, ou, s'il ne peut pas (plus souvent un petit
+    club), **il paie ton staff** (`S.priseEnCharge` : l'entretien de la boutique tombe à zéro tant
+    que tu restes ; côté coach, en plus, l'enveloppe du staff par `staffClause`). Libre ou en fin de
+    contrat sans prolongation, l'agent échoue et le dit. L'onglet « Ton club » s'ouvre sur l'offre
+    obtenue. Mesuré : sur 15 demandes, 6 refus ou échecs, 6 hausses, 3 prises en charge ; le salaire
+    posé est celui affiché 5 fois sur 5, le staff payé 3 fois sur 3.
+  - **Le club qui te laisse construire** (coach) : trois ans, deux places de marge sur l'objectif,
+    une promesse (budget, patience ou jeunes), et en signant président à 66 et direction à 64.
+  - **Si l'agent ne trouve rien** (personne au-dessus de ton club en juin, pas de place au club de
+    cœur), il le dit au lieu de se taire (`motRienTrouve()`).
+  - **Vérifié**, 6 carrières par mode sur 8 saisons : offre ou échec annoncé **42 fois sur 42**
+    (joueur·euse) et **48 sur 48** (coach), 0 texte cassé, 0 erreur ; `tests/simulate.js` →
+    `ERRORS: none`. **Aucune migration** (`priseEnCharge`, `agentEchec` absents valent « rien »).
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).

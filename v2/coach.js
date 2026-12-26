@@ -2171,13 +2171,19 @@ const CARRETS = [
     titre:"Ton agent prépare juin",
     texte: () => "« Je vais passer mes coups de fil. Dis-moi où je me concentre, et je t'en ramène au moins une de ce côté-là. »",
     options:[],
-    opts: () => ciblesPossibles('contrat').map(id => {
+    opts: () => ciblesPossibles(['projet', 'contrat']).map(id => {
       const c = clubCoeur();
       return ({
+        ambitieux:{ l:"Un club plus ambitieux, qui joue l'Europe tous les ans", liens:{ president:-4 }, axes:{ reseau:.4 }, cibleAgent:'ambitieux',
+          dits:[{c:'foot',t:"🏆 un club du haut, ici ou ailleurs"},{c:'risk',t:"🎲 pays et club inconnus"},{c:'risk',t:"🏛️ ton président l'apprendra"}] },
+        rester:{ l:"Rester, mieux payé", liens:{ president:-3 }, cibleAgent:'rester',
+          dits:[{c:'foot',t:"💰 une prolongation, 20 à 35 % au-dessus"},{c:'vie',t:"🧳 ou le club paie ton staff, s'il ne peut pas"},{c:'risk',t:"🚪 le président peut refuser"}] },
+        projet:{ l:"Un club qui te laisse construire", liens:{ presse:-3 }, cibleAgent:'projet',
+          dits:[{c:'foot',t:"🧱 trois ans, de la marge sur l'objectif, une promesse"},{c:'foot',t:"🏛️ président et direction derrière toi"},{c:'risk',t:"📰 tu ne cherches pas la lumière"}] },
         haut:{ l:"Un club plus grand, ici", liens:{ president:-4 }, axes:{ reseau:.4 }, cibleAgent:'haut',
-          dits:[{c:'foot',t:"🔝 un club plus fort de ton championnat"},{c:'risk',t:"🏛️ ton président l'apprendra"}] },
+          dits:[{c:'foot',t:"🔝 un club plus fort de ton championnat"},{c:'risk',t:"❓ ils ne voudront peut-être pas de toi"},{c:'risk',t:"🏛️ ton président l'apprendra"}] },
         ailleurs:{ l:"Un autre championnat", liens:{ proches:-3 }, cibleAgent:'ailleurs',
-          dits:[{c:'foot',t:"✈️ un club de l'étranger"},{c:'risk',t:"🏡 les tiens l'ont entendu"}] },
+          dits:[{c:'foot',t:"✈️ un club de l'étranger, à ton niveau"},{c:'risk',t:"🏡 les tiens l'ont entendu"}] },
         coeur:{ l:`Rentrer à ${c ? c.nom : ''}${c && c.choisi ? ', ton club de cœur' : c && c.debut ? ', le club de tes débuts' : ''}`, liens:{ proches:4 }, cibleAgent:'coeur',
           dits:[{c:'vie',t:"❤️ ils t'appelleront, et ils te laisseront du temps"},{c:'risk',t:"💰 ils ne paieront pas ce que tu vaux"}] },
         contrat:{ l:"Le plus gros contrat", liens:{ supporters:-4 }, cibleAgent:'contrat',
@@ -2663,15 +2669,17 @@ function cEncaisserLaSaison(){
      presse sont des salaires : le jour où tu ne peux plus payer, ils vont ailleurs. */
   cStaff();
   const garde = [];
+  const paye = !!(S.priseEnCharge && S.club && S.priseEnCharge === S.club.nom);
   (S.vie.achats || []).forEach(id => {
     const c = CBOUTIQUE.find(x => x.id === id); if (!c) return;
-    const q = Math.round(cCout(c) * C_ENTRETIEN * 1000) / 1000;
+    const q = paye ? 0 : Math.round(cCout(c) * C_ENTRETIEN * 1000) / 1000;
     if (q <= S.argent){ S.argent = Math.round((S.argent - q) * 1000) / 1000; garde.push(id); }
     else jrn('argent', `Tu n'as plus de quoi payer ${c.nom.toLowerCase()}. Il est parti ailleurs.`);
   });
   S.vie.achats = garde;
-  S.vie.entretien = Math.round(garde.reduce((a, id) => {
+  S.vie.entretien = paye ? 0 : Math.round(garde.reduce((a, id) => {
     const c = CBOUTIQUE.find(x => x.id === id); return a + (c ? cCout(c) * C_ENTRETIEN : 0); }, 0) * 1000) / 1000;
+  if (paye && garde.length) jrn('argent', `${S.club.nom} a payé ton staff personnel cette année, comme convenu.`);
   jrn('argent', `La saison a rapporté ${sous(S.vie.gagne)}.`);
   /* Le club de tes débuts est l'endroit où les tiens se retrouvent : il rend chaque
      année l'essentiel de ce que le métier leur prend. C'est sa seule conséquence en
@@ -3267,8 +3275,12 @@ function cGenererOffres(){
   const promo = !!S.bilan && cSurperf() > 0;
   /* L'offre que ton agent est allé chercher (voir `CIBLES_AGENT`, moteur.js) : elle passe
      en tête et s'ajoute aux autres, qui sont tirées comme avant. */
-  let cib = S.cibleAgent ? clubCible(S.cibleAgent, tous.filter(e => !e.pays), tous.filter(e => e.pays), ref) : null;
+  const voulu = S.cibleAgent;
+  let cib = voulu && voulu !== 'rester' ? clubCible(voulu, tous.filter(e => !e.pays), tous.filter(e => e.pays), ref) : null;
   if (cib && S.vire && cib.nom === S.vire.club) cib = null;
+  if (cib && voulu === 'haut' && !grandVeut(cib.force, ref)){
+    noterEchecAgent(`${cib.nom} a écouté ton agent, et n'a pas donné suite.`); cib = null; }
+  else if (!cib && voulu && voulu !== 'rester') noterEchecAgent(motRienTrouve(voulu));
   for (let k = cib ? -1 : 0; k < n + (promo ? 1 : 0); k++){
     let cand = k === -1 ? [cib] : tous.filter(e => !l.some(o => o.nom === e.nom));
     if (k === n){
@@ -3321,6 +3333,11 @@ function cGenererOffres(){
          promet du temps à la place. */
       if (o.cible === 'coeur'){ o.salaire = Math.round(o.salaire * .7 * 1000) / 1000; o.envie = 1;
         o.promesse = 'patience'; o.ans = 3; }
+      /* Un club qui te laisse construire : trois ans, de la marge sur l'objectif, et une
+         promesse (du temps, de l'argent ou des jeunes). La signature le fait sentir
+         (`cSignerOffre`). */
+      if (o.cible === 'projet'){ o.envie = Math.max(o.envie, .8); o.ans = 3; o.objectif = clamp(o.objectif + 2, 1, 15);
+        if (!['budget', 'patience', 'jeunes'].includes(o.promesse)) o.promesse = pick(['budget', 'patience', 'jeunes']); }
       /* Le plus gros contrat : un club qui met le paquet pour t'avoir. */
       if (o.cible === 'contrat'){ o.salaire = Math.round(o.salaire * rnd(1.3, 1.55) * 1000) / 1000; o.envie = Math.max(o.envie, .7); }
     }
@@ -3331,7 +3348,18 @@ function cGenererOffres(){
      dans les propositions de club, comme ça je peux comparer… et que celle-là aussi elle
      puisse être négociée »). Sous contrat, le premier onglet est ton club : ce qu'il te
      paie aujourd'hui, ce qu'il te propose pour rester, et la même négociation. */
-  if (!libre) l.unshift(cOffreActuelle());
+  if (!libre){ const a = cOffreActuelle();
+    /* Rester, mieux payé : le président peut refuser ; s'il accepte sans pouvoir monter
+       le salaire, le club paie ton staff personnel et grossit l'enveloppe de ton staff. */
+    if (voulu === 'rester'){
+      const iss = a.mode === 'fin' ? 'fin' : issueRester(S.liens.president, S.club.force);
+      if (iss === 'fin') noterEchecAgent(`Ton agent avait demandé à ${S.club.nom} de te prolonger mieux payé. Le président ne veut pas prolonger.`);
+      else if (iss === 'non') noterEchecAgent(`Ton agent est allé voir le président pour un meilleur salaire. Il a refusé.`);
+      else { a.cible = iss; a.mode = 'agent'; a.ans = ri(2, 3); a.envie = Math.max(a.envie, .8);
+        a.salaire = Math.round(Math.max(S.salaire || 0, cSalaireRester()) * (iss === 'rester' ? rnd(1.2, 1.35) : 1) * 1000) / 1000; }
+    }
+    l.unshift(a); }
+  else if (voulu === 'rester') noterEchecAgent(`Ton agent avait demandé à ${S.club.nom} de te garder mieux payé. Ils ne t'ont pas gardé.`);;
   S.offres = l; S.offreIdx = 0; S.libre = libre; S.bonusOffres = 0;
 }
 /* Ce que ton club met sur la table pour que tu restes : la renégociation que
@@ -3525,6 +3553,10 @@ function cSignerOffre(){
   S.staffClause = o.clause === 'staff' ? club.nom : null;
   /* Voir `signerOffre()` : avoir fait monter les enchères se paie auprès du président. */
   if (o.nego && o.nego.type === 'plus') S.liens.president = clamp(S.liens.president - 5);
+  if (o.cible === 'projet'){
+    S.liens.president = Math.max(S.liens.president, 66); S.liens.direction = Math.max(S.liens.direction, 64);
+    jrn('offre', `${club.nom} te donne trois ans pour construire.`);
+  }
   if (o.cible === 'coeur'){
     S.liens.supporters = Math.max(S.liens.supporters, 72); S.liens.president = Math.max(S.liens.president, 66);
     bougerProches(6);
@@ -3556,6 +3588,8 @@ function cResterAuClub(){
   S.ccontrat = a ? a.ans : Math.max(1, cContratReste()); S.ccVu = S.annee;
   if (a && a.clause === 'budget') S.liens.direction = clamp(S.liens.direction + 12);
   if (a && a.clause === 'staff') S.staffClause = S.club.nom;
+  if (a && a.cible === 'conditions'){ S.priseEnCharge = S.club.nom; S.staffClause = S.club.nom; if (S.vie) S.vie.entretien = 0;
+    jrn('offre', `${S.club.nom} paiera ton staff personnel tant que tu restes, et met plus dans l'enveloppe du staff.`); }
   if (a && a.nego && a.nego.type === 'plus' && a.nego.issue !== 'non') S.liens.president = clamp(S.liens.president - 5);
   jrn('offre', `Tu restes à ${S.club.nom}. ${sous(S.salaire)} par an, ${S.ccontrat} saison${S.ccontrat > 1 ? 's' : ''} de contrat.`);
   cDemarrerSaison();

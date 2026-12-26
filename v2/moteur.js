@@ -1545,13 +1545,19 @@ const ARRETS = [
     titre:"Ton agent prépare juin",
     texte:"« Je vais passer mes coups de fil. Dis-moi où je me concentre, et je t'en ramène au moins une de ce côté-là. »",
     options:[],
-    opts: () => ciblesPossibles('contrat').map(id => {
+    opts: () => ciblesPossibles(['contrat']).map(id => {
       const c = clubCoeur();
       return ({
+        ambitieux:{ ico:'🏆', l:"Un club plus ambitieux", sub:"Un club qui joue l'Europe tous les ans. Où, il ne le dit pas.",
+          liens:{ club:-4, agent:3 }, cibleAgent:'ambitieux',
+          dit:[{c:'foot',t:"🏆 un club du haut, ici ou ailleurs"},{c:'risk',t:"🎲 pays et club inconnus"},{c:'risk',t:"🏟️ ton club apprend que tu regardes ailleurs"}] },
+        rester:{ ico:'✍️', l:"Rester, mieux payé", sub:"Il va voir ton club avant l'été.",
+          liens:{ club:-3, agent:2 }, cibleAgent:'rester',
+          dit:[{c:'foot',t:"💰 20 à 35 % de plus pour rester"},{c:'vie',t:"🧳 ou ton staff payé par le club, s'il ne peut pas"},{c:'risk',t:"🚪 ils peuvent refuser"}] },
         haut:{ ico:'🔝', l:"Un club plus grand, ici", liens:{ club:-4, agent:3 }, cibleAgent:'haut',
-          dit:[{c:'foot',t:"🔝 un club plus fort de ton championnat"},{c:'risk',t:"🏟️ ton club apprend que tu regardes ailleurs"}] },
+          dit:[{c:'foot',t:"🔝 un club plus fort de ton championnat"},{c:'risk',t:"❓ ils ne voudront peut-être pas de toi"},{c:'risk',t:"🏟️ ton club apprend que tu regardes ailleurs"}] },
         ailleurs:{ ico:'✈️', l:"Un autre championnat", liens:{ proches:-3, agent:3 }, cibleAgent:'ailleurs',
-          dit:[{c:'foot',t:"✈️ un club de l'étranger"},{c:'risk',t:"🏡 les tiens l'ont entendu"}] },
+          dit:[{c:'foot',t:"✈️ un club de l'étranger, à ton niveau"},{c:'risk',t:"🏡 les tiens l'ont entendu"}] },
         coeur:{ ico:'❤️', l:`Rentrer à ${c ? c.nom : ''}`, liens:{ proches:4, agent:-4 }, cibleAgent:'coeur',
           sub: c && c.choisi ? "Ton club de cœur." : c && c.debut ? "Le club de tes débuts." : "Le club où tu as laissé le plus.",
           dit:[{c:'vie',t:"❤️ ils t'appelleront"},{c:'risk',t:"💰 ils ne paieront pas ce que tu vaux"},{c:'risk',t:"🤝 ton agent y gagne moins"}] },
@@ -5690,9 +5696,11 @@ function encaisserLaSaison(){
      payer, ils vont ailleurs. Les chantiers, eux, ne coûtent rien après : c'est ce qui
      les distingue. */
   const garde = [];
+  /* Ce que ton agent a obtenu en restant : le club paie l'entretien de ton staff. */
+  const paye = !!(S.priseEnCharge && S.club && S.priseEnCharge === S.club.nom);
   (S.vie.achats || []).forEach(id => {
     const c = BOUTIQUE.find(x => x.id === id); if (!c) return;
-    const q = Math.round(coutTenu(c) * ENTRETIEN * 1000) / 1000;
+    const q = paye ? 0 : Math.round(coutTenu(c) * ENTRETIEN * 1000) / 1000;
     if (q <= S.argent){ S.argent = Math.round((S.argent - q) * 1000) / 1000; garde.push(id); }
     else { jrn('argent', `Tu n'as plus de quoi payer ${nomStaff(c).toLowerCase()}. Il est parti ailleurs.`);
       if (S.vie.niv) delete S.vie.niv[id]; }
@@ -5701,8 +5709,9 @@ function encaisserLaSaison(){
   /* L'entretien affiché est celui de ce qu'on **garde**, pas de ce qu'on vient de perdre :
      il se calcule donc après le tri, sinon l'écran de la semaine annoncerait le prix d'un
      kiné qui est déjà parti. */
-  S.vie.entretien = Math.round(garde.reduce((a, id) => {
+  S.vie.entretien = paye ? 0 : Math.round(garde.reduce((a, id) => {
     const c = BOUTIQUE.find(x => x.id === id); return a + (c ? coutTenu(c) * ENTRETIEN : 0); }, 0) * 1000) / 1000;
+  if (paye && garde.length) jrn('argent', `${S.club.nom} a payé ton staff cette année, comme convenu.`);
   jrn('argent', `La saison a rapporté ${sous(S.vie.gagne)}.`);
   /* Les faire venir à chaque match annule l'usure de l'année : c'est tout ce que ça
      achète, et ça se reprend chaque saison. La voiture en rend un peu : tu rentres le
@@ -5802,7 +5811,17 @@ function motEtranger(o){
    propose de choisir là où il va se concentrer pour te trouver des offres »).
    Un arrêt au milieu de la saison pose `S.cibleAgent` ; en juin, **une** offre vient de
    ce côté-là, en tête, et les autres sont tirées comme avant. Partagé par les deux modes. */
+/* Deuxième passe, le même jour : « un club plus ambitieux, sans dire où — ça laisse un
+   peu de hasard » ; « rester avec un meilleur salaire, et si le club ne peut pas
+   augmenter le salaire, il paye des trucs dans la boutique » ; « l'autre championnat,
+   il faut que mon joueur rentre dans leur budget… si je suis l'un des meilleurs, je ne
+   vais pas dans un club de deuxième partie de tableau allemande ». Chaque piste a sa
+   part d'inconnu : le grand club peut ne pas vouloir de toi, ton club peut refuser, le
+   club ambitieux peut être n'importe où. */
 const CIBLES_AGENT = {
+  ambitieux:{ ico:'🏆', t:"Un club plus ambitieux" },
+  rester:{ ico:'✍️', t:"Rester, mieux payé" },
+  conditions:{ ico:'🤝', t:"Rester, avec de meilleures conditions" },
   haut:{ ico:'🔝', t:"Un club plus grand, ici" },
   ailleurs:{ ico:'✈️', t:"Un autre championnat" },
   coeur:{ ico:'❤️', t:"Ton club de cœur" },
@@ -5851,22 +5870,62 @@ function clubCible(type, tous, etr, ref){
   if (type === 'haut'){ const ici = tous.filter(e => e.force > S.club.force + 1);
     return tirer(ici.length ? ici : etr.filter(e => e.force > S.club.force),
       e => 1 / (1 + Math.abs(e.force - S.club.force - 5) * .25)); }
-  if (type === 'ailleurs') return tirer(etr, e => 1 / (1 + Math.abs(e.force - ref) * .2));
+  /* Un autre championnat, mais un club de ton niveau : à cinq points de ce que tu vaux,
+     sinon les trois plus proches. Un des meilleurs joueurs du pays n'est pas appelé par
+     un club de deuxième partie de tableau ailleurs. */
+  if (type === 'ailleurs'){ const pres = etr.filter(e => Math.abs(e.force - ref) <= 5);
+    return tirer(pres.length ? pres : etr.slice().sort((a, b) => Math.abs(a.force - ref) - Math.abs(b.force - ref)).slice(0, 3),
+      e => 1 / (1 + Math.abs(e.force - ref) * .3)); }
+  /* Plus ambitieux : un des quatre plus forts de son championnat (ceux qui jouent
+     l'Europe), plus fort que le tien, ici ou ailleurs — on ne sait pas lequel. */
+  if (type === 'ambitieux') return tirer(clubsAmbitieux(tous, etr), e => 1 / (1 + Math.abs(e.force - S.club.force - 5) * .15));
   return tirer(tous.concat(etr).filter(e => e.force > ref - 10 && e.force <= ref + 3), () => 1);
 }
 /* Les options de l'arrêt : celles qui mènent quelque part. Le club de cœur n'est
    proposé que s'il existe, « plus grand, ici » que s'il y a quelqu'un au-dessus. */
-function ciblesPossibles(quatrieme){
+function clubsAmbitieux(tous, etr){
+  const haut = l => { const f = l.map(e => e.force).sort((a, b) => b - a); const s = f[Math.min(3, f.length - 1)];
+    return l.filter(e => e.force >= s); };
+  const d1 = new Set(((S.division || 1) === 1 ? S.ligue.equipes : S.ligue.autre || []).map(e => e.nom));
+  const parPays = {}; etr.forEach(e => (parPays[e.pays] = parPays[e.pays] || []).push(e));
+  return haut(tous.filter(e => d1.has(e.nom))).concat(...Object.values(parPays).map(haut))
+    .filter(e => e.nom !== S.club.nom && e.force > S.club.force + 1);
+}
+function ciblesPossibles(extras){
+  const tous = toutesLesEquipes().filter(e => e.nom !== S.club.nom).map(e => ({ nom:e.nom, force:e.force }));
+  const etr = candidatsEtrangers(typeof decadeKey === 'function' ? decadeKey(S.annee) : '10');
   const l = [];
-  if (toutesLesEquipes().some(e => e.nom !== S.club.nom && e.force > S.club.force + 1)) l.push('haut');
+  if (clubsAmbitieux(tous, etr).length) l.push('ambitieux');
+  if (tous.some(e => e.force > S.club.force + 1)) l.push('haut');
   l.push('ailleurs');
   if (clubCoeur()) l.push('coeur');
-  l.push(quatrieme);
-  return l;
+  l.push('rester');
+  return l.concat(extras);
+}
+/* Ce que ton agent n'a pas obtenu : écrit sur l'écran des offres, l'été même. */
+function motRienTrouve(v){
+  return v === 'ambitieux' || v === 'haut' ? "Ton agent a cherché plus haut que ton club. En juin, il n'y avait personne au-dessus."
+    : v === 'coeur' ? "Ton agent a appelé ton club de cœur. Ils n'ont pas de place cet été."
+    : "Ton agent a passé ses coups de fil. Rien de ce côté-là cet été.";
+}
+function noterEchecAgent(t){ S.agentEchec = { annee:S.annee, t }; jrn('offre', t); }
+/* Le grand club écoute ton agent, et ne te prend pas forcément : plus tu es au-dessus
+   de ce qu'il vaut, plus il dit oui. */
+function grandVeut(force, ref){ return Math.random() < clamp(.6 + (ref - force) * .06, .3, .9); }
+/* Rester, mieux payé : ton club peut refuser ; s'il accepte mais ne peut pas monter
+   le salaire, il paie ton staff de la boutique. Rend 'non', 'rester' ou 'conditions'. */
+function issueRester(jauge, force){
+  if (Math.random() > clamp(.45 + (jauge - 50) * .015, .15, .9)) return 'non';
+  return Math.random() < clamp(.55 - (force - 50) * .02, .15, .6) ? 'conditions' : 'rester';
 }
 function motCible(o){
   if (!o || !o.cible) return '';
   if (o.cible === 'coeur') return `❤️ Ton club de cœur. « Ils ne peuvent pas te payer ce que tu vaux, mais ils t'attendent. »`;
+  if (o.cible === 'ambitieux') return `🏆 Ton agent : « Tu voulais plus ambitieux. Eux jouent l'Europe tous les ans. Le reste, c'est à toi de voir. »`;
+  if (o.cible === 'rester') return `✍️ Ton agent est passé avant toi : « Ils ont lâché ce que je demandais. »`;
+  if (o.cible === 'conditions') return `🤝 Ton agent : « Ils ne pouvaient pas monter ton salaire. Alors ils paient ${S.mode === 'coach'
+    ? "ton staff personnel, et ils mettent plus dans l'enveloppe de ton staff" : "ton staff de la boutique"}, tant que tu restes. »`;
+  if (o.cible === 'projet') return `🧱 Ton agent : « Ils te donnent trois ans, de la marge sur l'objectif, et la direction derrière toi. Construis. »`;
   return `🤝 Ton agent : « Celui-là, je suis allé le chercher : ${CIBLES_AGENT[o.cible].t.toLowerCase()}, comme tu me l'as demandé. »`;
 }
 
@@ -5935,7 +5994,11 @@ function genererOffres(){
   }
   /* L'offre que ton agent est allé chercher passe devant les autres. Si le tirage
      l'avait déjà, elle remonte ; sinon elle s'ajoute. */
-  const cib = S.cibleAgent ? clubCible(S.cibleAgent, tous.map(e => ({ nom:e.nom, force:e.force })), etr, ref) : null;
+  const voulu = S.cibleAgent;
+  let cib = voulu && voulu !== 'rester' ? clubCible(voulu, tous.map(e => ({ nom:e.nom, force:e.force })), etr, ref) : null;
+  if (cib && voulu === 'haut' && !grandVeut(cib.force, ref)){
+    noterEchecAgent(`${cib.nom} a écouté ton agent, et n'a pas donné suite.`); cib = null; }
+  else if (!cib && voulu && voulu !== 'rester') noterEchecAgent(motRienTrouve(voulu));
   if (cib){ const i = tires.findIndex(e => e.nom === cib.nom); if (i >= 0) tires.splice(i, 1);
     tires.unshift({ ...cib, cible: S.cibleAgent }); }
   S.cibleAgent = null;
@@ -5975,6 +6038,14 @@ function genererOffres(){
   if (S.libre) jrn('offre', cl < 28 && !dur
     ? `${S.club.nom} ne prolonge pas : ils ont tourné la page depuis longtemps.`
     : `${S.club.nom} ne prolonge pas.`);
+  if (voulu === 'rester'){
+    const iss = S.libre ? 'libre' : issueRester(cl, S.club.force);
+    if (iss === 'libre') noterEchecAgent(`Ton agent avait demandé à ${S.club.nom} de te garder mieux payé. Ils ne t'ont pas gardé du tout.`);
+    else if (iss === 'non') noterEchecAgent(`Ton agent est allé voir ${S.club.nom} pour un meilleur salaire. Ils ont refusé : ce sera leur offre habituelle.`);
+    else { const a = offreClub(); a.cible = iss; a.envie = Math.max(a.envie, .8);
+      if (iss === 'rester') a.salaire = Math.round(Math.max(a.salaire, S.salaire || 0) * rnd(1.2, 1.35) * 1000) / 1000;
+      S.voirClub = true; }
+  }
   return S.offres;
 }
 function offreEntrante(){ return (S.offres || [])[S.offreIdx || 0] || null; }
@@ -6187,6 +6258,8 @@ function resterAuClub(){
   const a = offreClub();
   poserSalaire(a ? a.salaire : salaireRester());
   if (a && a.clause === 'place') S.liens.coach = clamp(S.liens.coach + 10);
+  if (a && a.cible === 'conditions'){ S.priseEnCharge = S.club.nom; if (S.vie) S.vie.entretien = 0;
+    jrn('offre', `${S.club.nom} paiera ton staff tant que tu restes.`); }
   if (a && a.nego && a.nego.type === 'plus' && a.nego.issue !== 'non') S.liens.club = clamp(S.liens.club - 5);
   S.offreClub = null; S.voirClub = false;
   jrn('offre', `Tu restes à ${S.club.nom} : ${sous(S.salaire)} par an.`);

@@ -88,7 +88,8 @@ function cSituationHTML(ouvert){
   const pt = ((S.vie || {}).petites || []).map(id => CPETITES.find(x => x.id === id)).filter(Boolean);
   const tr = ((S.vie || {}).chantiers || []).filter(x => !x.coule);
   const hors = [
-    celSit('💰', "Ton compte", `${sous(S.argent || 0)} de côté${(S.vie || {}).entretien
+    celSit('💰', "Ton compte", `${sous(S.argent || 0)} de côté${S.priseEnCharge && S.priseEnCharge === S.club.nom
+      ? ' · ton club paie ton staff personnel' : (S.vie || {}).entretien
       ? ` · ${sous(S.vie.entretien)} par an pour ton staff` : ''}.`, 'arg',
       "Il se dépense à la trêve d'hiver et en juin, et ce qu'on garde se paie chaque année."),
     sc.length ? celSit('🧑‍🏫', "Ton staff",
@@ -498,13 +499,13 @@ function ecranCOffres(){
   if (!o) return S.libre ? `<div class="card">
     <div class="step">L'été</div><div class="big-ico">📵</div>
     <h2>Le téléphone ne sonne pas</h2>
-    ${negoDitHTML()}
+    ${negoDitHTML()}${agentEchecHTML()}
     <p class="narr">Tu as regardé la préparation des autres à la télévision.</p>
     <div class="btn-row"><button class="btn" onclick="cFinCarriere('personne n\'a rappelé')">Voir ce qu'il restera</button></div>
   </div>` : `<div class="card">
     <div class="step">L'été</div><div class="big-ico">📵</div>
     <h2>Plus d'autre proposition</h2>
-    ${negoDitHTML()}
+    ${negoDitHTML()}${agentEchecHTML()}
     <p class="narr">Il te reste ton banc. Tu repars pour une saison à ${esc(S.club.nom)}.</p>
     <div class="btn-row"><button class="btn" onclick="cResterAuClub()">Rester à ${esc(S.club.nom)}</button></div>
   </div>`;
@@ -530,8 +531,10 @@ function ecranCOffres(){
     ${onglets}
     <div class="big-ico">✍️</div>
     <h2>Ton club · ${esc(o.nom)}</h2>
-    ${negoDitHTML()}
-    <p class="narr">${o.mode === 'cours' ? `Tu es sous contrat : encore ${o.ans} saisons ici, au même salaire. Tu peux tenter de le renégocier.`
+    ${negoDitHTML()}${agentEchecHTML()}
+    ${cibleHTML(o)}
+    <p class="narr">${o.mode === 'agent' ? `${esc(o.nom)} te propose de prolonger : ${o.ans} ans${o.cible === 'rester' ? ', mieux payé' : ", au même salaire, avec ce que ton agent a obtenu"}.`
+      : o.mode === 'cours' ? `Tu es sous contrat : encore ${o.ans} saisons ici, au même salaire. Tu peux tenter de le renégocier.`
       : o.mode === 'fin' ? `Il te reste une saison de contrat, et le président ne propose pas de prolonger. Si tu restes, c'est ta dernière année ici — l'été prochain, tu seras libre.`
       : o.mode === 'prolonge' ? `Il te reste une saison de contrat : ${esc(o.nom)} te propose de prolonger. Le montant suit ce que le président pense de toi.`
       : `Ton contrat arrive à son terme, et ${esc(o.nom)} te propose d'en signer un nouveau. Le montant suit ce que le président pense de toi.`}</p>
@@ -556,9 +559,9 @@ function ecranCOffres(){
     ${onglets}
     <div class="big-ico">📞</div>
     <h2>${o.pays ? (PAYS[o.pays] || {}).dr + ' ' : ''}${esc(o.nom)}</h2>
-    ${negoDitHTML()}
+    ${negoDitHTML()}${agentEchecHTML()}
     <p class="narr">${esc(cMotClub(o))} ${esc(cMotObjectif(o))}</p>
-    ${o.cible ? `<p class="narr" style="border-left:3px solid var(--gold);padding-left:10px">${esc(motCible(o))}</p>` : ''}
+    ${cibleHTML(o)}
     ${o.promesse ? `<p class="narr" style="border-left:3px solid var(--gold);padding-left:10px">
       <b>${esc(cPromesse(o.promesse).ico)} ${esc(cPromesse(o.promesse).t)}.</b>
       ${esc(cPromesse(o.promesse).d)} <i>— ${esc(cPromesse(o.promesse).sub)}.</i></p>` : ''}
