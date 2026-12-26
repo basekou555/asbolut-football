@@ -558,6 +558,7 @@ function ecranCOffres(){
     <h2>${o.pays ? (PAYS[o.pays] || {}).dr + ' ' : ''}${esc(o.nom)}</h2>
     ${negoDitHTML()}
     <p class="narr">${esc(cMotClub(o))} ${esc(cMotObjectif(o))}</p>
+    ${o.cible ? `<p class="narr" style="border-left:3px solid var(--gold);padding-left:10px">${esc(motCible(o))}</p>` : ''}
     ${o.promesse ? `<p class="narr" style="border-left:3px solid var(--gold);padding-left:10px">
       <b>${esc(cPromesse(o.promesse).ico)} ${esc(cPromesse(o.promesse).t)}.</b>
       ${esc(cPromesse(o.promesse).d)} <i>— ${esc(cPromesse(o.promesse).sub)}.</i></p>` : ''}

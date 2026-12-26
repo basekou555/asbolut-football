@@ -2163,6 +2163,27 @@ const CARRETS = [
       { l:"« C'est à lui de venir me voir »", liens:{ presse:2 }, ligne:-2.4, axes:{ jeu:.6 },
         dits:[{c:'foot', t:"🧠 tu travailles ton match"}, {c:'risk', t:"✊ le capitaine n'insistera plus"}] },
     ] },
+  /* OÙ TON AGENT VA CHERCHER (26/12/2026) : le même arrêt que côté joueur·euse, une fois
+     par saison ; il décide d'une offre de l'été, pas de toutes. */
+  { id:'agentCible', quand: () => S.cibleVue !== S.annee && S.journee >= 12 && S.journee <= 28 && !S.vire,
+    prio: () => S.cibleVue !== S.annee && S.journee >= 12 && S.journee <= 28 && !S.vire
+      && (S.journee >= 24 || Math.random() < .2),
+    titre:"Ton agent prépare juin",
+    texte: () => "« Je vais passer mes coups de fil. Dis-moi où je me concentre, et je t'en ramène au moins une de ce côté-là. »",
+    options:[],
+    opts: () => ciblesPossibles('projet').map(id => {
+      const c = clubCoeur();
+      return ({
+        haut:{ l:"Un club plus grand, ici", liens:{ president:-4 }, axes:{ reseau:.4 }, cibleAgent:'haut',
+          dits:[{c:'foot',t:"🔝 un club plus fort de ton championnat"},{c:'risk',t:"🏛️ ton président l'apprendra"}] },
+        ailleurs:{ l:"Un autre championnat", liens:{ proches:-3 }, cibleAgent:'ailleurs',
+          dits:[{c:'foot',t:"✈️ un club de l'étranger"},{c:'risk',t:"🏡 les tiens l'ont entendu"}] },
+        coeur:{ l:`Rentrer à ${c ? c.nom : ''}${c && c.debut ? ', le club de tes débuts' : ''}`, liens:{ proches:4 }, cibleAgent:'coeur',
+          dits:[{c:'vie',t:"❤️ ils t'appelleront, et ils te laisseront du temps"},{c:'risk',t:"💰 ils ne paieront pas ce que tu vaux"}] },
+        projet:{ l:"Un club qui te laisse construire", liens:{ presse:-3 }, cibleAgent:'projet',
+          dits:[{c:'foot',t:"🧱 une promesse : du temps, de l'argent ou des jeunes"},{c:'risk',t:"📰 tu ne cherches pas la lumière"}] },
+      })[id];
+    }) },
   { id:'agent', quand: () => S.journee >= 5, sujet: () => cCadre(),
     titre:"L'agent de ton meilleur joueur",
     texte: s => `« ${s} a un contrat qui finit. Il y a de l'intérêt. On fait quoi ? »`,
@@ -2324,12 +2345,14 @@ function cOuvrirArrets(){
   /* 21,5 arrêts et 26 décisions de match par saison à la première mesure, soit 48 —
      au-dessus des « 30 à 40 par saison » qui lui conviennent (22/09/2026). On
      desserre les deux, pas un seul : c'est le total qui compte. */
-  if (!dispo.length || S.arrets >= 2 || Math.random() < .52) return cLancerMatch();
+  const prio = dispo.find(a => a.prio && a.prio());
+  if (!prio && (!dispo.length || S.arrets >= 2 || Math.random() < .52)) return cLancerMatch();
   S.vuArrets = S.vuArrets || {};
   const poids = dispo.map(a => 1 / Math.pow(1 + (S.vuArrets[a.id] || 0), 1.8));
   const t = poids.reduce((x, y) => x + y, 0);
   let r = Math.random() * t, a = dispo[0];
   for (let i = 0; i < dispo.length; i++){ r -= poids[i]; if (r <= 0){ a = dispo[i]; break; } }
+  if (prio) a = prio;
   S.vuArrets[a.id] = (S.vuArrets[a.id] || 0) + 1;
   S.recentArrets = [a.id, ...recents].slice(0, 3);
   S.arrets++;
@@ -2341,7 +2364,9 @@ function cOuvrirArrets(){
      sauvegarde — jamais un pointeur. */
   const cible = a.cible ? a.cible() : null;
   S.arret = { id:a.id, titre:a.titre, texte:a.texte(sujet, cible), sujet, cible,
-    options: a.options.map(o => ({ l: typeof o.l === 'function' ? o.l(sujet, cible) : o.l, dits:o.dits })) };
+    /* Une famille aux options calculées (`opts`) les range entières : elles sont des
+       données, et le clic relit celle qu'on a vue. */
+    options: a.opts ? a.opts() : a.options.map(o => ({ l: typeof o.l === 'function' ? o.l(sujet, cible) : o.l, dits:o.dits })) };
   S.ecran = 'carret'; sauver(); rendre();
 }
 /* RIEN N'AMORTISSAIT LA RÉPÉTITION (le propriétaire, 13/10/2026, son journal à
@@ -2376,9 +2401,9 @@ function cLasse(cle){
 function cDireLasse(){ return null; }
 function cChoisirArret(i){
   const a = CARRETS.find(x => x.id === S.arret.id);
-  const o = a.options[i] || a.options[0];
+  const o = a.opts ? (S.arret.options[i] || S.arret.options[0]) : (a.options[i] || a.options[0]);
   const sujet = S.arret.sujet;
-  const cle = `${a.id}/${i}`;
+  const cle = `${a.id}/${o.cibleAgent || i}`;
   const suite = cAppliquer(o, sujet, S.arret.cible, cle);
   cNoterOption(cle);
   const lib = ((S.arret.options || [])[i] || {}).l || (typeof o.l === 'function' ? '' : o.l);
@@ -2419,6 +2444,9 @@ function cAppliquer(o, sujet, cible, cle){
     suite = `${qui.nom} a pris son carton. Il manquera le prochain.`;
   }
   if (o.offres) S.bonusOffres = (S.bonusOffres || 0) + o.offres;
+  if (o.cibleAgent){ S.cibleAgent = o.cibleAgent; S.cibleVue = S.annee;
+    suite = o.cibleAgent === 'coeur' ? `Il a appelé ${(clubCoeur() || {}).nom || 'ton ancien club'}. « Ils n'en reviennent pas. On en reparle en juin. »`
+      : `« Compris. En juin, tu en auras au moins une de ce côté-là. »`; }
   if (o.achat && cible){
     const c = CBOUTIQUE.find(x => x.id === cible.id);
     suite = c && cCout(c) <= (S.argent || 0) ? cAcheterSans(c.id)
@@ -3237,8 +3265,12 @@ function cGenererOffres(){
      au-dessus de ta cote. Quand tu as tenu ton objectif et qu'aucune offre ne monte
      d'un cran, un club entre trois et dix points au-dessus du tien appelle en plus. */
   const promo = !!S.bilan && cSurperf() > 0;
-  for (let k = 0; k < n + (promo ? 1 : 0); k++){
-    let cand = tous.filter(e => !l.some(o => o.nom === e.nom));
+  /* L'offre que ton agent est allé chercher (voir `CIBLES_AGENT`, moteur.js) : elle passe
+     en tête et s'ajoute aux autres, qui sont tirées comme avant. */
+  let cib = S.cibleAgent ? clubCible(S.cibleAgent, tous.filter(e => !e.pays), tous.filter(e => e.pays), ref) : null;
+  if (cib && S.vire && cib.nom === S.vire.club) cib = null;
+  for (let k = cib ? -1 : 0; k < n + (promo ? 1 : 0); k++){
+    let cand = k === -1 ? [cib] : tous.filter(e => !l.some(o => o.nom === e.nom));
     if (k === n){
       if (l.some(o => o.force > S.club.force + 2)) break;
       cand = cand.filter(e => e.force > S.club.force + 2 && e.force <= S.club.force + 10);
@@ -3284,7 +3316,18 @@ function cGenererOffres(){
       salaire: Math.round(cSalaireDe(e.force, d2, S.liens.presse, e.pays)
         * (C_ENVIE_SAL + envie * C_ENVIE_AMP) * (aCAchat('avocat') ? 1.1 : 1) * 1000) / 1000,
       ans: promesse === 'patience' ? 3 : ri(1, 3) });
+    if (k === -1){ const o = l[l.length - 1]; o.cible = S.cibleAgent;
+      /* Ton club de cœur ne peut pas te payer ce que tu vaux, et il le sait : il te
+         promet du temps à la place. */
+      if (o.cible === 'coeur'){ o.salaire = Math.round(o.salaire * .7 * 1000) / 1000; o.envie = 1;
+        o.promesse = 'patience'; o.ans = 3; }
+      if (o.cible === 'projet' && !['budget', 'patience', 'jeunes'].includes(o.promesse)){
+        o.promesse = pick(['budget', 'patience', 'jeunes']); o.envie = Math.max(o.envie, .8);
+        if (o.promesse === 'patience') o.ans = 3;
+        if (o.promesse === 'jeunes') o.objectif = clamp(o.objectif + 3, 1, 15); }
+    }
   }
+  S.cibleAgent = null;
   /* TON CONTRAT ACTUEL EST UNE OFFRE COMME LES AUTRES (le propriétaire, 21/12/2026 :
      « ce serait bien qu'il y ait les informations de mon contrat avec mon club actuel
      dans les propositions de club, comme ça je peux comparer… et que celle-là aussi elle
@@ -3484,6 +3527,11 @@ function cSignerOffre(){
   S.staffClause = o.clause === 'staff' ? club.nom : null;
   /* Voir `signerOffre()` : avoir fait monter les enchères se paie auprès du président. */
   if (o.nego && o.nego.type === 'plus') S.liens.president = clamp(S.liens.president - 5);
+  if (o.cible === 'coeur'){
+    S.liens.supporters = Math.max(S.liens.supporters, 72); S.liens.president = Math.max(S.liens.president, 66);
+    bougerProches(6);
+    jrn('offre', `Tu rentres à ${club.nom}. Tu y gagneras moins, et tu le savais.`);
+  }
   S.saisonsClub = 0;
   const rachat = !S.libre && cContratReste() > 0 ? cRachat() : 0;
   poserSalaire(o.salaire);

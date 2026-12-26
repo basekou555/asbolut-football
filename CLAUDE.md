@@ -4797,6 +4797,33 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   - **Ce qui n'est pas fait** : l'appel en cours de saison n'a pas cette case — son argent serait
     celui du mercato d'hiver, que le calcul ne sait pas encore annoncer.
 
+- **TON AGENT DEMANDE OÙ CHERCHER, ET UNE OFFRE DE L'ÉTÉ VA DANS TON SENS** (le propriétaire,
+  26/12/2026 : « j'ai qu'une proposition depuis 2 ou 3 mercatos… j'ai tout gagné. Je pourrais
+  retourner dans mon club d'enfance ou dans mon club de cœur et les aider, quitte à baisser mon
+  salaire… Quand l'argent c'est plus un problème, on a d'autres envies », puis, en corrigeant ma
+  première lecture : « faut pas que toutes les offres de l'été soient comme ça. Il faut qu'au cours
+  de la saison, l'agent te propose de choisir là où il va se concentrer »).
+  - **Un arrêt une fois par saison** (`agentCible`, dans les deux modes), entre la 12ᵉ et la 28ᵉ
+    journée ; il passe devant le tirage (`prio`) à partir de la 24ᵉ s'il n'est pas encore venu, pour
+    arriver avant juin. Joueur·euse : un club plus grand ici, un autre championnat, ton club de cœur,
+    le plus gros contrat. Entraîneur·euse : les trois premiers, puis un club qui te laisse construire.
+    Chaque option coûte ailleurs (le club ou le président apprend que tu regardes, les tiens, le
+    stade, ton agent qui y gagne moins). Les options sont calculées à l'ouverture (`opts`) : « plus
+    grand, ici » n'est proposé que s'il y a quelqu'un au-dessus, le club de cœur que s'il existe.
+  - **En juin, une offre vient de ce côté-là, en tête** (`clubCible()`, `S.cibleAgent`) ; les autres
+    sont tirées comme avant. L'écran le dit (`motCible()`). Si plus personne n'est au-dessus de ton
+    club en juin, l'agent cherche plus grand à l'étranger.
+  - **Ton club de cœur** (`clubCoeur()`) : celui de tes débuts ; si tu y es, celui où tu as passé le
+    plus de saisons. Il paie moins (×.55 à ×.75 côté joueur·euse, ×.7 côté coach) et te veut
+    vraiment (`envie` 1) ; côté coach il promet trois ans de patience. Signer : le stade (74 / 72),
+    le club ou le président (66), les tiens (+8 / +6), et le journal le dit.
+  - **Le plus gros contrat** paie ×1,45 à ×1,75 ; **un club qui te laisse construire** porte une
+    promesse (budget, patience ou jeunes).
+  - **Mesuré**, 6 carrières par mode sur 8 saisons : 48 arrêts par mode, offre promise **42 fois sur
+    42** côté joueur·euse et **48 sur 48** côté coach (avant le repli à l'étranger : 46 sur 47),
+    12 retours au club de cœur signés, 0 texte cassé, 0 erreur ; `tests/simulate.js` → `ERRORS:
+    none`. **Aucune migration** : une sauvegarde sans `cibleAgent` n'a pas d'offre promise.
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.

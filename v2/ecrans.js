@@ -369,7 +369,8 @@ function aideEcran(){
   if (e === 'resultat' || e === 'cresultat') return [aidePastilles()];
   if (e === 'offres') return [{ t:"Les offres", l:[
     "Elles arrivent une à la fois. Refuser la fait disparaître : la suivante peut être pire, ou ne pas venir.",
-    "Négocier : une seule tentative par offre."] }];
+    "Négocier : une seule tentative par offre.",
+    "🤝 ou ❤️ en tête : l'offre que ton agent est allé chercher, là où tu lui as dit de chercher pendant la saison. Les autres arrivent comme d'habitude."] }];
   if (e === 'cmercato' && typeof cAideMercato === 'function') return cAideMercato();
   if (e === 'coffres') return [{ t:"Les moyens d'un club", l:[
     "Transferts : l'argent qu'il te donnerait pour recruter cet été, avec le président et la direction que tu trouverais en arrivant.",
@@ -377,7 +378,8 @@ function aideEcran(){
     "Staff : l'enveloppe qu'il met sur ton adjoint, ton préparateur, ton analyste et ton recruteur.",
     "Ce sont les chiffres d'avant le marché d'été, qui peut les déplacer un peu. « Environ » : un club étranger que tu ne connais pas encore."] },
     { t:"Les offres", l:["Sous contrat, tu passes d'un club à l'autre par les onglets. Libre, elles arrivent une à la fois : refuser la fait disparaître.",
-      "Négocier : une seule tentative par offre."] }];
+      "Négocier : une seule tentative par offre.",
+      "🤝 ou ❤️ : l'offre que ton agent est allé chercher, là où tu lui as dit de chercher pendant la saison."] }];
   if (e === 'cprepa') return [{ t:"Ton staff", l:[
     "Il est payé par le club, sur une enveloppe qui suit tes résultats, comme la masse salariale.",
     "Ceux qui sont là restent si tu ne dis rien.",
@@ -1496,6 +1498,7 @@ function ecranOffres(){
     <div class="big-ico">📞</div>
     <h2>${esc(o.nom)}</h2>
     <p class="sub">${o.pays ? `${PAYS[o.pays].dr} ${esc(nomChampionnat(o.pays, S.annee))}` : esc(nomDivision(o.div))}${o.salaire ? ` · ${esc(sous(o.salaire))} par an sur ${o.ans} ans` : ''}</p>
+    ${o.cible ? `<p class="narr" style="border-left:3px solid var(--gold);padding-left:10px">${esc(motCible(o))}</p>` : ''}
     ${o.pays ? `<p class="narr" style="border-left:3px solid var(--gold-dim);padding-left:10px">
       <b>Changer de pays.</b> ${esc(motEtranger(o))}</p>` : ''}
     ${negoDitHTML()}
