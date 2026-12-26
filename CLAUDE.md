@@ -4805,16 +4805,20 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   de la saison, l'agent te propose de choisir là où il va se concentrer »).
   - **Un arrêt une fois par saison** (`agentCible`, dans les deux modes), entre la 12ᵉ et la 28ᵉ
     journée ; il passe devant le tirage (`prio`) à partir de la 24ᵉ s'il n'est pas encore venu, pour
-    arriver avant juin. Joueur·euse : un club plus grand ici, un autre championnat, ton club de cœur,
-    le plus gros contrat. Entraîneur·euse : les trois premiers, puis un club qui te laisse construire.
+    arriver avant juin. Dans les deux modes : un club plus grand ici, un autre championnat, ton club
+    de cœur, le plus gros contrat (sa liste, 26/12/2026 ; « un club qui te laisse construire », côté
+    coach, a été remplacé par le gros contrat, ×1,3 à ×1,55).
     Chaque option coûte ailleurs (le club ou le président apprend que tu regardes, les tiens, le
     stade, ton agent qui y gagne moins). Les options sont calculées à l'ouverture (`opts`) : « plus
     grand, ici » n'est proposé que s'il y a quelqu'un au-dessus, le club de cœur que s'il existe.
   - **En juin, une offre vient de ce côté-là, en tête** (`clubCible()`, `S.cibleAgent`) ; les autres
     sont tirées comme avant. L'écran le dit (`motCible()`). Si plus personne n'est au-dessus de ton
     club en juin, l'agent cherche plus grand à l'étranger.
-  - **Ton club de cœur** (`clubCoeur()`) : celui de tes débuts ; si tu y es, celui où tu as passé le
-    plus de saisons. Il paie moins (×.55 à ×.75 côté joueur·euse, ×.7 côté coach) et te veut
+  - **Ton club de cœur se choisit à la création** (écran `coeur`, `choisirCoeur()`, `S.coeur`), dans
+    les deux modes, parmi les clubs du pays — « comme on ne choisit pas le club dans lequel on
+    commence ». Sans choix (ou pour une sauvegarde d'avant), c'est le club de tes débuts ; si tu y es,
+    celui où tu as passé le plus de saisons. Mesuré : l'option apparaît dans 41 arrêts sur 48
+    (joueur·euse) et 42 sur 48 (coach). Il paie moins (×.55 à ×.75 côté joueur·euse, ×.7 côté coach) et te veut
     vraiment (`envie` 1) ; côté coach il promet trois ans de patience. Signer : le stade (74 / 72),
     le club ou le président (66), les tiens (+8 / +6), et le journal le dit.
   - **Le plus gros contrat** paie ×1,45 à ×1,75 ; **un club qui te laisse construire** porte une

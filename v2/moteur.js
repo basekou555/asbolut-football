@@ -1553,7 +1553,7 @@ const ARRETS = [
         ailleurs:{ ico:'✈️', l:"Un autre championnat", liens:{ proches:-3, agent:3 }, cibleAgent:'ailleurs',
           dit:[{c:'foot',t:"✈️ un club de l'étranger"},{c:'risk',t:"🏡 les tiens l'ont entendu"}] },
         coeur:{ ico:'❤️', l:`Rentrer à ${c ? c.nom : ''}`, liens:{ proches:4, agent:-4 }, cibleAgent:'coeur',
-          sub: c && c.debut ? "Le club de tes débuts." : "Le club où tu as laissé le plus.",
+          sub: c && c.choisi ? "Ton club de cœur." : c && c.debut ? "Le club de tes débuts." : "Le club où tu as laissé le plus.",
           dit:[{c:'vie',t:"❤️ ils t'appelleront"},{c:'risk',t:"💰 ils ne paieront pas ce que tu vaux"},{c:'risk',t:"🤝 ton agent y gagne moins"}] },
         contrat:{ ico:'💰', l:"Le plus gros contrat", liens:{ supporters:-4, agent:5 }, cibleAgent:'contrat',
           dit:[{c:'foot',t:"💰 un club mettra le paquet"},{c:'risk',t:"🏟️ le stade l'apprend, et n'aime pas ça"}] },
@@ -5818,6 +5818,14 @@ function forceDuClub(nom, pays){
   return e ? e.force : null;
 }
 function clubCoeur(){
+  /* Choisi à la création (le propriétaire, 26/12/2026 : « comme on ne choisit pas le
+     club dans lequel on commence, pouvoir choisir son club de cœur, c'est bien »). */
+  if (S.coeur){
+    if (S.coeur.nom === S.club.nom) return null;
+    const f = forceDuClub(S.coeur.nom, S.coeur.pays || 'FR');
+    return f == null ? null : { nom:S.coeur.nom, force:f, pays: (S.coeur.pays || 'FR') === (S.pays || 'FR') ? null : S.coeur.pays,
+      debut:false, choisi:true };
+  }
   const a = (S.carriere && S.carriere.annees) || [];
   if (!a.length) return null;
   let nom = a[0].club, pays = a[0].pays || 'FR', debut = true;

@@ -1219,5 +1219,6 @@ function cSetAmbition(i){
   NEW.ambition = CAMBITIONS[i];
   if (!NEW.nom) NEW.nom = "Le coach";
   cNouvellePartie({ nom:NEW.nom, annee:NEW.annee, origine:NEW.origine, ambition:NEW.ambition });
+  S.apresCoeur = S.ecran; S.ecran = 'coeur'; sauver();
   rendre();
 }

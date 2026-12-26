@@ -112,7 +112,7 @@ function rendre(){
   const f = { semaine:ecranSemaine, arret:ecranArret, moment:ecranMoment, mitemps:ecranMiTemps,
     resultat:ecranResultat, bilan:ecranBilan, journal:ecranJournal,
     ete:ecranEte, offres:ecranOffres, mercato:ecranMercato, vie:ecranVie, treve:ecranTreve,
-    carriere:ecranCarriere, tirage:ecranTirage,
+    carriere:ecranCarriere, tirage:ecranTirage, coeur:ecranCoeur,
     /* Le mode entraîneur·euse a ses écrans, pas ses copies : tout ce qui est
        commun (le classement, l'effectif, le film du match, les notes, le journal)
        est appelé par eux. */
@@ -120,7 +120,7 @@ function rendre(){
     cresultat:ecranCResultat, cbilan:ecranCBilan, cvire:ecranCVire,
     coffres:ecranCOffres, cmercato:ecranCMercato, cvie:ecranCVie,
     cprepa:ecranCPrepa, ctreve:ecranCTreve, ccarriere:ecranCCarriere, cappel:ecranCAppel }[S.ecran];
-  el.innerHTML = (S.ecran === 'tirage' ? '' : S.mode === 'coach' ? cTopHTML() : topHTML())
+  el.innerHTML = (S.ecran === 'tirage' || S.ecran === 'coeur' ? '' : S.mode === 'coach' ? cTopHTML() : topHTML())
     + (f ? f() : `<div class="card"><h2>Écran inconnu</h2><p class="sub">${esc(S.ecran)}</p></div>`);
   window.scrollTo(0, 0);
 }
@@ -216,7 +216,35 @@ function setAmbition(i){
   NEW.ambition = AMBITIONS[i];
   if (!NEW.nom) NEW.nom = "Le joueur";
   nouvellePartie({ nom:NEW.nom, poste:NEW.poste, annee:NEW.annee, origine:NEW.origine, ambition:NEW.ambition });
-  S.ecran = 'tirage'; sauver(); rendre();
+  S.apresCoeur = 'tirage'; S.ecran = 'coeur'; sauver(); rendre();
+}
+
+/* ---------------- ton club de cœur ----------------
+   Le propriétaire, 26/12/2026 : « pour le club de cœur, ce que j'aurais fait, c'est en
+   début de carrière pouvoir choisir ce club. Parce qu'on ne choisit pas le club dans
+   lequel on commence ». Les clubs du pays, élite puis échelon inférieur, et une issue
+   pour ne pas choisir : ce sera alors le club de tes débuts. En cours de saison, ton
+   agent peut aller le chercher (l'arrêt `agentCible`). Partagé par les deux modes. */
+function ecranCoeur(){
+  const rang = l => (l || []).slice().sort((a, b) => b.force - a.force);
+  const d1 = (S.division || 1) === 1 ? S.ligue.equipes : S.ligue.autre;
+  const d2 = (S.division || 1) === 1 ? S.ligue.autre : S.ligue.equipes;
+  const bloc = (titre, l) => l && l.length ? `<h3>${esc(titre)}</h3><div class="tris">${rang(l).map(e =>
+    `<button class="tri${e.nom === S.club.nom ? ' on' : ''}" onclick="choisirCoeur(${esc(JSON.stringify(e.nom))})">${esc(e.nom)}</button>`).join('')}</div>` : '';
+  return `<div class="card">
+    <div class="step">${S.annee} · avant le premier jour</div>
+    <div class="big-ico">❤️</div>
+    <h2>Ton club de cœur</h2>
+    <p class="narr">Tu ne choisis pas où tu commences : ce sera ${esc(S.club.nom)}. Mais tu sais pour qui tu as pleuré enfant. Ton agent s'en souviendra, le jour où tu voudras y aller.</p>
+    ${bloc(nomDivision(1), d1)}${bloc(nomDivision(2), d2)}
+    <div class="btn-row"><button class="btn ghost" onclick="choisirCoeur(null)">Pas de club en particulier</button></div>
+  </div>`;
+}
+function choisirCoeur(nom){
+  S.coeur = nom ? { nom, pays: S.pays || 'FR' } : null;
+  if (nom) jrn('debut', nom === S.club.nom ? `Ton club de cœur, et c'est là que tu commences : ${nom}.` : `Ton club de cœur : ${nom}.`);
+  S.ecran = S.apresCoeur || (S.mode === 'coach' ? 'csemaine' : 'tirage'); delete S.apresCoeur;
+  sauver(); rendre();
 }
 
 /* ---------------- le tirage ----------------

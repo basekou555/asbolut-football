@@ -2171,17 +2171,17 @@ const CARRETS = [
     titre:"Ton agent prépare juin",
     texte: () => "« Je vais passer mes coups de fil. Dis-moi où je me concentre, et je t'en ramène au moins une de ce côté-là. »",
     options:[],
-    opts: () => ciblesPossibles('projet').map(id => {
+    opts: () => ciblesPossibles('contrat').map(id => {
       const c = clubCoeur();
       return ({
         haut:{ l:"Un club plus grand, ici", liens:{ president:-4 }, axes:{ reseau:.4 }, cibleAgent:'haut',
           dits:[{c:'foot',t:"🔝 un club plus fort de ton championnat"},{c:'risk',t:"🏛️ ton président l'apprendra"}] },
         ailleurs:{ l:"Un autre championnat", liens:{ proches:-3 }, cibleAgent:'ailleurs',
           dits:[{c:'foot',t:"✈️ un club de l'étranger"},{c:'risk',t:"🏡 les tiens l'ont entendu"}] },
-        coeur:{ l:`Rentrer à ${c ? c.nom : ''}${c && c.debut ? ', le club de tes débuts' : ''}`, liens:{ proches:4 }, cibleAgent:'coeur',
+        coeur:{ l:`Rentrer à ${c ? c.nom : ''}${c && c.choisi ? ', ton club de cœur' : c && c.debut ? ', le club de tes débuts' : ''}`, liens:{ proches:4 }, cibleAgent:'coeur',
           dits:[{c:'vie',t:"❤️ ils t'appelleront, et ils te laisseront du temps"},{c:'risk',t:"💰 ils ne paieront pas ce que tu vaux"}] },
-        projet:{ l:"Un club qui te laisse construire", liens:{ presse:-3 }, cibleAgent:'projet',
-          dits:[{c:'foot',t:"🧱 une promesse : du temps, de l'argent ou des jeunes"},{c:'risk',t:"📰 tu ne cherches pas la lumière"}] },
+        contrat:{ l:"Le plus gros contrat", liens:{ supporters:-4 }, cibleAgent:'contrat',
+          dits:[{c:'foot',t:"💰 un club paiera 30 à 55 % de plus"},{c:'risk',t:"🏟️ le stade l'apprend, et n'aime pas ça"}] },
       })[id];
     }) },
   { id:'agent', quand: () => S.journee >= 5, sujet: () => cCadre(),
@@ -3321,10 +3321,8 @@ function cGenererOffres(){
          promet du temps à la place. */
       if (o.cible === 'coeur'){ o.salaire = Math.round(o.salaire * .7 * 1000) / 1000; o.envie = 1;
         o.promesse = 'patience'; o.ans = 3; }
-      if (o.cible === 'projet' && !['budget', 'patience', 'jeunes'].includes(o.promesse)){
-        o.promesse = pick(['budget', 'patience', 'jeunes']); o.envie = Math.max(o.envie, .8);
-        if (o.promesse === 'patience') o.ans = 3;
-        if (o.promesse === 'jeunes') o.objectif = clamp(o.objectif + 3, 1, 15); }
+      /* Le plus gros contrat : un club qui met le paquet pour t'avoir. */
+      if (o.cible === 'contrat'){ o.salaire = Math.round(o.salaire * rnd(1.3, 1.55) * 1000) / 1000; o.envie = Math.max(o.envie, .7); }
     }
   }
   S.cibleAgent = null;
