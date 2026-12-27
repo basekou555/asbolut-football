@@ -386,6 +386,10 @@ function aideEcran(){
     { t:"Ton attitude", l:["Elle reste jusqu'à ce que tu la changes. Elle ne pèse sur le score que si tu commences le match."] },
     aideEffectif()];
   if (e === 'csemaine') return [
+    { t:"Ton onze", l:["Ton choix reste jusqu'à ce que tu le changes. Les noms affichés sont ceux qui joueront, sauf blessure.",
+      "🪫 : un joueur qui enchaîne les matchs. Il perd un peu de son niveau et se blesse plus. Un match sans jouer, une semaine de récupération ou la trêve le reposent.",
+      "Un bon joueur qui ne commence jamais perd sa forme, et le vestiaire s'en ressent.",
+      "Lancer les jeunes : ceux de vingt-deux ans ou moins que tu fais entrer progressent à chaque match, jusqu'à leur potentiel."] },
     { t:"L'approche", l:["Elle reste jusqu'à ce que tu la changes : aucun clic de plus d'une semaine sur l'autre."] },
     { t:"Les chantiers", l:["Un chantier coûte un peu de fatigue et ne rapporte rien samedi.",
       "Tant qu'il est en construction, il ne rend presque rien ; une fois opérationnel, il paie à chaque match, et une séance de temps en temps suffit à le garder.",
@@ -932,7 +936,7 @@ function tuileEffHTML(x, o = {}){
   const ex = sansSaison(x);
   const note = ex ? `<span class="n ex" title="la saison passée">${virg(x.prev.moy)}</span>`
     : `<span class="n">${x.moy == null ? '\u2014' : virg(x.moy)}</span>`;
-  const etat = x.blesse ? ' \u{1FA7C}' : x.susp ? ' \u{1F7E5}' : x.boude ? ' \u{1F624}' : '';
+  const etat = x.blesse ? ' \u{1FA7C}' : x.susp ? ' \u{1F7E5}' : x.boude ? ' \u{1F624}' : x.cuit ? ' \u{1FAAB}' : '';
   const t = `${o.poste ? `${esc(x.poste)} \u00b7 ` : ''}<span class="${ex ? 'ex' : ''}"${ex ? ' title="la saison passée"' : ''}>${ex ? x.prev.nb : (x.nb || 0)} m</span> \u00b7 ${x.age} ans`;
   const qui = x.moi ? 'toi' : x.rival ? 'ton poste' : o.recrue ? 'recrue' : x.monte ? 'il monte' : '';
   let bas = o.bas || '';

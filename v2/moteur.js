@@ -2338,7 +2338,7 @@ function cumul(n, table){
    On compare le onze réellement alignable au meilleur onze possible si tout le
    monde était valide : l'écart, étalé sur onze joueurs, est ce que le match
    perd. Un groupe profond l'absorbe, un groupe court le prend en pleine figure. */
-function equipeDuJour(rot){
+function equipeDuJour(rot, forces){
   const g = groupe();
   const absents = g.filter(x => !x.dispo);
   /* TU ES DANS LE MÊME POT QUE TOUT LE MONDE (le propriétaire, 27/09/2026 :
@@ -2365,6 +2365,11 @@ function equipeDuJour(rot){
   // le choix du coach : le niveau du jour, un peu de rotation, moins la rancune
   const R = rot == null ? ROTATION : rot;
   tout.forEach(x => x.choix = x.niv + rnd(-R, R) - (x.ref.rancune || 0));
+  /* EN MODE ENTRAÎNEUR·EUSE, C'EST TOI QUI COMPOSES (27/12/2026) : `forces` est le onze
+     de ta composition (`cOnzeCompo()`). Ils passent devant tout le monde ; un absent est
+     remplacé au mérite, comme avant. */
+  const F = coach && forces ? new Set(forces) : null;
+  if (F) tout.forEach(x => { if (F.has(x.nom)) x.choix += 100; });
   const tri = l => l.slice().sort((a, b) => b.choix - a.choix);
   const dispo = tri(tout.filter(x => x.dispo));
   /* On réserve d'abord de quoi aligner un onze à chaque poste, **plus un gardien
@@ -2384,7 +2389,10 @@ function equipeDuJour(rot){
   const trous = [];
   Object.entries(FORMATION).forEach(([po, n]) => {
     const pris = tri(conv.filter(x => x.poste === po)).slice(0, n);
-    const ideal = tri(tout.filter(x => x.poste === po)).slice(0, n);
+    /* Le onze idéal se lit au niveau quand c'est toi qui composes : sinon la rotation
+       et les jeunes ne coûteraient rien, puisqu'ils seraient leur propre référence. */
+    const ideal = F ? tout.filter(x => x.poste === po).sort((a, b) => b.niv - a.niv).slice(0, n)
+      : tri(tout.filter(x => x.poste === po)).slice(0, n);
     onze.push(...pris);
     /* Chacun contre celui qu'il remplace, rang par rang : le cinquième défenseur
        se compare au quatrième, pas à zéro. Comparer les sommes brutes faisait
@@ -2407,6 +2415,11 @@ function equipeDuJour(rot){
     onze.push(...reste.slice(0, t.n));
   });
   const banc = conv.filter(x => !onze.includes(x));
+  if (F){
+    // ceux qui enchaînent rendent moins, et ce sont eux que l'on sort en premier
+    onze.forEach(x => { perte -= cUsure(x.ref) - C_USURE_REF; });
+    tout.forEach(x => { if (F.has(x.nom)) x.choix -= 100; x.choix -= cUsure(x.ref); });
+  }
   const statut = coach ? 'coach'
     : S.etats.blessure > 0 ? 'blesse' : S.etats.suspension > 0 ? 'suspendu'
     : onze.includes(moi) ? 'titulaire' : banc.includes(moi) ? 'banc' : 'hors';
@@ -4719,7 +4732,8 @@ function effectifTrie(){
     moy: moyDe(j), res: moyReserve(j), nbR: j.nbR || 0,
     b:j.sB || 0, p:j.sP || 0, ja:j.sJ || 0, ro:j.sRC || 0, min:j.sMin || 0, prev: j.prev || null,
     cle: LIGNE_DU_POSTE[j.poste], monte: !!j.monte,
-    blesse: j.blesse > 0, susp: j.susp > 0, boude: (j.rancune || 0) > 1.5 }));
+    blesse: j.blesse > 0, susp: j.susp > 0, boude: (j.rancune || 0) > 1.5,
+    cuit: S.mode === 'coach' && (j.charge || 0) >= C_CUIT }));
   if (S.mode !== 'coach'){
     S.concurrents.forEach(c => l.push({ nom:c.nom, poste:S.moi.poste, age:c.age, nb:c.nb || 0,
       moy: moyDe(c), res: moyReserve(c), nbR: c.nbR || 0,

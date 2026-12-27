@@ -331,6 +331,8 @@ function uneSaisonCoach(iOrig, cyc){
   for (let i = 0; i < 4000 && S.ecran !== 'cbilan'; i++){
     const e = S.ecran;
     if (e === 'csemaine'){
+      // la même composition sur toutes les lignes : on tourne une semaine sur trois
+      S.compo = S.journee % 3 === 2 ? 'tourner' : 'mieux';
       cChoisirSemaine(cyc ? cIdPolitique(cyc[k++ % cyc.length]) : pick(ids));
       frS.push(S.grp.fr); blS.push(S.equipe.filter(j => j.blesse > 0).length);
     }

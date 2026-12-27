@@ -181,6 +181,7 @@ function ecranCSemaine(){
     ${merc ? `<p class="narr" style="margin:0 0 8px"><b>${esc(merc)}</b> Les jambes de mercredi seront celles de samedi.</p>` : ''}
     ${S.tribune ? `<div class="lack"><b>Tu es suspendu de banc.</b> Tu suivras le match depuis la tribune : tes décisions passeront moins bien.</div>` : ''}
     <p class="sub" style="margin:0 0 4px">🫁 ${esc(cDireJambes())}</p>
+    ${cCompoHTML()}
     ${cApprocheHTML(adv)}
     <h3 style="margin-top:12px">Préparer samedi</h3>
     <p class="sub" style="margin:-2px 0 6px">${st.ico} ${esc(st.t)} ${esc(origine)} <b>Ton staff : ${esc(st.rep[p.hint].staff)}</b> ${esc(cDireStaffFiable())}</p>
@@ -223,6 +224,28 @@ function cConnaitreAdvHTML(nom){
   <p class="sub" style="margin:-2px 0 6px">${A.ico} <b>Leur ADN : ${esc(A.nom)}.</b> ${T.ico} Leur entraîneur, ${esc(r.coach)} (${depuis}), y ajoute ${esc(T.nom)}.</p>
   ${lignes ? `<div class="sub memAdv" style="margin:0 0 10px">${lignes}</div>`
     : `<p class="sub" style="margin:0 0 10px">Tu ne les as encore jamais préparés.</p>`}`;
+}
+/* LA COMPOSITION (27/12/2026) : une idée, et les noms que ça change. Elle reste jusqu'à
+   ce qu'on la change, comme l'approche, donc elle n'ajoute aucun clic ; ce qui la remet
+   en question, c'est la ligne des titulaires qui enchaînent. */
+function cCompoHTML(){
+  const c = cCompoDe(), info = matchAnnexe(S.journee);
+  const noms = l => etListe(l.map(x => x.nom));
+  const ligne = (quand, r) => r.inn.length
+    ? `<div>${quand ? `<b>${quand}.</b> ` : ''}Entre${r.inn.length > 1 ? 'nt' : ''} ${esc(noms(r.inn))}. Souffle${r.out.length > 1 ? 'nt' : ''} ${esc(noms(r.out))}.</div>`
+    : quand ? `<div><b>${quand}.</b> Tes titulaires.</div>` : '';
+  const sam = cOnzeCompo(c.id, false), mer = info ? cOnzeCompo(c.id, true) : null;
+  const cuits = cCuits(sam.onze);
+  const rien = c.id === 'jeunes' && !sam.inn.length ? "Personne de vingt-deux ans ou moins à faire entrer de plus."
+    : c.id === 'tourner' && !info && !sam.inn.length ? "Personne sur le banc n'est plus frais que tes titulaires." : '';
+  return `<h3 style="margin-top:12px">Ton onze</h3>
+  <div class="tris">${CCOMPOS.filter(x => !x.mer || info).map(x => `<button class="tri${x.id === c.id ? ' on' : ''}" onclick="cChoisirCompo('${x.id}')">${x.ico} ${esc(x.nom)}</button>`).join('')}</div>
+  <div class="sub" style="margin:-4px 0 0">${esc((info && c.ditMer) || c.dit)}
+    ${!info ? ligne('', sam) : mer.inn.length || sam.inn.length ? ligne('Mercredi', mer) + ligne('Samedi', sam) : ''}
+    ${sam.onze.length < 11 ? `<div>Il te manque un homme à un poste : un autre dépannera.</div>` : ''}
+    ${rien ? `<div>${rien}</div>` : ''}
+    ${cuits.length ? `<div>🪫 ${cuits.length > 3 ? `${cuits.length} titulaires enchaînent, dont ${esc(noms(cuits.slice(0, 3)))}` : `${esc(noms(cuits))} enchaîne${cuits.length > 1 ? 'nt' : ''}`} : moins bon${cuits.length > 1 ? 's' : ''} samedi, et plus près de la blessure.</div>` : ''}
+  </div>`;
 }
 /* L'APPROCHE DE SAMEDI (19/12/2026) : elle reste jusqu'à ce qu'on la change, donc
    elle ne coûte pas de clic, et « comme d'habitude » est l'option de ne rien faire.
@@ -826,7 +849,7 @@ function cAideMercato(){
     { t:"Valeur marchande et vente", l:[
       "La valeur marchande est la même partout : le niveau, l'âge et la saison qu'il fait. Ce que tu as payé pour un joueur lui sert de plancher, et ce plancher s'efface d'un cinquième chaque été.",
       "Sur un dossier, son club demande souvent plus que la valeur : c'est écrit sous la valeur.",
-      `Vendu par toi, un joueur part à 90 % de sa valeur, et le club garde sa part (${Math.round((1 - cPartVente()) * 100)} % aujourd'hui, selon le président et la direction) : c'est la différence entre « valeur » et « si tu le vends ».`,
+      `Vendu par toi, un joueur part à 90 % de sa valeur, et le club garde sa part (${Math.round((1 - cPartVente()) * 100)} % aujourd'hui, selon le président et la direction) : c'est la différence entre « valeur » et « si tu le vends ». Sur les très grosses ventes, il garde davantage : au-delà d'un montant fixé par saison, seule la moitié de ta part arrive dans ton budget.`,
       "Vendre un titulaire casse sa ligne — pas un remplaçant."] },
     { t:"Les couleurs des dossiers", l:["Elles comparent le joueur à ton onze au même poste : vert, il change ton onze ; puis au-dessus, au niveau, un cran sous, bien en dessous."] },
     { t:"Les demandes des autres clubs", l:["Tu réponds avant de fermer le mercato. Sans réponse, c'est non."] },
@@ -861,7 +884,15 @@ function cVendreHTML(){
   const filtres = [null, 'G', 'D', 'M', 'A'].map(po => `<button class="tri${filtreVendre === po ? ' on' : ''}" onclick="cFiltrerVendre(${po ? `'${po}'` : 'null'})">${po ? ({ G:'Gardiens', D:'Défenseurs', M:'Milieux', A:'Attaquants' })[po] : 'Tous'}</button>`).join('');
   const tris = TRIS_VENDRE.map(c => `<button class="tri${triVendre.cle === c.cle ? ' on' : ''}" onclick="cTrierVendre('${c.cle}')">${
     esc(c.nom)}${triVendre.cle === c.cle && c.cle !== 'ligne' ? (triVendre.sens < 0 ? ' \u2193' : ' \u2191') : ''}</button>`).join('');
-  return `<div class="tris defile">${filtres}</div>
+  /* Pourquoi l'écart entre ce qu'il vaut et ce que tu touches, avec les montants du moment. */
+  const m = S.marche, part = cPartVente();
+  const avant = Math.max(0, ((m && m.plafVente) || Infinity) - ((m && m.vendu) || 0));
+  const garde = Math.round((1 - part) * 100), dela = Math.round((1 - part * C_VENTE_DELA) * 100);
+  const mord = l.some(x => x.brut * part > avant);
+  const regle = `<p class="sub" style="margin:0 0 6px">Un joueur part à 90 % de sa valeur, et le club garde ${garde} % de la vente.${
+    !mord ? '' : avant > 0 ? ` Une fois que tu as touché encore ${esc(sous(avant))}, il garde ${dela} % du reste, pour les salaires et la dette.`
+    : ` Tu as déjà beaucoup vendu : il garde maintenant ${dela} % de chaque vente, pour les salaires et la dette.`}</p>`;
+  return `${regle}<div class="tris defile">${filtres}</div>
     <div class="tris defile">${tris}</div>
     ${corps}
 `;

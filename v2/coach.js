@@ -425,7 +425,7 @@ function cLireEffectif(neuf){
   const l = [];
   e.sq.forEach(j => {
     const old = avant[j.n];
-    if (old){ old.age = j.a; old.niv = Math.round(j.v); old.pot = j.t; old.poste = j.p; l.push(old); }
+    if (old){ old.age = j.a; old.niv = neuf ? Math.round(j.v) : j.v; old.pot = j.t; old.poste = j.p; l.push(old); }
     else l.push({ nom:j.n, poste:j.p, age:j.a, niv: Math.round(j.v), pot:j.t,
       forme:0, blesse:0, susp:0, prog:0, note:null, centre: j.c ? true : undefined });
   });
@@ -436,7 +436,7 @@ function cLireEffectif(neuf){
      joueur, pas de la saison. Trouvé en branchant les stats de l'effectif
      (04/10/2026) : sans cette ligne, « 23 buts » ne voulait rien dire. */
   if (neuf) S.equipe.forEach(j => { garderSaisonPassee(j); j.forme = 0; j.blesse = 0; j.susp = 0; j.rancune = 0;
-    j.note = null; j.noteR = null; j.sum = 0; j.nb = 0; j.sumR = 0; j.nbR = 0;
+    j.charge = 0; j.attente = 0; j.note = null; j.noteR = null; j.sum = 0; j.nb = 0; j.sumR = 0; j.nbR = 0;
     j.sB = 0; j.sP = 0; j.sJ = 0; j.sRC = 0; j.sMin = 0; });
   delete S.equipe.monte;
   S.equipe.forEach(j => delete j.monte);
@@ -666,7 +666,7 @@ function cDetailForce(ecart, fo){
     { k:'plan', t:"La préparation de samedi", v: S.grp.plan || 0 },
     { k:'chantiers', t:"Les chantiers", v: cChForce() },
     { k:'jambes', t:"Les jambes du groupe", v: cJambes() },
-    { k:'infirmerie', t:"L'infirmerie", v: ecart || 0 },
+    { k:'infirmerie', t:"Qui joue, qui manque", v: ecart || 0 },
     { k:'forme', t:"La forme du onze", v: fo || 0 },
   ];
 }
@@ -676,6 +676,7 @@ function cChoisirSemaine(id){
   const p = cPrepSem(), st = STYLES_ADV[p.style];
   const mercredi = !!matchAnnexe(S.journee);
   S.semaine = id; S.grp.plan = 0; S.prep = null;
+  cFigerCompo();
   let nom = '', txt = '';
   if (id === 'prep0' || id === 'prep1'){
     const k = id === 'prep0' ? 0 : 1, r = st.rep[k];
@@ -719,8 +720,142 @@ function cChoisirSemaine(id){
   cApresSemaine();
 }
 function cApresSemaine(){ cPoserEquipeDuJour(); cOuvrirArrets(); }
+/* ================== LA COMPOSITION ==================
+   (le propriétaire, 27/12/2026 : « choisir la composition d'équipe, mais avec plusieurs
+   presets. Tu fais jouer ton meilleur 11 possible, ou tu fais tourner, ou tu fais jouer
+   les jeunes… choisir l'équipe, quand on est entraîneur, c'est à plus d'importance. Il
+   n'y a aucun moment, en fait »). Trois façons de composer, une quatrième les semaines de
+   coupe ou d'Europe. On choisit une idée, pas onze noms ; l'écran nomme qui sort et qui
+   entre avant le clic, et c'est ce onze-là qui joue.
+   CE QUI EN FAIT UN CHOIX : chaque joueur a sa propre fatigue (`j.charge`). Un titulaire
+   qui enchaîne perd un peu de son niveau et se blesse plus ; un remplaçant qui ne commence
+   jamais perd sa forme. Le meilleur onze est donc le meilleur samedi, et l'est de moins
+   en moins si on ne touche à rien. */
+const CCOMPOS = [
+  { id:'mieux', ico:'⭐', nom:"Le meilleur onze",
+    dit:"Le plus fort sur le papier. Les titulaires enchaînent, le banc s'impatiente.",
+    ditMer:"Tes titulaires jouent les deux matchs. Ça se paiera en fatigue." },
+  { id:'tourner', ico:'🔄', nom:"Faire tourner",
+    dit:"Ceux qui enchaînent soufflent, et le banc joue. Un peu moins fort samedi.",
+    ditMer:"Les remplaçants mercredi, les titulaires samedi." },
+  { id:'jeunes', ico:'🌱', nom:"Lancer les jeunes",
+    dit:"Ils progressent en jouant. Nettement moins fort samedi.",
+    ditMer:"Ils jouent les deux matchs et progressent. Nettement moins fort." },
+  { id:'mercredi', ico:'🎯', nom:"Tout pour mercredi", mer:true,
+    ditMer:"Les titulaires mercredi, les remplaçants samedi." },
+];
+function cCompoDe(){
+  const c = CCOMPOS.find(x => x.id === S.compo) || CCOMPOS[0];
+  return c.mer && !matchAnnexe(S.journee) ? CCOMPOS[0] : c;
+}
+function cChoisirCompo(id){ S.compo = id; sauver(); rendreSurPlace(); }
+/* La fatigue d'un joueur : un match entier en ajoute 1, une semaine en retire C_CHARGE_REPOS.
+   Mesurée en matchs, elle ne pèse qu'au-delà de deux. */
+const C_CHARGE_REPOS = .5, C_CHARGE_MAX = 9, C_CHARGE_SEUIL = 2, C_CHARGE_POIDS = .7, C_USURE_REF = .6;
+function cUsure(j){ return Math.max(0, ((j && j.charge) || 0) - C_CHARGE_SEUIL) * C_CHARGE_POIDS; }
+/* Ceux d'en face enchaînent aussi : on compare ta fatigue à celle d'une équipe normale
+   (`C_USURE_REF`), sinon la fatigue coûtait 0,1 point par match à tout le monde (mesuré). */
+const C_TOURNER_N = 3, C_TOURNER_MER = 7, C_JEUNES_N = 4, C_JEUNE_AGE = 22, C_JEUNE_MATCH = .3;
+/* Le meilleur onze disponible, sans tirage : ce que l'écran montre est ce qui joue. */
+function cBase(){
+  const g = groupe().filter(x => x.dispo), v = x => x.niv - (x.ref.rancune || 0);
+  const par = {};
+  Object.keys(FORMATION).forEach(po => par[po] = g.filter(x => x.poste === po).sort((a, b) => v(b) - v(a)));
+  return { par, onze: Object.entries(FORMATION).flatMap(([po, n]) => par[po].slice(0, n)) };
+}
+// `n` titulaires laissent leur place à quelqu'un de leur poste
+function cEchanger(b, n, sortants, entrants){
+  const onze = b.onze.slice(), out = [], inn = [];
+  for (const s of sortants){
+    if (out.length >= n) break;
+    const e = entrants(b.par[s.poste].filter(x => !onze.includes(x) && !out.includes(x)), s)[0];
+    if (!e) continue;
+    onze[onze.indexOf(s)] = e; out.push(s); inn.push(e);
+  }
+  return { onze, out, inn };
+}
+/* Ce que la composition aligne samedi (`mer` faux) ou mercredi (`mer` vrai). */
+function cOnzeCompo(id, mer){
+  const b = cBase(), rien = { onze: b.onze, out: [], inn: [] };
+  const charge = x => x.ref.charge || 0;
+  const champ = b.onze.filter(x => x.poste !== 'G');
+  const info = matchAnnexe(S.journee);
+  /* Qui souffle : le plus fatigué, tant que celui qui le remplace tient à peu près son
+     niveau. Sortir le meilleur du groupe pour le quinzième n'est pas tourner. */
+  const trou = s => { const r = b.par[s.poste].find(x => !b.onze.includes(x)); return r ? s.niv - r.niv : 99; };
+  const tournant = n => cEchanger(b, n, champ.slice().sort((x, y) => (charge(y) - trou(y) * .35) - (charge(x) - trou(x) * .35)),
+    (l, s) => l.filter(x => charge(x) <= charge(s)));
+  if (id === 'jeunes') return cEchanger(b, C_JEUNES_N,
+    champ.filter(x => x.ref.age > C_JEUNE_AGE).sort((x, y) => x.niv - y.niv),
+    l => l.filter(x => x.ref.age <= C_JEUNE_AGE));
+  if (id === 'tourner') return !info ? tournant(C_TOURNER_N) : mer ? tournant(C_TOURNER_MER) : rien;
+  if (id === 'mercredi' && info) return mer ? rien : tournant(C_TOURNER_MER);
+  return rien;
+}
+/* Ce que ta composition retire à samedi, face au meilleur onze reposé. */
+function cEcartCompo(){
+  const o = cOnzeCompo(cCompoDe().id, false).onze, b = cBase().onze;
+  const t = l => l.reduce((a, x) => a + x.niv, 0);
+  return (t(o) - t(b) - o.reduce((a, x) => a + cUsure(x.ref), 0)) / 11 + C_USURE_REF;
+}
+// ceux qui ont besoin de souffler, le plus fatigué d'abord
+const C_CUIT = 4;
+function cCuits(l){ return l.filter(x => (x.ref.charge || 0) >= C_CUIT).sort((a, b) => b.ref.charge - a.ref.charge); }
+/* Les deux onze de la semaine sont figés au moment où l'on choisit : sans ça, le match de
+   mercredi (la forme qui bouge) aurait pu changer celui que l'écran venait d'annoncer. */
+function cFigerCompo(){
+  const id = cCompoDe().id, info = matchAnnexe(S.journee);
+  S.compoSem = { id, sam: cOnzeCompo(id, false).onze.map(x => x.nom),
+    mer: info ? cOnzeCompo(id, true).onze.map(x => x.nom) : null,
+    lances: id === 'jeunes' ? cOnzeCompo(id, false).inn.map(x => x.nom) : [] };
+}
+function cForcesCompo(mer){
+  if (!S.compoSem) cFigerCompo();
+  return (mer ? S.compoSem.mer : S.compoSem.sam) || S.compoSem.sam;
+}
+/* Après chaque match : qui a joué se fatigue, et le jeune que tu lances progresse. Ceux
+   qui sont déjà titulaires ne comptent pas : comptés, tout l'effectif gagnait deux points
+   de force par saison quelle que soit la composition (mesuré). */
+function cNoterCompo(m){
+  const sorti = new Map((m.chg || []).filter(c => c.sortant).map(c => [c.sortant.nom, c.min]));
+  (m.onze || []).forEach(x => { const j = x.ref; if (!j) return;
+    j.charge = Math.min(C_CHARGE_MAX, (j.charge || 0) + (sorti.get(x.nom) || 90) / 90);
+    j.attente = 0;
+    if (S.compoSem && (S.compoSem.lances || []).includes(x.nom)) j.niv = Math.max(j.niv, Math.min(j.niv + C_JEUNE_MATCH, j.pot || j.niv + 1)); });
+  (m.chg || []).forEach(c => { const j = c.entrant && c.entrant.ref;
+    if (j) j.charge = Math.min(C_CHARGE_MAX, (j.charge || 0) + (90 - c.min) / 90); });
+}
+/* À la fin de la semaine : on récupère, et celui qui ne commence jamais s'impatiente. */
+function cVivreCompo(repos){
+  const r = C_CHARGE_REPOS * (1 + cCondition() * .04) + (repos ? .35 : 0);
+  let bons = 0;
+  const seuil = S.club.force - 3;
+  S.equipe.forEach(j => {
+    j.charge = Math.max(0, (j.charge || 0) - r);
+    if (!dispoDe(j)) return;
+    j.attente = (j.attente || 0) + 1;
+    if (j.attente > 5 && j.poste !== 'G' && j.niv >= seuil){ bons++; bougerForme(j, -.35); }
+    const u = cUsure(j);
+    if (u > 0 && Math.random() < u * .012) j.blesse = ri(1, 4);
+  });
+  if (bons) cBougerVestiaire(-.06 * Math.min(4, bons));
+}
+/* Un arrêt qui dit « le lancer samedi » ou « le mettre au repos » change vraiment le onze,
+   même après l'annonce : avant, ça n'agissait que sur sa forme, et il restait sur le banc. */
+function cForcerOnze(nom, dedans){
+  cForcesCompo(false);
+  const l = S.compoSem.sam, j = S.equipe.find(x => x.nom === nom);
+  if (!j || !dispoDe(j) || l.includes(nom) === dedans) return;
+  const par = l.map(n => S.equipe.find(x => x.nom === n)).filter(x => x && x.poste === j.poste);
+  const autre = dedans ? par.sort((a, b) => a.niv - b.niv)[0]
+    : S.equipe.filter(x => x.poste === j.poste && dispoDe(x) && !l.includes(x.nom)).sort((a, b) => b.niv - a.niv)[0];
+  if (!autre) return;
+  l[l.indexOf(dedans ? autre.nom : nom)] = dedans ? nom : autre.nom;
+  if (dedans && j.age <= C_JEUNE_AGE) S.compoSem.lances = (S.compoSem.lances || []).concat(nom);
+  cPoserEquipeDuJour();
+}
 function cPoserEquipeDuJour(){
-  const eq = equipeDuJour();
+  const eq = equipeDuJour(1, cForcesCompo(false));
   S.eqJour = { onze: eq.onze.map(x => x.nom), banc: eq.banc.map(x => x.nom),
     reserve: eq.reserve.map(x => x.nom), ecart: eq.ecart,
     absents: eq.absents.map(x => ({ nom:x.nom, poste:x.poste, raison: x.ref.susp > 0 ? 'susp' : 'blesse' })),
@@ -742,7 +877,7 @@ const liste = l => l.length <= 1 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' 
 /* ---------------- le mercredi ---------------- */
 function cJouerAnnexe(info){
   const adv = advAnnexe(info);
-  const eq = equipeDuJour(info.c === 'coupe' ? ROTATION_COUPE : ROTATION);
+  const eq = equipeDuJour(1, cForcesCompo(true));
   const nous = cForce(eq.ecart, cFormeOnze(eq.onze)) + 1.2;
   const diff = nous - adv.force;
   let bn = poisson(tameXG(1.35 * Math.exp(diff / 19)));
@@ -760,6 +895,7 @@ function cJouerAnnexe(info){
   /* Les jambes de ceux qui ont joué, pas celles des autres : un coach qui tourne
      en coupe garde un onze frais pour samedi. C'est la décision, et elle est vraie. */
   eq.onze.forEach(x => { if (x.ref) bougerForme(x.ref, (m.res === 'V' ? .3 : -.2)); });
+  cNoterCompo({ onze: eq.onze });
   if (m.res === 'V') cBougerVestiaire(1.2); else if (m.res === 'D') cBougerVestiaire(-.9);
   /* CE QUE LE MERCREDI A COÛTÉ, RETENU AU MOMENT OÙ IL LE COÛTE. L'écran de résultat
      se lit après le samedi, donc `S.grp.fr` a déjà rebougé : sans cette photo, le
@@ -1122,11 +1258,11 @@ const CMOMENTS = [
 /* ---------------- le match ---------------- */
 function cLancerMatch(info){
   /* `info` : le match de coupe ou d'Europe de la semaine. Le groupe n'est pas celui
-     de samedi (il n'est pas encore posé, et le coach tourne davantage en coupe), la
+     de samedi (il n'est pas encore posé : c'est ta composition qui dit qui joue), la
      préparation de la semaine vise l'adversaire de samedi, le stade et l'élan du
      championnat ne jouent pas. */
   const adv = info ? { ...advAnnexe(info), dom: !!info.dom } : adversaire(S.journee);
-  const eq = info ? equipeDuJour(info.c === 'coupe' ? ROTATION_COUPE : ROTATION) : cEquipeDuJourLue();
+  const eq = info ? equipeDuJour(1, cForcesCompo(true)) : cEquipeDuJourLue();
   const fo = cFormeOnze(eq.onze);
   const nous = cForce(eq.ecart, fo) - (info ? (S.grp.plan || 0) : 0);
   const porte = adv.dom && !info ? clamp((S.liens.supporters - 50) * .034, -1.2, 1.2) : 0;
@@ -1146,6 +1282,7 @@ function cLancerMatch(info){
     faits:[], moments:[], jaune:0, blessure:0,
     onze: eq.onze, banc: eq.banc, reserve: eq.reserve,
     absents: eq.absents.map(x => ({ nom:x.nom, poste:x.poste, raison: x.ref.susp > 0 ? 'susp' : 'blesse' })),
+    compo: S.compoSem && S.compoSem.id,
     ecartOnze: eq.ecart, porte, force: nous, dyn, approche: ap.id, esp: espResultat(diff - dyn),
     lam: { n: lamN, e: lamE }, fac: { n:1, e:1 },
     consignes: [{ k:'mt', min:45 }, { k:'chg', min:65 }],
@@ -1625,7 +1762,7 @@ function cApprocheDe(){ return CAPPROCHES.find(a => a.id === S.approche) || CAPP
 function cChoisirApproche(id){ S.approche = id; sauver(); rendreSurPlace(); }
 // sur le papier, sans un chiffre : qui vaut plus, ce samedi
 function cDireFavori(adv){
-  const ecart = cForce(0) - adv.force + (adv.dom ? 2.4 : -2.4) + dynMatch(S.club.nom, adv.nom);
+  const ecart = cForce(cEcartCompo()) - adv.force + (adv.dom ? 2.4 : -2.4) + dynMatch(S.club.nom, adv.nom);
   return ecart > 4 ? "Sur le papier, vous êtes favoris." : ecart < -4 ? "Sur le papier, ils sont plus forts que vous."
     : "Sur le papier, ça se vaut.";
 }
@@ -1730,6 +1867,7 @@ function cFinirMatch(){
      `finirMatch()` : c'était une asymétrie, pas un choix. */
   autresMatchs();
   m.res = res;                      // avant les notes : elles le lisent
+  cNoterCompo(m);                   // avant les notes aussi : elles effacent le onze
   notesEquipe(m);
   S.stats.j++; S.stats[res === 'V' ? 'v' : res === 'N' ? 'n' : 'd']++;
   S.stats.bp += m.bn; S.stats.bc += m.be;
@@ -1804,13 +1942,18 @@ function cFinMercredi(m){
   trancherMer(m);
   const res = m.tab ? (m.tabNous ? 'V' : 'D') : m.bn > m.be ? 'V' : m.bn < m.be ? 'D' : 'N';
   m.res = res;
+  /* Le onze se lit AVANT les notes : `notesEquipe()` l'efface du match en finissant
+     (27/12/2026). Lu après, `cadres` valait toujours zéro — l'écran disait « 0 cadres »
+     chaque mercredi — et la forme de ceux qui avaient joué ne bougeait pas. */
+  const onze = m.onze || [];
+  cNoterCompo(m);
   notesEquipe(m);
   S.grp.fr = clamp(S.grp.fr - C_MERCREDI_FR, 0, 100);
-  (m.onze || []).forEach(x => { if (x.ref) bougerForme(x.ref, (res === 'V' ? .3 : -.2)); });
+  onze.forEach(x => { if (x.ref) bougerForme(x.ref, (res === 'V' ? .3 : -.2)); });
   if (res === 'V') cBougerVestiaire(1.2); else if (res === 'D') cBougerVestiaire(-.9);
   m.fr = Math.round(S.grp.fr);
   const forts = (S.equipe || []).slice().sort((a, b) => b.niv - a.niv).slice(0, 11).map(x => x.nom);
-  m.cadres = (m.onze || []).filter(x => forts.includes(x.nom)).length;
+  m.cadres = onze.filter(x => forts.includes(x.nom)).length;
   const slim = { comp: m.mer.c, tour: m.mer.t, adv: m.adv.nom, bn: m.bn, be: m.be,
     tab: !!m.tab, tabNous: !!m.tabNous, prolong: !!m.prolong, res, fr: m.fr, cadres: m.cadres,
     ecartForce: m.ecartForce };
@@ -1834,6 +1977,7 @@ function cApresMatch(){
   if (aCPetite('seminaires')) cBougerAxe('jeu', .12);
   userPetites(CPETITES);
   vivreEquipe();
+  cVivreCompo(S.semaine === 'repos'); S.compoSem = null;
   /* Le gamin qui monte progresse tout seul ; les jeunes du chantier progressent plus
      vite quand on travaille avec eux : c'est le chantier qui remplace les individuels. */
   const ch = cCh();
@@ -1928,6 +2072,7 @@ const CTREVE = [
 function cOuvrirTreve(){
   if (!S.vie) S.vie = { proches: 50, chantiers: [], achats: [], petites: [], gagne: 0 };
   S.treveFaite = true;
+  S.equipe.forEach(j => { j.charge = (j.charge || 0) * .4; });   // quinze jours sans match
   S.ctreve = { fait: null, suite: '', suiteAchat: '' };
   if (!S.avance){
     S.avance = Math.round((S.salaire || 0) * .5 * 1000) / 1000;
@@ -2144,7 +2289,7 @@ const CARRETS = [
     options:[
       { l:"Lui expliquer que c'est toi qui décides", liens:{ president:-7, direction:-3 }, axes:{ jeu:.8 },
         dits:[{c:'foot', t:"🧠 tu gardes ton jeu"}, {c:'risk', t:"🏛️ il n'aime pas qu'on lui réponde"}] },
-      { l:"Le faire jouer samedi", liens:{ president:6 }, formeSujet:2, ligne:-2.2,
+      { l:"Le faire jouer samedi", onze:true, liens:{ president:6 }, formeSujet:2, ligne:-2.2,
         dits:[{c:'foot', t:"🏛️ il te laissera tranquille un mois"}, {c:'risk', t:"✊ le groupe sait pourquoi il joue"}] },
     ] },
   /* UN SUJET EST UN NOM, PAS UN JOUEUR (défaut antérieur, trouvé le 01/10/2026 en
@@ -2203,7 +2348,7 @@ const CARRETS = [
     titre:"Le gamin pousse", sujet: () => (S.equipe.find(j => j.monte) || {}).nom || "Le gamin",
     texte: s => `${s} a été le meilleur à l'entraînement toute la semaine. Tout le monde l'a vu.`,
     options:[
-      { l:"Le lancer samedi", jeune:4, ligne:-1.4, liens:{ presse:4 },
+      { l:"Le lancer samedi", onze:true, jeune:4, ligne:-1.4, liens:{ presse:4 },
         dits:[{c:'foot', t:"🌱 il franchit un palier"}, {c:'risk', t:"✊ un cadre perd sa place et le dit"}] },
       { l:"Le faire attendre son tour", jeune:-2.5, ligne:1.8, liens:{ president:2 },
         dits:[{c:'foot', t:"✊ la hiérarchie tient"}, {c:'risk', t:"🌱 il doutera de toi"}] },
@@ -2326,7 +2471,7 @@ const CARRETS = [
     options:[
       { l:"Le laisser jouer, et tant pis", risqueSusp:.35, liens:{ president:2 },
         dits:[{c:'foot', t:"⚽ ton meilleur joueur sur le terrain"}, {c:'risk', t:"🟨 il peut sauter le match d'après"}] },
-      { l:"Le mettre au repos ce week-end", formeSujet:-1.5, ligne:-1.2, fit:3,
+      { l:"Le mettre au repos ce week-end", onze:false, formeSujet:-1.5, ligne:-1.2, fit:3,
         dits:[{c:'foot', t:"📋 il sera là pour le gros match"}, {c:'risk', t:"👤 il n'a pas aimé"}] },
     ] },
   { id:'ailleurs', quand: () => S.journee >= 12 && S.liens.presse > 56 && cPlace() <= 8,
@@ -2411,6 +2556,7 @@ function cChoisirArret(i){
   const sujet = S.arret.sujet;
   const cle = `${a.id}/${o.cibleAgent || i}`;
   const suite = cAppliquer(o, sujet, S.arret.cible, cle);
+  if (o.onze != null) cForcerOnze(sujet, o.onze);
   cNoterOption(cle);
   const lib = ((S.arret.options || [])[i] || {}).l || (typeof o.l === 'function' ? '' : o.l);
   S.semaineArret = { titre: a.titre, choix: lib, suite: suite || null };
@@ -3640,7 +3786,7 @@ function cDemarrerSaison(){
   S.venduPart = cPartVente();
   const plafVente = Math.round(cPlafondBase() * .40 * C_PLAF_VENTE * 1000) / 1000;
   const credit = Math.round(brut * S.venduPart * 1000) / 1000;
-  S.venduAuto = Math.min(credit, plafVente);
+  S.venduAuto = Math.round((Math.min(credit, plafVente) + Math.max(0, credit - plafVente) * C_VENTE_DELA) * 1000) / 1000;
   S.venduPlaf = credit > plafVente;
   S.venduBrut = Math.round(brut * 1000) / 1000;
   if (S.venduAuto) jrn('mercato', partis.length === 1
@@ -4290,7 +4436,7 @@ function cMotPotentiel(x){
    budget).
    À 50-50 le club garde 20 %. Au mieux il ne garde que 6 %, au pire 38 % — et
    l'écart entre les deux vaut deux fois ce que vaut le facteur du budget de base. */
-const C_PLAF_VENTE = 1.3;
+const C_PLAF_VENTE = 1.3, C_VENTE_DELA = .5;
 function cPartVente(){
   return clamp(.80 + (S.liens.president - 50) * .003 + (S.liens.direction - 50) * .002, .62, .94);
 }
@@ -4329,8 +4475,13 @@ function cPrixVente(j){ return Math.round(cValeurMarche(j) * .9 * 1000) / 1000; 
 function cNetVente(prix, marche){
   const m = S.marche, part = cPartVente();
   const base = Math.min(prix, marche == null ? prix : marche), prime = prix - base;
+  /* LE PLAFOND ÉTAIT UN MUR (le propriétaire, 27/12/2026 : « il y a écrit que ça reste
+     coincé à 35 millions alors que le joueur, il en vaut 100 »). Au-delà du seuil, une
+     vente ne rapportait plus rien, et la suivante zéro. Ce qui dépasse compte maintenant
+     pour moitié : le club garde plus sur les très grosses ventes, jamais tout. */
   const reste = Math.max(0, ((m && m.plafVente) || Infinity) - ((m && m.vendu) || 0));
-  return Math.round((Math.min(base * part, reste) + prime * part) * 1000) / 1000;
+  const du = base * part;
+  return Math.round((Math.min(du, reste) + Math.max(0, du - reste) * C_VENTE_DELA + prime * part) * 1000) / 1000;
 }
 function cEncaisserVente(prix, marche){
   const m = S.marche, part = cPartVente();

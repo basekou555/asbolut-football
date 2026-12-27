@@ -4877,6 +4877,44 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     **0 %** en fin de carrière riche. Coach : construire 79 % au début, le club de cœur **19 %** au
     milieu et **88 %** en fin de carrière, rester 71 % au début et 25 % ensuite. Premier réglage : le
     club de cœur du coach ne sortait jamais en milieu de carrière (d'où +0,8 après huit saisons).
+- **LA COMPOSITION DU COACH : UNE IDÉE, ET LES NOMS QU'ELLE CHANGE** (le propriétaire, 27/12/2026 :
+  « choisir la composition d'équipe, mais avec plusieurs presets… ton meilleur 11 possible, ou tu fais
+  tourner, ou tu fais jouer les jeunes… choisir l'équipe, quand on est entraîneur, c'est à plus
+  d'importance. Il n'y a aucun moment, en fait »).
+  - **`CCOMPOS`, en tête de la semaine** (`cCompoHTML()`, au-dessus de l'approche) : le meilleur onze,
+    faire tourner (trois titulaires fatigués soufflent), lancer les jeunes (jusqu'à quatre joueurs de
+    22 ans ou moins), et les semaines de coupe ou d'Europe **tout pour mercredi**. Ces semaines-là,
+    faire tourner veut dire les remplaçants mercredi et les titulaires samedi. Le choix reste jusqu'à
+    ce qu'on le change : aucun clic de plus. L'écran nomme qui entre et qui souffle.
+  - **Le onze affiché est celui qui joue** : figé au choix de la semaine (`cFigerCompo()`), passé à
+    `equipeDuJour(rot, forces)`. Plus de tirage au sort sur les titulaires en mode entraîneur·euse.
+  - **Chaque joueur a sa fatigue** (`j.charge`, un match entier = 1, −0,5 par semaine, −60 % à la
+    trêve). Au-delà de deux il perd de son niveau (`cUsure()`) et se blesse plus ; 🪫 dans l'effectif
+    et sous la composition dès quatre. Un bon remplaçant qui ne commence pas pendant six journées perd
+    sa forme. La force compare ta fatigue à celle d'une équipe normale (`C_USURE_REF`). Un jeune que tu
+    lances gagne 0,3 de niveau par match, jusqu'à son potentiel ; un jeune déjà titulaire, non (compté,
+    tout l'effectif montait de deux points par saison).
+  - **Trois réponses d'arrêts changent vraiment le onze** (`onze`, `cForcerOnze()`) : « Le lancer
+    samedi », « Le faire jouer samedi », « Le mettre au repos ». Avant, elles n'agissaient que sur la
+    forme. Reste « Le faire jouer » (le blessé), à voir dans la revue des arrêts.
+  - **Défaut en ligne depuis le 24/12, corrigé** : `notesEquipe()` efface `m.onze`, et le mercredi le
+    lisait après. `cadres` valait toujours zéro (« 0 cadres seulement ») et la forme ne bougeait pas.
+  - **Mesuré**, première saison, 200 carrières par ligne, points par match (± 0,022) : selon
+    l'adversaire et la fatigue **0,95**, toujours le meilleur onze **0,92**, une semaine sur trois en
+    rotation 0,93, toujours tourner **0,86**, toujours les jeunes **0,86** (mais +13 points de niveau
+    répartis sur les jeunes). La version d'avant : 0,95 à 0,97. L'écart entre bien lire et ne jamais
+    toucher est dans le bruit : le choix pèse peu en moyenne. Et lancer les jeunes n'aide pas encore
+    l'ambition « faire éclore » (0,18 jeune éclos par saison contre 0,17).
+  - Aucune migration ; sauvegardes de la version en ligne reprises dans les deux modes, score = film.
+- **UNE GROSSE VENTE NE RESTE PLUS COINCÉE** (même jour : « il y a écrit que ça reste coincé à 35
+  millions alors que le joueur, il en vaut 100… une erreur d'affichage ou une vraie erreur de
+  calcul »). Une vraie : le plafond posé le 13/10 était un mur, étendu aux ventes à la main le 21/12.
+  Mesuré : la deuxième vente d'un été, un joueur à 17,8 M€, rapportait **0**. Au-delà du seuil
+  (`plafVente`), la moitié de ta part entre maintenant (`C_VENTE_DELA`), donc une vente rapporte
+  toujours ; l'onglet Vendre écrit la règle avec les montants du moment. Mesuré : 0 vente à zéro sur 24
+  (2 avant), crédit = montant affiché 24 fois sur 24.
+- **À FAIRE ENSEMBLE** : la revue des arrêts et des situations de match, et leurs troisièmes options.
+  Mesuré le 27/12 : 92 % des décisions du coach et 41 % de celles du joueur·euse n'ont que deux options.
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
