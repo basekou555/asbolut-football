@@ -736,7 +736,7 @@ const CCOMPOS = [
     dit:"Le plus fort sur le papier. Les titulaires enchaînent, le banc s'impatiente.",
     ditMer:"Tes titulaires jouent les deux matchs. Ça se paiera en fatigue." },
   { id:'tourner', ico:'🔄', nom:"Faire tourner",
-    dit:"Ceux qui enchaînent soufflent, et le banc joue. Un peu moins fort samedi.",
+    dit:"Tous ceux qui sont fatigués (🪫) soufflent, les autres gardent leur place.",
     ditMer:"Les remplaçants mercredi, les titulaires samedi." },
   { id:'jeunes', ico:'🌱', nom:"Lancer les jeunes",
     dit:"Ils progressent en jouant. Nettement moins fort samedi.",
@@ -751,11 +751,11 @@ function cCompoDe(){
 function cChoisirCompo(id){ S.compo = id; sauver(); rendreSurPlace(); }
 /* La fatigue d'un joueur : un match entier en ajoute 1, une semaine en retire C_CHARGE_REPOS.
    Mesurée en matchs, elle ne pèse qu'au-delà de deux. */
-const C_CHARGE_REPOS = .5, C_CHARGE_MAX = 9, C_CHARGE_SEUIL = 2, C_CHARGE_POIDS = .7, C_USURE_REF = .6;
+const C_CHARGE_REPOS = .5, C_CHARGE_PAUSE = 1, C_CHARGE_MAX = 9, C_CHARGE_SEUIL = 2, C_CHARGE_POIDS = .7, C_USURE_REF = .6;
 function cUsure(j){ return Math.max(0, ((j && j.charge) || 0) - C_CHARGE_SEUIL) * C_CHARGE_POIDS; }
 /* Ceux d'en face enchaînent aussi : on compare ta fatigue à celle d'une équipe normale
    (`C_USURE_REF`), sinon la fatigue coûtait 0,1 point par match à tout le monde (mesuré). */
-const C_TOURNER_N = 3, C_TOURNER_MER = 7, C_JEUNES_N = 4, C_JEUNE_AGE = 22, C_JEUNE_MATCH = .3;
+const C_TOURNER_MER = 7, C_JEUNES_N = 4, C_JEUNE_AGE = 22, C_JEUNE_MATCH = .3;
 /* Le meilleur onze disponible, sans tirage : ce que l'écran montre est ce qui joue. */
 function cBase(){
   const g = groupe().filter(x => x.dispo), v = x => x.niv - (x.ref.rancune || 0);
@@ -788,7 +788,15 @@ function cOnzeCompo(id, mer){
   if (id === 'jeunes') return cEchanger(b, C_JEUNES_N,
     champ.filter(x => x.ref.age > C_JEUNE_AGE).sort((x, y) => x.niv - y.niv),
     l => l.filter(x => x.ref.age <= C_JEUNE_AGE));
-  if (id === 'tourner') return !info ? tournant(C_TOURNER_N) : mer ? tournant(C_TOURNER_MER) : rien;
+  /* ON NE SORT PAS TROIS HOMMES, ON SORT CEUX QUI SONT FATIGUÉS (le propriétaire,
+     27/12/2026 : « plutôt que de sortir les trois fatigués, faut faire sortir le nombre de
+     personnes qui sont en dessous d'un certain niveau »). Un, cinq ou personne : tous ceux
+     qui portent la 🪫, tant qu'il reste quelqu'un de plus frais à leur poste. */
+  if (id === 'tourner' && !info){
+    const las = champ.filter(x => charge(x) >= C_CUIT).sort((x, y) => charge(y) - charge(x));
+    return cEchanger(b, las.length, las, l => l.filter(x => charge(x) < C_CUIT));
+  }
+  if (id === 'tourner') return mer ? tournant(C_TOURNER_MER) : rien;
   if (id === 'mercredi' && info) return mer ? rien : tournant(C_TOURNER_MER);
   return rien;
 }
@@ -799,7 +807,7 @@ function cEcartCompo(){
   return (t(o) - t(b) - o.reduce((a, x) => a + cUsure(x.ref), 0)) / 11 + C_USURE_REF;
 }
 // ceux qui ont besoin de souffler, le plus fatigué d'abord
-const C_CUIT = 4;
+const C_CUIT = 3;
 function cCuits(l){ return l.filter(x => (x.ref.charge || 0) >= C_CUIT).sort((a, b) => b.ref.charge - a.ref.charge); }
 /* Les deux onze de la semaine sont figés au moment où l'on choisit : sans ça, le match de
    mercredi (la forme qui bouge) aurait pu changer celui que l'écran venait d'annoncer. */
@@ -819,11 +827,11 @@ function cForcesCompo(mer){
 function cNoterCompo(m){
   const sorti = new Map((m.chg || []).filter(c => c.sortant).map(c => [c.sortant.nom, c.min]));
   (m.onze || []).forEach(x => { const j = x.ref; if (!j) return;
-    j.charge = Math.min(C_CHARGE_MAX, (j.charge || 0) + (sorti.get(x.nom) || 90) / 90);
+    if (j.poste !== 'G') j.charge = Math.min(C_CHARGE_MAX, (j.charge || 0) + (sorti.get(x.nom) || 90) / 90);
     j.attente = 0;
     if (S.compoSem && (S.compoSem.lances || []).includes(x.nom)) j.niv = Math.max(j.niv, Math.min(j.niv + C_JEUNE_MATCH, j.pot || j.niv + 1)); });
   (m.chg || []).forEach(c => { const j = c.entrant && c.entrant.ref;
-    if (j) j.charge = Math.min(C_CHARGE_MAX, (j.charge || 0) + (90 - c.min) / 90); });
+    if (j && j.poste !== 'G') j.charge = Math.min(C_CHARGE_MAX, (j.charge || 0) + (90 - c.min) / 90); });
 }
 /* À la fin de la semaine : on récupère, et celui qui ne commence jamais s'impatiente. */
 function cVivreCompo(repos){
@@ -831,7 +839,8 @@ function cVivreCompo(repos){
   let bons = 0;
   const seuil = S.club.force - 3;
   S.equipe.forEach(j => {
-    j.charge = Math.max(0, (j.charge || 0) - r);
+    // qui n'a commencé aucun match de la semaine récupère vraiment (`attente` est à zéro sinon)
+    j.charge = Math.max(0, (j.charge || 0) - r - (j.attente > 0 ? C_CHARGE_PAUSE : 0));
     if (!dispoDe(j)) return;
     j.attente = (j.attente || 0) + 1;
     if (j.attente > 5 && j.poste !== 'G' && j.niv >= seuil){ bons++; bougerForme(j, -.35); }
@@ -3763,10 +3772,10 @@ function cDemarrerSaison(){
      271 étés : on te prend **1,22 joueur**, pour une valeur médiane de 55 k€ — et
      **zéro crédité**. Or c'est l'inverse du football : l'indemnité d'un départ est la
      première chose qui finance le marché d'un club vendeur. Au même prix que si tu
-     l'avais vendu toi-même (`cVendre`, 90 % de sa valeur) : le club a négocié, pas toi,
+     l'avais vendu toi-même (`cVendre`) : le club a négocié, pas toi,
      mais l'argent rentre. */
   const partis = mv.filter(x => x.de === S.club.nom);
-  const brut = partis.reduce((a, x) => a + cValeur(x.niv, x.age) * .9, 0);
+  const brut = partis.reduce((a, x) => a + cValeur(x.niv, x.age), 0);
   cLireEffectif(true);
   S.mercatoVu = mv;
   S.annee++;
@@ -3775,19 +3784,8 @@ function cDemarrerSaison(){
   /* Les demandes se tirent sur l'année qui commence : le prix du marché d'un joueur
      dépend de l'année, et une demande tirée la veille pouvait tomber sous lui. */
   S.demandes = cTirerDemandes();
-  /* ET ELLE A UN PLAFOND (le propriétaire, 13/10/2026 : son journal annonce 181 puis
-     201 M€ pour deux départs, c'est-à-dire **plus que tout le reste de son budget
-     réuni** — et il en garde 94 % parce que président et direction sont à 100). La
-     valeur d'un joueur est convexe, donc deux départs d'un grand club financent cinq
-     recrues, et c'est ce qui fabrique les 10-0. Un club encaisse tout mais n'en remet
-     pas tout sur la table : au-delà de `C_PLAF_VENTE` fois ce que le club met d'ordinaire,
-     le reste va aux salaires et à la dette. Le plafond se lit **après** la mise à jour
-     de `S.club`, pour qu'il soit celui du club où l'on entraîne cette année. */
   S.venduPart = cPartVente();
-  const plafVente = Math.round(cPlafondBase() * .40 * C_PLAF_VENTE * 1000) / 1000;
-  const credit = Math.round(brut * S.venduPart * 1000) / 1000;
-  S.venduAuto = Math.round((Math.min(credit, plafVente) + Math.max(0, credit - plafVente) * C_VENTE_DELA) * 1000) / 1000;
-  S.venduPlaf = credit > plafVente;
+  S.venduAuto = Math.round(brut * S.venduPart * 1000) / 1000;
   S.venduBrut = Math.round(brut * 1000) / 1000;
   if (S.venduAuto) jrn('mercato', partis.length === 1
     ? `Un départ que tu n'as pas décidé : ${sous(S.venduAuto)} pour le mercato.`
@@ -4427,19 +4425,19 @@ function cMotPotentiel(x){
 }
 
 /* ---------------- la fenêtre ---------------- */
-/* CE QUE LE CLUB GARDE, ET ÇA DÉPEND DE CEUX QUI SIGNENT LES CHÈQUES (le propriétaire,
-   05/10/2026 : « 20 % de ce que le joueur rapporte va au club, le reste au budget de
-   transfert, et ça varie selon la direction et le président — enfin la relation avec
-   eux »). Sa règle est meilleure que mon forfait à 55 % : le club prend sa part, et
-   combien il t'en laisse dit ce qu'il pense de toi. C'est une **deuxième lecture
-   mécanique** pour les deux jauges, qui n'en avaient qu'une chacune (la porte et le
-   budget).
-   À 50-50 le club garde 20 %. Au mieux il ne garde que 6 %, au pire 38 % — et
-   l'écart entre les deux vaut deux fois ce que vaut le facteur du budget de base. */
-const C_PLAF_VENTE = 1.3, C_VENTE_DELA = .5;
-function cPartVente(){
-  return clamp(.80 + (S.liens.president - 50) * .003 + (S.liens.direction - 50) * .002, .62, .94);
+/* CE QUE LE CLUB GARDE SUR UNE VENTE : ENTRE 5 ET 15 % (le propriétaire, 27/12/2026 :
+   « 50-50, c'est peu… en général c'est un pourcentage et ça dépasse jamais 10 %, peut-être
+   15 % dans les clubs les plus gourmands… on n'a aucun intérêt en tant que coach à laisser
+   des joueurs partir »). Avant : 20 % en moyenne et jusqu'à 38 %, sur un prix déjà rogné de
+   10 %, avec un seuil au-delà duquel la moitié disparaissait. Un joueur part maintenant à
+   sa valeur et le club prend un seul pourcentage : 10 % d'ordinaire, moins si le président
+   et la direction te font confiance ou si le propriétaire investit, plus s'il se sert. */
+const C_GARDE = .10, C_GARDE_MIN = .05, C_GARDE_MAX = .15;
+function cGardeVente(){
+  return clamp(C_GARDE - (S.liens.president - 50) * .0006 - (S.liens.direction - 50) * .0004
+    - cRecettes().pro * .008, C_GARDE_MIN, C_GARDE_MAX);
 }
+function cPartVente(){ return 1 - cGardeVente(); }
 /* UNE VENTE EST UNE VENTE, ET UNE DEMANDE VAUT PLUS QUE LE MARCHÉ (le propriétaire,
    21/12/2026, sur Chelsea qui voulait Esteves : « l'offre est du montant quasiment du
    prix de vente si c'est moi qui le vends… même s'ils refusent, moi je peux le revendre
@@ -4447,15 +4445,9 @@ function cPartVente(){
    **tout** le prix, quand une demande passait par la part du club et son plafond ; et
    une demande était tirée autour du prix du marché (×.9 à ×1,15). Refuser ou faire
    monter ne coûtait donc rien, puisqu'on pouvait toujours vendre plus cher seul.
-   Désormais toute vente passe par la même porte (`cEncaisserVente()` : la part du club,
-   le plafond de l'enveloppe), et un club qui vient chercher un joueur paie au-dessus du
-   marché (`C_PRIME_DEMANDE`). Refuser, c'est renoncer à cette prime.
-   **Et la prime passe au-dessus du plafond** : le plafond de l'enveloppe (13/10) borne ce
-   que vaut un joueur sur le marché, pas ce qu'un club accepte de payer en plus. Sans ça,
-   une fois l'enveloppe pleine, la demande et la vente à la main rapportaient la même
-   somme (mesuré : 20 demandes sur 59), et refuser redevenait gratuit. `marche` est le
-   prix du marché du même joueur : ce qui est en dessous passe par le plafond, ce qui
-   est au-dessus n'entre qu'avec la part du club. */
+   Désormais toute vente passe par la même porte (`cEncaisserVente()`), et un club qui vient
+   chercher un joueur paie au-dessus du marché (`C_PRIME_DEMANDE`). Refuser, c'est renoncer
+   à cette prime. */
 const C_PRIME_DEMANDE = [1.12, 1.4];
 /* UNE BONNE SAISON SE VEND (le propriétaire, 22/12/2026 : « mon meilleur attaquant est
    parti… j'ai l'impression qu'il m'a pas rapporté beaucoup, alors qu'il a fait une
@@ -4471,25 +4463,13 @@ function cFormeVente(j){
   if (!nb || moy == null) return 1;
   return 1 + clamp((moy - 6.3) * .3, -.25, .35) * Math.min(1, nb / 12);
 }
-function cPrixVente(j){ return Math.round(cValeurMarche(j) * .9 * 1000) / 1000; }
-function cNetVente(prix, marche){
-  const m = S.marche, part = cPartVente();
-  const base = Math.min(prix, marche == null ? prix : marche), prime = prix - base;
-  /* LE PLAFOND ÉTAIT UN MUR (le propriétaire, 27/12/2026 : « il y a écrit que ça reste
-     coincé à 35 millions alors que le joueur, il en vaut 100 »). Au-delà du seuil, une
-     vente ne rapportait plus rien, et la suivante zéro. Ce qui dépasse compte maintenant
-     pour moitié : le club garde plus sur les très grosses ventes, jamais tout. */
-  const reste = Math.max(0, ((m && m.plafVente) || Infinity) - ((m && m.vendu) || 0));
-  const du = base * part;
-  return Math.round((Math.min(du, reste) + Math.max(0, du - reste) * C_VENTE_DELA + prime * part) * 1000) / 1000;
-}
-function cEncaisserVente(prix, marche){
-  const m = S.marche, part = cPartVente();
-  const credit = cNetVente(prix, marche);
-  if (prix * part > credit + 1e-9) m.venduPlaf = true;
+function cPrixVente(j){ return cValeurMarche(j); }
+function cNetVente(prix){ return Math.round(prix * cPartVente() * 1000) / 1000; }
+function cEncaisserVente(prix){
+  const m = S.marche, credit = cNetVente(prix);
   m.vendu = Math.round(((m.vendu || 0) + credit) * 1000) / 1000;
   m.venduBrut = Math.round(((m.venduBrut || 0) + prix) * 1000) / 1000;
-  m.venduPart = part;
+  m.venduPart = cPartVente();
   m.budget = Math.round((m.budget + credit) * 1000) / 1000;
   return credit;
 }
@@ -4498,17 +4478,15 @@ function cOuvrirMercato(hiver){
      `mercato()` ne tourne qu'à `cDemarrerSaison()`, donc l'hiver n'en a pas. */
   const vendu = hiver ? 0 : (S.venduAuto || 0);
   const venduBrut = hiver ? 0 : (S.venduBrut || 0), venduPart = S.venduPart || cPartVente();
-  const venduPlaf = hiver ? false : !!S.venduPlaf;
   /* Et il se consomme : l'écran du mercato rouvre une fenêtre quand il n'en trouve
      pas (une sauvegarde d'avant le lot du mercato), et sans cette remise à zéro il
      recréditerait l'indemnité de l'été passé. */
-  S.venduAuto = 0; S.venduBrut = 0; S.venduPlaf = false;
+  S.venduAuto = 0; S.venduBrut = 0;
   const b = Math.round((cBudget(hiver) + vendu) * 1000) / 1000;
   const demandes = hiver ? [] : (S.demandes || []);
   S.demandes = null;
-  S.marche = { hiver: !!hiver, budget: b, budget0: b, idx: 0, vendu, venduBrut, venduPart, venduPlaf,
-    deck: cCibles(b, hiver), in: [], out: [], fini: false, demandes,
-    plafVente: Math.round(cPlafondBase() * .40 * C_PLAF_VENTE * 1000) / 1000 };
+  S.marche = { hiver: !!hiver, budget: b, budget0: b, idx: 0, vendu, venduBrut, venduPart,
+    deck: cCibles(b, hiver), in: [], out: [], fini: false, demandes };
   S.ecran = 'cmercato'; sauver(); rendre();
 }
 function cCibleCourante(){ const m = S.marche; return m && m.deck[m.idx] || null; }
@@ -4719,8 +4697,7 @@ function cVendre(nom){
    refuses. Et le joueur a son avis : un plus grand club ou l'étranger, il veut y aller ;
    un club plus petit, il n'en a pas envie. Refuser un joueur qui veut partir le fait
    bouder une douzaine de journées (le coach le choisit moins) ; refuser un joueur qui
-   voulait rester le remercie. L'argent suit la règle du 05/10 : le club garde sa part,
-   et il y a un plafond à ce qui entre dans l'enveloppe. */
+   voulait rester le remercie. L'argent suit la même règle que tes ventes (`cGardeVente()`). */
 function cTirerDemandes(){
   if (S.mode !== 'coach') return [];
   const n = Math.random() < .6 ? (Math.random() < .55 ? 2 : 1) : 0;
@@ -4769,7 +4746,7 @@ function cDemandeVendre(d, t){
     }
     cSyncEffectif();
   }
-  const credit = cEncaisserVente(d.prix, j ? cPrixVente(j) : d.prix);
+  const credit = cEncaisserVente(d.prix);
   m.out.push({ nom:d.nom, poste:d.poste, age:d.age, niv:d.niv, prix:d.prix, net:credit, vers:d.vers, titulaire:d.tit });
   m.dit = t || `${d.nom} part ${d.vers ? `à ${d.vers}` : "à l'étranger"} pour ${sous(d.prix)} : ${sous(credit)} entrent dans ton budget.`;
   jrn('mercato', m.dit);

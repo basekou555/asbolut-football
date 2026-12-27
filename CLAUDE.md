@@ -4882,7 +4882,7 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   tourner, ou tu fais jouer les jeunes… choisir l'équipe, quand on est entraîneur, c'est à plus
   d'importance. Il n'y a aucun moment, en fait »).
   - **`CCOMPOS`, en tête de la semaine** (`cCompoHTML()`, au-dessus de l'approche) : le meilleur onze,
-    faire tourner (trois titulaires fatigués soufflent), lancer les jeunes (jusqu'à quatre joueurs de
+    faire tourner (tous les titulaires fatigués soufflent, voir plus bas), lancer les jeunes (jusqu'à quatre joueurs de
     22 ans ou moins), et les semaines de coupe ou d'Europe **tout pour mercredi**. Ces semaines-là,
     faire tourner veut dire les remplaçants mercredi et les titulaires samedi. Le choix reste jusqu'à
     ce qu'on le change : aucun clic de plus. L'écran nomme qui entre et qui souffle.
@@ -4890,7 +4890,7 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     `equipeDuJour(rot, forces)`. Plus de tirage au sort sur les titulaires en mode entraîneur·euse.
   - **Chaque joueur a sa fatigue** (`j.charge`, un match entier = 1, −0,5 par semaine, −60 % à la
     trêve). Au-delà de deux il perd de son niveau (`cUsure()`) et se blesse plus ; 🪫 dans l'effectif
-    et sous la composition dès quatre. Un bon remplaçant qui ne commence pas pendant six journées perd
+    et sous la composition dès trois (`C_CUIT`). Un bon remplaçant qui ne commence pas pendant six journées perd
     sa forme. La force compare ta fatigue à celle d'une équipe normale (`C_USURE_REF`). Un jeune que tu
     lances gagne 0,3 de niveau par match, jusqu'à son potentiel ; un jeune déjà titulaire, non (compté,
     tout l'effectif montait de deux points par saison).
@@ -4906,13 +4906,30 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     toucher est dans le bruit : le choix pèse peu en moyenne. Et lancer les jeunes n'aide pas encore
     l'ambition « faire éclore » (0,18 jeune éclos par saison contre 0,17).
   - Aucune migration ; sauvegardes de la version en ligne reprises dans les deux modes, score = film.
-- **UNE GROSSE VENTE NE RESTE PLUS COINCÉE** (même jour : « il y a écrit que ça reste coincé à 35
-  millions alors que le joueur, il en vaut 100… une erreur d'affichage ou une vraie erreur de
-  calcul »). Une vraie : le plafond posé le 13/10 était un mur, étendu aux ventes à la main le 21/12.
-  Mesuré : la deuxième vente d'un été, un joueur à 17,8 M€, rapportait **0**. Au-delà du seuil
-  (`plafVente`), la moitié de ta part entre maintenant (`C_VENTE_DELA`), donc une vente rapporte
-  toujours ; l'onglet Vendre écrit la règle avec les montants du moment. Mesuré : 0 vente à zéro sur 24
-  (2 avant), crédit = montant affiché 24 fois sur 24.
+- **ON FAIT SOUFFLER CEUX QUI SONT FATIGUÉS, PAS TROIS HOMMES** (le propriétaire, 27/12/2026 :
+  « plutôt que de sortir les 3, fatigués, faut faire sortir le nombre de personnes qui sont en dessous
+  à un certain niveau de fatigue »). « Faire tourner » sort tous ceux qui portent la 🪫 (trois matchs
+  de fatigue ou plus), tant qu'il y a quelqu'un de plus frais à leur poste ; personne de fatigué, le
+  meilleur onze joue. Qui ne commence aucun match de la semaine récupère trois fois plus
+  (`C_CHARGE_PAUSE`), sinon il ressortait fatigué la semaine d'après ; un gardien ne se fatigue pas.
+  Les semaines de coupe ou d'Europe ne changent pas (les remplaçants mercredi). Mesuré, 20 saisons :
+  la première 🪫 vers la 10ᵉ journée ; en tournant toujours, 0 à 5 hommes sortent (personne deux
+  semaines sur trois) ; en attendant trois fatigués, 3 ou 4 le plus souvent, 6 au plus. Points par
+  match, 60 carrières : 0,97 ± 0,04 contre 0,94 ± 0,04 pour le meilleur onze, donc une égalité
+  (l'ancienne rotation forcée de trois : 0,86).
+- **LE CLUB GARDE 5 À 15 % D'UNE VENTE, ET RIEN D'AUTRE** (même jour : « 50-50, c'est peu… en général
+  c'est un pourcentage et ça dépasse jamais 10 %… peut-être dans les clubs les plus gourmands, 15 %…
+  on n'a aucun intérêt en tant que coach à laisser des joueurs partir »). Trois retenues s'empilaient :
+  le joueur partait à 90 % de sa valeur, le club gardait 20 % en moyenne (jusqu'à 38 %), et au-delà
+  d'un seuil le reste était perdu, puis compté pour moitié. Il n'en reste qu'une (`cGardeVente()`) :
+  10 % d'ordinaire, moins si le président et la direction te font confiance ou si le propriétaire
+  investit, plus s'il se sert. Ça annule sa règle du 05/10 (20 %) et le plafond du 13/10
+  (`C_PLAF_VENTE`). L'onglet Vendre dit le pourcentage du moment. Mesuré : 45 M€ → 40,5 M€ ; 60 ventes,
+  crédit = montant affiché à chaque fois, retenue de 5 à 14 %. Et le risque que le plafond du 13/10
+  fermait ne revient pas : un coach de grand club qui vend ses deux meilleurs chaque été et réinvestit
+  tout (14 carrières × 5 saisons) touche 2,4 fois plus de ses ventes, sans prendre le large (titres
+  par saison 0,17 ± 0,07 contre 0,24 ± 0,06 avant ; écart au meilleur rival −3,6 contre −4,5 à la
+  cinquième saison) : la masse salariale borne ce qu'il peut aligner.
 - **À FAIRE ENSEMBLE** : la revue des arrêts et des situations de match, et leurs troisièmes options.
   Mesuré le 27/12 : 92 % des décisions du coach et 41 % de celles du joueur·euse n'ont que deux options.
 

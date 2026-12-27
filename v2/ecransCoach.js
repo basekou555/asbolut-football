@@ -237,7 +237,7 @@ function cCompoHTML(){
   const sam = cOnzeCompo(c.id, false), mer = info ? cOnzeCompo(c.id, true) : null;
   const cuits = cCuits(sam.onze);
   const rien = c.id === 'jeunes' && !sam.inn.length ? "Personne de vingt-deux ans ou moins à faire entrer de plus."
-    : c.id === 'tourner' && !info && !sam.inn.length ? "Personne sur le banc n'est plus frais que tes titulaires." : '';
+    : c.id === 'tourner' && !info && !sam.inn.length ? (cuits.length ? "Personne de plus frais à leur poste." : "Personne n'est fatigué : ton meilleur onze joue.") : '';
   return `<h3 style="margin-top:12px">Ton onze</h3>
   <div class="tris">${CCOMPOS.filter(x => !x.mer || info).map(x => `<button class="tri${x.id === c.id ? ' on' : ''}" onclick="cChoisirCompo('${x.id}')">${x.ico} ${esc(x.nom)}</button>`).join('')}</div>
   <div class="sub" style="margin:-4px 0 0">${esc((info && c.ditMer) || c.dit)}
@@ -849,7 +849,7 @@ function cAideMercato(){
     { t:"Valeur marchande et vente", l:[
       "La valeur marchande est la même partout : le niveau, l'âge et la saison qu'il fait. Ce que tu as payé pour un joueur lui sert de plancher, et ce plancher s'efface d'un cinquième chaque été.",
       "Sur un dossier, son club demande souvent plus que la valeur : c'est écrit sous la valeur.",
-      `Vendu par toi, un joueur part à 90 % de sa valeur, et le club garde sa part (${Math.round((1 - cPartVente()) * 100)} % aujourd'hui, selon le président et la direction) : c'est la différence entre « valeur » et « si tu le vends ». Sur les très grosses ventes, il garde davantage : au-delà d'un montant fixé par saison, seule la moitié de ta part arrive dans ton budget.`,
+      `Vendu par toi, un joueur part à sa valeur, et le club garde un pourcentage : ${Math.round(cGardeVente() * 100)} % aujourd'hui, entre 5 et 15 % selon le club, le président et la direction. Tout le reste va dans ton budget de transferts.`,
       "Vendre un titulaire casse sa ligne — pas un remplaçant."] },
     { t:"Les couleurs des dossiers", l:["Elles comparent le joueur à ton onze au même poste : vert, il change ton onze ; puis au-dessus, au niveau, un cran sous, bien en dessous."] },
     { t:"Les demandes des autres clubs", l:["Tu réponds avant de fermer le mercato. Sans réponse, c'est non."] },
@@ -857,12 +857,11 @@ function cAideMercato(){
     aideEffectif()];
 }
 function cVendreHTML(){
-  /* La valeur affichée est ce que la vente mettrait dans ton budget : le prix (×.9),
-     moins la part du club et dans la limite de l'enveloppe — ce que `cVendre()` crédite. */
+  /* « Si tu le vends » : sa valeur moins la part du club, ce que `cVendre()` crédite. */
   const l = effectifTrie().map(x => {
     const j = (S.equipe || []).find(y => y.nom === x.nom);
     return j ? Object.assign({}, x, { j, sal: cSalDe(j),
-      brut: cPrixVente(j), vente: cNetVente(cPrixVente(j)) }) : null;
+      vente: cNetVente(cPrixVente(j)) }) : null;
   }).filter(Boolean).filter(x => !filtreVendre || x.j.poste === filtreVendre);
   const t = TRIS_VENDRE.find(x => x.cle === triVendre.cle) || TRIS_VENDRE[0];
   const plat = t.cle !== 'ligne';
@@ -884,14 +883,9 @@ function cVendreHTML(){
   const filtres = [null, 'G', 'D', 'M', 'A'].map(po => `<button class="tri${filtreVendre === po ? ' on' : ''}" onclick="cFiltrerVendre(${po ? `'${po}'` : 'null'})">${po ? ({ G:'Gardiens', D:'Défenseurs', M:'Milieux', A:'Attaquants' })[po] : 'Tous'}</button>`).join('');
   const tris = TRIS_VENDRE.map(c => `<button class="tri${triVendre.cle === c.cle ? ' on' : ''}" onclick="cTrierVendre('${c.cle}')">${
     esc(c.nom)}${triVendre.cle === c.cle && c.cle !== 'ligne' ? (triVendre.sens < 0 ? ' \u2193' : ' \u2191') : ''}</button>`).join('');
-  /* Pourquoi l'écart entre ce qu'il vaut et ce que tu touches, avec les montants du moment. */
-  const m = S.marche, part = cPartVente();
-  const avant = Math.max(0, ((m && m.plafVente) || Infinity) - ((m && m.vendu) || 0));
-  const garde = Math.round((1 - part) * 100), dela = Math.round((1 - part * C_VENTE_DELA) * 100);
-  const mord = l.some(x => x.brut * part > avant);
-  const regle = `<p class="sub" style="margin:0 0 6px">Un joueur part à 90 % de sa valeur, et le club garde ${garde} % de la vente.${
-    !mord ? '' : avant > 0 ? ` Une fois que tu as touché encore ${esc(sous(avant))}, il garde ${dela} % du reste, pour les salaires et la dette.`
-    : ` Tu as déjà beaucoup vendu : il garde maintenant ${dela} % de chaque vente, pour les salaires et la dette.`}</p>`;
+  const pro = cRecettes().pro;
+  const regle = `<p class="sub" style="margin:0 0 6px">Le club garde ${Math.round(cGardeVente() * 100)} % de chaque vente${
+    pro < 0 ? " (le propriétaire se sert)" : pro > 0 ? " (le propriétaire investit)" : ''}. Le reste est pour ton budget.</p>`;
   return `${regle}<div class="tris defile">${filtres}</div>
     <div class="tris defile">${tris}</div>
     ${corps}
@@ -903,7 +897,7 @@ function cDemandeHTML(d, i){
   const j = (S.equipe || []).find(x => x.nom === d.nom) || { niv:d.niv, age:d.age };
   return `<div class="demande"><b>${esc(d.vers || "Un club étranger")} veut ${esc(d.nom)}</b>
     <span class="sub">${esc(po ? po.nom.toLowerCase() : d.poste)}, ${d.age} ans${d.tit ? ', titulaire' : ''} — ${esc(sous(d.prix))} sur la table,
-      ${esc(sous(cNetVente(d.prix, cPrixVente(j))))} pour ton budget. ${d.veut ? "<b>Il veut y aller.</b>" : "Il n'a pas envie de partir."}</span>
+      ${esc(sous(cNetVente(d.prix)))} pour ton budget. ${d.veut ? "<b>Il veut y aller.</b>" : "Il n'a pas envie de partir."}</span>
     <span class="sub">Vendu par toi sur le marché : ${esc(sous(cNetVente(cPrixVente(j))))} pour ton budget.</span>
     ${d.nego ? `<span class="sub">🤝 ${esc(d.nego)}</span>` : ''}
     <div class="row" style="margin-top:8px">
@@ -965,8 +959,7 @@ function ecranCMercato(){
         <div><span class="l">Budget de transfert</span><span class="v money">${esc(sous(m.budget))}${
           m.vendu ? `<i class="sub"> dont ${esc(sous(m.vendu))} des départs</i>` : ''}</span></div>${
         m.venduBrut ? `<div><span class="l">Ce que le club a gardé</span><span class="v money">${
-          esc(sous(Math.round((m.venduBrut - m.vendu) * 1000) / 1000))} <i class="sub">sur ${esc(sous(m.venduBrut))}${
-          m.venduPlaf ? ' — le reste est parti aux salaires et à la dette' : ''}</i></span></div>` : ''}
+          esc(sous(Math.round((m.venduBrut - m.vendu) * 1000) / 1000))} <i class="sub">sur ${esc(sous(m.venduBrut))}</i></span></div>` : ''}
         <div><span class="l">Masse salariale</span><span class="v">${reste > 0
           ? `il te reste ${esc(sous(reste))} avant le plafond, et tu peux le dépasser de ${esc(sous(tolere))}`
           : `${esc(sous(-reste))} au-dessus du plafond — si tu fermes comme ça, la direction le notera`}<i class="sub" style="display:block">Le budget de transfert paie l'achat, une fois. La masse salariale, ce sont les salaires de tout le groupe, chaque année.</i></span></div>
@@ -994,7 +987,7 @@ ${(() => { const f = S.finances; if (!f || f.club !== S.club.nom || !f.vu) retur
       ${ete.partis.length ? mvtHTML(ete.partis.map(x => ({ ...x, somme: x.age >= 33 ? '' : 'fin de contrat, sans indemnité' })), 'out') : ''}
       ${ete.arrivees.length ? mvtHTML(ete.arrivees, 'in') : ''}` : ''}
     ${mien.length ? `<h3>On t'a pris</h3>${mvtHTML(mien.map(x => ({ ...x, de: S.club.nom,
-      somme: x.niv != null && x.age != null ? sous(cValeur(x.niv, x.age) * .9) : '' })), 'out')}` : ''}
+      somme: x.niv != null && x.age != null ? sous(cValeur(x.niv, x.age)) : '' })), 'out')}` : ''}
     ${duCentre.length || (m.centre || []).length ? `<p class="sub">${esc(etListe(duCentre.concat(m.centre || []).map(x => `${x.nom} (${x.age} ans)`)))} ${duCentre.length + (m.centre || []).length > 1 ? 'sont montés' : 'est monté'} du centre pour tenir le groupe.</p>` : ''}
     ${(m.in || []).length ? `<h3>Tes recrues</h3>${mvtHTML(m.in, 'in')}` : ''}
     ${(m.out || []).length ? `<h3>Tes départs</h3>${mvtHTML(m.out.map(o => ({ ...o, de: S.club.nom,
