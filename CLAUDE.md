@@ -4930,6 +4930,23 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   tout (14 carrières × 5 saisons) touche 2,4 fois plus de ses ventes, sans prendre le large (titres
   par saison 0,17 ± 0,07 contre 0,24 ± 0,06 avant ; écart au meilleur rival −3,6 contre −4,5 à la
   cinquième saison) : la masse salariale borne ce qu'il peut aligner.
+- **LA VISION : GARDER LA FLAMME** (le propriétaire, 27/12/2026 : « un arrêt qui, au début du jeu, te
+  fait hésiter, à la fin il s'émousse… j'ai envie qu'on réfléchisse à comment garder cette
+  flamme-là… plutôt que de juste rajouter 3 options partout », puis : « j'aime bien la vision. Faudrait
+  qu'on pense les autres parties du jeu dans cet état d'esprit-là aussi »). **Rien n'est codé.**
+  - **Les règles** : (1) une situation est vraie (elle lit l'adversaire, le score, le temps, qui est
+    sorti ; aucun choix presque sûr) ; (2) le même choix n'a pas le même enjeu dans un petit club, un
+    club installé et un grand club ; (3) certains contenus n'existent qu'à un moment de la carrière ;
+    (4) une troisième option se gagne par ce qu'on a construit, et un grand club en ferme aussi ;
+    (5) un choix revient plus tard.
+  - **Mesuré**, 8 parcours de coach de 14 saisons : la réussite d'une situation ne lit que toi (axe
+    `banc`, entente, analyste). « Sortir un attaquant » à dix : 78 % aux saisons 1-2, 93 % (le plafond)
+    ensuite ; situations où un choix atteint 75 % : 31 % puis 70 % après la 8ᵉ saison ; vestiaire
+    médian 60 puis 98 ; aucun renvoi après la 8ᵉ. Et **un rouge n'affaiblit pas l'équipe** : 1,53 but
+    encaissé (1,32 attendu) contre 1,47 (1,30) à onze.
+  - **Les étapes proposées** : un essai sur quatre arrêts (le rouge, le but d'avance à la fin, le gamin,
+    l'agent) avec la promesse au gamin qui revient ; toutes les situations de match ; les arrêts hors
+    match par moment de carrière ; les arrêts qui se répondent ; le mode joueur·euse.
 - **À FAIRE ENSEMBLE** : la revue des arrêts et des situations de match, et leurs troisièmes options.
   Mesuré le 27/12 : 92 % des décisions du coach et 41 % de celles du joueur·euse n'ont que deux options.
 
