@@ -93,7 +93,7 @@ function cSituationHTML(ouvert){
       ? ` · ${sous(S.vie.entretien)} par an pour ton staff` : ''}.`, 'arg',
       "Il se dépense à la trêve d'hiver et en juin, et ce qu'on garde se paie chaque année."),
     sc.length ? celSit('🧑‍🏫', "Ton staff",
-      sc.map(c => `${c.ico} ${minuscule(cNomStaff(c))}${cNivStaff(c.id) > 1 ? ' ' + '★'.repeat(cNivStaff(c.id)) : ''}`).join(' · '), 'stf',
+      sc.map(c => `${c.ico} ${pers(c.id).nom}${cNivStaff(c.id) > 1 ? ' ' + '★'.repeat(cNivStaff(c.id)) : ''}${pers(c.id).absent ? ' (absent)' : pers(c.id).lien < G_SUIT ? ' (regarde ailleurs)' : ''}`).join(' · '), 'stf',
       `Payé par le club, sur une enveloppe de ${sous(cEnveloppeStaff())} par an. Tu le choisis à la préparation de l'été.`) : '',
     st.length || pt.length ? celSit('🛎️', "Payé de ta poche",
       st.map(c => `${c.ico} ${minuscule(c.quoi)}`)
@@ -180,6 +180,7 @@ function ecranCSemaine(){
     <h2>Ta semaine</h2>
     ${merc ? `<p class="narr" style="margin:0 0 8px"><b>${esc(merc)}</b> Les jambes de mercredi seront celles de samedi.</p>` : ''}
     ${S.tribune ? `<div class="lack"><b>Tu es suspendu de banc.</b> Tu suivras le match depuis la tribune : tes décisions passeront moins bien.</div>` : ''}
+    ${gensMotHTML()}
     <p class="sub" style="margin:0 0 4px">🫁 ${esc(cDireJambes())}</p>
     ${cCompoHTML()}
     ${cApprocheHTML(adv)}
@@ -221,7 +222,7 @@ function cConnaitreAdvHTML(nom){
     return `<div>${x.bon ? '✅' : '❌'} ${esc(String(x.an))} · contre ${esc(st.nom)} : ${esc(rep.l.toLowerCase())}${autre}</div>`;
   }).filter(Boolean).join('');
   return `<h3>Leur jeu</h3>
-  <p class="sub" style="margin:-2px 0 6px">${A.ico} <b>Leur ADN : ${esc(A.nom)}.</b> ${T.ico} Leur entraîneur, ${esc(r.coach)} (${depuis}), y ajoute ${esc(T.nom)}.</p>
+  <p class="sub" style="margin:-2px 0 6px">${A.ico} <b>Leur ADN : ${esc(A.nom)}.</b> ${T.ico} Leur entraîneur, ${esc(r.coach)} (${depuis}), y ajoute ${esc(T.nom)}.${r.ex ? ' <b>C\'était ton adjoint : il connaît tes plans, préparer samedi rapporte moins. Mais ton staff connaît les siens.</b>' : ''}</p>
   ${lignes ? `<div class="sub memAdv" style="margin:0 0 10px">${lignes}</div>`
     : `<p class="sub" style="margin:0 0 10px">Tu ne les as encore jamais préparés.</p>`}`;
 }
@@ -1082,7 +1083,7 @@ function cStaffHTML(){
       const cran = n >= 3 ? `<i>Le plus haut niveau.</i>`
         : `<i>⬆️ ${esc(minuscule(cNomStaff(c, n + 1)))} : ${esc(c.plus)} — ${esc(sous(haut))} par an.${manque > 1e-9 ? ` L'enveloppe ne suit pas : il manque ${esc(sous(manque))}.` : ''}</i>`;
       return `<div class="mvts"><div class="in"><span class="i">${esc(c.ico)}</span>
-      <span><b>${esc(cNomStaff(c, n))}</b> ${'★'.repeat(n)}${'☆'.repeat(3 - n)} <i>${esc(c.quoi)} — ${esc(sous(sal))} par an</i><br>${cran}</span>
+      <span><b>${esc(pers(c.id).nom)}</b> ${'★'.repeat(n)}${'☆'.repeat(3 - n)} <i>${esc(gFiche(c.id))}</i><br><i>${esc(cNomStaff(c, n))} : ${esc(c.quoi)} — ${esc(sous(sal))} par an</i><br>${cran}</span>
       <span style="grid-column:2;display:flex;flex-wrap:wrap;gap:6px">${n < 3 && manque <= 1e-9 ? `<button class="btn mini" style="margin:0" onclick="cMonterStaff('${c.id}')">Monter d'un cran</button>` : ''}
       <button class="btn ghost mini" style="margin:0" onclick="cRenvoyerStaff('${c.id}')">Ne pas le reconduire</button></span></div></div>`; }).join('')}
     ${pas.map(c => optHTML(c.ico, c.nom, `${c.sub} — ${sous(c.sal)} par an, sur l'enveloppe`, c.dit,
@@ -1116,7 +1117,9 @@ function cBoutiqueHTML(){
     ${CPETITES.filter(c => c.id !== 'langue' || cAEtranger() || aCPetite(c.id)).map(c => ligne(c, cCout(c), aCPetite(c.id), `cAcheterPetite('${c.id}')`,
       aCPetite(c.id) ? `${c.quoi} — ${motReste(c.id)}` : null)).join('')}
     <h4 class="sub" style="margin:12px 0 4px">Ceux qui travaillent pour toi, pas pour le club — ça se paie chaque année</h4>
-    ${CBOUTIQUE.map(c => ligne(c, cCout(c), aCAchat(c.id), `cAcheter('${c.id}')`)).join('')}
+    ${CBOUTIQUE.map(c => aCAchat(c.id)
+      ? ligne({ ico:c.ico, nom:pers(c.id).nom }, 0, true, null, `${gFiche(c.id)} — ${minuscule(c.nom)} : ${c.quoi}`)
+      : ligne(c, cCout(c), false, `cAcheter('${c.id}')`)).join('')}
     <h4 class="sub" style="margin:12px 0 4px">Ce qui restera après — la seule chose qui survit au parcours</h4>
     ${CCHANTIERS.map(c => { const d = ch.find(x => x.id === c.id);
       return ligne(c, coutChantier(c), !!d, `cChoisirVie('${c.id}')`,
@@ -1167,6 +1170,7 @@ function ecranCVie(){
     ${primes.length ? `<p class="sub">Dont les primes : ${esc(primes.join(', '))}.</p>` : ''}
     <div class="sit">${celSit('🏡', "Les tiens", direProches(), 'proches',
       "C'est ce qu'un vestiaire te coûte, et ce que personne ne te rend à ta place.")}</div>
+    ${gensEteHTML()}
     ${v.suiteAchat ? `<p class="narr" style="border-left:3px solid var(--gold);padding-left:10px">${esc(v.suiteAchat)}</p>` : ''}
     ${fait ? `${cBoutiqueHTML()}
         <div class="btn-row"><button class="btn ghost" onclick="ouvrirJournal()">📓 Le journal</button>
@@ -1212,6 +1216,7 @@ function ecranCCarriere(){
       <div><div class="v">${c.virages || 0}</div><div class="k">fois remercié</div></div>
     </div>
     ${cVieFinaleHTML()}
+    ${gensFinalHTML()}
     ${cCarriereHTML()}
     <p class="sub">Les clubs : ${esc(c.clubs.join(', ')) || '—'}.</p>
     ${(c.pays || []).length > 1 ? `<p class="sub">Les pays : ${(c.pays || [])

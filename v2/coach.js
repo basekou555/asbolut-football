@@ -202,6 +202,7 @@ function cStyleDe(nom){
 const C_DEPART_COACH = .32, C_TENDANCE = .72, C_PART_ADN = .62;
 function cNouveauCoachAdv(r){
   r.coach = `${pick(INITIALES)}. ${pick(NOMS_ADV)}`;
+  r.ex = false;
   r.touche = pick(STYLES_IDS.filter(x => x !== r.adn));
   r.tend = {}; STYLES_IDS.forEach(x => r.tend[x] = Math.random() < .5 ? 0 : 1);
 }
@@ -233,6 +234,7 @@ function cStyleClub(nom){
    1,16). À l'aveugle, sûr et pari valent toujours la même chose (1,55 et 1,5). */
 const C_PREP = { sur: { bon: 2.2, faux: .9 }, pari: { bon: 3.6, faux: -.6 } };
 const C_PREP_FR = 8, C_PREP_COUPE = 1.7;
+const C_PREP_EX = .55;   // ce que vaut une préparation contre ton ancien adjoint
 /* Ton staff a raison plus ou moins souvent : l'analyste vidéo et l'adjoint sont là
    pour ça, et ton propre jeu aussi. */
 function cJusteStaff(){
@@ -246,8 +248,9 @@ function cPrepSem(){
     const style = Math.random() < C_PART_ADN ? r.adn : r.touche;
     const t = r.tend[style] || 0;
     const bonne = Math.random() < C_TENDANCE ? t : 1 - t;
-    S.prepSem = { j: S.journee, adv: adv.nom, style, bonne, coach: r.coach,
-      hint: Math.random() < cJusteStaff() ? bonne : 1 - bonne };
+    /* Ton ancien adjoint : il connaît tes plans, et ton staff connaît les siens. */
+    S.prepSem = { j: S.journee, adv: adv.nom, style, bonne, coach: r.coach, ex: !!r.ex,
+      hint: Math.random() < (r.ex ? Math.max(.9, cJusteStaff()) : cJusteStaff()) ? bonne : 1 - bonne };
   }
   return S.prepSem;
 }
@@ -470,7 +473,7 @@ function cBougerAxe(a, d){
    les quatre axes de leur plafond, d'autant plus qu'ils en sont loin. La moyenne
    d'une saison vaut à peu près l'ancienne trace des séances. */
 function cExperience(){
-  const tete = (S.lectureDure ? .65 : 1) * (aCAchat('mentor') ? 1.12 : 1);
+  const tete = (S.lectureDure ? .65 : 1) * (gLa('mentor') ? 1.12 : 1);
   CAXES.forEach(a => {
     const marge = Math.max(0, cPlafondReel(a) - S.moi.base[a]) / 100;
     cBougerAxe(a, C_EXP * tete * marge);
@@ -682,7 +685,7 @@ function cChoisirSemaine(id){
     const k = id === 'prep0' ? 0 : 1, r = st.rep[k];
     S.grp.fr = clamp(S.grp.fr - C_PREP_FR * (mercredi ? C_PREP_COUPE : 1), 0, 100);
     const v = C_PREP[r.pari ? 'pari' : 'sur'];
-    S.grp.plan = k === p.bonne ? v.bon : v.faux;
+    S.grp.plan = (k === p.bonne ? v.bon : v.faux) * (p.ex ? C_PREP_EX : 1);
     S.prep = { style: p.style, k, bon: k === p.bonne, suivi: k === p.hint, pari: !!r.pari, adv: p.adv, coach: p.coach };
     nom = `Préparer samedi : ${r.l.toLowerCase()}`;
     txt = `Trois séances sur une seule idée contre ${st.nom} : ${r.l.toLowerCase()}. Ils l'ont dans la tête — et dans les jambes.`
@@ -2152,6 +2155,7 @@ function cFinirMatch(){
   apres.forEach(x => mot('vestiaire', x.up, x.t));
   LIGNES.forEach(k => { if (Math.abs(S.lignes[k] - l0[k]) >= 1.4)
     mot('vestiaire', S.lignes[k] > l0[k], `${LIGNE_NOM[k]} : ${minuscule(direLigne(k))}`); });
+  gensMatch(m, (up, t) => mot('gens', up, t));
   if (S.tribune) mot('presse', false, "Tu regarderas le prochain match depuis la tribune.");
   m.detailFin = cDetailForce(m.ecartOnze, m.formeOnze);
   S.dernier = m; S.ecran = 'cresultat';
@@ -2203,6 +2207,7 @@ function cApresMatch(){
   if (aCPetite('agents')) cBougerAxe('reseau', .12);
   if (aCPetite('seminaires')) cBougerAxe('jeu', .12);
   userPetites(CPETITES);
+  gensSemaine();
   vivreEquipe();
   S.equipe.forEach(j => { if (!j.casse) return; delete j.casse; if (dispoDe(j)) j.blesse = ri(1, 3); });
   cVivreCompo(S.semaine === 'repos'); S.compoSem = null;
@@ -2767,7 +2772,7 @@ function cOuvrirArrets(){
      `cible()` le fabrique une fois, et il est rangé en objet simple dans la
      sauvegarde — jamais un pointeur. */
   const cible = a.cible ? a.cible() : null;
-  S.arret = { id:a.id, titre:a.titre, texte:a.texte(sujet, cible), sujet, cible,
+  S.arret = { id:a.id, titre: typeof a.titre === 'function' ? a.titre(sujet, cible) : a.titre, texte:a.texte(sujet, cible), sujet, cible,
     /* Une famille aux options calculées (`opts`) les range entières : elles sont des
        données, et le clic relit celle qu'on a vue. */
     options: a.opts ? a.opts(sujet, cible) : a.options.map(o => ({ l: typeof o.l === 'function' ? o.l(sujet, cible) : o.l, dits:o.dits })) };
@@ -2817,9 +2822,9 @@ function cChoisirArret(i){
   }
   cNoterOption(cle);
   const lib = ((S.arret.options || [])[i] || {}).l || (typeof o.l === 'function' ? '' : o.l);
-  S.semaineArret = { titre: a.titre, choix: lib, suite: suite || null };
+  S.semaineArret = { titre: S.arret.titre, choix: lib, suite: suite || null };
   S.stats.decisions++;
-  jrn('arret', `${a.titre} — « ${lib} ».`);
+  jrn('arret', `${S.arret.titre} — « ${lib} ».`);
   cLancerMatch();
 }
 function cAppliquer(o, sujet, cible, cle){
@@ -2876,6 +2881,7 @@ function cAppliquer(o, sujet, cible, cle){
     suite = c && cCout(c) <= (S.argent || 0) ? cAcheterSans(c.id)
       : `Le temps de te décider, il avait dit oui à quelqu'un d'autre.`;
   }
+  if (o.gens) suite = gensAppliquer(o.gens) || suite;
   if (o.envelopper && cible){
     const c = C_STAFF.find(x => x.id === cible.id);
     if (c && !aCStaff(c.id)){
@@ -3096,7 +3102,8 @@ function cEncaisserLaSaison(){
     else jrn('argent', `Tu n'as plus de quoi payer ${c.nom.toLowerCase()}. Il est parti ailleurs.`);
   });
   S.vie.achats = garde;
-  S.vie.entretien = paye ? 0 : Math.round(garde.reduce((a, id) => {
+  gensEte();
+  S.vie.entretien = paye ? 0 : Math.round(S.vie.achats.reduce((a, id) => {
     const c = CBOUTIQUE.find(x => x.id === id); return a + (c ? cCout(c) * C_ENTRETIEN : 0); }, 0) * 1000) / 1000;
   if (paye && garde.length) jrn('argent', `${S.club.nom} a payé ton staff personnel cette année, comme convenu.`);
   jrn('argent', `La saison a rapporté ${sous(S.vie.gagne)}.`);
@@ -3284,7 +3291,7 @@ function cNivStaff(id){
   if (!aCStaff(id)) return 0;
   return clamp(((S.cstaffNiv || {})[id]) || 1, 1, 3);
 }
-function cStaffVal(id, vals, sans){ const n = cNivStaff(id); return n ? vals[n - 1] : sans; }
+function cStaffVal(id, vals, sans){ const n = nivActif(id); return n ? vals[n - 1] : sans; }
 function cSalStaff(id, n){
   const c = C_STAFF.find(x => x.id === id); if (!c) return 0;
   return Math.round(c.sal * C_STAFF_SAL[(n || cNivStaff(id) || 1) - 1] * 100) / 100;
@@ -3331,8 +3338,9 @@ function cMonterStaff(id){
   const c = C_STAFF.find(x => x.id === id), n = cNivStaff(id); if (!c || !n || n >= 3) return;
   if (cMasseStaff() - cSalStaff(id, n) + cSalStaff(id, n + 1) > cEnveloppeStaff() + 1e-9) return;
   S.cstaffNiv = Object.assign({}, S.cstaffNiv || {}, { [id]: n + 1 });
-  S.staffNote = `${cNomStaff(c, n + 1)} : c'est signé, sur l'enveloppe du club.`;
-  jrn('club', `${cNomStaff(c, n + 1)} remplace ${minuscule(cNomStaff(c, n))} dans ton staff.`);
+  gLien(id, 8);   // il garde sa place, avec plus de moyens
+  S.staffNote = `${pers(id).nom} a désormais les moyens qu'il demandait : ${minuscule(cNomStaff(c, n + 1))}.`;
+  jrn('club', `${pers(id).nom} : ${minuscule(cNomStaff(c, n + 1))}, sur l'enveloppe du club.`);
   sauver(); rendreSurPlace();
 }
 function cEmbaucher(id){
@@ -3340,23 +3348,31 @@ function cEmbaucher(id){
   if (cMasseStaff() + c.sal > cEnveloppeStaff() + 1e-9) return;
   S.cstaff = cStaff().concat(id);
   S.cstaffNiv = Object.assign({}, S.cstaffNiv || {}, { [id]: 1 });
-  S.staffNote = `${c.nom} commence lundi.`;
-  jrn('club', `${c.nom} entre dans ton staff.`);
+  S.staffNote = `${pers(id).nom} commence lundi.`;
+  jrn('club', `${pers(id).nom} entre dans ton staff : ${minuscule(c.nom)}.`);
   sauver(); rendre();
 }
 function cRenvoyerStaff(id){
   const c = C_STAFF.find(x => x.id === id); if (!c) return;
-  const nom = cNomStaff(c);
+  const p = pers(id);
+  gArchiver(id, false, "non reconduit"); gAutres(id, -5);
   S.cstaff = cStaff().filter(x => x !== id);
   if (S.cstaffNiv) delete S.cstaffNiv[id];
-  S.staffNote = `Tu ne reconduis pas ${minuscule(nom)}. La place est libre sur l'enveloppe.`;
-  jrn('club', `${c.nom} n'est pas reconduit.`);
+  S.staffNote = `Tu ne reconduis pas ${p.nom}, là ${gAns(p)}. La place est libre sur l'enveloppe, et les autres l'ont appris avant toi.`;
+  jrn('club', `${p.nom}, ton ${gMeta(id).m}, n'est pas reconduit.`);
   sauver(); rendre();
 }
 /* Chaque été : si l'enveloppe a baissé (un club plus petit, une descente), le dernier
    arrivé part le premier, et l'écran le dit. */
 function cRevoirStaff(){
-  const partis = [], baisses = [];
+  const partis = [], baisses = [], restes = [];
+  /* CHANGER DE CLUB, C'EST SAVOIR QUI TE SUIT (28/12/2026) : ceux que tu as trop tirés
+     restent là-bas. Les autres font leurs cartons. */
+  if (S.staffClub && S.club && S.staffClub !== S.club.nom)
+    cStaff().slice().forEach(id => { const p = pers(id); if (p.lien >= G_SUIT) return;
+      restes.push(p.nom); gArchiver(id, false, `resté à ${S.staffClub}`);
+      S.cstaff = S.cstaff.filter(x => x !== id); if (S.cstaffNiv) delete S.cstaffNiv[id]; });
+  S.staffClub = S.club.nom;
   /* D'abord on paie moins ceux qu'on avait fait monter (le plus haut d'abord) : un
      club qui rétrécit garde ses gens avant de les perdre. */
   while (cMasseStaff() > cEnveloppeStaff() + 1e-9){
@@ -3369,13 +3385,15 @@ function cRevoirStaff(){
   while (cStaff().length && cMasseStaff() > cEnveloppeStaff() + 1e-9){
     const id = S.cstaff[S.cstaff.length - 1]; S.cstaff = S.cstaff.slice(0, -1);
     if (S.cstaffNiv) delete S.cstaffNiv[id];
-    partis.push((C_STAFF.find(c => c.id === id) || {}).nom || id);
+    partis.push(pers(id).nom); gArchiver(id, false, '');
   }
   S.staffNote = [
+    restes.length ? `${liste(restes)} ${restes.length > 1 ? "n'ont pas voulu te suivre" : "n'a pas voulu te suivre"} ici.` : '',
     baisses.length ? `L'enveloppe du club a baissé : il a fallu redescendre d'un cran (${liste(baisses.map(x => minuscule(x)))}).` : '',
-    partis.length ? `L'enveloppe du club ne couvre plus tout le monde : ${liste(partis.map(x => x.toLowerCase()))} ${partis.length > 1 ? 'sont partis' : 'est parti'}.` : '',
+    partis.length ? `L'enveloppe du club ne couvre plus tout le monde : ${liste(partis)} ${partis.length > 1 ? 'sont partis' : 'est parti'}.` : '',
   ].filter(Boolean).join(' ');
   baisses.forEach(n => jrn('club', `${n} : l'enveloppe ne paie plus ce niveau, on redescend d'un cran.`));
+  restes.forEach(n => jrn('club', `${n} ne t'a pas suivi.`));
   partis.forEach(n => jrn('club', `${n} part : l'enveloppe ne le couvre plus.`));
 }
 const CBOUTIQUE = [
@@ -4067,6 +4085,7 @@ function cDemarrerSaison(){
   S.prepaFaite = false; S.prepa = null; S.prepaSuite = '';
   S.treveFaite = false; S.ctreve = null; S.avance = 0; S.bonusDossiers = 0;
   S.paroles = []; S.essai = null;
+  S.gensMot = []; S.avis = null;
   finSaisonPetites();
   S.stats = { j:0, v:0, n:0, d:0, bp:0, bc:0, decisions:0 };
   S.moi.an0 = { ...S.moi.base };

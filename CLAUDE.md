@@ -5006,6 +5006,43 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     le prix est chez l'autre. « Le faire jouer » (le blessé) ne met toujours pas le blessé dans le onze.
   - **La suite convenue** : la boutique où ton staff reste des gens (idée approuvée), puis le début de
     partie. Et côté joueur·euse, le geste deviendra un choix « pour toi », sans rater plus souvent.
+- **TON STAFF, CE SONT DES GENS** (le propriétaire, 28/12/2026 : « vas-y pour la boutique avec le
+  staff », après « une fois que j'ai tout acheté dans la boutique, je ne risque plus rien »). Tout vit
+  dans **`v2/gens.js`**, commun aux deux modes. Un achat n'est plus un objet : `S.gens[id]` porte un
+  nom, l'année d'arrivée et un **lien** (0-100, jamais affiché en chiffre, dit en mots par `gMotLien()`).
+  - **Rien ne s'use** : ce qu'on a payé garde sa force. Le lien ne décide que de rester ou partir :
+    sous 25 en juin, il s'en va (`gensEte()`) et le poste repart du premier cran ; au-dessus de 78 il
+    refuse les autres clubs sans le dire ; un coach qui change de club n'emmène que ceux au-dessus de 40.
+  - **Dix situations** (`G_FAMILLES`), trois au plus par saison, chacune écrite une fois et branchée dans
+    `ARRETS` et `CARRETS`, avec un délai avant qu'une même histoire revienne (`ans`). Communes : on veut
+    te le prendre (le laisser partir pour la place de sa vie, ou lui demander d'y renoncer), un drame chez
+    lui (l'absence coupe son effet, `nivActif()`), deux d'entre eux ne sont pas d'accord (plus on a de
+    monde, plus ça arrive : tout acheter ne met pas à l'abri ; une troisième option s'ouvre après trois ans
+    avec les deux), celui qu'on avait laissé partir voudrait revenir et quelqu'un d'autre a sa place.
+    Joueur·euse : il ne veut pas que tu joues, le coach a appelé ton préparateur mental, dix minutes
+    d'images sur ton concurrent, le dimanche chez tes parents. Entraîneur·euse : il veut arrêter un
+    titulaire nommé, le président veut une tête.
+  - **Un choix revient** : l'adjoint parti entraîner un club du championnat est vraiment sur l'autre banc
+    (`cStyleClub().ex`) — préparer samedi contre lui rapporte 55 %, mais ton staff connaît ses plans ; un
+    ancien kiné parti en bons termes te fait gagner deux journées d'infirmerie, une fois par saison.
+  - **Monter d'un cran en cours de saison** (`staffUp`) est un choix entre deux personnes : un autre dès
+    lundi, ou celui que tu as, prêt à la prochaine coupure (`S.vie.montee`).
+  - **La trace** : le bilan de carrière a « Ceux qui ont travaillé avec toi » (`gensFinalHTML()`).
+  - **Mesuré** : joueur·euse, 300 saisons de chaque côté — 25,4 matchs par saison contre 25,0, 2,03 points
+    par match contre 2,01, blessé 16,3 % des semaines contre 16,1 ; 1,8 situation par saison, 1,3 côté
+    entraîneur·euse. Entraîneur·euse, 500 parcours de six
+    saisons de chaque côté : **1,41 point par match contre 1,39** (± 0,012), 1,1 renvoi contre 1,2 (un
+    premier échantillon de 30 parcours montrait une baisse de 0,13 : c'était le hasard). Jouer contre
+    l'avis de ton kiné : **24 % de blessures contre 9 %** (1 200 matchs de chaque). Score = film 0 écart,
+    0 texte cassé, 0 erreur ; sauvegardes de la version en ligne reprises dans les deux modes. **Aucune
+    migration** : une personne se fabrique au premier regard.
+  - **Trouvé au passage** : le banc d'essai de l'entraîneur·euse (`labo.html`) s'arrêtait à la journée zéro
+    depuis l'écran de préparation (05/10) et affichait « remercié » partout. Réparé ; `minuscule()` est
+    dans `moteur.js` parce que le banc n'a pas les écrans. Et une pastille longue passe à la ligne au lieu
+    de sortir de l'écran.
+  - **Limites** : l'attaché de presse, l'agent, l'avocat et le conseiller n'ont qu'un nom et une trace, pas
+    de situation à eux ; dans un petit club, le coach n'a qu'une ou deux personnes, donc peu d'histoires.
+  - **La suite convenue** : le début de partie, puis le geste du joueur·euse en choix « pour toi ».
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).

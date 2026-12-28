@@ -98,6 +98,7 @@
 <script src="../eras.js"></script>
 <script src="moteur.js"></script>
 <script src="coach.js"></script>
+<script src="gens.js"></script>
 <script>
 /* Le moteur appelle rendre() quand il change d'écran. Ici il n'y a pas d'écran
    de jeu : on l'absorbe, et SIM coupe la sauvegarde. */
@@ -356,6 +357,9 @@ function uneSaisonCoach(iOrig, cyc){
     /* Un club en crise qui t'appelle en cours de saison : le banc dit non, sinon il
        mesurerait un autre club que celui de sa ligne. */
     else if (e === 'cappel') cRefuserAppel();
+    /* La préparation de l'été (05/10/2026) n'avait pas de branche : le banc s'arrêtait à
+       la journée zéro et annonçait « remercié » partout. Le même choix sur toutes les lignes. */
+    else if (e === 'cprepa'){ if (!S.prepa) cChoisirPrepa(CPREPA[1].id); cFinirPrepa(); }
     else break;   /* la porte : un coach démis ne finit pas sa saison */
   }
   const moy = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;

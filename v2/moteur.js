@@ -1381,7 +1381,7 @@ function recupPhys(){
     + Math.min(S.moi.boost.phys * RECUP_SEANCE, RECUP_SEANCE_MAX))
     /* Et le logement à côté du centre : deux heures de route en moins par jour, c'est
        la version louable à l'année du préparateur, moins forte et dix fois moins chère. */
-    * [1, 1.14, 1.22, 1.3][nivStaff('prepa')] * (aPetite('logement') ? 1.09 : 1), .62, 1.7);
+    * [1, 1.14, 1.22, 1.3][nivActif('prepa')] * (aPetite('logement') ? 1.09 : 1), .62, 1.7);
 }
 function choisirSemaine(id){
   const s = SEMAINES.find(x => x.id === id); if (!s) return;
@@ -1749,7 +1749,8 @@ const ARRETS = [
     ] },
   /* JE N'Y TOUCHE PAS. C'était déjà la seule des dix-sept où chaque option coûte
      et gagne — c'est le modèle appliqué aux seize autres. */
-  { id:'corps', quand: () => S.etats.fraicheur < 70,
+  /* Très fatigué avec un kiné ou un préparateur à toi, c'est lui qui parle (`gLever`). */
+  { id:'corps', quand: () => S.etats.fraicheur < 70 && !(S.etats.fraicheur < 45 && (gLa('kine') || gLa('prepa'))),
     titre:"Le kiné veut te voir avant l'entraînement",
     texte:"« Tu tires sur la corde. Je peux te sortir de la séance de jeudi, mais c'est le coach qui décidera ce qu'il en pense. »",
     options:[
@@ -1846,16 +1847,25 @@ const ARRETS = [
   { id:'staffUp',
     quand: () => S.journee >= 6 && S.journee <= 30 && ((S.vuArrets || {}).staffUp || 0) < 1 && !!propositionStaff(),
     sujet: () => propositionStaff(),
-    titre: q => q && q.deja ? `${q.deja}, en mieux` : "Quelqu'un pour toi",
+    titre: q => q && q.deja ? `Mieux ${gQue(pers(q.nom).prenom)} ?` : "Quelqu'un pour toi",
     texte: q => q ? (q.deja
-      ? `« J'ai trouvé mieux pour toi. » ${q.x.sub || ''} Ce serait ${q.x.nom.toLowerCase()}, pour ${sous(q.x.prix)} — et ${q.x.quoi}.`
+      ? `« J'ai trouvé mieux ${gQue(pers(q.nom).prenom)}. » ${q.x.nom}, pour ${sous(q.x.prix)} : ${q.x.quoi}. ${q.x.sub || ''} ${pers(q.nom).nom} travaille avec toi depuis ${gDuree(pers(q.nom))}, et il pourrait apprendre, si tu lui en donnais les moyens.`
       : `Ton agent t'a fait passer un numéro. ${(BOUTIQUE.find(c => c.id === q.nom) || {}).sub || ''} ${q.x.nom}, pour ${sous(q.x.prix)} — ${q.x.quoi}.`) : '',
-    options:[
-      { l:"Dire oui", staffUp:true,
-        dit:[{c:'foot',t:"✨ ça change ta saison, et les suivantes"},{c:'risk',t:"💰 le prix, et un entretien plus lourd chaque année"}] },
-      { l:"Pas cette année",
-        dit:[{c:'foot',t:"💰 l'argent reste sur ton compte"},{c:'risk',t:"⏳ l'occasion ne reviendra pas avant l'an prochain"}] },
-    ] },
+    options:[],
+    /* MONTER D'UN CRAN, C'EST CHOISIR QUELQU'UN (28/12/2026) : l'autre est prêt lundi,
+       et celui que tu as depuis des années peut l'être à la prochaine coupure. */
+    opts: q => {
+      const non = { l:"Pas cette année",
+        dit:[{c:'foot',t:"💰 l'argent reste sur ton compte"},{c:'risk',t:"⏳ l'occasion ne reviendra pas avant l'an prochain"}] };
+      if (!q.deja) return [{ l:"Dire oui", staffUp:true,
+        dit:[{c:'foot',t:"✨ ça change ta saison, et les suivantes"},{c:'risk',t:"💰 le prix, et un entretien plus lourd chaque année"}] }, non];
+      const p = pers(q.nom);
+      return [
+        { l:`Donner ces moyens à ${p.prenom}`, gens:{ montee:{ id:q.nom }, lien:{ [q.nom]:12 } },
+          dit:[gDit(q.nom, 12),{c:'risk',t:`⏳ prêt à la prochaine coupure, pas avant`},{c:'risk',t:"💰 le même prix"}] },
+        { l:"Prendre l'autre dès lundi", gens:{ prendre:q.nom },
+          dit:[{c:'foot',t:"✨ tout de suite"},{c:'risk',t:`🚪 ${p.prenom} perd sa place`},{c:'risk',t:"👀 les autres ont vu"}] }, non];
+    } },
   /* 4/5 : avec un attaché de presse, les marques viennent **plus souvent** (trois fois
      par saison au lieu de deux, et sans attendre d'être connu) et elles paient la moitié
      de plus. C'est le seul achat qui se rembourse. */
@@ -2027,7 +2037,7 @@ function ouvrirArrets(){
   if (a.avant) a.avant();
   const l = a.ligne ? (typeof a.ligne === 'function' ? a.ligne() : a.ligne) : null;
   const q = a.sujet ? a.sujet(l) : null;
-  const opts = a.opts ? a.opts() : a.options;
+  const opts = a.opts ? a.opts(q, l) : a.options;
   S.arret = { id:a.id, options:opts, sujet: q ? q.nom : null, ligne: l,
     titre: typeof a.titre === 'function' ? a.titre(q, l) : a.titre,
     texte: typeof a.texte === 'function' ? a.texte(q, l) : a.texte };
@@ -2119,6 +2129,9 @@ function appliquer(o){
     else { S.liens.club = clamp(S.liens.club - 6);
       suite = `Il a rangé la feuille dans son tiroir. On n'en reparlera pas cette saison.`; }
   }
+  if (o.ligneMoi) bougerLigne(LIGNE_DU_POSTE[S.moi.poste], amorti(o.ligneMoi));
+  // les gens qui travaillent avec toi (`gens.js`) : leur phrase passe devant les autres
+  if (o.gens) suite = gensAppliquer(o.gens) || suite;
   if (o.staffUp && S.arret && S.arret.sujet)
     suite = monterStaff(S.arret.sujet) || `Le temps de te décider, il avait dit oui à quelqu'un d'autre.`;
   if (o.coach50){ S.liens.coach = 50; }
@@ -2188,7 +2201,7 @@ function monPoste(){
     raison: x.ref.susp > 0 ? "suspendu" : x.ref.blesse > 0 ? "\u00e0 l'infirmerie" : null }));
   l.push({ nom:S.moi.nom, niv:valeurAuPoste(), moi:true,
     dispo: S.etats.blessure <= 0 && S.etats.suspension <= 0,
-    raison: S.etats.blessure > 0 ? "\u00e0 l'infirmerie" : S.etats.suspension > 0 ? "suspendu" : null });
+    raison: S.etats.blessure > 0 ? (S.repos ? 'au repos' : "\u00e0 l'infirmerie") : S.etats.suspension > 0 ? "suspendu" : null });
   return l.sort((a, b) => b.niv - a.niv);
 }
 /* Celui qui te barre la route aujourd'hui, ou null si la voie est libre. */
@@ -2972,6 +2985,8 @@ function planInfo(p){
 }
 /* Ce que tu sais du plan dépend de ce que le coach pense de toi. */
 // « de le pressing » → « du pressing », « de les » → « des »
+/* Ici et non dans les écrans : le moteur et le banc d'essai s'en servent aussi. */
+const minuscule = t => t ? t.charAt(0).toLowerCase() + t.slice(1) : t;
 const deNom = s => /^le /i.test(s) ? 'du ' + s.slice(3) : /^les /i.test(s) ? 'des ' + s.slice(4) : 'de ' + s;
 function direPlan(p){
   const i = planInfo(p); if (!i) return null;
@@ -4061,7 +4076,7 @@ function choisirMoment(i){
     + aide + (gk && gk.p ? gk.p : 0)
     /* 3/5 : l'analyste vidéo. Il ne change pas ce que tu vaux, il change ce que tu
        reconnais — donc la réussite d'un fait, et rien d'autre. */
-    + (aAchat('video') ? .06 : 0)
+    + (gLa('video') ? .06 : 0)
     /* La version louée à la saison, deux fois moins forte que l'analyste à toi. */
     + (aPetite('images') ? .035 : 0)
     + (S.etats.fraicheur - 80) * .001 - pression
@@ -4437,8 +4452,8 @@ function finirMatch(){
     /* CE QUE LA BOUTIQUE CHANGE, 1/5 : un kiné à toi voit venir ce qui casse, et le
        soin de la trêve d'hiver tient jusqu'en juin. Les deux se multiplient au tirage
        entier, pas à un seul de ses termes : ce qu'on achète, c'est le risque. */
-    const soin = [1, .66, .55, .46][nivStaff('kine')] * (S.treveSoin ? .85 : 1);
-    if (Math.random() < (risqueBase + risqueIschios + risqueVide + risqueDette) * soin){
+    const soin = [1, .66, .55, .46][nivActif('kine')] * (S.treveSoin ? .85 : 1);
+    if (Math.random() < (risqueBase + risqueIschios + risqueVide + risqueDette + (S.avis && !mer ? .16 : 0)) * soin){
       m.blessure = ri(1, 5);
       S.etats.corps = clamp(S.etats.corps - 1.5, 0, 100);
       m.pourquoi = risqueDette >= Math.max(risqueBase, risqueIschios, risqueVide)
@@ -4548,7 +4563,7 @@ function finirMatch(){
      d'abord : `m.mvt` est ce que l'écran de résultat affiche, or `apresMatch()`
      tourne **après** cet écran. Le joueur n'aurait donc jamais vu une promesse se
      tenir ou se retourner contre lui — une conséquence invisible n'existe pas. */
-  if (!mer) reglerPromesses(m);
+  if (!mer){ reglerPromesses(m); gensMatch(m, (up, mot) => m.mvt.push({ k:'gens', up, mot })); }
   if (m.blessure) m.mvt.push({ k:'blessure', up:false,
     mot:`${m.pourquoi || ''} ${m.blessure} journée${m.blessure > 1 ? 's' : ''} d'absence.`.trim() });
   if (m.suspendu) m.mvt.push({ k:'suspension', up:false, mot:`Suspendu ${m.suspendu} match${m.suspendu > 1 ? 's' : ''}.` });
@@ -4920,10 +4935,12 @@ function apresMatch(){
   /* LA SORTIE D'INFIRMERIE OUVRE UNE FENÊTRE DE DEUX SEMAINES : c'est là que le
      coach peut te demander de jouer avant l'heure, et c'est là que la famille
      `retour` se déclenche. */
-  if (S.etats.blessure > 0){ S.etats.blessure--; if (!S.etats.blessure) S.reprise = 2; }
+  if (S.etats.blessure > 0){ S.etats.blessure--; if (!S.etats.blessure) S.reprise = S.repos ? 0 : 2; }
+  S.repos = false;
   if (S.etats.suspension > 0) S.etats.suspension--;
   if (d && d.blessure) S.etats.blessure = d.blessure;
   if (d && d.suspendu) S.etats.suspension = d.suspendu;
+  gensSemaine();
   /* Une semaine passe, on digère : le temps répare une part de ce qu'on a pris,
      jamais au-delà de ce qu'on avait. Sans ça, seule la séance mentale répare et
      elle devient obligatoire — mesuré, elle écrasait toutes les autres. */
@@ -4939,7 +4956,7 @@ function apresMatch(){
   /* Un préparateur mental pour la saison double cette récupération naturelle — il ne
      touche pas au pic : devenir plus solide qu'on ne l'a jamais été ne s'achète pas. */
   const repare = (.12 + (proches() - 50) * .006) * (aPetite('tete') ? 2 : 1)
-    * [1, 1.5, 1.9, 2.3][nivStaff('mental')];
+    * [1, 1.5, 1.9, 2.3][nivActif('mental')];
   const plafondTete = S.moi.pic.ment - BORNE_TETE;
   if (repare > 0 && S.moi.base.ment < plafondTete - .2)
     bougerAxe('ment', Math.min(repare, plafondTete - S.moi.base.ment));
@@ -4988,6 +5005,7 @@ const TREVE = [
 function ouvrirTreve(){
   if (!S.vie) S.vie = { proches: 50, chantiers: [], achats: [], petites: [], gagne: 0 };
   S.treve = { fait: null, suite: null, suiteAchat: null };
+  gensMontees();
   /* LE SALAIRE TOMBAIT EN UNE FOIS, EN JUIN. La boutique d'hiver était donc toujours
      plus pauvre que celle de l'été — et c'est sur celle d'hiver qu'il est tombé :
      697 kF en poche quand le moins cher valait 820 kF. La moitié du salaire est versée
@@ -5523,6 +5541,7 @@ function monterStaff(id){
   S.argent = Math.round((S.argent - x.prix) * 1000) / 1000;
   if (!n) S.vie.achats = (S.vie.achats || []).concat(id);
   S.vie.niv = { ...(S.vie.niv || {}), [id]: n + 1 };
+  if (n) gLien(id, 8);   // tu lui donnes des moyens, il le retient
   jrn('vie', `${x.nom} — ${sous(x.prix)}.`);
   return `${x.nom} : ${sous(x.prix)}. Désormais, ${x.quoi}.`;
 }
@@ -5691,7 +5710,7 @@ const plafondCorps = cibleCorps;
 /* Ce qu'on mange décide de la vitesse à laquelle le corps descend : le diététicien,
    puis le chef, relèvent la cible vers laquelle il revient chaque semaine. */
 function cibleCorpsSoigne(){
-  return Math.min(98, cibleCorps() + [0, 1.6, 3, 4.4][S.mode === 'coach' ? 0 : nivStaff('chef')]);
+  return Math.min(98, cibleCorps() + [0, 1.6, 3, 4.4][S.mode === 'coach' ? 0 : nivActif('chef')]);
 }
 function progresserAxes(){
   const part = Math.min(1, S.stats.matchs / 26);
@@ -5761,10 +5780,11 @@ function encaisserLaSaison(){
       if (S.vie.niv) delete S.vie.niv[id]; }
   });
   S.vie.achats = garde;
+  gensEte();
   /* L'entretien affiché est celui de ce qu'on **garde**, pas de ce qu'on vient de perdre :
      il se calcule donc après le tri, sinon l'écran de la semaine annoncerait le prix d'un
      kiné qui est déjà parti. */
-  S.vie.entretien = paye ? 0 : Math.round(garde.reduce((a, id) => {
+  S.vie.entretien = paye ? 0 : Math.round(S.vie.achats.reduce((a, id) => {
     const c = BOUTIQUE.find(x => x.id === id); return a + (c ? coutTenu(c) * ENTRETIEN : 0); }, 0) * 1000) / 1000;
   if (paye && garde.length) jrn('argent', `${S.club.nom} a payé ton staff cette année, comme convenu.`);
   jrn('argent', `La saison a rapporté ${sous(S.vie.gagne)}.`);
@@ -6631,6 +6651,7 @@ function demarrerSaison(club, reste){
   S.raccroche = 0;
   /* La trêve est une fois par saison, et le soin d'hiver ne passe pas l'été. */
   S.treveFaite = false; S.treveSoin = false; S.treve = null;
+  gensMontees(); S.gensMot = []; S.avis = null; S.mensonge = null; S.repos = false;
   /* L'avance de la trêve et les petites choses ne valent que l'année écoulée. */
   S.avance = 0; finSaisonPetites();
   /* Tout ce qui concerne le monde s'est déjà joué : les divisions se sont échangées,

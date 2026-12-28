@@ -328,7 +328,7 @@ const LIEN_ICO = { coach:"🎽", vestiaire:"✊", club:"🏟️", supporters:"�
      celle de « Ton corps » dans la fiche. */
   tech:"⚽", phys:"💪", ment:"🧠", spec:"🎯", corps:"💪",
   /* `mental` et `promesse` tombaient sur la puce par défaut depuis le début. */
-  mental:"🧠", promesse:"🤞" };
+  mental:"🧠", promesse:"🤞", gens:"🧑‍🤝‍🧑" };
 
 function topHTML(){
   // hors saison, la journée et le classement sont ceux de l'année d'avant : on ne
@@ -417,13 +417,14 @@ function aideEcran(){
     { t:"Les offres", l:["Sous contrat, tu passes d'un club à l'autre par les onglets. Libre, elles arrivent une à la fois : refuser la fait disparaître.",
       "Négocier : une seule tentative par offre.",
       "🤝 ou ❤️ : l'offre que ton agent est allé chercher, là où tu lui as dit de chercher pendant la saison."] }];
-  if (e === 'cprepa') return [{ t:"Ton staff", l:[
+  if (e === 'treve' || e === 'vie') return [aideGens()];
+  if (e === 'cprepa') return [aideGens(), { t:"Ton staff", l:[
     "Il est payé par le club, sur une enveloppe qui suit tes résultats, comme la masse salariale.",
     "Ceux qui sont là restent si tu ne dis rien.",
     "Tu peux faire relever l'enveloppe de 30 % en négociant ton contrat."] }];
   if (e === 'cvie' || e === 'ctreve') return [{ t:"La boutique", l:[
     "Ton adjoint, ton préparateur, ton analyste et ton recruteur sont payés par le club : tu les choisis à la préparation de l'été.",
-    "Ici, tu ne paies que ce qui travaille pour toi, chaque année, et ce qui restera après."] }];
+    "Ici, tu ne paies que ce qui travaille pour toi, chaque année, et ce qui restera après."] }, aideGens()];
   return null;
 }
 function boutonAide(){
@@ -663,7 +664,7 @@ function rapportDetail(){
       + ` · fraîcheur ${Math.round(S.etats.fraicheur)} · corps ${Math.round(S.etats.corps)}`);
     l.push(`  compte ${S.argent} · salaire ${S.salaire} (max ${(S.vie || {}).salaireMax})`
       + ` · entretien ${(S.vie || {}).entretien || 0}`);
-    l.push(`  staff : ${((S.vie || {}).achats || []).map(id => id + ' n' + nivStaff(id)).join(', ') || 'rien'}`
+    l.push(`  staff : ${((S.vie || {}).achats || []).map(id => `${id} n${nivStaff(id)} ${pers(id).nom} lien ${Math.round(pers(id).lien)}`).join(', ') || 'rien'}`
       + ` · prix : ${BOUTIQUE.map(c => `${c.id} ${c.niv ? c.niv.map(x => x.prix).join('/') : coutAchat(c)}`).join(', ')}`);
     l.push(`  six mois : ${((S.vie || {}).petites || []).map(id => id + ' ' + restePetite(id)).join(', ') || 'rien'}`
       + ` · prix : ${PETITES.map(c => `${c.id} ${coutPetite(c)}`).join(', ')}`
@@ -711,7 +712,6 @@ function rapportDetail(){
    empilées à sept rangées.
    **Chaque icône est celle de la séance qui nourrit la chose** — ⚽ la technique,
    💪 le corps, 🧠 le mental, 🎯 ton poste — pour qu'on n'ait jamais à deviner. */
-const minuscule = t => t ? t.charAt(0).toLowerCase() + t.slice(1) : t;
 /* `pq` est la conséquence de la jauge, écrite sous la phrase : c'est la seule
    chose qu'on laisse passer en HTML ici, et elle est construite par le moteur, pas
    par une saisie. Tout le reste est échappé comme avant. */
@@ -847,7 +847,7 @@ function situationHTML(ouvert){
         : S.vie && S.vie.entretien ? `Ton staff coûte ${sous(S.vie.entretien)} par an.`
         : `La boutique ouvre à la trêve d'hiver et en juin.`))
     + (ach.length ? celSit('\u{1F6CE}\ufe0f', "Ton staff", ach.map(id => {
-        const c = BOUTIQUE.find(x => x.id === id); return c ? `${c.ico} ${nomStaff(c).toLowerCase()} — ${quoiStaff(c)}` : ''; })
+        const c = BOUTIQUE.find(x => x.id === id); return c ? `${c.ico} ${pers(id).nom}${pers(id).absent ? ' (absent)' : pers(id).lien < G_SUIT ? ' (regarde ailleurs)' : ''} — ${quoiStaff(c)}` : ''; })
         .filter(Boolean).join(' · '), true) : '')
     + (pet.length ? celSit('\u{1F5D3}\ufe0f', "Pour six mois", pet.map(id => {
         const c = PETITES.find(x => x.id === id); return c ? `${c.ico} ${c.nom.toLowerCase()} — ${c.quoi}` : ''; })
@@ -1082,6 +1082,7 @@ function ecranSemaine(){
   <div class="card">
     <div class="step">${esc(entete)}</div>
     <h2>Ta semaine</h2>
+    ${gensMotHTML()}
     ${planHTML()}
     ${direMercredi() ? `<p class="narr" style="margin:0 0 8px"><b>${esc(direMercredi())}</b> Ce que tu travailles se paiera deux fois cette semaine.</p>` : ''}
     ${empeche === 'blessure' ? `<div class="lack"><b>Tu es à l'infirmerie.</b> Encore ${S.etats.blessure} journée${S.etats.blessure > 1 ? 's' : ''}. Ce que tu fais de la semaine compte quand même.</div>` : ''}
@@ -1670,9 +1671,9 @@ function boutiqueHTML(){
       const n = nivStaff(c.id), x = c.niv ? niveauDe(c, n + 1) : null;
       if (!n) return ligne(c, coutAchat(c), false, `acheter('${c.id}')`);
       const tenu = `<div class="mvts"><div class="in"><span class="i">${esc(c.ico)}</span>
-        <span><b>${esc(nomStaff(c))}</b> <i>${esc(quoiStaff(c))}${c.niv ? ` — niveau ${n} sur ${c.niv.length}` : ''}</i></span></div></div>`;
+        <span><b>${esc(pers(c.id).nom)}</b> ${c.niv ? `${'★'.repeat(n)}${'☆'.repeat(c.niv.length - n)}` : ''} <i>${esc(gFiche(c.id))}</i><br><i>${esc(nomStaff(c))} : ${esc(quoiStaff(c))}</i></span></div></div>`;
       return tenu + (x ? optHTML('⬆️', x.nom, `${x.sub || ''} — ${sous(x.prix)}`,
-        [{c:'foot',t:`✨ ${x.quoi}`},{c:'risk',t:"💰 un entretien plus lourd"}],
+        [{c:'foot',t:`✨ ${x.quoi}`},{c:'vie',t:`🤝 avec ${pers(c.id).prenom} à sa tête`},{c:'risk',t:"💰 un entretien plus lourd"}],
         peut(x.prix) ? `monterStaffBoutique('${c.id}')` : null,
         peut(x.prix) ? '' : `Il te manque ${sous(Math.round((x.prix - (S.argent || 0)) * 1000) / 1000)}.`) : '');
     }).join('')}
@@ -1726,6 +1727,7 @@ function ecranVie(){
     ${fait ? `<p class="narr">${esc(v.suite)}</p>` : `<p class="narr">Six semaines sans match, un compte qui a grossi, et des gens qui attendent de tes nouvelles.</p>`}
     ${primes.length ? `<p class="sub">Dont les primes : ${esc(primes.join(', '))}.</p>` : ''}
     <div class="sit"><div><span class="k">LES TIENS</span><span class="v">${esc(direProches())}</span></div></div>
+    ${gensEteHTML()}
     ${v.suiteAchat ? `<p class="sub">${esc(v.suiteAchat)}</p>` : ''}
     ${fait ? `${boutiqueHTML()}
         <div class="btn-row"><button class="btn" onclick="finirVie()">La saison qui vient →</button></div>`
@@ -1819,6 +1821,7 @@ function ecranCarriere(){
     ${(c.pays || []).length > 1 ? `<p class="sub">Les pays : ${(c.pays || [])
       .map(p => `${(PAYS[p] || {}).dr || ''} ${esc(nomPays(p).replace(/^(la |l')/, ''))}`).join(' · ')}.</p>` : ''}
     ${vieFinaleHTML()}
+    ${gensFinalHTML()}
     <div class="btn-row"><button class="btn ghost" onclick="ouvrirJournal()">📓 Le journal</button>
       <button class="btn" onclick="recommencer()">Une autre carrière</button></div>
   </div>`;
