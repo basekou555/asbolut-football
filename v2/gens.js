@@ -408,11 +408,13 @@ const G_FAMILLES = [
 const gCombien = () => Object.entries(S.vuArrets || {}).filter(([k]) => /^g[A-Z]/.test(k)).reduce((a, [, n]) => a + n, 0);
 let gCtx = null;
 G_FAMILLES.forEach(f => {
+  let pret = null;
   /* `ans` : combien d'années avant qu'une même histoire puisse revenir. Mesuré sans : les
      dimanches chez tes parents tombaient presque une saison sur deux. */
   const quand = () => S.journee >= 2 && gCombien() < G_PAR_SAISON && ((S.vuArrets || {})[f.id] || 0) < 1
-    && !((S.gVu || {})[f.id] > S.annee - (f.ans ? f.ans() : 1)) && !!f.ctx();
-  const tirer = () => { gCtx = f.ctx(); if (f.vu) f.vu(gCtx); S.gVu = { ...(S.gVu || {}), [f.id]: S.annee }; return gCtx; };
+    && !((S.gVu || {})[f.id] > S.annee - (f.ans ? f.ans() : 1)) && !!(pret = f.ctx());
+  /* La situation jugée possible est celle qu'on raconte : la retirer au sort pouvait ne rien rendre. */
+  const tirer = () => { gCtx = pret || f.ctx(); if (f.vu) f.vu(gCtx); S.gVu = { ...(S.gVu || {}), [f.id]: S.annee }; return gCtx; };
   if (f.qui !== 'coach') ARRETS.push({ id:f.id, quand, sujet: () => ({ nom:null, ctx: tirer() }),
     titre: q => f.titre(q.ctx), texte: q => f.texte(q.ctx), options:[], opts: q => f.opts(q.ctx) });
   if (f.qui !== 'joueur') CARRETS.push({ id:f.id, quand, sujet: () => tirer().sujet || null, cible: () => gCtx,

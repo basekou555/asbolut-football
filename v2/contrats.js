@@ -21,6 +21,7 @@ function finDe(nom, an){ const h = ctHache(nom), cyc = 3 + h % 3, ph = (h >>> 5)
 /* Ce qu'il signerait aujourd'hui : long quand il est jeune, un an quand il finit. */
 function cDuree(j){ return j.age >= 34 ? 1 : j.age >= 32 ? 2 : j.age >= 29 ? 3 : 3 + ctHache(j.nom + 'd') % 3; }
 function cFin(j){
+  if (j.pret) return S.annee;            // il rentre chez lui en juin
   if (j.fin == null) j.fin = j.recrue ? S.annee + cDuree(j) - 1 : j.centre && j.age <= 20 ? S.annee + 2 : finDe(j.nom, S.annee);
   // « il prolonge », dit par une scène ou une parole tenue : deux saisons de plus que celle-là
   if (j.fidele != null && j.fidele + 2 > j.fin) j.fin = j.fidele + 2;
@@ -35,7 +36,7 @@ function cMotFinContrat(fin){ return `juin ${fin + 1}`; }
 /* ---------------- ce qu'il pense de rester ---------------- */
 /* De 0 à 1 : ce qu'il joue, ce qu'il vaut face au club, l'entente de sa ligne, ses rancunes. */
 function cEnvie(j){
-  if (j.partJuin || j.retraite) return 0;
+  if (j.partJuin || j.retraite || j.pret) return 0;
   const part = S.journee >= 5 ? clamp((j.sMin || 0) / (S.journee * 90), 0, 1)
     : j.prev ? clamp((j.prev.min || 0) / (34 * 90), 0, 1) : .5;
   return clamp(.48 + part * .42 + (S.club.force - j.niv) * .022
@@ -56,6 +57,7 @@ function cPrixProlonger(j, force){
   return { e, h, fin: Math.max(S.annee + cDuree(j), cFin(j) + 1), avant: sal, sal: neuf, plus: Math.max(0, neuf - sal), prime: ct3(v * (force ? .1 : .03 + (1 - e) * .08)) };
 }
 function cPourquoiPasProlonger(j, force){
+  if (j.pret) return "il n'est qu'en prêt";
   if (j.partJuin) return "il a déjà décidé de partir";
   if (j.retraite) return "il raccroche en juin";
   const p = cPrixProlonger(j, force);
@@ -83,15 +85,16 @@ function cProlonger(nom){
 /* ---------------- partir en juin ---------------- */
 /* Il s'en va en juin. Libre si son contrat finit ; sinon le club touche la moitié de sa valeur. */
 function cPartEnJuin(j){
+  if (j.pret) return `Il attend juin pour rentrer à ${j.pret}`;
   j.partJuin = S.annee;
   return cReste(j) <= 1 ? "Il partira libre en juin" : "Il demande son départ : en juin, il s'en ira pour la moitié de sa valeur";
 }
-function cLibreEnJuin(j){ j.fin = S.annee; j.partJuin = S.annee; }    // une scène a dit « libre » : son contrat finit là
+function cLibreEnJuin(j){ if (j.pret) return; j.fin = S.annee; j.partJuin = S.annee; }    // une scène a dit « libre » : son contrat finit là
 /* Les contrats au bout. Appelé une fois par été, avant que les partants s'en aillent. */
 function cFinirContrats(){
   const restes = [], tire = [];
   cTirerRetraites();
-  (S.equipe || []).filter(j => !j.partJuin && !j.retraite && cReste(j) <= 1).forEach(j => {
+  (S.equipe || []).filter(j => !j.partJuin && !j.retraite && !j.pret && cReste(j) <= 1).forEach(j => {
     const e = cEnvie(j); tire.push({ j, part: Math.random() >= e, e }); });
   tire.filter(x => x.part).sort((a, b) => a.e - b.e).forEach((x, i) => { if (i >= CT_DEPARTS_MAX) x.part = false; });
   tire.forEach(({ j, part }) => { if (part) j.partJuin = S.annee; else { j.fin = S.annee + cDuree(j); delete j.salV; delete j.vexeSal; restes.push(j.nom); } });
@@ -110,7 +113,7 @@ function cSoldeJuin(){ const t = S.transfJuin; S.transfJuin = null; return t && 
 /* Un autre club approche ceux dont le contrat finit dans six mois. */
 function cTirerPrecontrats(){
   const eqs = toutesLesEquipes().filter(e => e.nom !== S.club.nom);
-  return (S.equipe || []).filter(j => !j.partJuin && !j.retraite && !j.recrue && j.age <= 33 && cReste(j) <= 1 && j.niv >= S.club.force - 6)
+  return (S.equipe || []).filter(j => !j.partJuin && !j.retraite && !j.pret && !j.recrue && j.age <= 33 && cReste(j) <= 1 && j.niv >= S.club.force - 6)
     .filter(j => Math.random() < clamp(1.25 - cEnvie(j), .15, .85))
     .sort((a, b) => b.niv - a.niv).slice(0, 2)
     .map(j => {
@@ -129,10 +132,10 @@ function cLaisserPre(d){
 const CT_PRE_MAX = 2, CT_PRE_SAL = 1.2;
 function cPrecontrats(){ return (S.precontrats || []).filter(p => p.club === S.club.nom); }
 function cPourquoiPasPre(x){
-  const l = cPrecontrats(), partants = (S.equipe || []).filter(j => j.partJuin || cReste(j) <= 1);
+  const l = cPrecontrats(), prets = cPretes(), partants = (S.equipe || []).filter(j => j.partJuin || cReste(j) <= 1);
   if (l.length >= CT_PRE_MAX) return "tu en as déjà deux pour juin";
-  if ((S.equipe || []).length - partants.length + l.length >= C_CAP_EFFECTIF) return "ton groupe serait trop plein en juin";
-  const masse = cMasse() - partants.reduce((t, j) => t + cSalDe(j), 0) + l.reduce((t, p) => t + p.sal, 0);
+  if ((S.equipe || []).length - partants.length + l.length + prets.length >= C_CAP_EFFECTIF) return "ton groupe serait trop plein en juin";
+  const masse = cMasse() - partants.reduce((t, j) => t + cSalDe(j), 0) + l.reduce((t, p) => t + p.sal, 0) + prets.reduce((t, p) => t + cSalDe(p.j), 0);
   return masse + x.sal * CT_PRE_SAL > cPlafondDur() ? "la masse salariale ne le permet pas" : null;
 }
 function cSignerJuin(){
@@ -230,7 +233,7 @@ function cAugmenter(j, a){
 /* Tirée une fois par an, avant le mercato : on ne paie plus une prime à quelqu'un qui arrête. */
 function cTirerRetraites(){
   if (S.retAn === S.annee) return; S.retAn = S.annee;
-  const l = (S.equipe || []).filter(j => !j.partJuin && !j.recrue && (j.age >= 36 || j.age >= 32 && cReste(j) <= 1 && Math.random() < .35));
+  const l = (S.equipe || []).filter(j => !j.partJuin && !j.pret && !j.recrue && (j.age >= 36 || j.age >= 32 && cReste(j) <= 1 && Math.random() < .35));
   l.forEach(j => { j.retraite = S.annee; });
   if (l.length) jrn('vestiaire', `${etListe(l.map(j => `${j.nom} (${j.age} ans)`))} ${l.length > 1 ? 'annoncent que ce sera leur' : 'annonce que ce sera sa'} dernière saison.`);
 }
@@ -238,7 +241,7 @@ function cTirerRetraites(){
 /* ---------------- sa place ---------------- */
 /* Un joueur au niveau de ton onze veut savoir s'il vient pour jouer. */
 const CT_BATTRE = 1.12;
-function cVeutPlace(x){ return x.cle !== 'centre' && x.poste !== 'G' && x.age >= 21 && x.gain >= -1; }
+function cVeutPlace(x){ return x.cle !== 'centre' && x.cle !== 'pret' && x.poste !== 'G' && x.age >= 21 && x.gain >= -1; }
 function cPlacePrise(po){
   const promis = new Set(cParoles().map(p => p.nom));
   const x = cBase().onze.filter(y => y.poste === po && !promis.has(y.nom)).sort((a, b) => a.niv - b.niv)[0]; return x ? x.nom : null;
@@ -256,7 +259,7 @@ function cSeBattre(x){
 }
 /* Les boutons pour le faire signer : un seul d'ordinaire, deux quand il demande sa place. */
 function cSignerHTML(x, bloque){
-  if (bloque || x.demande || !cVeutPlace(x)) return `<button class="opt" style="flex:1" onclick="cRecruter()" ${bloque ? 'disabled' : ''}><span class="ico">✍️</span><span><b>${x.demande ? 'Accepter et signer' : 'Recruter'}</b>${bloque ? `<span class="sub">bloqué : voir ci-dessus</span>` : ''}</span></button>`;
+  if (bloque || x.demande || !cVeutPlace(x)) return `<button class="opt" style="flex:1" onclick="cRecruter()" ${bloque ? 'disabled' : ''}><span class="ico">✍️</span><span><b>${x.demande ? 'Accepter et signer' : x.cle === 'pret' ? 'Le prendre en prêt' : 'Recruter'}</b>${bloque ? `<span class="sub">bloqué : voir ci-dessus</span>` : ''}</span></button>`;
   const non = cPourquoiPasTitulaire(), qui = cPlacePrise(x.poste), cher = ct3(x.sal * CT_BATTRE), trop = cMasse() + cher > cPlafondDur();
   return `</div><p class="narr" style="margin:12px 0 0">« Je viens pour jouer, ou pour m'asseoir ? »</p><div class="row" style="margin-top:8px">
     <button class="opt" style="flex:1" onclick="cRecruter('titulaire')" ${non ? 'disabled' : ''}><span class="ico">🤝</span><span><b>« Tu seras titulaire »</b><span class="sub">${
@@ -305,13 +308,13 @@ function cMotReste(r){
 /* La ligne commune à toutes les tuiles de l'effectif. */
 function cLigneSuivi(j){
   const t = cTend(j), r = cReste(j);
-  return `<span class="c"><span class="${t.cls}">${t.ico} ${t.mot}</span>${j.retraite ? `<span class="court">🏁 raccroche en ${cMotFinContrat(S.annee)}</span>`
+  return `<span class="c"><span class="${t.cls}">${t.ico} ${t.mot}</span>${j.pret ? `<span class="moyen">🔄 prêté par ${esc(j.pret)}, jusqu'en juin</span>` : j.retraite ? `<span class="court">🏁 raccroche en ${cMotFinContrat(S.annee)}</span>`
     : `<span class="${r <= 1 ? 'court' : r === 2 ? 'moyen' : ''}">📄 ${cMotReste(r)} (${cMotFinContrat(cFin(j))})</span>`}${j.adapt > 0 ? '<span class="moyen">🧭 s\'adapte encore</span>' : ''}</span>`;
 }
 /* Au mercato : ce qui arrive si on ne fait rien, et ce que coûte une prolongation. */
 function cProlongerHTML(j){
   const r = cReste(j);
-  if (r > 2 || j.recrue || j.retraite) return '';
+  if (r > 2 || j.recrue || j.retraite || j.pret) return '';
   if (j.partJuin) return `<span class="m"><span class="sub">🚪 ${j.versJuin !== undefined ? `Il a signé ${j.versJuin ? `à ${esc(j.versJuin)}` : "à l'étranger"} : il part libre en juin` : r <= 1 ? 'Il a décidé de partir : libre en juin' : 'Il a demandé son départ : il part en juin, à moitié prix'}</span></span>`;
   const p = cPrixProlonger(j), non = cPourquoiPasProlonger(j);
   const sans = r <= 1 ? `<b>Sans rien faire</b>, en juin : ${cMotEnvie(p.e)}.` : p.e < .5 ? `Pour la suite, ${cMotEnvie(p.e)}.` : '';
@@ -322,7 +325,7 @@ function cProlongerHTML(j){
 }
 function cFinsHTML(){
   const rac = (S.equipe || []).filter(j => j.retraite), fin = rac.length ? `<p class="sub" style="margin:0 0 8px">🏁 ${esc(etListe(rac.map(j => j.nom)))} ${rac.length > 1 ? 'jouent leur' : 'joue sa'} dernière saison.</p>` : '';
-  const l = (S.equipe || []).filter(j => cReste(j) <= 1 && !j.partJuin && !j.retraite).map(j => ({ n:j.nom, e:cEnvie(j) })).sort((a, b) => a.e - b.e);
+  const l = (S.equipe || []).filter(j => cReste(j) <= 1 && !j.partJuin && !j.retraite && !j.pret).map(j => ({ n:j.nom, e:cEnvie(j) })).sort((a, b) => a.e - b.e);
   if (!l.length) return fin;
   const g = [[x => x.e < .3, 'veulent partir', 'veut partir'], [x => x.e >= .3 && x.e < .5, 'hésitent', 'hésite'], [x => x.e >= .5, 'devraient rester', 'devrait rester']]
     .map(([f, pl, un]) => { const k = l.filter(f); return k.length ? `<div>${esc(etListe(k.map(x => x.n)))} ${k.length > 1 ? pl : un}.</div>` : ''; }).join('');
@@ -330,6 +333,7 @@ function cFinsHTML(){
 }
 /* Sur un dossier : le contrat qu'il a, et celui qu'il signerait. */
 function cContratDossierHTML(x){
+  if (x.cle === 'pret') return `<div><span class="l">Le prêt</span><span class="v">jusqu'en juin, puis il rentre à ${esc(x.de)}</span></div>`;
   const ans = cDuree(x) + (S.marche && S.marche.hiver ? .5 : 0), toi = `${Math.floor(ans)} an${ans >= 2 ? 's' : ''}${ans % 1 ? ' et demi' : ''}`;
   const r = x.fin == null ? null : x.fin - S.annee + 1, f = r == null ? 1 : cFacteurContrat(r);
   return `${r == null ? '' : `<div><span class="l">Son contrat</span><span class="v">${esc(cMotReste(r))} (${cMotFinContrat(x.fin)})${
@@ -367,6 +371,6 @@ function cAideContrats(){
     { t:"La place d'une recrue", l:["Un bon joueur veut savoir s'il vient pour jouer. Lui promettre le onze t'engage comme n'importe quelle parole, et celui dont il prend la place l'apprend. Refuser de promettre coûte un salaire plus haut, et il peut dire non.",
       "🧭 : certaines recrues mettent quelques semaines à s'adapter, surtout quand elles viennent d'un autre pays. Elles jouent un peu en dessous de leur niveau. Les faire jouer et « Intégrer les nouveaux » vont plus vite."] },
     { t:"📈 ➡️ 📉", l:["Une tendance, jamais une garantie. « Peut progresser », « peut décliner » : ce que son âge et sa marge laissent attendre. « Progresse », « stagne », « moins performant » : ce qu'on a vu depuis un an.",
-      "Un joueur peut passer une année pour rien, ou exploser. Chez toi, un jeune qui joue a plus de chances de progresser qu'un jeune sur le banc."] }];
+      "Un joueur peut passer une année pour rien, ou exploser. Chez toi, un jeune qui joue a plus de chances de progresser qu'un jeune sur le banc."] }, cAidePrets()];
 }
 CARRETS.push(CARRET_AUGMENT);

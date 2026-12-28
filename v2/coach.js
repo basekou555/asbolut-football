@@ -443,7 +443,7 @@ function cLireEffectif(neuf){
     const old = avant[j.n];
     if (old){ old.age = j.a; old.niv = neuf ? Math.round(j.v) : j.v; old.pot = j.t; old.poste = j.p; l.push(old); }
     else l.push({ nom:j.n, poste:j.p, age:j.a, niv: Math.round(j.v), pot:j.t,
-      forme:0, blesse:0, susp:0, prog:0, note:null, centre: j.c ? true : undefined });
+      forme:0, blesse:0, susp:0, prog:0, note:null, centre: j.c ? true : undefined, pret: j.pr });
   });
   S.equipe = l; S.concurrents = [];
   /* LA SAISON REPART DE ZÉRO, et elle ne le faisait pas. `relireClubSq()` remet les
@@ -459,7 +459,7 @@ function cLireEffectif(neuf){
      le même toute la saison ; recharger la page ne le change plus. */
   if (neuf || !S.equipe.some(j => j.monte)){
     S.equipe.forEach(j => delete j.monte);
-    const petits = S.equipe.filter(j => j.age <= 22 && j.poste !== 'G'), hors = petits.filter(j => !cDuOnze(j));
+    const petits = S.equipe.filter(j => j.age <= 22 && j.poste !== 'G' && !j.pret), hors = petits.filter(j => !cDuOnze(j));
     const jeune = (hors.length ? hors : petits).sort((a, b) => a.age - b.age || (b.pot || b.niv) - (a.pot || a.niv))[0];
     if (jeune) jeune.monte = true;
   }
@@ -468,7 +468,7 @@ function cLireEffectif(neuf){
 function cSyncEffectif(){
   const e = monClub(); if (!e || !S.equipe.length) return;
   e.sq = S.equipe.map(j => { if (j.pot == null) j.pot = potDe(j.niv, j.age);
-    return { n:j.nom, p:j.poste, a:j.age, v:j.niv, t:j.pot, c: j.centre ? 1 : undefined }; });
+    return { n:j.nom, p:j.poste, a:j.age, v:j.niv, t:j.pot, c: j.centre ? 1 : undefined, pr: j.pret }; });
   e.force = forceEffectif(e.sq);
   S.club.force = e.force;
 }
@@ -808,7 +808,7 @@ function cEcartJoueurs(a, b){ const v = n => { const j = cJoueur(n); return j ? 
 function cCandidatParole(){
   if (S.journee < C_PAROLE.debut || S.journee > C_PAROLE.fin || cParoles().length >= C_PAROLE.max) return null;
   const onze = cBase().onze, dedans = new Set(onze.map(x => x.nom));
-  const l = S.equipe.filter(j => j.poste !== 'G' && j.age >= 20 && !j.monte && !j.partJuin && !j.retraite && dispoDe(j)
+  const l = S.equipe.filter(j => j.poste !== 'G' && j.age >= 20 && !j.monte && !j.pret && !j.partJuin && !j.retraite && dispoDe(j)
       && !dedans.has(j.nom) && j.demande !== S.annee && (j.attente || 0) >= 2)
     .map(j => { const p = cPayeur(j.nom, onze); return { nom:j.nom, contre: p && p.nom, d: p ? p.niv - (j.niv + (j.forme || 0)) : 99 }; })
     .filter(x => x.contre && x.d <= C_PAROLE.ecart);
@@ -2776,7 +2776,7 @@ function cGaminDehors(){
   if (!S.compoSem) return null;
   const onze = groupe().filter(x => S.compoSem.sam.includes(x.nom));
   // celui qui monte d'abord ; s'il joue déjà, le meilleur des autres gamins du groupe
-  return (S.equipe || []).filter(j => (j.monte || j.age <= 21) && dispoDe(j) && !j.partJuin && j.poste !== 'G'
+  return (S.equipe || []).filter(j => (j.monte || j.age <= 21) && dispoDe(j) && !j.partJuin && !j.pret && j.poste !== 'G'
       && !S.compoSem.sam.includes(j.nom) && !cParoles().some(p => p.nom === j.nom))
     .sort((a, b) => (b.monte ? 1 : 0) - (a.monte ? 1 : 0) || b.niv - a.niv)
     .map(j => { const p = cPayeur(j.nom, onze); return p && { nom:j.nom, contre:p.nom, d: p.niv - (j.niv + (j.forme || 0)) }; })
@@ -3042,7 +3042,7 @@ function cSoirOublie(){
 /* Qui veut partir, qui resterait : le vestiaire du bilan, qui était la meilleure
    partie de l'écran en 1.0. On le lit sur ce que la saison leur a donné. */
 function cQuiVeutQuoi(){
-  const l = S.equipe.map(j => ({ nom:j.nom, poste:j.poste, age:j.age, niv:j.niv,
+  const l = S.equipe.filter(j => !j.pret).map(j => ({ nom:j.nom, poste:j.poste, age:j.age, niv:j.niv,
     moy: moyDe(j), nb: j.nb || 0, forme: j.forme || 0, monte: !!j.monte }));
   const joue = l.filter(x => x.nb >= 6);
   const grandi = joue.filter(x => x.age <= 23).sort((a, b) => (b.moy || 0) - (a.moy || 0))[0] || null;
@@ -3083,7 +3083,7 @@ function cJugerAmbition(pos, desc, mont){
      à coup sûr). Mesuré sur 197 saisons : deux et plus dans
      33 % des saisons, un dans 30 %, aucun dans 37 % — un arbitrage, enfin. */
   const moy = x => (x.nb || 0) ? (x.sum || 0) / x.nb : 0;
-  const ecl = S.equipe.filter(x => x.age <= 22 && (x.nb || 0) >= 17 && moy(x) >= 6.5);
+  const ecl = S.equipe.filter(x => x.age <= 22 && !x.pret && (x.nb || 0) >= 17 && moy(x) >= 6.5);
   const j = ecl.length;
   const noms = liste(ecl.slice(0, 2).map(x => x.nom));
   return j >= 2 ? { ok:true, t:`${noms} ${j > 2 ? `et ${j - 2} autre${j > 3 ? 's' : ''} ` : ''}ont tenu une saison pleine à ton poste de confiance. C'est ça, ton métier.` }
@@ -3634,6 +3634,7 @@ function cOuvrirEte(){
      donc ce que leurs offres peuvent te demander. Lu avant que les divisions bougent. */
   S.podiumPasse = (S.division || 1) === 1 ? classementTrie().slice(0, 3).map(x => x.nom) : [];
   cSyncEffectif();
+  const prets = cRentrerPrets();   // avant tout le reste : chacun est dans son club pour l'été
   const avantEte = (S.equipe || []).map(j => ({ nom:j.nom, poste:j.poste, age:j.age }));
   const restes = cFinirContrats(), libres = cPartirLibres(), venus = cArriveesJuin();
   if (S.credit != null) S.credit += (60 - S.credit) * .25;   // on oublie, un peu
@@ -3643,6 +3644,7 @@ function cOuvrirEte(){
   cLireEffectif(true);
   if ((S.division || 1) > div) cClauseDescente(cSalBase(cRecettes().st) / base);
   cNoterEte(avantEte, libres, venus, restes);
+  S.eteClub.prets = prets;
   cGenererOffres();
   S.raccroche = 0;
   S.ecran = 'coffres'; sauver(); rendre();
@@ -4649,7 +4651,7 @@ function cComposerDeck(l, n, budget){
   /* 3. une de chaque famille, pour qu'aucune porte ne reste fermée */
   // et en janvier, un joueur au bout de son contrat : c'est le seul moment pour le prendre
   prendre(mieux(libre().filter(x => x.finit)), true);
-  ['ancien', 'libre', 'centre', 'etranger', 'club'].forEach(cle =>
+  ['pret', 'ancien', 'libre', 'centre', 'etranger', 'club'].forEach(cle =>
     prendre(mieux(libre().filter(x => x.cle === cle))));
   /* 4. une de chaque bande de prix qui existe vraiment, la plus chère d'abord :
      c'est elle qui manque quand le mérite trie tout seul */
@@ -4672,6 +4674,7 @@ function cCibles(budget, hiver){
     Object.keys(EFFECTIF).forEach(po => {
       const ordre = e.sq.filter(j => j.p === po).sort((a, b) => b.v - a.v);
       ordre.forEach((j, i) => {
+        if (j.pr) return;                 // il n'est là qu'en prêt
         const remplacant = i >= FORMATION[po];
         const petit = e.force < S.club.force - 2;
         /* Six mois de contrat : son club ne peut plus le retenir. */
@@ -4694,7 +4697,7 @@ function cCibles(budget, hiver){
   let nAnc = 0;
   (S.anciens || []).forEach(a => {
     if (nAnc >= 3 || miensNoms.has(a.nom)) return;
-    const e = toutesLesEquipes().find(y => y !== mien && y.sq.some(j => j.n === a.nom));
+    const e = toutesLesEquipes().find(y => y !== mien && y.sq.some(j => j.n === a.nom && !j.pr));
     if (!e) return;
     const j = e.sq.find(z => z.n === a.nom);
     const d2 = (S.ligue.autre || []).some(x => x.nom === e.nom) ? (S.division === 1 ? 2 : 1) : (S.division || 1);
@@ -4704,6 +4707,7 @@ function cCibles(budget, hiver){
       prix: Math.round(cValeur(j.v, j.a) * .8 * cFacteurContrat(finDe(j.n, S.annee) - S.annee + 1) * 1000) / 1000 });
     nAnc++;
   });
+  cDossiersPret(hiver).forEach(x => { for (let i = l.length - 1; i >= 0; i--) if (l[i].nom === x.nom) l.splice(i, 1); l.push(x); });
   /* De l'étranger : on en a besoin, sinon un championnat serré ne laisse rien à
      acheter. Ils coûtent un peu plus cher — on ne les a pas vus jouer. */
   for (let k = 0; k < 3; k++){
@@ -4916,7 +4920,7 @@ function cProposerMoins(){
    acheter, il le sait), le fait plus souvent. C'est une décision : accepter la nouvelle
    ligne de masse salariale, ou passer. Un ancien et un gamin du centre ne discutent pas. */
 function cDemandeSalaire(x){
-  if (x.demandeVue || x.cle === 'ancien' || x.cle === 'centre' || cVeutPlace(x)) return false;
+  if (x.demandeVue || x.cle === 'pret' || x.cle === 'ancien' || x.cle === 'centre' || cVeutPlace(x)) return false;
   x.demandeVue = true;
   const p = .22 + (x.gain >= 4 ? .15 : 0) + (x.cle === 'libre' ? .1 : 0);
   if (Math.random() >= p) return false;
@@ -4938,7 +4942,7 @@ function cRepondreSalaire(choix){
   const m = S.marche, x = cCibleCourante();
   if (!m || !x || x.negoSal) return;
   if (choix !== 'baisse' && !x.demande) return;
-  if (choix === 'baisse' && (x.demande || x.cle === 'centre')) return;
+  if (choix === 'baisse' && (x.demande || x.cle === 'centre' || x.cle === 'pret')) return;
   const r3 = v => Math.round(v * 1000) / 1000;
   const r = clamp(.5 + cRelais() * .1 + (x.cle === 'ancien' ? .2 : 0) + rnd(-.32, .32), 0, 1);
   m.dit = null;
@@ -4987,7 +4991,7 @@ function cManque(x){
    liste de ventes qui ne débloquent rien était le défaut de la 1.0. */
 function cVentesQuiSuffisent(x){
   const m = cManque(x); if (!m) return [];
-  return (S.equipe || []).filter(j => !j.recrue
+  return (S.equipe || []).filter(j => !j.recrue && !j.pret
       && (S.equipe || []).filter(y => y.poste === j.poste).length > FORMATION[j.poste])
     .map(j => ({ j, prix: cNetVente(cPrixVente(j)), sal: cSalDe(j) }))
     .filter(v => v.prix >= m.argent && v.sal >= m.sal)
@@ -5028,6 +5032,7 @@ function cRecruter(role){
   // le salaire signé est celui qu'il touche, jusqu'au bout de son contrat
   j.salV = x.sal; j.adapt = cTirerAdaptation(x);
   if (x.prix > 0) j.ancre = x.prix;
+  if (x.cle === 'pret') j.pret = x.de;
   j.arr = S.annee; j.tc = 0;
   j.paye = x.prix; j.fin = S.annee + cDuree(j) - (m.hiver ? 0 : 1);
   S.equipe.push(j);
@@ -5042,14 +5047,14 @@ function cRecruter(role){
   S.liens.presse = clamp(S.liens.presse + 2.5);
   S.liens.supporters = clamp(S.liens.supporters + (x.gain >= 4 ? 3 : 1));
   cSyncEffectif();
-  jrn('mercato', `${x.nom} signe${x.de ? ` (de ${x.de})` : x.cle === 'centre' ? ' (du centre)' : " (de l'étranger)"}${x.prix ? ` pour ${sous(x.prix)}` : ', libre'}.`);
+  jrn('mercato', x.cle === 'pret' ? `${x.nom} arrive en prêt ${cDe(x.de)}, jusqu'en juin.` : `${x.nom} signe${x.de ? ` (de ${x.de})` : x.cle === 'centre' ? ' (du centre)' : " (de l'étranger)"}${x.prix ? ` pour ${sous(x.prix)}` : ', libre'}.`);
   if (place && role === 'titulaire') m.dit = cPromettre(x.nom, contre);
   m.deck.forEach(y => { y.faisable = y.prix <= m.budget && cMasse() + y.sal <= cPlafondDur(); });
   sauver(); rendre();
 }
 function cVendre(nom){
   const m = S.marche; if (!m) return;
-  const j = (S.equipe || []).find(x => x.nom === nom); if (!j) return;
+  const j = (S.equipe || []).find(x => x.nom === nom); if (!j || j.pret) return;
   if ((S.equipe || []).filter(x => x.poste === j.poste).length <= FORMATION[j.poste]) return;
   const prix = cPrixVente(j);
   /* Il va quelque part : un club qui a besoin de ce poste, sinon à l'étranger. Un
@@ -5093,10 +5098,10 @@ function cTirerDemandes(){
   const eqs = toutesLesEquipes().filter(e => e.nom !== S.club.nom);
   for (let k = 0; k < n; k++){
     const postes = Object.keys(EFFECTIF).filter(po =>
-      (S.equipe || []).filter(j => j.poste === po && !pris.has(j.nom) && !j.retraite).length > FORMATION[po]);
+      (S.equipe || []).filter(j => j.poste === po && !pris.has(j.nom) && !j.retraite && !j.pret).length > FORMATION[po]);
     if (!postes.length) break;
     const po = pick(postes);
-    const l = S.equipe.filter(j => j.poste === po && !pris.has(j.nom) && !j.retraite).sort((a, b) => b.niv - a.niv);
+    const l = S.equipe.filter(j => j.poste === po && !pris.has(j.nom) && !j.retraite && !j.pret).sort((a, b) => b.niv - a.niv);
     const star = Math.random() < .33;
     const j = star ? l[0] : (l[FORMATION[po]] || l[0]);
     if (!j) continue;

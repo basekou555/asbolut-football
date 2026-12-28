@@ -5266,8 +5266,25 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     autre pays, une sur cinq sinon, jamais un ancien joueur ni un gamin du centre. Jouer et « Intégrer les
     nouveaux » vont plus vite. Il reste dans le meilleur onze : c'est au coach de choisir.
   - Points par match 1,46 à 1,57 (trois passages de 72 saisons) contre 1,57 avant, score = film, zéro erreur, sauvegardes reprises. Aucune migration.
-  - **Le prêt n'est pas codé** : version simple proposée (prêter un joueur pour la saison, en prendre un,
-    sans option d'achat ni échange), il décide.
+- **LE PRÊT, EN VERSION SIMPLE** (le propriétaire, 28/12/2026 : « t'achètes, tu vends, on se prend pas la
+  tête… faut qu'on arrive à rester dans cette démarche-là », puis « c'est ok pour le prêt simplifié »). Dans
+  **`v2/prets.js`**, mode entraîneur·euse seulement. Deux joueurs au plus dans chaque sens, tout le monde rentre en
+  juin : pas d'option d'achat, d'échange ni de négociation, et il n'en veut pas.
+  - **Prêter** (bouton « Prêter » sur la tuile, onglet Vendre) : 25 ans ou moins, hors de ton onze, deux saisons
+    de contrat ou plus, si un club moins fort le ferait jouer. Ce club, nommé, paie son salaire. Une fois sur
+    cinq ça ne prend pas. Ses matchs se lisent sous l'effectif ; on ne peut pas le rappeler.
+  - **Se faire prêter** : un ou deux remplaçants de clubs plus forts parmi les dossiers. Rien à l'achat, son
+    salaire. Ni vendu, ni prolongé, ni compté dans « Faire éclore ».
+  - **`pr`** (effectif d'un club) et **`pret`** (`S.equipe`) portent le club propriétaire : `cRentrerPrets()` rend
+    chacun au sien en juin, même si on a changé de banc. `S.pretes` garde la fiche de ceux qu'on a prêtés.
+  - **Mesuré** : prêté et titulaire là-bas, un jeune gagne **4,2** de niveau dans l'année ; resté chez toi avec moins
+    de dix matchs, **2,1** ; prêté sans jouer, 0,8. Points par match 1,29 ± 0,04 avec prêts, 1,22 ± 0,04 sans :
+    dans le hasard. Aucun joueur perdu ni en double, rechargement et changement de club vérifiés. Aucune migration.
+  - **Deux erreurs trouvées au passage.** Le script `ct3.js` ne jouait plus les matchs à partir de la deuxième
+    carrière : refait sur 240 saisons, zéro erreur, mais un joueur annoncé en progrès gagne au moins un point
+    dans **85 à 89 %** des cas quand la saison est vraiment jouée, et non 74 %. Et dans `gens.js` et `fils.js`, une
+    situation jugée possible était retirée au sort avant d'être racontée : elle pouvait être vide et bloquer la
+    semaine (un cas sur 1 500 saisons environ, déjà en ligne). On raconte celle qu'on a jugée.
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).

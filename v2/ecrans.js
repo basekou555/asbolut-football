@@ -937,6 +937,7 @@ function effectifHTML(){
   return `<details class="fold"${effOuvert ? ' open' : ''}><summary>L'effectif</summary>
     ${trisEffHTML()}
     ${corps}
+    ${S.mode === 'coach' ? cPretesHTML() : ''}
   </details>`;
 }
 /* UNE TUILE EN TROIS LIGNES (le propriétaire, 21/12/2026 : « sur la même ligne, le nom
@@ -958,7 +959,7 @@ function tuileEffHTML(x, o = {}){
   if (S.mode === 'coach'){
     const j = (S.equipe || []).find(y => y.nom === x.nom);
     if (j) suivi = cLigneSuivi(j);
-    if (!bas && j && typeof cSalDe === 'function') bas = `<span class="money"><b>${esc(sous(x.val || 0))}</b> \u00b7 ${esc(sous(cSalDe(j)))}/an</span>`;
+    if (!bas && j && typeof cSalDe === 'function') bas = `<span class="money">${j.pret ? '' : `<b>${esc(sous(x.val || 0))}</b> \u00b7 `}${esc(sous(cSalDe(j)))}/an</span>`;
   }
   return `<div class="${x.moi ? 'me' : ''}${x.blesse || x.susp ? ' out' : ''}">
       <span class="l1"><b>${esc(x.nom)}</b>${etat} <span class="t">${t}</span></span>${note}
@@ -1631,7 +1632,7 @@ function mvtHTML(l, sens){
   return `<div class="mvts">${l.map(m => `<div class="${sens}">
     <span class="i">${sens === 'in' ? '⬅' : '➡'}</span>
     <span><b>${esc(m.nom)}</b> <i>${esc(POSTES.find(p => p.id === (m.poste || m.p)) ? POSTES.find(p => p.id === (m.poste || m.p)).nom.toLowerCase() : '')}${m.age ? `, ${m.age} ans` : ''} — ${sens === 'in'
-      ? (m.de ? `arrive de ${esc(m.de)}${m.div && m.div !== (S.division || 1) ? ` (${esc(abrDivision(m.div))})` : ''}`
+      ? (m.retour ? `rentre de son prêt à ${esc(m.de)} : ${esc(m.bilan)}` : m.cle === 'pret' ? `arrive en prêt ${esc(cDe(m.de))}` : m.de ? `arrive de ${esc(m.de)}${m.div && m.div !== (S.division || 1) ? ` (${esc(abrDivision(m.div))})` : ''}`
         : m.etranger ? "arrive de l'étranger" : 'sort du centre de formation')
       : (m.vers ? `part à ${esc(m.vers)}${m.div && m.div !== (S.division || 1) ? ` (${esc(abrDivision(m.div))})` : ''}`
         : m.age >= 33 && !m.libre ? 'raccroche' : "part à l'étranger")}${m.somme ? ` · <b>${esc(m.somme)}</b>` : ''}</i></span>

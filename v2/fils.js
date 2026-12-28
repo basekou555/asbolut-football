@@ -435,8 +435,9 @@ const filOpts = (f, l) => l.map(o => ({ ...o, fil:{ ...o.fil, id:f.id }, dits:o.
 function filBrancher(liste, vers){
   liste.forEach(f => {
     const coach = vers === CARRETS, vire = () => S.mode === 'coach' && S.vire;
-    const un = { id:'f_' + f.id, quand: () => !vire() && filPeut(f) && !!f.ctx() };
-    const debut = () => { filCtx = f.ctx(); S.filVu = { ...(S.filVu || {}), [f.id]:S.annee }; S.filAn = S.annee; return filCtx; };
+    let pret = null;             // la situation jugée possible est celle qu'on raconte
+    const un = { id:'f_' + f.id, quand: () => !vire() && filPeut(f) && !!(pret = f.ctx()) };
+    const debut = () => { filCtx = pret || f.ctx(); S.filVu = { ...(S.filVu || {}), [f.id]:S.annee }; S.filAn = S.annee; return filCtx; };
     const deux = { id:'f_' + f.id + '2', quand: () => { const x = filDu(f); if (!x || vire()) return false;
         // l'histoire n'a plus de sens : quelqu'un est parti, ou toi
         if (!f.suite.ok(x)){ if (S.annee > x.an || S.journee > x.j + 6) S.fils = S.fils.filter(y => y !== x); return false; } return true; },

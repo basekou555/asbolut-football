@@ -753,7 +753,8 @@ function cSousTitreDossier(x){
   const po = POSTES.find(p => p.id === x.poste);
   const d = [po ? po.nom : x.poste, `${x.age} ans`];
   if (x.de) d.push(`${x.de}${x.div && x.div !== (S.division || 1) ? ` (${abrDivision(x.div)})` : ''}`);
-  if (x.cle === 'ancien') d.push(`il a joué pour toi à ${x.ancien}`);
+  if (x.cle === 'pret') d.push("en prêt");
+  else if (x.cle === 'ancien') d.push(`il a joué pour toi à ${x.ancien}`);
   else if (x.cle === 'centre') d.push("ton centre de formation");
   else if (x.cle === 'libre') d.push(x.age >= 29 ? "libre, son club ne l'a pas prolongé" : "libre, on l'a laissé partir");
   else if (x.cle === 'ds') d.push(x.profil === 'retour' ? "celui qui avait gardé ton numéro" : "le dossier du directeur sportif");
@@ -774,14 +775,15 @@ function cDossierHTML(){
     const l = m.deck.map((y, i) => ({ y, i })).filter(z => z.y.poste === po);
     if (!l.length) return '';
     return `<div class="mgroupe"><span class="mpos">${esc(po)}</span>${l.map(({ y, i }) =>
-      `<button class="tri cran${cCranNiveau(y)}${i === m.idx ? ' on' : ''}" onclick="cVoirDossier(${i})">${esc(y.nom)} · ${y.prix ? esc(sous(y.prix)) : 'libre'}${cBlocages(y).length ? ' ⛔' : ''}</button>`).join('')}</div>`;
+      `<button class="tri cran${cCranNiveau(y)}${i === m.idx ? ' on' : ''}" onclick="cVoirDossier(${i})">${esc(y.nom)} · ${y.prix ? esc(sous(y.prix)) : y.cle === 'pret' ? 'en prêt' : 'libre'}${cBlocages(y).length ? ' ⛔' : ''}</button>`).join('')}</div>`;
   }).join('');
   const legende = `<div class="mlegende"><span class="cran0">● change ton onze</span><span class="cran1">● au-dessus</span><span class="cran2">● au niveau</span><span class="cran3">● un cran sous</span><span class="cran4">● bien en dessous</span></div>`;
   return `${dit}<div class="mgroupes">${groupes}</div>${legende}
     <div class="hdr" style="margin-top:14px"><div class="t">${esc(x.nom)}</div>
       <div class="m">${esc(cSousTitreDossier(x))}</div></div>
     <div class="pills"><i class="pill foot">${esc(cMotNiveau(x))}</i><i class="pill neutre">${cTend(x).ico} ${esc(cTend(x).long)}</i>${!x.de && ['etranger', 'ds'].includes(x.cle) ? '<i class="pill vie">🧭 Autre pays : il lui faudra peut-être du temps</i>' : ''}${x.cle === 'centre'
-      ? `<i class="pill vie">Il sort de chez toi, et il est libre</i>` : ''}${x.cle === 'libre'
+      ? `<i class="pill vie">Il sort de chez toi, et il est libre</i>` : ''}${x.cle === 'pret'
+      ? `<i class="pill vie">🔄 En prêt : tu ne paies que son salaire</i>` : ''}${x.cle === 'libre'
       ? `<i class="pill vie">Aucune indemnité \u2014 mais il se paie sur le salaire</i>` : ''}${x.cle === 'ancien'
       ? `<i class="pill vie">Il veut te suivre</i><i class="pill vie">un cinquième moins cher</i>` : ''}${x.cle === 'ds'
       ? `<i class="pill vie">${x.profil === 'retour' ? "Il vient pour toi" : "Le profil que tu as demandé au directeur sportif"}</i>` : ''}</div>
@@ -789,7 +791,7 @@ function cDossierHTML(){
       ${cSaisonCibleHTML(x)}
       ${cContratDossierHTML(x)}
       ${x.prix ? cValeurDossierHTML(x) : ''}
-      <div><span class="l">Ce qu'il coûte</span><span class="v money">${x.prix ? esc(sous(x.prix)) : 'libre'} · ${esc(sous(x.sal))} par an${x.demande ? ` <i class="sub">(au lieu de ${esc(sous(x.salAvant))})</i>` : ''}</span></div>
+      <div><span class="l">Ce qu'il coûte</span><span class="v money">${x.prix ? esc(sous(x.prix)) : x.cle === 'pret' ? "rien à l'achat" : 'libre'} · ${esc(sous(x.sal))} par an${x.demande ? ` <i class="sub">(au lieu de ${esc(sous(x.salAvant))})</i>` : ''}</span></div>
       ${miens ? `<div><span class="l">À son poste, tu as</span><span class="v">${miens}</span></div>` : ''}
     </div>
     ${blo.length ? `<div class="lack">⛔ <b>${esc(blo[0])}</b>${blo.slice(1).map(b => ` ${esc(b)}`).join('')}
@@ -805,7 +807,7 @@ function cDossierHTML(){
       <button class="opt" style="flex:1" onclick="cRepondreSalaire('non')"><span class="ico">✋</span><span><b>Refuser la hausse</b><span class="sub">${esc(sous(x.salAvant))} · il peut partir</span></span></button>
     </div>` : ''}
     <div class="row" style="margin-top:10px">
-      ${!x.demande && !x.negoSal && x.cle !== 'centre' && x.sal > cSalMinDe(x) * 1.03 ? `<button class="opt" style="flex:1" onclick="cRepondreSalaire('baisse')"><span class="ico">📉</span><span><b>Proposer moins de salaire</b><span class="sub">${esc(sous(Math.max(cSalMinDe(x), Math.round(x.sal * .85 * 1000) / 1000)))} par an · il peut partir</span></span></button>` : ''}
+      ${!x.demande && !x.negoSal && x.cle !== 'centre' && x.cle !== 'pret' && x.sal > cSalMinDe(x) * 1.03 ? `<button class="opt" style="flex:1" onclick="cRepondreSalaire('baisse')"><span class="ico">📉</span><span><b>Proposer moins de salaire</b><span class="sub">${esc(sous(Math.max(cSalMinDe(x), Math.round(x.sal * .85 * 1000) / 1000)))} par an · il peut partir</span></span></button>` : ''}
       ${x.prix && !x.nego ? `<button class="opt" style="flex:1" onclick="cProposerMoins()"><span class="ico">🤝</span><span><b>Négocier</b><span class="sub">${esc(sous(Math.round(x.prix * .8 * 1000) / 1000))} · il peut raccrocher</span></span></button>` : ''}
       ${cSignerHTML(x, blo.length > 0)}
     </div>${cJuinHTML(x) ? `<div class="row" style="margin-top:10px">${cJuinHTML(x)}</div>` : ''}`;
@@ -880,9 +882,9 @@ function cVendreHTML(){
     const j = x.j;
     const peut = (S.equipe || []).filter(y => y.poste === j.poste).length > FORMATION[j.poste];
     return tuileEffHTML(x, { poste: plat,
-      bas: `<span class="money"><b>${esc(sous(x.val || 0))}</b> · ${esc(sous(x.vente))} si tu le vends · ${esc(sous(x.sal))}/an</span>${peut
+      bas: j.pret ? `<span class="money">${esc(sous(x.sal))}/an</span><span class="sub">pas à vendre</span>` : `<span class="money"><b>${esc(sous(x.val || 0))}</b> · ${esc(sous(x.vente))} si tu le vends · ${esc(sous(x.sal))}/an</span>${peut
         ? `<button class="mini" onclick="cVendre('${j.nom.replace(/'/g, "\\'")}')">Vendre</button>`
-        : `<span class="sub">le onze</span>`}`, pied: cProlongerHTML(j) });
+        : `<span class="sub">le onze</span>`}`, pied: cProlongerHTML(j) + cPreterHTML(j) });
   };
   const corps = plat
     ? `<div class="lineup rangs">${l.slice().sort((a, b) => (t.v(b) - t.v(a)) * -triVendre.sens).map(tuile).join('')}</div>`
@@ -900,6 +902,7 @@ function cVendreHTML(){
   return `${regle}${cFinsHTML()}<div class="tris defile">${filtres}</div>
     <div class="tris defile">${tris}</div>
     ${corps}
+    ${cPretesHTML()}
 `;
 }
 /* Une demande d'un autre club : qui, combien, ce qu'en pense le joueur, et trois réponses. */
@@ -952,7 +955,7 @@ function ecranCMercato(){
   const mien = (S.mercatoVu || []).filter(x => x.de === S.club.nom);
   const duCentre = (S.mercatoVu || []).filter(x => x.centre && x.vers === S.club.nom);
   const ete = !m.hiver && S.eteClub && S.eteClub.club === S.club.nom
-    && (S.eteClub.partis.length || S.eteClub.arrivees.length || (S.eteClub.restes || []).length) ? S.eteClub : null;
+    && (S.eteClub.partis.length || S.eteClub.arrivees.length || (S.eteClub.restes || []).length || S.eteClub.prets) ? S.eteClub : null;
   const libres = C_CAP_EFFECTIF - (S.equipe || []).length;
   const nDem = (m.demandes || []).length;
   const autres = (S.mercatoVu || []).filter(x => !x.centre && x.de !== S.club.nom && x.vers !== S.club.nom);
@@ -997,6 +1000,7 @@ ${(() => { const f = S.finances; if (!f || f.club !== S.club.nom || !f.vu) retur
     corps = `${ete ? `<h3>Pendant l'été</h3>
       ${ete.partis.length ? mvtHTML(ete.partis.map(x => ({ ...x, somme: x.brut ? `parti pour ${sous(x.brut)}` : x.libre ? 'parti libre, sans indemnité' : x.age >= 33 ? '' : 'fin de contrat, sans indemnité' })), 'out') : ''}
       ${ete.arrivees.length ? mvtHTML(ete.arrivees, 'in') : ''}
+      ${cPretsEteHTML(ete.prets)}
       ${(ete.restes || []).length ? `<p class="sub">✍️ ${esc(etListe(ete.restes))} ${ete.restes.length > 1 ? 'arrivaient au bout de leur contrat et ont' : 'arrivait au bout de son contrat et a'} prolongé.</p>` : ''}` : ''}
     ${mien.length ? `<h3>On t'a pris</h3>${mvtHTML(mien.map(x => ({ ...x, de: S.club.nom,
       somme: x.niv != null && x.age != null ? sous(cValeur(x.niv, x.age)) : '' })), 'out')}` : ''}
