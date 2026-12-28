@@ -20,7 +20,7 @@ function cTopHTML(){
       ? esc(hors) : `${ordinal(Math.min(S.journee + 1, JOURNEES))} journée sur ${JOURNEES}`}
       <br>${hors ? (S.carriere ? `${S.carriere.saisons} saison${S.carriere.saisons > 1 ? 's' : ''}` : '')
         : `${ordinal(pos)} · objectif ${cOrd(S.objectif)} · ${abrDivision()}`}
-      <br>${boutonAide()}<button class="rap" onclick="ouvrirRapport()" title="Signaler un problème">⚠</button></div>
+      <br><button class="rap" onclick="ouvrirParties()" title="Mes parties">📁</button> ${boutonAide()}<button class="rap" onclick="ouvrirRapport()" title="Signaler un problème">⚠</button></div>
   </div>`;
 }
 

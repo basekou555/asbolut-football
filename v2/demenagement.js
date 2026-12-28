@@ -72,12 +72,24 @@ async function recevoirDemenagement(){
     const texte = await deballer(colis);
     const arrivee = JSON.parse(texte);
     if (!arrivee || typeof arrivee.v !== 'number') throw new Error('pas une carrière');
-    const brut = lireCle('ac2');
+    /* Avec plusieurs parties, « la même » se reconnaît à son départ : une carrière qu'on
+       n'a pas ici se range à côté des autres, sans rien remplacer. */
+    const id = d => d && d.moi ? [d.mode, d.moi.nom, d.journal && d.journal[0] && d.journal[0].txt].join('|') : null;
+    let cle = null;
+    for (const k of (typeof CLES_PARTIES === 'undefined' ? ['ac2'] : CLES_PARTIES)){
+      const t = lireCle(k); if (!t) continue;
+      try { if (id(JSON.parse(estColis(t) ? await deballer(t) : t)) === id(arrivee)){ cle = k; break; } } catch(e){}
+    }
+    if (!cle) cle = typeof cleLibre === 'function' ? cleLibre() : 'ac2';
+    if (!cle) return { ok:false, txt:"Tu as déjà six parties ici : efface-en une, puis renvoie ta carrière." };
+    let brut = lireCle(cle);
+    if (brut && estColis(brut)) brut = await deballer(brut);
     let ici = null; try { ici = JSON.parse(brut || 'null'); } catch(e){}
     if (ici && longueurJournal(ici) >= longueurJournal(arrivee))
       return { ok:false, txt:"Il y a déjà ici une carrière au moins aussi avancée : je la garde, rien n'a été remplacé." };
     if (brut) localStorage.setItem('ac2-avant-demenagement', brut);
-    localStorage.setItem('ac2', texte);
+    localStorage.setItem(cle, texte);
+    localStorage.setItem('ac2-active', cle);
     const ou = decrire(arrivee);
     return { ok:true, txt:'Ta carrière a suivi' + (ou ? ' — ' + ou : '') + '. Tu peux installer l’app depuis cette adresse.' };
   } catch(e){
@@ -98,7 +110,7 @@ async function annoncerDemenagement(){
   if (!cible) return;
   const nom = cible.replace(/^https:\/\//, '').replace(/\/v2\/$/, '');
   const partie = lireCle('ac2-demenagee');
-  if (!lireCle('ac2'))
+  if (!lireCle(cleActive()))
     return poserBandeau(`<b>Le jeu a déménagé</b> sur ${nom}.`, 'Y aller →', () => { location.href = cible; });
   const txt = partie
     ? `<b>Ta carrière est partie</b> sur ${nom} le ${partie}. Ce que tu joues encore ici n'y sera que si tu la renvoies.`
@@ -106,7 +118,7 @@ async function annoncerDemenagement(){
   poserBandeau(txt, partie ? 'La renvoyer →' : 'Emporter ma carrière →', async b => {
     b.disabled = true; b.textContent = 'Emballage…';
     try {
-      const colis = await emballer(lireCle('ac2'));
+      const colis = await emballer(lireCle(cleActive()));
       const d = new Date();
       try { localStorage.setItem('ac2-demenagee', d.toLocaleDateString('fr-FR') + ' à ' + d.toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' })); } catch(e){}
       location.href = cible + ANCRE_COLIS + colis;

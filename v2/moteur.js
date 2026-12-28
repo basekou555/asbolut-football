@@ -2988,23 +2988,67 @@ function libellePlan(p){
 /* LES GESTES. Un axe au plafond ne monte plus : la séance n'y était plus que des
    jambes perdues. Elle construit désormais un geste, quelques séances à la fois, et
    un geste ouvre une option de plus — plus sûre — quand un fait de match l'appelle. */
+/* UN GESTE N'OUVRE QUE LES ACTIONS OÙ IL A UN SENS (le propriétaire, 27/12/2026 : « j'avais
+   un penalty et le geste débloqué, c'était passe à l'aveugle »). Le jeu prenait le dernier
+   geste appris de l'axe et le collait sur l'option la mieux payée de n'importe quel fait
+   du même axe : un coup franc proposait « La passe sans regarder : la tenter ». `va` dit
+   pour chaque fait quelle option le geste améliore, et comment elle s'écrit alors. Les
+   gestes physiques deviennent propres au poste : un appel en profondeur ne sert à rien à
+   un gardien. */
 const GESTES = {
-  tech: [{ id:'feinte', nom:"La feinte de frappe" }, { id:'oriente', nom:"Le contrôle orienté" },
-    { id:'aveugle', nom:"La passe sans regarder" }],
-  phys: [{ id:'appel', nom:"L'appel en profondeur" }, { id:'repli', nom:"Le retour à toute vitesse" }],
+  tech: {
+    G:[{ id:'oriente', nom:"Le contrôle orienté", va:{ relance:[0, "Contrôle orienté pour l'éliminer, puis jouer court"], pelouse:[0, "Contrôle orienté, et jouer court quand même"] } },
+      { id:'tendu', nom:"Le dégagement tendu", va:{ relance:[1, "Dégagement tendu, dans la course de l'ailier"], pelouse:[1, "Dégagement tendu par-dessus tout le monde"] } }],
+    D:[{ id:'oriente', nom:"Le contrôle orienté", va:{ longue:[1, "Contrôle orienté pour sortir du pressing"], pelouse:[0, "Contrôle orienté, et jouer court quand même"] } },
+      { id:'diagonale', nom:"La grande diagonale", va:{ longue:[0, "La diagonale, dans la course de ton attaquant"], pelouse:[1, "Une diagonale par-dessus la boue"] } }],
+    M:[{ id:'feinte', nom:"La feinte de frappe", va:{ tir:[0, "Feinter la frappe, éliminer, puis frapper"] } },
+      { id:'oriente', nom:"Le contrôle orienté", va:{ presse:[1, "Tenir ta position, et les effacer d'un contrôle orienté"], pelouse:[0, "Contrôle orienté, et jouer court quand même"] } },
+      { id:'aveugle', nom:"La passe sans regarder", va:{ tir:[1, "Le servir sans le regarder"] } },
+      { id:'enroule', nom:"Le coup franc enroulé", va:{ coupfranc:[0, "L'enrouler par-dessus le mur"] } }],
+    A:[{ id:'feinte', nom:"La feinte de frappe", va:{ face:[0, "Feinter la frappe, coucher le gardien, puis marquer"] } },
+      { id:'oriente', nom:"Le contrôle orienté", va:{ volee:[1, "Contrôle orienté pour effacer le défenseur"], pelouse:[0, "Contrôle orienté, et jouer court quand même"] } },
+      { id:'aveugle', nom:"La passe sans regarder", va:{ face:[1, "Le décaler sans le regarder"] } }] },
+  phys: {
+    G:[{ id:'detente', nom:"La détente", va:{ corner:[0, "Monter plus haut que tout le monde et boxer"], mur:[1, "Rester dans ton angle, et aller la chercher au ras du poteau"] } },
+      { id:'appuis', nom:"Les appuis", va:{ sortie:[1, "Fermer l'angle, sur des appuis qui ne bougent pas"] } }],
+    D:[{ id:'repli', nom:"Le retour à toute vitesse", va:{ retour:[0, "Revenir à toute vitesse et glisser sur le ballon"], horsjeu:[1, "Décrocher et le rattraper à la course"] } },
+      { id:'duel', nom:"Le duel à l'épaule", va:{ retour:[1, "Le sortir de l'axe, épaule contre épaule"], grand:[0, "Le prendre de front, à l'épaule"] } }],
+    M:[{ id:'pressing', nom:"Le pressing à la course", va:{ presse:[0, "Presser à la course, dans l'angle mort"] } },
+      { id:'repli', nom:"Le retour à toute vitesse", va:{ faute:[1, "Le laisser partir, et le reprendre à la course"] } }],
+    A:[{ id:'appel', nom:"L'appel en profondeur", va:{ hjA:[0, "Partir au bon moment, en profondeur"] } },
+      { id:'accel', nom:"L'accélération", va:{ hjA:[0, "Partir à la limite, et finir à l'accélération"], grand:[0, "Le prendre de vitesse"] } }] },
   ment: [{ id:'froid', nom:"Le sang-froid" }],
-  spec: { G:[{ id:'pied', nom:"Le jeu au pied" }, { id:'lecture', nom:"La lecture du tireur" }],
-    D:[{ id:'anticipe', nom:"L'interception anticipée" }, { id:'tete', nom:"Le jeu de tête" }],
-    M:[{ id:'troisieme', nom:"La passe au troisième homme" }, { id:'cadence', nom:"Le changement de rythme" }],
-    A:[{ id:'premier', nom:"L'appel au premier poteau" }, { id:'dos', nom:"Le jeu dos au but" }] },
+  spec: {
+    G:[{ id:'pied', nom:"Le jeu au pied", va:{ relance:[0, "Jouer court, du pied, comme un joueur de champ"] } },
+      { id:'lecture', nom:"La lecture du tireur", va:{ pen:[0, "Lire sa course, et plonger du bon côté"], tabG:[0, "Lire la course de chaque tireur"] } }],
+    D:[{ id:'anticipe', nom:"L'interception anticipée", va:{ tacle:[1, "Le contenir, et couper le centre avant lui"], horsjeu:[1, "Décrocher tôt, et couper la passe"] } },
+      { id:'tete', nom:"Le jeu de tête", va:{ montee:[0, "Monter, et la prendre de la tête"] } }],
+    M:[{ id:'troisieme', nom:"La passe au troisième homme", va:{ coupfranc:[1, "La combinaison à trois, puis le centre"], tir:[1, "Passer par le troisième homme"] } },
+      { id:'cadence', nom:"Le changement de rythme", va:{ tir:[0, "Changer de rythme, puis frapper"], presse:[0, "Attendre, puis presser d'un coup"] } }],
+    A:[{ id:'premier', nom:"L'appel au premier poteau", va:{ volee:[1, "Contrôler, et couper au premier poteau"] } },
+      { id:'dos', nom:"Le jeu dos au but", va:{ hjA:[1, "Attendre, garder le ballon dos au but, et remiser"] } }] },
 };
+/* Un geste appris avant ce lot, et qui n'existe plus à ton poste, devient celui qui a
+   pris sa place : six séances de travail ne se perdent pas. */
+function remplacerGestes(d){
+  const g = d && d.moi && d.moi.gestes; if (!g || !g.acquis || d.mode === 'coach') return;
+  const po = d.moi.poste, l = a => Array.isArray(GESTES[a]) ? GESTES[a] : GESTES[a][po] || [];
+  const tous = ['tech', 'phys', 'ment', 'spec'].flatMap(a => l(a).map(x => x.id));
+  const axe = { feinte:'tech', aveugle:'tech', oriente:'tech', appel:'phys', repli:'phys' };
+  g.acquis = g.acquis.filter((id, i, t) => t.indexOf(id) === i);
+  g.acquis = g.acquis.map(id => {
+    if (tous.includes(id) || !axe[id]) return id;
+    const n = l(axe[id]).find(x => !g.acquis.includes(x.id));
+    return n ? n.id : id;
+  }).filter((id, i, t) => t.indexOf(id) === i);
+}
 const GESTE_SEUIL = 6;
 function gestesAxe(a){ const g = GESTES[a]; return Array.isArray(g) ? g : (g && g[S.moi.poste]) || []; }
 function mesGestes(){ return (S.moi.gestes && S.moi.gestes.acquis) || []; }
 function aGeste(id){ return mesGestes().includes(id); }
-function gesteDeAxe(a){
-  const l = gestesAxe(a).filter(g => aGeste(g.id));
-  return l.length ? l[l.length - 1] : null;
+/* Les gestes que tu as et que ce fait-là appelle vraiment. */
+function gestesPour(idFait){
+  return ['tech', 'phys', 'spec'].flatMap(a => gestesAxe(a)).filter(g => aGeste(g.id) && g.va && g.va[idFait]);
 }
 /* Une séance au plafond avance le geste suivant de cet axe ; à GESTE_SEUIL il est à toi. */
 function travaillerGeste(a, tirage){
@@ -3028,14 +3072,11 @@ function enrichirMoments(m){
   m.moments.forEach(f => {
     const opts = f.opts.map((o, i) => ({ ...o, de: i }));
     if (POUR_TOI[f.id] != null && opts[POUR_TOI[f.id]]) opts[POUR_TOI[f.id]].toi = true;
-    if (!gesteMis && f.axe && f.axe !== 'ment'){
-      const g = gesteDeAxe(f.axe);
-      if (g){
-        const best = opts.reduce((a, o) => ((o.ok && o.ok.n) || 0) > ((a.ok && a.ok.n) || 0) ? o : a, opts[0]);
-        opts.push({ ...best, l:`${g.nom} : ${best.l.charAt(0).toLowerCase()}${best.l.slice(1)}`,
-          p: Math.min(.92, best.p + .15), geste: g.id, toi: false });
-        gesteMis = true;
-      }
+    const mesG = gesteMis ? [] : gestesPour(f.id);
+    if (mesG.length){
+      const g = pick(mesG), [io, l] = g.va[f.id], base = opts[io];
+      opts.push({ ...base, l, p: Math.min(.92, base.p + .15), geste: g.id, toi: false });
+      gesteMis = true;
     }
     if (p && PLAN_FAITS.includes(f.id)){
       const i = planInfo(p);
@@ -6943,10 +6984,26 @@ function relierMatch(d){
     if (c.sortant && parNom.has(c.sortant.nom)) c.sortant = parNom.get(c.sortant.nom);
   });
 }
-function sauver(){ if (SIM) return; try { localStorage.setItem('ac2', JSON.stringify(S)); } catch(e){} }
+/* La clé de la partie qu'on joue (`parties.js` en tient jusqu'à six). Elle est lue une
+   fois au démarrage puis gardée ici : un deuxième onglet qui change de partie ne peut
+   donc pas faire écrire celui-ci dans la mauvaise. */
+let CLE = 'ac2';
+function cleActive(){
+  try { const k = localStorage.getItem('ac2-active'); return k && /^ac2(-\d+)?$/.test(k) ? k : 'ac2'; }
+  catch(e){ return 'ac2'; }
+}
+function sauver(){
+  if (SIM) return true;
+  try {
+    if (S) S.quand = Date.now();
+    localStorage.setItem(CLE, JSON.stringify(S));
+    if (typeof finAlerteSauvegarde === 'function') finAlerteSauvegarde();
+    return true;
+  } catch(e){ if (typeof alerteSauvegarde === 'function') alerteSauvegarde(); return false; }
+}
 function charger(){
   try {
-    const d = JSON.parse(localStorage.getItem('ac2') || 'null');
+    const d = JSON.parse(localStorage.getItem(CLE) || 'null');
     if (!d) return null;
     /* MIGRATION 5 → 6 : les relations individuelles deviennent trois ententes de
        ligne. Le propriétaire testait la partie précédente au moment du changement :
@@ -7088,7 +7145,8 @@ function charger(){
     if (d.moi && d.moi.qual){ d.moi.qual.vu = true; d.moi.def.vu = true; }
     if (d.v !== VERSION) return null;
     relierMatch(d);
+    remplacerGestes(d);
     return d;
   } catch(e){ return null; }
 }
-function effacer(){ try { localStorage.removeItem('ac2'); } catch(e){} S = null; }
+function effacer(){ try { localStorage.removeItem(CLE); } catch(e){} S = null; }

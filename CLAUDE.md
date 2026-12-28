@@ -4947,6 +4947,33 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   - **Les étapes proposées** : un essai sur quatre arrêts (le rouge, le but d'avance à la fin, le gamin,
     l'agent) avec la promesse au gamin qui revient ; toutes les situations de match ; les arrêts hors
     match par moment de carrière ; les arrêts qui se répondent ; le mode joueur·euse.
+  - **Ce que le propriétaire a répondu** (27/12/2026), à relire avant de coder l'essai : il ne risque
+    plus rien « une fois que j'ai tout acheté dans la boutique ». Au coach, il monte un chantier jusqu'à
+    le maîtriser puis passe au suivant, et ne prépare samedi que contre un gros ou un voisin au
+    classement ; en match il tranche vite (« la question se pose pas trop » : le tireur attitré huit fois
+    sur dix, un autre à 4-0 ; le gardien blessé sort à 4-0, reste contre un gros). **Ce qui le fait
+    hésiter est côté joueur·euse** : pour moi, le plan du coach, l'équipe ou mon geste — mais le geste
+    est « le choix le plus sécurisant », donc l'option « pour toi » devient la dernière. Il aime débloquer
+    des options sans savoir ni comment ni quand. Et **la mise en place du début est à retravailler**.
+- **PLUSIEURS PARTIES À LA FOIS** (le propriétaire, 27/12/2026 : « pouvoir jouer plusieurs parties en
+  même temps, sans avoir à raccrocher les crampons »). `v2/parties.js`, bouton 📁 dans le bandeau des
+  deux modes : six parties au plus, reprendre, relire une carrière finie, effacer en deux temps.
+  - **Une clé par partie** : `ac2` (celle d'avant, sans migration), `ac2-2` à `ac2-6` ; `ac2-active` dit
+    laquelle s'ouvre, `CLE` la garde en mémoire (un deuxième onglet ne peut pas faire écrire dans la
+    mauvaise). « Une autre carrière » n'efface plus la précédente.
+  - **Celles qui attendent sont compressées** (`rangerPartie()`), et seulement après relecture : une
+    carrière de seize saisons pèse 384 Ko (coach) à 534 Ko (joueur·euse), et 690 Ko tombent à 136.
+  - **Une sauvegarde qui échoue s'affiche** (`alerteSauvegarde()`) ; elle se taisait, et on ne quitte plus
+    une partie qui n'a pas pu s'écrire. Le déménagement range une carrière inconnue à côté des autres.
+  - Vérifié : 21 contrôles au navigateur (allers-retours rapides, six parties, septième refusée, partie
+    illisible, mémoire pleine, création abandonnée), zéro erreur, une partie revient identique.
+- **UN GESTE N'OUVRE QUE LES ACTIONS OÙ IL A UN SENS** (même message : « j'avais un penalty et le geste
+  débloqué, c'était passe à l'aveugle »). Le jeu prenait le dernier geste appris de l'axe et le collait sur
+  l'option la mieux payée du fait. `GESTES[].va` dit pour chaque fait quelle option il améliore et avec
+  quels mots (« L'enrouler par-dessus le mur ») ; la technique et le physique ont des gestes propres au
+  poste. `remplacerGestes()` change au chargement ceux qui n'existent plus à ce poste, aucun n'est perdu.
+  Mesuré, tous les gestes acquis, 2 500 matchs par poste : tous servent, l'option apparaît dans 34 à
+  47 % des faits, zéro libellé faux, score = film.
 - **À FAIRE ENSEMBLE** : la revue des arrêts et des situations de match, et leurs troisièmes options.
   Mesuré le 27/12 : 92 % des décisions du coach et 41 % de celles du joueur·euse n'ont que deux options.
 

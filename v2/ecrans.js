@@ -108,6 +108,7 @@ function ecranMiTemps(){
 /* ---------------- rendu ---------------- */
 function rendre(){
   const el = app(); if (!el) return;
+  if (typeof VUE_PARTIES !== 'undefined' && VUE_PARTIES){ el.innerHTML = partiesHTML(); window.scrollTo(0, 0); return; }
   if (!S) { el.innerHTML = creationHTML(); window.scrollTo(0, 0); return; }
   const f = { semaine:ecranSemaine, arret:ecranArret, moment:ecranMoment, mitemps:ecranMiTemps,
     resultat:ecranResultat, bilan:ecranBilan, journal:ecranJournal,
@@ -165,6 +166,7 @@ function creationHTML(){
     ${optHTML('📋', "Entraîneur·euse", "Vingt-deux personnes, une semaine, un président",
       [{c:'foot', t:"💬 des interlocuteurs"}, {c:'foot', t:"🚪 des décisions en cours de match"}, {c:'risk', t:"🏛️ et la porte quand ça va mal"}],
       "setMode('coach')")}
+    ${typeof lesParties === 'function' && lesParties().length ? `<div class="btn-row"><button class="btn ghost" onclick="ouvrirParties()">📁 Mes parties</button></div>` : ''}
   </div>`;
   if (NEW.mode === 'coach') return cCreationHTML();
   if (ETAPE === 0) return `<div class="card">
@@ -340,7 +342,7 @@ function topHTML(){
       ? esc(hors) : `${ordinal(Math.min(S.journee + 1, JOURNEES))} journée sur ${JOURNEES}`}
       <br>${hors ? (S.carriere ? `${S.carriere.saisons} saison${S.carriere.saisons > 1 ? 's' : ''}` : '')
         : `${esc(S.club.nom)} ${ordinal(pos)} · ${abrDivision()}`}
-      <br>${boutonAide()}<button class="rap" onclick="ouvrirRapport()" title="Signaler un problème">⚠</button></div>
+      <br><button class="rap" onclick="ouvrirParties()" title="Mes parties">📁</button> ${boutonAide()}<button class="rap" onclick="ouvrirRapport()" title="Signaler un problème">⚠</button></div>
   </div>`;
 }
 function maPlace(){ return classementTrie().findIndex(x => x.nom === S.club.nom) + 1; }
@@ -474,7 +476,7 @@ function fermerRapport(){
   RAP = null;
 }
 function rapPoids(){
-  try { const s = localStorage.getItem('ac2') || ''; return Math.round(s.length / 1024) + ' Ko'; }
+  try { const s = localStorage.getItem(CLE) || ''; return Math.round(s.length / 1024) + ' Ko'; }
   catch(e){ return '?' }
 }
 /* LA SAUVEGARDE PART PAR DÉFAUT (le propriétaire, 13/10/2026, en apprenant que le
@@ -487,7 +489,7 @@ function rapPoids(){
    partage, parce qu'un partage de soixante kilo-octets peut être tronqué par la
    cible **sans le dire**, alors que le presse-papiers les tient ou refuse net. */
 function rapportComplet(note){
-  let s = ''; try { s = localStorage.getItem('ac2') || ''; } catch(e){}
+  let s = ''; try { s = localStorage.getItem(CLE) || ''; } catch(e){}
   return rapportTexte(note) + (s ? "\n\n— LA SAUVEGARDE —\n" + s : '');
 }
 async function envoyerRapport(seul){
@@ -1852,12 +1854,13 @@ function ouvrirJournal(){ RETOUR = S.ecran; S.ecran = 'journal'; rendre(); }
 function fermerJournal(){ S.ecran = RETOUR; rendre(); }
 
 function recommencer(){
-  if (!confirm("Effacer cette carrière et repartir de zéro ?")) return;
-  effacer(); ETAPE = -1; NEW.origine = null; NEW.ambition = null; NEW.mode = null; rendre();
+  /* Une carrière finie reste dans « Mes parties » : on peut la relire. */
+  nouvellePartieACote();
 }
 
 /* ---------------- démarrage ---------------- */
 function demarrer(){
+  CLE = cleActive();
   const d = charger();
   if (d){ S = d;
     /* DEUX MODES, DEUX REPRISES. `syncClubSq()` et `niveau()` lisent `S.moi.base.tech`
@@ -1877,5 +1880,8 @@ function demarrer(){
       /* Le salaire d'une carrière d'avant l'argent : ce qu'elle vaudrait aujourd'hui. */
       if (!S.salaire) poserSalaire(salaireDe(niveau(), S.moi.age, S.club.force, S.division || 1));
     } }
+  /* Une création abandonnée, ou une partie illisible : on montre les autres plutôt que
+     l'écran vide d'une première fois. */
+  else if (typeof lesParties === 'function' && lesParties().length) VUE_PARTIES = true;
   rendre();
 }
