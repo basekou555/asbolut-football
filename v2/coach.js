@@ -436,7 +436,7 @@ function cLireEffectif(neuf){
      joueur, pas de la saison. Trouvé en branchant les stats de l'effectif
      (04/10/2026) : sans cette ligne, « 23 buts » ne voulait rien dire. */
   if (neuf) S.equipe.forEach(j => { garderSaisonPassee(j); j.forme = 0; j.blesse = 0; j.susp = 0; j.rancune = 0;
-    j.charge = 0; j.attente = 0; j.note = null; j.noteR = null; j.sum = 0; j.nb = 0; j.sumR = 0; j.nbR = 0;
+    j.charge = 0; j.attente = 0; j.sec = 0; delete j.casse; j.note = null; j.noteR = null; j.sum = 0; j.nb = 0; j.sumR = 0; j.nbR = 0;
     j.sB = 0; j.sP = 0; j.sJ = 0; j.sRC = 0; j.sMin = 0; });
   delete S.equipe.monte;
   S.equipe.forEach(j => delete j.monte);
@@ -774,8 +774,137 @@ function cEchanger(b, n, sortants, entrants){
   }
   return { onze, out, inn };
 }
+/* ================== TA PAROLE ==================
+   (le propriétaire, 28/12/2026 : « il y a des joueurs qui me demandent de leur promettre
+   qu'ils vont jouer, sinon ils partent… un des aspects qui te fait douter, c'est quand la
+   décision, elle impacte aussi les autres »). « Promettre qu'il jouera tout » n'était
+   vérifié par rien. Une parole se compte maintenant match après match, elle prend la place
+   de quelqu'un qui a un nom, et elle se règle : tenue, il prolonge ; trahie, il part libre
+   en juin et le vestiaire l'apprend. Celui qui a payé peut partir aussi. */
+const C_PAROLE = { sur:8, but:6, max:2, debut:4, fin:25, ecart:9 };
+function cJoueur(nom){ return (S.equipe || []).find(j => j.nom === nom); }
+function cParoles(){ return (S.paroles || []).filter(p => cJoueur(p.nom)); }
+function cCredit(){ return S.credit == null ? 60 : S.credit; }
+function cBougerCredit(v){ S.credit = clamp(cCredit() + v); }
+// celui qui perdrait sa place si `nom` jouait : le moins bon titulaire à son poste, sauf un autre à qui tu as promis
+function cPayeur(nom, onze){
+  const j = cJoueur(nom); if (!j) return null;
+  const promis = new Set(cParoles().map(p => p.nom));
+  return (onze || cBase().onze).filter(x => x.poste === j.poste && x.nom !== nom)
+    .sort((a, b) => (promis.has(a.nom) ? 1 : 0) - (promis.has(b.nom) ? 1 : 0) || a.niv - b.niv)[0] || null;
+}
+function cDe(nom){ return /^[AEIOUYÀÉÈÊÎÔ]/i.test(nom) ? `d'${nom}` : `de ${nom}`; }
+function cMotEcart(d){
+  return d >= 6 ? "nettement meilleur que lui" : d >= 2.5 ? "meilleur que lui" : d > -1 ? "à peu près de son niveau" : "un peu moins bon que lui";
+}
+function cEcartJoueurs(a, b){ const v = n => { const j = cJoueur(n); return j ? j.niv + (j.forme || 0) : 0; }; return v(a) - v(b); }
+/* Qui vient frapper : un bon remplaçant qui ne commence plus, une fois par saison. */
+function cCandidatParole(){
+  if (S.journee < C_PAROLE.debut || S.journee > C_PAROLE.fin || cParoles().length >= C_PAROLE.max) return null;
+  const onze = cBase().onze, dedans = new Set(onze.map(x => x.nom));
+  const l = S.equipe.filter(j => j.poste !== 'G' && j.age >= 20 && !j.monte && !j.partJuin && dispoDe(j)
+      && !dedans.has(j.nom) && j.demande !== S.annee && (j.attente || 0) >= 2)
+    .map(j => { const p = cPayeur(j.nom, onze); return { nom:j.nom, contre: p && p.nom, d: p ? p.niv - (j.niv + (j.forme || 0)) : 99 }; })
+    .filter(x => x.contre && x.d <= C_PAROLE.ecart);
+  // n'importe lequel d'entre eux, mais le même toute la semaine : pas toujours le plus proche du onze
+  const h = n => [...n].reduce((a, c) => (a * 31 + c.charCodeAt(0) + S.journee * 7) % 9973, S.annee);
+  return l.sort((a, b) => h(a.nom) - h(b.nom))[0] || null;
+}
+// comment il prendra un « gagne ta place » : l'entente de sa ligne, et ce que vaut ta parole
+function cChanceGagne(nom){
+  const j = cJoueur(nom);
+  return clamp(.5 + ((S.lignes[LIGNE_DU_POSTE[(j || {}).poste]] || 50) - 60) * .01 + (cCredit() - 60) * .006, .15, .85);
+}
+/* Le onze de samedi tient tes paroles, sauf si tu as dit « pas samedi » pour cette semaine. */
+function cTenirParoles(r){
+  const onze = r.onze.slice(), out = r.out.slice(), inn = r.inn.slice(), paroles = [];
+  cParoles().forEach(p => {
+    const j = cJoueur(p.nom); if (p.pause || !dispoDe(j) || onze.some(x => x.nom === p.nom)) return;
+    // ta composition le faisait souffler : il garde sa place, celui qui entrait ressort
+    const k = out.findIndex(x => x.nom === p.nom);
+    if (k >= 0){ onze[onze.indexOf(inn[k])] = out[k]; out.splice(k, 1); inn.splice(k, 1); return; }
+    const s = cPayeur(p.nom, onze), e = groupe().find(x => x.nom === p.nom);
+    if (!s || !e || cParoles().some(q => q.nom === s.nom && !q.pause)) return;
+    onze[onze.indexOf(s)] = e; paroles.push({ nom:p.nom, contre:s.nom });
+    const i = inn.indexOf(s); if (i >= 0){ inn.splice(i, 1); out.splice(i, 1); }
+  });
+  return { onze, out, inn, paroles };
+}
+function cParoleSamedi(i, joue){
+  const p = cParoles()[i]; if (!p) return;
+  p.pause = !joue; sauver(); rendreSurPlace();
+}
+function cPromettre(nom, contre){
+  const j = cJoueur(nom); if (!j) return null;
+  // on te croit moins : il en demande plus
+  const but = cCredit() < 45 ? C_PAROLE.but + 1 : C_PAROLE.but;
+  S.paroles = cParoles().concat({ nom, contre, but, sur: C_PAROLE.sur, m:0, faits:0, banc:{} });
+  j.demande = S.annee; bougerForme(j, cCredit() < 45 ? .5 : 2);
+  const c = cJoueur(contre); if (c) bougerForme(c, -1.5);
+  jrn('vestiaire', `Tu promets à ${nom} ${but} titularisations sur ses ${C_PAROLE.sur} prochains matchs.`);
+  return `${nom} a ta parole : ${but} titularisations sur ses ${C_PAROLE.sur} prochains matchs de championnat. ${contre || 'Un autre'} l'a appris.`;
+}
+/* Après chaque match de championnat. Un match où il était blessé ou suspendu ne compte pas. */
+function cCompterParoles(m){
+  const dit = [], titulaire = new Set((m.onze || []).map(x => x.nom));
+  const absent = new Set((m.absents || []).map(x => x.nom));
+  const places = (S.compoSem && S.compoSem.paroles) || [];
+  cParoles().forEach(p => {
+    if (absent.has(p.nom) || !dispoDe(cJoueur(p.nom)) && !titulaire.has(p.nom)) return;
+    p.m++; if (titulaire.has(p.nom)) p.faits++;
+    const c = places.find(x => x.nom === p.nom);
+    if (c && titulaire.has(p.nom) && !titulaire.has(c.contre)) p.banc[c.contre] = (p.banc[c.contre] || 0) + 1;
+    if (p.faits >= p.but) dit.push(...cReglerParole(p, true));
+    else if (p.m - p.faits > p.sur - p.but) dit.push(...cReglerParole(p, false));
+  });
+  return dit;
+}
+function cReglerParole(p, tenue){
+  const j = cJoueur(p.nom), dit = [];
+  S.paroles = cParoles().filter(x => x !== p);
+  if (!j) return dit;
+  if (tenue){
+    j.fidele = S.annee; delete j.partJuin; bougerForme(j, 1.5); cBougerVestiaire(.8); cBougerCredit(10);
+    dit.push({ up:true, t:`Parole tenue : ${p.nom} a ses ${p.but} titularisations. Il prolonge.` });
+  } else {
+    j.partJuin = S.annee; bougerForme(j, -3); cBougerVestiaire(-2.6); cBougerCredit(-22);
+    dit.push({ up:false, t:`Tu n'as pas tenu parole à ${p.nom}. Il partira libre en juin, et le vestiaire le sait.` });
+  }
+  // celui qui a regardé ces matchs depuis le banc à sa place
+  const pire = Object.entries(p.banc || {}).sort((a, b) => b[1] - a[1])[0];
+  const c = pire && cJoueur(pire[0]);
+  if (c && !c.partJuin && c.fidele !== S.annee && pire[1] >= 3 && Math.random() < pire[1] * .07){
+    c.partJuin = S.annee; bougerForme(c, -1.5);
+    dit.push({ up:false, t:`${c.nom} a regardé ${pire[1]} matchs depuis le banc pour ça. Il partira libre en juin.` });
+  }
+  dit.forEach(x => jrn('vestiaire', x.t));
+  return dit;
+}
+/* La saison s'arrête avant le compte : on juge au rythme. */
+function cSolderParoles(){
+  cParoles().slice().forEach(p => cReglerParole(p, !p.m || p.faits / p.m >= p.but / p.sur));
+  S.paroles = [];
+}
+/* Ceux qui partent libres en juin : ils rejoignent un club qui a besoin d'eux, ou l'étranger. */
+function cPartirLibres(){
+  const vers = {};
+  (S.equipe || []).filter(j => j.partJuin).forEach(j => {
+    const l = toutesLesEquipes().filter(e => e.nom !== S.club.nom
+      && j.niv > (e.sq.filter(y => y.p === j.poste).sort((a, b) => b.v - a.v)[FORMATION[j.poste] - 1] || { v:99 }).v);
+    const e = l.length && Math.random() < .7 ? pick(l) : null;
+    if (e){ e.sq.push({ n:j.nom, p:j.poste, a:j.age, v:j.niv, t:j.pot || potDe(j.niv, j.age) }); e.force = forceEffectif(e.sq); }
+    vers[j.nom] = e ? e.nom : null;
+  });
+  if (Object.keys(vers).length){ S.equipe = S.equipe.filter(j => !j.partJuin); cSyncEffectif(); }
+  return vers;
+}
+
 /* Ce que la composition aligne samedi (`mer` faux) ou mercredi (`mer` vrai). */
 function cOnzeCompo(id, mer){
+  const r = cOnzeIdee(id, mer);
+  return mer ? r : cTenirParoles(r);
+}
+function cOnzeIdee(id, mer){
   const b = cBase(), rien = { onze: b.onze, out: [], inn: [] };
   const charge = x => x.ref.charge || 0;
   const champ = b.onze.filter(x => x.poste !== 'G');
@@ -813,9 +942,10 @@ function cCuits(l){ return l.filter(x => (x.ref.charge || 0) >= C_CUIT).sort((a,
    mercredi (la forme qui bouge) aurait pu changer celui que l'écran venait d'annoncer. */
 function cFigerCompo(){
   const id = cCompoDe().id, info = matchAnnexe(S.journee);
-  S.compoSem = { id, sam: cOnzeCompo(id, false).onze.map(x => x.nom),
+  const sam = cOnzeCompo(id, false);
+  S.compoSem = { id, sam: sam.onze.map(x => x.nom),
     mer: info ? cOnzeCompo(id, true).onze.map(x => x.nom) : null,
-    lances: id === 'jeunes' ? cOnzeCompo(id, false).inn.map(x => x.nom) : [] };
+    lances: id === 'jeunes' ? sam.inn.map(x => x.nom) : [], paroles: sam.paroles };
 }
 function cForcesCompo(mer){
   if (!S.compoSem) cFigerCompo();
@@ -851,17 +981,18 @@ function cVivreCompo(repos){
 }
 /* Un arrêt qui dit « le lancer samedi » ou « le mettre au repos » change vraiment le onze,
    même après l'annonce : avant, ça n'agissait que sur sa forme, et il restait sur le banc. */
-function cForcerOnze(nom, dedans){
+function cForcerOnze(nom, dedans, contre){
   cForcesCompo(false);
   const l = S.compoSem.sam, j = S.equipe.find(x => x.nom === nom);
-  if (!j || !dispoDe(j) || l.includes(nom) === dedans) return;
-  const par = l.map(n => S.equipe.find(x => x.nom === n)).filter(x => x && x.poste === j.poste);
-  const autre = dedans ? par.sort((a, b) => a.niv - b.niv)[0]
+  if (!j || !dispoDe(j) || l.includes(nom) === dedans) return null;
+  const par = groupe().filter(x => l.includes(x.nom));
+  const autre = dedans ? (l.includes(contre) ? cJoueur(contre) : cPayeur(nom, par))
     : S.equipe.filter(x => x.poste === j.poste && dispoDe(x) && !l.includes(x.nom)).sort((a, b) => b.niv - a.niv)[0];
-  if (!autre) return;
+  if (!autre) return null;
   l[l.indexOf(dedans ? autre.nom : nom)] = dedans ? nom : autre.nom;
   if (dedans && j.age <= C_JEUNE_AGE) S.compoSem.lances = (S.compoSem.lances || []).concat(nom);
   cPoserEquipeDuJour();
+  return autre.nom;
 }
 function cPoserEquipeDuJour(){
   const eq = equipeDuJour(1, cForcesCompo(false));
@@ -962,19 +1093,27 @@ const CMOMENTS = [
         ok:{ t:"Le deuxième tombe. Le match est mort.", but:1, ligne:{ att:1.8 }, liens:{ supporters:4 } },
         ko:{ t:"Vous laissez des espaces. Ils y entrent.", butEux:1, ligne:{ att:-1.2 } } },
     ] },
-  { id:'rouge', min:[30, 75],
-    quand: cx => cx.rouge,
+  /* À DIX, ON EST VRAIMENT PLUS FAIBLE (28/12/2026). Mesuré avant : 1,53 but encaissé
+     avec un rouge pour 1,32 attendu, 1,47 pour 1,30 à onze — un carton ne changeait rien.
+     Le reste du match se rejoue désormais avec `C_ROUGE`, et la question est : qui paie ? */
+  { id:'rouge', min:[30, 75], prio:true,
+    minDe: m => { const x = (m.expulses || [])[0]; return x && x.min >= 5 && x.min <= 85 ? x.min : null; },
+    quand: cx => cx.rouge && !!cx.dixS && !!cx.dixCourt,
     titre:"À dix", ico:'🟥',
-    texte: cx => `Expulsion. Il reste ${90 - cx.min} minutes à dix contre onze.`,
+    texte: cx => `${cx.rougeNom || 'Un des tiens'} est expulsé. Il reste ${90 - cx.min} minutes à dix contre onze, et il manque un homme quelque part.`,
     opts:[
-      { l:"Sortir un attaquant, reformer les lignes", p:.62, ligneCle:'def',
-        dits:[{c:'foot', t:"🛡️ on tient le score"}, {c:'risk', t:"⚽ on ne marquera plus"}],
-        ok:{ t:"Le bloc tient jusqu'au bout. Rien n'est passé.", ligne:{ def:1.6 }, liens:{ president:2 } },
-        ko:{ t:"À dix, le mur finit par céder.", butEux:1, ligne:{ def:-1.2 } } },
-      { l:"Ne rien changer : ils ont dix bonnes raisons d'y croire", p:.38, ligneCle:'mil',
-        dits:[{c:'foot', t:"✊ un vestiaire s'en souvient"}, {c:'risk', t:"🫁 à dix, les jambes partent"}],
-        ok:{ t:"À dix, ils ont fait le match de leur saison.", but:1, ligne:{ def:2, mil:2, att:2 }, liens:{ supporters:6 } },
-        ko:{ t:"Ils ont couru pour rien, et ça s'est vu à la fin.", butEux:1, fit:-4 } },
+      { l: cx => cx.dixE ? `Sacrifier ${cx.dixS} : ${cx.dixE} entre derrière` : `Faire redescendre ${cx.dixS} derrière`,
+        p:.6, duel:true, ligneCle:'def', dix:true, qui: cx => cx.dixS,
+        dits: cx => [{c:'foot', t:"🛡️ on encaissera moins"}, {c:'risk', t:"⚽ presque plus personne devant"},
+          {c:'risk', t:`😤 ${cx.dixS} n'y est pour rien, et c'est lui qui paie`}],
+        ok:{ t:"Le bloc se reforme en deux minutes. Il n'y a plus d'espace.", fac:{ n:.7, e:.64 }, ligne:{ def:1.4 }, joueur:-1.5, vexe:1.6 },
+        ko:{ t:"Le bloc recule trop bas, et il subit.", fac:{ n:.62, e:.9 }, joueur:-1.5, vexe:1.6 } },
+      { l: cx => `Garder tout le monde : ${cx.dixCourt} courra pour deux`,
+        p:.45, duel:true, ligneCle:'mil', qui: cx => cx.dixCourt,
+        dits: cx => [{c:'foot', t:"⚽ on peut encore marquer"}, {c:'risk', t:"🥅 derrière, c'est ouvert"},
+          {c:'risk', t:`🪫 ${cx.dixCourt} finira cuit, et il peut se blesser`}],
+        ok:{ t:"Il est partout. À dix, vous jouez encore.", fac:{ n:1.2, e:.92 }, ligne:{ mil:1.6 }, liens:{ supporters:3 }, joueur:1.5, charge:1.6, casse:.08 },
+        ko:{ t:"Il court partout et n'arrive nulle part.", fac:{ n:1, e:1.18 }, joueur:-1, charge:1.6, casse:.16 } },
     ] },
   { id:'blesse', min:[20, 70],
     quand: cx => cx.blesse,
@@ -993,18 +1132,24 @@ const CMOMENTS = [
   { id:'penalty', min:[25, 85],
     // le penalty du film, à sa minute : c'est toi qui décides qui le tire
     minDe: m => { const p = (m.evs || []).find(e => e.type === 'penalty' && e.nous); return p && p.min >= 25 && p.min <= 85 ? p.min : null; },
-    quand: cx => cx.penalty && !!cx.tireurNom && !!cx.chaudNom,
+    /* Celui qui le réclame en a besoin (28/12/2026) : il n'a plus marqué depuis des
+       semaines (`j.sec`). S'il n'y en a pas, c'est celui qui est en confiance ce soir. La
+       réussite est celle du tireur — son niveau, sa forme —, pas celle de ton banc. */
+    quand: cx => cx.penalty && !!cx.tireurNom && !!(cx.soifNom || cx.chaudNom),
     titre:"Penalty", ico:'🎯',
-    texte: cx => `L'arbitre pointe le point. ${cx.tireurNom} prend le ballon, ${cx.chaudNom} le lui demande.`,
+    texte: cx => cx.soifNom
+      ? `L'arbitre pointe le point. ${cx.soifNom} n'a plus marqué depuis ${cx.soifN} matchs, et il a déjà le ballon dans les mains. ${cx.tireurNom} attend, sans rien dire.`
+      : `L'arbitre pointe le point. ${cx.tireurNom} prend le ballon, ${cx.chaudNom} le lui demande.`,
     opts:[
-      { l:"Le buteur attitré", p:.74, ligneCle:'att', qui: cx => cx.tireurNom, par:true,
-        dits:[{c:'foot', t:"⚽ c'est son métier"}, {c:'risk', t:"✊ l'autre voulait le prendre"}],
-        ok:{ t:"Il le met sans trembler.", but:1 },
-        ko:{ t:"Il le manque, et il met vingt minutes à s'en remettre.", ligne:{ att:-1.4 }, liens:{ supporters:-3 } } },
-      { l:"Celui qui est en confiance ce soir", p:.62, ligneCle:'att', qui: cx => cx.chaudNom, par:true,
-        dits:[{c:'foot', t:"🔥 il est dedans, ça se voit"}, {c:'risk', t:"🎲 ce n'est pas son rôle"}],
-        ok:{ t:"Il le met, et tout le banc se lève.", but:1, ligne:{ att:1.6 }, liens:{ supporters:3 } },
-        ko:{ t:"Il le manque. Le buteur attitré n'a rien dit, et c'est pire.", ligne:{ att:-2 } } },
+      { l: cx => `${cx.tireurNom}, le tireur attitré`, p:.78, tireur:true, qui: cx => cx.tireurNom, autre: cx => cx.soifNom || cx.chaudNom, par:true,
+        dits: cx => [{c:'foot', t:"⚽ c'est son métier"}, {c:'risk', t: cx.soifNom ? `💔 ${cx.soifNom} attendait ce ballon` : `✊ ${cx.chaudNom} voulait le prendre`}],
+        ok:{ t:"Il le met sans trembler.", but:1, autre:{ forme:-1.8, soif:-1.2, vexe:1 } },
+        ko:{ t:"Il le manque. Et tout le monde regarde celui à qui tu l'as refusé.", ligne:{ att:-1.6 }, liens:{ supporters:-3 }, joueur:-1.5, autre:{ forme:-1, soif:-1.2, vexe:1.6 } } },
+      { l: cx => cx.soifNom ? `Le laisser à ${cx.soifNom}` : `${cx.chaudNom}, en confiance ce soir`, p:.68, tireur:true, qui: cx => cx.soifNom || cx.chaudNom, autre: cx => cx.tireurNom, par:true,
+        dits: cx => [{c:'foot', t: cx.soifNom ? "🔥 s'il marque, tu le retrouves" : "🔥 il est dedans, ça se voit"},
+          {c:'risk', t: cx.soifNom ? "🎲 il joue avec la peur de rater" : "🎲 ce n'est pas son rôle"}],
+        ok:{ t:"Il le met, et tout le banc se lève.", but:1, ligne:{ att:1.6 }, liens:{ supporters:2 }, joueur:3.5 },
+        ko:{ t:"Il le manque. Il ne regarde plus personne.", ligne:{ att:-1.4 }, liens:{ supporters:-2 }, joueur:-3, autre:{ forme:-.5, vexe:1 } } },
     ] },
   { id:'zero', min:[68, 76],
     quand: cx => cx.nous === cx.eux && cx.nous === 0,
@@ -1344,8 +1489,11 @@ function cLancerMatch(info){
   });
   evs.filter(e => e.type === 'but' && !e.nous).forEach(e => e.qui = buteurAdverse(adv) || adv.nom);
 
+  S.momentIdx = 0;
+  const rouge1 = evs.filter(e => e.type === 'rouge').map(e => e.min).sort((a, b) => a - b)[0];
+  if (rouge1) cRejouerApres(m, rouge1);   // le score d'après l'expulsion se joue à dix
   cTirerMoments(m);
-  S.match = m; S.momentIdx = 0;
+  S.match = m;
   if (info){ cSuiteMatch(); return; }   // la semaine de samedi reste entière
   m.arret = S.semaineArret || null; S.semaineArret = null;
   m.annexe = S.annexe || null; S.annexe = null;
@@ -1413,7 +1561,11 @@ function cCx(m, min){
   const chaud = evs.filter(x => x.type === 'but' && x.nous && x.min < min && surNom(x.qui) && (!tireur || x.qui !== tireur.nom))
     .map(x => x.qui)[0] || (tireurs[1] && tireurs[1].nom) || '';
   const advNom = m.adv.nom || '';
-  return { min, nous:n, eux:e, dom: m.adv.dom, journee: S.journee, advNom,
+  const dix = (m.expulses || []).some(x => x.min <= min) ? cPaireDix(m, min) : {};
+  const soif = champ.filter(x => x.ref && x.ref.sec >= (x.poste === 'A' ? 5 : 9) && (x.poste === 'A' || x.poste === 'M')
+    && (!tireur || x.nom !== tireur.nom) && !evs.some(y => y.type === 'but' && y.nous && y.qui === x.nom && y.min < min))
+    .sort((a, b) => (b.poste === 'A' ? 1 : 0) - (a.poste === 'A' ? 1 : 0) || b.ref.sec - a.ref.sec)[0];
+  return { min, nous:n, eux:e, ...dix, soifNom: soif ? soif.nom : '', soifN: soif ? soif.ref.sec : 0, dom: m.adv.dom, journee: S.journee, advNom,
     meilleurNom: meilleur ? meilleur.nom : '', sortMeilleur: !!(meilleur && cPaireDe(m, min, meilleur.nom)),
     faibleNom: faible ? faible.nom : '', sortFaible: !!(faible && cPaireDe(m, min, faible.nom)),
     gardienNom: gardien ? gardien.nom : '', sortGardien: !!(gardien && cPaireDe(m, min, gardien.nom)),
@@ -1434,6 +1586,30 @@ function cCx(m, min){
     penalty: (m.evs || []).some(e => e.type === 'penalty' && e.nous && Math.abs(e.min - min) <= 10),
     cadre: !!cadre, cadreNom: cadre ? cadre.nom : '', sujet: cadre ? cadre.nom : '',
     jeuneNom: jeune ? jeune.nom : '' };
+}
+/* À dix : celui qu'on sacrifie (un attaquant), celui qui entre derrière si un changement
+   reste possible, et celui qui courra pour deux si on garde tout le monde. */
+function cPaireDix(m, t){
+  const chg = m.chg || [], sur = cSurTerrain(m, t).filter(x => x.poste !== 'G');
+  // un changement prévu plus tard peut toujours être annulé : c'est ce que fait un coach à dix
+  const libre = x => cLibre(m, x.nom, t) && !chg.some(c => c.sortant === x && c.min > t && !cAnnulable(m, c, t));
+  const par = po => sur.filter(x => x.poste === po && libre(x)).sort((a, b) => a.niv - b.niv);
+  const s = par('A')[0] || par('M')[0]; if (!s) return {};
+  const court = sur.filter(x => x !== s && x.poste === 'M').sort((a, b) => b.niv - a.niv)[0]
+    || sur.filter(x => x !== s && x.poste === 'D').sort((a, b) => b.niv - a.niv)[0];
+  const place = chg.filter(c => !c.gardien).length < 5 || chg.some(c => cAnnulable(m, c, t));
+  const entres = new Set(chg.filter(c => c.min <= t || !cAnnulable(m, c, t)).map(c => c.entrant && c.entrant.nom));
+  const e = place ? ['D', 'M'].map(po => (m.banc || []).filter(x => x.poste === po && !entres.has(x.nom))
+    .sort((a, b) => b.niv - a.niv)[0]).find(Boolean) : null;
+  return { dixS: s.nom, dixE: e ? e.nom : '', dixCourt: court ? court.nom : '', rougeNom: (m.expulses[0] || {}).nom || '' };
+}
+function cFaireDix(m, t, cx){
+  m.chg = (m.chg || []).filter(c => !(c.min > t && cAnnulable(m, c, t) && (c.entrant.nom === cx.dixE || c.sortant.nom === cx.dixS)));
+  return cFaireTactique(m, t, { e:cx.dixE, s:cx.dixS }).length > 0;
+}
+// le texte d'une option peut dépendre de la situation : qui sort, qui attend
+function cOptsVues(mo, cx){
+  return mo.opts.map(o => ({ l: typeof o.l === 'function' ? o.l(cx) : o.l, dits: typeof o.dits === 'function' ? o.dits(cx) : o.dits }));
 }
 /* La mi-temps n'est plus une situation tirée au sort : c'est la consigne `mt`, qui
    arrive à chaque match où le score se joue encore. */
@@ -1457,7 +1633,8 @@ function cTirerMoments(m){
      88ᵉ… votre meilleur joueur ne court pas »). Mesuré avant : « la décision » et « il
      ne court pas » faisaient 68 % des tirages, parce qu'elles étaient applicables à
      huit matchs sur dix. Elles pèsent moins, et douze autres sont arrivées. */
-  const pris = [], sac = shuffle([...frais]);
+  // un carton rouge ne se rate pas : la situation arrive à chaque fois
+  const pris = dispo.filter(x => x.mo.prio), sac = shuffle(frais.filter(x => !x.mo.prio));
   while (pris.length < combien && sac.length){
     const tot = sac.reduce((a, x) => a + (x.mo.poids == null ? 1 : x.mo.poids), 0);
     let r = Math.random() * tot, k = 0;
@@ -1469,7 +1646,7 @@ function cTirerMoments(m){
   pris.sort((a, b) => a.min - b.min);
   m.moments = pris.map(x => ({ id:x.mo.id, min:x.min, titre:x.mo.titre, ico:x.mo.ico,
     texte: x.mo.texte(x.cx), cx:x.cx,
-    opts: x.mo.opts.map(o => ({ l:o.l, dits:o.dits })) }));
+    opts: cOptsVues(x.mo, x.cx) }));
   m.momentDefs = pris.map(x => x.mo.id);
   S.recentMoments = [...m.momentDefs, ...recents].slice(0, 4);
 }
@@ -1687,7 +1864,7 @@ function cRevaliderMoments(m, t){
     const d = CMOMENTS.find(x => x.id === v.id); if (!d) continue;
     const cx = cCx(m, v.min);
     let ok = false; try { ok = d.quand(cx); } catch(e){ ok = false; }
-    if (!ok) m.moments.splice(i, 1); else { v.cx = cx; v.texte = d.texte(cx); }
+    if (!ok) m.moments.splice(i, 1); else { v.cx = cx; v.texte = d.texte(cx); v.opts = cOptsVues(d, cx); }
   }
 }
 function cMinApres(min, a, b, lo, hi){ const x = min + ri(a, b); return x >= lo && x <= hi ? x : null; }
@@ -1704,13 +1881,21 @@ function cEgalisation(m){
    qu'une situation de match a créés aussi ; les autres buts d'après sont retirés et
    retirés au sort avec la consigne. Puis les buteurs sont repris parmi ceux qui sont
    **réellement** sur le terrain, puisque les changements ont pu bouger. */
+const C_ROUGE = { moins:.68, plus:1.42 };   // ce qu'on marque et ce qu'on encaisse à dix ; l'inverse pour ceux d'en face
 function cRejouerApres(m, t){
   const lam = m.lam || { n:1.35, e:1.35 }, fac = m.fac || { n:1, e:1 };
-  const reste = (90 - t) / 90;
+  // chaque rouge change le match à partir de sa minute, pas avant
+  const rouges = m.evs.filter(e => e.type === 'rouge'), bornes = [t, ...rouges.map(e => e.min).filter(x => x > t), 90].sort((a, b) => a - b);
+  let resteN = 0, resteE = 0;
+  for (let i = 0; i < bornes.length - 1; i++){
+    let n = 1, e = 1;
+    rouges.forEach(r => { if (r.min > bornes[i]) return; n *= r.nous ? C_ROUGE.moins : C_ROUGE.plus; e *= r.nous ? C_ROUGE.plus : C_ROUGE.moins; });
+    const d = (bornes[i + 1] - bornes[i]) / 90; resteN += d * n; resteE += d * e;
+  }
   m.evs = m.evs.filter(e => !(e.type === 'but' && !e.moment && e.min > t));
   const pris = new Set(m.evs.map(e => e.min));
   const minute = () => { for (let k = 0; k < 30; k++){ const x = ri(t + 1, 90); if (!pris.has(x)){ pris.add(x); return x; } } return ri(t + 1, 90); };
-  const bn = poisson(lam.n * reste * fac.n), be = poisson(lam.e * reste * fac.e);
+  const bn = poisson(lam.n * resteN * fac.n), be = poisson(lam.e * resteE * fac.e);
   for (let i = 0; i < bn; i++) m.evs.push({ min: minute(), type:'but', nous:true });
   for (let i = 0; i < be; i++) m.evs.push({ min: minute(), type:'but', nous:false, qui: buteurAdverse(m.adv) || m.adv.nom });
   m.evs.sort((a, b) => a.min - b.min);
@@ -1806,6 +1991,12 @@ function cEcrireMoment(m, min, o){
   const j = o.nom ? S.equipe.find(x => x.nom === o.nom) : null;
   if (j && o.joueur) bougerForme(j, o.joueur);
   if (j && o.vexe) j.rancune = Math.min(6, (j.rancune || 0) + o.vexe);
+  if (j && o.charge) j.charge = Math.min(C_CHARGE_MAX, (j.charge || 0) + o.charge);
+  if (j && o.casse && Math.random() < o.casse) j.casse = true;   // il finit le match, et l'infirmerie l'attend lundi
+  // et l'autre, celui à qui la décision coûte (`soif` : seulement s'il en avait besoin)
+  const a = o.autre && o.autreNom ? cJoueur(o.autreNom) : null;
+  if (a){ bougerForme(a, (o.autre.forme || 0) + (o.soifNom === a.nom ? o.autre.soif || 0 : 0));
+    if (o.autre.vexe) a.rancune = Math.min(6, (a.rancune || 0) + o.autre.vexe); }
 }
 function cChoisirMoment(i){
   const m = S.match, vue = m.moments[S.momentIdx];
@@ -1816,7 +2007,9 @@ function cChoisirMoment(i){
   const ent = o.ligneCle ? (S.lignes[o.ligneCle] - 50) * .004 : 0;
   const cle = `${def.id}/${i}`;
   const usee = Math.min(C_LASSE_PMAX, C_LASSE_P * cFoisVu(cle));
-  const p = clamp(o.p + (cAxe('banc') - 50) * C_BANC + ent + (S.tribune ? cStaffVal('adjoint', [-.03, -.015, 0], -.08) : 0) - usee
+  const nomO = o.qui || def.qui, tir = o.tireur ? cJoueur((nomO && nomO(vue.cx || {})) || '') : null;
+  const p = o.tireur ? clamp(o.p + (tir ? clamp((tir.niv - S.club.force) * .01, -.06, .06) + (tir.forme || 0) * .015 : 0), .4, .92)
+    : clamp(o.p + (cAxe('banc') - 50) * C_BANC * (o.duel ? .5 : 1) + (o.duel ? clamp((m.ecartForce || 0) * .012, -.15, .15) : 0) + ent + (S.tribune ? cStaffVal('adjoint', [-.03, -.015, 0], -.08) : 0) - usee
     + cStaffVal('analyste', [.06, .085, .105], 0), .1, .93);
   const reussi = Math.random() < p;
   cNoterOption(cle);
@@ -1835,14 +2028,17 @@ function cChoisirMoment(i){
     const l = cFaireFrais(m, vue.min);
     if (l.length) chgTxt = ' ' + l.map(x => `${x.e} pour ${x.s}`).join(', ') + '.';
   }
-  cEcrireMoment(m, vue.min, { ...iss, nom, par: !!o.par, parEux: o.eux ? o.eux(cx) : null });
+  if (o.dix && cx.dixE && cFaireDix(m, vue.min, cx)) chgTxt = ` ${cx.dixE} entre, ${cx.dixS} sort.`;
+  cEcrireMoment(m, vue.min, { ...iss, nom, autreNom: o.autre ? o.autre(cx) : null, soifNom: cx.soifNom, par: !!o.par, parEux: o.eux ? o.eux(cx) : null });
+  if (iss.fac){ m.fac = m.fac || { n:1, e:1 }; m.fac.n *= iss.fac.n; m.fac.e *= iss.fac.e; cRejouerApres(m, vue.min); }
   if (chgTxt) cReprendreButeurs(m, vue.min);
   const t = iss.t + chgTxt;
-  m.faits.push({ min: vue.min, titre: vue.titre, choix: o.l, t, ok: reussi });
+  const lib = (vue.opts[i] || vue.opts[0] || {}).l || (typeof o.l === 'string' ? o.l : '');
+  m.faits.push({ min: vue.min, titre: vue.titre, choix: lib, t, ok: reussi });
   // le film du match lit ces trois champs : sans eux, la ligne s'écrivait « 💨 — »
-  vue.choix = o.l; vue.txt = t; vue.reussi = reussi;
+  vue.choix = lib; vue.txt = t; vue.reussi = reussi;
   S.stats.decisions++;
-  jrn('moment', `${vue.titre} — « ${o.l} » : ${reussi ? 'ça marche' : 'ça ne marche pas'}.`);
+  jrn('moment', `${vue.titre} — « ${lib} » : ${reussi ? 'ça marche' : 'ça ne marche pas'}.`);
   // un but né d'une situation change le score des situations d'après
   cRevaliderMoments(m, vue.min);
   S.momentIdx++;
@@ -1850,6 +2046,24 @@ function cChoisirMoment(i){
 }
 
 /* ---------------- la fin du match ---------------- */
+/* Le gamin que tu as lancé est jugé sur son match, pas sur ta décision : avant, l'écran
+   annonçait « il a joué, et il a tenu » avant le coup d'envoi. */
+function cReglerEssai(m){
+  const e = S.essai; S.essai = null;
+  const j = e && cJoueur(e.nom), n = j && (m.notes || []).find(x => x.nom === e.nom);
+  if (!n) return [];
+  if (n.note >= 6.2){ j.niv = Math.max(j.niv, Math.min(j.niv + 1.3, j.pot || j.niv + 1.3)); bougerForme(j, 1.5);
+    return [{ up:true, t:`${e.nom} a tenu sa place. Il ne reviendra pas en arrière.` }]; }
+  if (n.note < 5.7){ bougerForme(j, -1.5); cBougerLigne(LIGNE_DU_POSTE[j.poste], -1.2);
+    return [{ up:false, t:`C'était trop tôt pour ${e.nom}${e.contre ? `, et ${e.contre} l'a regardé depuis le banc` : ''}.` }]; }
+  return [{ up:true, t:`${e.nom} a fait son match, ni plus ni moins. Il en redemandera.` }];
+}
+// depuis combien de matchs un attaquant ou un milieu n'a plus marqué
+function cCompterSecheresse(m){
+  (m.notes || []).forEach(x => { const j = cJoueur(x.nom);
+    if (!j || (j.poste !== 'A' && j.poste !== 'M')) return;
+    if (x.f && x.f.b) j.sec = 0; else if ((x.min || 90) >= 45) j.sec = (j.sec || 0) + 1; });
+}
 function cFinirMatch(){
   if (S.match.mer) return cFinMercredi(S.match);
   const m = S.match, res = m.bn > m.be ? 'V' : m.bn < m.be ? 'D' : 'N';
@@ -1877,7 +2091,10 @@ function cFinirMatch(){
   autresMatchs();
   m.res = res;                      // avant les notes : elles le lisent
   cNoterCompo(m);                   // avant les notes aussi : elles effacent le onze
+  const apres = cCompterParoles(m);
   notesEquipe(m);
+  apres.push(...cReglerEssai(m));
+  cCompterSecheresse(m);
   S.stats.j++; S.stats[res === 'V' ? 'v' : res === 'N' ? 'n' : 'd']++;
   S.stats.bp += m.bn; S.stats.bc += m.be;
   S.serie = [res, ...(S.serie || [])].slice(0, 5);
@@ -1932,6 +2149,7 @@ function cFinirMatch(){
      05/10, qui ne l'avait pas vu la première fois parce que ses aiguilles étaient
      écrites de mémoire au lieu d'être prises dans `MOTS`. */
   if (Math.abs(S.liens.supporters - g0.supporters) >= 2.4) mot('supporters', S.liens.supporters > g0.supporters, cDire('supporters'));
+  apres.forEach(x => mot('vestiaire', x.up, x.t));
   LIGNES.forEach(k => { if (Math.abs(S.lignes[k] - l0[k]) >= 1.4)
     mot('vestiaire', S.lignes[k] > l0[k], `${LIGNE_NOM[k]} : ${minuscule(direLigne(k))}`); });
   if (S.tribune) mot('presse', false, "Tu regarderas le prochain match depuis la tribune.");
@@ -1986,7 +2204,9 @@ function cApresMatch(){
   if (aCPetite('seminaires')) cBougerAxe('jeu', .12);
   userPetites(CPETITES);
   vivreEquipe();
+  S.equipe.forEach(j => { if (!j.casse) return; delete j.casse; if (dispoDe(j)) j.blesse = ri(1, 3); });
   cVivreCompo(S.semaine === 'repos'); S.compoSem = null;
+  cParoles().forEach(p => delete p.pause);
   /* Le gamin qui monte progresse tout seul ; les jeunes du chantier progressent plus
      vite quand on travaille avec eux : c'est le chantier qui remplace les individuels. */
   const ch = cCh();
@@ -2344,24 +2564,37 @@ const CARRETS = [
           dits:[{c:'foot',t:"💰 un club paiera 30 à 55 % de plus"},{c:'risk',t:"🏟️ le stade l'apprend, et n'aime pas ça"}] },
       })[id];
     }) },
-  { id:'agent', quand: () => S.journee >= 5, sujet: () => cCadre(),
-    titre:"L'agent de ton meilleur joueur",
-    texte: s => `« ${s} a un contrat qui finit. Il y a de l'intérêt. On fait quoi ? »`,
-    options:[
-      { l:"Promettre qu'il jouera tout", liens:{ direction:-4 }, formeSujet:2.5, axes:{ reseau:.6 },
-        dits:[{c:'foot', t:"👤 il reste, et il court"}, {c:'risk', t:"🏛️ la direction paiera la rallonge"}] },
-      { l:"Dire que personne n'est indispensable", liens:{ direction:5, presse:2 }, formeSujet:-3,
-        dits:[{c:'foot', t:"🏛️ la direction approuve"}, {c:'risk', t:"👤 il a entendu, et il a compris"}] },
-    ] },
-  { id:'jeune', quand: () => S.journee >= 4 && S.equipe.some(j => j.monte),
-    titre:"Le gamin pousse", sujet: () => (S.equipe.find(j => j.monte) || {}).nom || "Le gamin",
-    texte: s => `${s} a été le meilleur à l'entraînement toute la semaine. Tout le monde l'a vu.`,
-    options:[
-      { l:"Le lancer samedi", onze:true, jeune:4, ligne:-1.4, liens:{ presse:4 },
-        dits:[{c:'foot', t:"🌱 il franchit un palier"}, {c:'risk', t:"✊ un cadre perd sa place et le dit"}] },
-      { l:"Le faire attendre son tour", jeune:-2.5, ligne:1.8, liens:{ president:2 },
-        dits:[{c:'foot', t:"✊ la hiérarchie tient"}, {c:'risk', t:"🌱 il doutera de toi"}] },
-    ] },
+  /* IL VEUT TA PAROLE (28/12/2026) : elle remplace l'agent du meilleur joueur, dont la
+     promesse n'était vérifiée par rien. Voir « TA PAROLE » plus haut. */
+  { id:'agent', quand: () => !!cCandidatParole(),
+    sujet: () => (cCandidatParole() || {}).nom, cible: () => cCandidatParole(),
+    titre:"Il ferme la porte derrière lui",
+    texte: (s, c) => { const j = cJoueur(s), p = cJoueur(c.contre), f = (p || {}).forme || 0;
+      return `« Mon contrat finit en juin. Promets-moi que je joue, sinon je pars. » ${s} vaut ${sous(cValeurMarche(j))}, et libre il ne rapporterait rien. À son poste, il y a ${c.contre} : ${cMotEcart(c.d)}${f >= 1.5 ? ', et en forme' : f <= -1.5 ? ', mais en petite forme' : ''}.`
+        + (cCredit() < 45 ? ` Il sait que tu n'as pas toujours tenu parole : il en veut une de plus.` : ''); },
+    options:[],
+    opts: (s, c) => { const but = cCredit() < 45 ? C_PAROLE.but + 1 : C_PAROLE.but, g = cChanceGagne(s); return [
+      { l:`Lui promettre ${but} titularisations sur ${C_PAROLE.sur}`, parole:'oui',
+        dits:[{c:'foot', t:"✍️ tenue, il prolonge"}, {c:'risk', t:`🪑 ${c.contre} perd sa place, et peut vouloir partir`}, {c:'risk', t:"💔 trahie, le vestiaire l'apprend"}] },
+      { l:"« Gagne ta place »", parole:'gagne',
+        dits:[{c:'foot', t:"🪑 personne ne perd la sienne"}, {c: g >= .55 ? 'foot' : 'risk', t: g >= .6 ? "🤝 entre vous, ça passe bien" : g >= .4 ? "🎲 il peut le prendre dans les deux sens" : "😤 il risque de mal le prendre"}] },
+      { l:"Lui dire non, en face", parole:'non', formeSujet:-2.5, ligne:1.2,
+        dits:[{c:'foot', t:"✊ le vestiaire respecte"}, {c:'risk', t:"🚪 il partira sans doute libre en juin"}] },
+    ]; } },
+  /* Le gamin pousse QUELQU'UN dehors (28/12/2026), et il n'attendra pas toujours. */
+  { id:'jeune', quand: () => S.journee >= 4 && !!cGaminDehors(),
+    titre:"Le gamin pousse", sujet: () => (cGaminDehors() || {}).nom, cible: () => cGaminDehors(),
+    texte: (s, c) => { const p = cJoueur(c.contre) || {}, j = cJoueur(s) || {};
+      return `${s}, ${j.age} ans, a été le meilleur à l'entraînement toute la semaine. À son poste, il y a ${c.contre} : ${p.age} ans, ${p.nb ? `${p.nb} match${p.nb > 1 ? 's' : ''} cette saison, ` : ''}${cMotEcart(c.d)}.`
+        + (j.attendu >= 2 ? ` Tu lui as déjà demandé deux fois d'attendre.` : j.attendu ? ` Tu lui as déjà demandé une fois d'attendre.` : ''); },
+    options:[],
+    opts: (s, c) => { const n = (cJoueur(s) || {}).attendu || 0; return [
+      { l:`Le lancer samedi à la place ${cDe(c.contre)}`, onze:true, essai:true, jeune:1, liens:{ presse:3 },
+        dits:[{c:'foot', t:"🌱 s'il tient, il franchit un palier"}, {c:'risk', t:`🪑 ${c.contre} n'a rien fait pour sortir, et il t'en voudra`}] },
+      { l:"Lui demander d'attendre", attendre:true, jeune:-2.5, ligne:1,
+        dits:[{c:'foot', t:`✊ ${c.contre} garde sa place, et la hiérarchie tient`},
+          {c:'risk', t: n >= 2 ? "🚪 cette fois, il partira en juin" : n ? "🌱 il commence à regarder ailleurs" : "🌱 il doutera de toi"}] },
+    ]; } },
   { id:'blesse', quand: () => S.equipe.some(j => j.blesse > 0),
     titre:"L'infirmerie", sujet: () => (S.equipe.find(j => j.blesse > 0) || {}).nom || "Un joueur",
     texte: s => `Le médecin est clair : ${s} peut jouer samedi, mais pas sans risque.`,
@@ -2497,6 +2730,17 @@ function cCadre(){
   const l = S.equipe.filter(j => dispoDe(j)).sort((a, b) => b.niv - a.niv);
   return l.length ? l[0].nom : "Ton cadre";
 }
+// le gamin qui monte, s'il peut jouer et qu'il n'est pas déjà dans le onze de samedi
+function cGaminDehors(){
+  if (!S.compoSem) return null;
+  const onze = groupe().filter(x => S.compoSem.sam.includes(x.nom));
+  // celui qui monte d'abord ; s'il joue déjà, le meilleur des autres gamins du groupe
+  return (S.equipe || []).filter(j => (j.monte || j.age <= 21) && dispoDe(j) && !j.partJuin && j.poste !== 'G'
+      && !S.compoSem.sam.includes(j.nom) && !cParoles().some(p => p.nom === j.nom))
+    .sort((a, b) => (b.monte ? 1 : 0) - (a.monte ? 1 : 0) || b.niv - a.niv)
+    .map(j => { const p = cPayeur(j.nom, onze); return p && { nom:j.nom, contre:p.nom, d: p.niv - (j.niv + (j.forme || 0)) }; })
+    .find(x => x && x.d <= 14) || null;
+}
 function cOuvrirArrets(){
   let dispo = CARRETS.filter(a => { try { return a.quand(); } catch(e){ return false; } });
   const recents = S.recentArrets || [];
@@ -2526,7 +2770,7 @@ function cOuvrirArrets(){
   S.arret = { id:a.id, titre:a.titre, texte:a.texte(sujet, cible), sujet, cible,
     /* Une famille aux options calculées (`opts`) les range entières : elles sont des
        données, et le clic relit celle qu'on a vue. */
-    options: a.opts ? a.opts() : a.options.map(o => ({ l: typeof o.l === 'function' ? o.l(sujet, cible) : o.l, dits:o.dits })) };
+    options: a.opts ? a.opts(sujet, cible) : a.options.map(o => ({ l: typeof o.l === 'function' ? o.l(sujet, cible) : o.l, dits:o.dits })) };
   S.ecran = 'carret'; sauver(); rendre();
 }
 /* RIEN N'AMORTISSAIT LA RÉPÉTITION (le propriétaire, 13/10/2026, son journal à
@@ -2564,8 +2808,13 @@ function cChoisirArret(i){
   const o = a.opts ? (S.arret.options[i] || S.arret.options[0]) : (a.options[i] || a.options[0]);
   const sujet = S.arret.sujet;
   const cle = `${a.id}/${o.cibleAgent || i}`;
-  const suite = cAppliquer(o, sujet, S.arret.cible, cle);
-  if (o.onze != null) cForcerOnze(sujet, o.onze);
+  let suite = cAppliquer(o, sujet, S.arret.cible, cle);
+  if (o.onze != null){
+    const par = cForcerOnze(sujet, o.onze, (S.arret.cible || {}).contre);
+    if (o.essai) S.essai = { nom:sujet, contre:par };
+    if (o.essai && par){ const c = cJoueur(par); bougerForme(c, -1.5); c.rancune = Math.min(6, (c.rancune || 0) + 1.2);
+      suite = `${sujet} a pris la place ${cDe(par)}.`; }
+  }
   cNoterOption(cle);
   const lib = ((S.arret.options || [])[i] || {}).l || (typeof o.l === 'function' ? '' : o.l);
   S.semaineArret = { titre: a.titre, choix: lib, suite: suite || null };
@@ -2592,10 +2841,24 @@ function cAppliquer(o, sujet, cible, cle){
   if (o.formeSujet && qui) bougerForme(qui, o.formeSujet);
   if (o.soinSujet && qui){ qui.blesse = Math.max(qui.blesse, 3);
     suite = `${qui.nom} est arrêté trois semaines. On le reverra en forme.`; }
-  if (o.jeune){ const j = S.equipe.find(x => x.monte);
-    if (j){ if (o.jeune > 0){ j.niv += o.jeune * .3; bougerForme(j, 2.5);
-        suite = `${j.nom} a joué, et il a tenu. Il ne reviendra pas en arrière.`; }
-      else bougerForme(j, o.jeune); } }
+  if (o.jeune && qui) bougerForme(qui, o.jeune);
+  if (o.attendre && qui){ qui.attendu = (qui.attendu || 0) + 1;
+    if (qui.attendu >= 3){ qui.partJuin = S.annee; suite = `${qui.nom} n'a rien dit. Il partira libre en juin.`; }
+    else suite = `${qui.nom} a hoché la tête. ${qui.attendu > 1 ? 'La prochaine fois, il ne demandera plus.' : 'Il attendra.'}`; }
+  if (o.parole && qui){
+    qui.demande = S.annee;
+    if (o.parole === 'oui') suite = cPromettre(sujet, (cible || {}).contre);
+    else {
+      const bien = o.parole === 'gagne' && Math.random() < cChanceGagne(sujet);
+      const part = !bien && Math.random() < (o.parole === 'non' ? .55 : .7);
+      if (bien) bougerForme(qui, 2); else if (o.parole === 'gagne') qui.rancune = Math.min(6, (qui.rancune || 0) + 1.5);
+      if (part) qui.partJuin = S.annee;
+      suite = bien ? `${sujet} a souri. Il reste, et il va te le montrer à l'entraînement.`
+        : part ? `${sujet} ne prolongera pas : il partira libre en juin.${eraHasWinterMercato(S.annee) && S.journee < J_HIVER ? ' Cet hiver, il vaut encore quelque chose.' : ''}`
+        : `${sujet} a encaissé. Il reste, sans enthousiasme.`;
+      jrn('vestiaire', suite);
+    }
+  }
   if (o.risque && qui && Math.random() < o.risque){
     qui.blesse = ri(3, 6);
     suite = `${qui.nom} est ressorti au bout de vingt minutes. Un mois et demi.`;
@@ -2642,6 +2905,7 @@ function cAppliquer(o, sujet, cible, cle){
    ont produit » (le propriétaire, 21/09/2026). C'était la force de la 1.0 côté
    entraîneur·euse, et c'est le seul écran du mode qui ne demande rien. */
 function cFinSaison(){
+  cSolderParoles();
   const pos = cPlace(), N = S.ligue.equipes.length, div = S.division || 1;
   const atteint = pos <= S.objectif;
   /* Le verdict du président, en une seule formule pour qu'aucun écran ne puisse en
@@ -2733,7 +2997,7 @@ function cQuiVeutQuoi(){
     moy: moyDe(j), nb: j.nb || 0, forme: j.forme || 0, monte: !!j.monte }));
   const joue = l.filter(x => x.nb >= 6);
   const grandi = joue.filter(x => x.age <= 23).sort((a, b) => (b.moy || 0) - (a.moy || 0))[0] || null;
-  const part = l.filter(x => x.nb <= 3 && x.age >= 24).sort((a, b) => b.niv - a.niv)[0] || null;
+  const part = l.filter(x => x.nb <= 3 && !(cJoueur(x.nom) || {}).partJuin && x.age >= 24).sort((a, b) => b.niv - a.niv)[0] || null;
   const reste = joue.sort((a, b) => (b.moy || 0) - (a.moy || 0))[0] || null;
   return { grandi, part, reste };
 }
@@ -3278,10 +3542,12 @@ function cOuvrirEte(){
   S.podiumPasse = (S.division || 1) === 1 ? classementTrie().slice(0, 3).map(x => x.nom) : [];
   cSyncEffectif();
   const avantEte = (S.equipe || []).map(j => ({ nom:j.nom, poste:j.poste, age:j.age }));
+  const libres = cPartirLibres();
+  if (S.credit != null) S.credit += (60 - S.credit) * .25;   // on oublie, un peu
   promotionsRelegations();
   faireVivreLigue();
   cLireEffectif(true);
-  cNoterEte(avantEte);
+  cNoterEte(avantEte, libres);
   cGenererOffres();
   S.raccroche = 0;
   S.ecran = 'coffres'; sauver(); rendre();
@@ -3293,14 +3559,14 @@ function cOuvrirEte(){
    le centre qui comble. Le mode joueur·euse le lisait déjà (il compare le groupe de
    mai à celui d'août) ; ici `cLireEffectif()` l'avalait sans un mot. On garde la
    différence, pour l'écran du mercato et pour le journal. */
-function cNoterEte(avant){
+function cNoterEte(avant, libres = {}){
   const ici = new Set((S.equipe || []).map(j => j.nom));
   const avantNoms = new Set(avant.map(j => j.nom));
-  const partis = avant.filter(j => !ici.has(j.nom)).map(j => ({ ...j, age: j.age + 1 }));
+  const partis = avant.filter(j => !ici.has(j.nom)).map(j => ({ ...j, age: j.age + 1, ...(j.nom in libres ? { libre:true, vers: libres[j.nom] } : {}) }));
   const arrivees = (S.equipe || []).filter(j => !avantNoms.has(j.nom))
     .map(j => ({ nom:j.nom, poste:j.poste, age:j.age }));
   S.eteClub = { club: S.club.nom, partis, arrivees };
-  partis.forEach(j => jrn('mercato', j.age >= 33
+  partis.forEach(j => jrn('mercato', j.libre ? `${j.nom} part libre${j.vers ? ` à ${j.vers}` : " à l'étranger"}.` : j.age >= 33
     ? `${j.nom} met fin à sa carrière, à ${j.age} ans.`
     : `${j.nom} était en fin de contrat : il part à l'étranger.`));
   if (arrivees.length) jrn('mercato', `${etListe(arrivees.map(j => `${j.nom} (${j.age} ans)`))} ${
@@ -3800,6 +4066,7 @@ function cDemarrerSaison(){
   S.serie = []; S.vuArrets = {}; S.recentArrets = []; S.recentMoments = []; S.hiverFait = false;
   S.prepaFaite = false; S.prepa = null; S.prepaSuite = '';
   S.treveFaite = false; S.ctreve = null; S.avance = 0; S.bonusDossiers = 0;
+  S.paroles = []; S.essai = null;
   finSaisonPetites();
   S.stats = { j:0, v:0, n:0, d:0, bp:0, bc:0, decisions:0 };
   S.moi.an0 = { ...S.moi.base };

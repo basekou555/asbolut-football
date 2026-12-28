@@ -392,6 +392,9 @@ function aideEcran(){
       "🪫 : un joueur qui enchaîne les matchs. Il perd un peu de son niveau et se blesse plus. Un match sans jouer, une semaine de récupération ou la trêve le reposent.",
       "Un bon joueur qui ne commence jamais perd sa forme, et le vestiaire s'en ressent.",
       "Lancer les jeunes : ceux de vingt-deux ans ou moins que tu fais entrer progressent à chaque match, jusqu'à leur potentiel."] },
+    { t:"Ta parole", l:["Un joueur à qui tu as promis de jouer entre tout seul dans ton onze de samedi, à la place de celui que l'écran nomme. Tu peux dire « pas samedi », tant qu'il reste assez de matchs.",
+      "Seul le championnat compte, et un match où il est blessé ou suspendu ne compte pas.",
+      "Tenue, il prolonge et le vestiaire te croit plus. Trahie, il part libre en juin et le prochain demandera davantage."] },
     { t:"L'approche", l:["Elle reste jusqu'à ce que tu la changes : aucun clic de plus d'une semaine sur l'autre."] },
     { t:"Les chantiers", l:["Un chantier coûte un peu de fatigue et ne rapporte rien samedi.",
       "Tant qu'il est en construction, il ne rend presque rien ; une fois opérationnel, il paie à chaque match, et une séance de temps en temps suffit à le garder.",
@@ -940,7 +943,7 @@ function tuileEffHTML(x, o = {}){
     : `<span class="n">${x.moy == null ? '\u2014' : virg(x.moy)}</span>`;
   const etat = x.blesse ? ' \u{1FA7C}' : x.susp ? ' \u{1F7E5}' : x.boude ? ' \u{1F624}' : x.cuit ? ' \u{1FAAB}' : '';
   const t = `${o.poste ? `${esc(x.poste)} \u00b7 ` : ''}<span class="${ex ? 'ex' : ''}"${ex ? ' title="la saison passée"' : ''}>${ex ? x.prev.nb : (x.nb || 0)} m</span> \u00b7 ${x.age} ans`;
-  const qui = x.moi ? 'toi' : x.rival ? 'ton poste' : o.recrue ? 'recrue' : x.monte ? 'il monte' : '';
+  const qui = x.moi ? 'toi' : x.rival ? 'ton poste' : o.recrue ? 'recrue' : x.part ? 'part en juin' : x.monte ? 'il monte' : '';
   let bas = o.bas || '';
   if (!bas && S.mode === 'coach'){
     const j = (S.equipe || []).find(y => y.nom === x.nom);
@@ -1571,7 +1574,7 @@ function mvtHTML(l, sens){
       ? (m.de ? `arrive de ${esc(m.de)}${m.div && m.div !== (S.division || 1) ? ` (${esc(abrDivision(m.div))})` : ''}`
         : m.etranger ? "arrive de l'étranger" : 'sort du centre de formation')
       : (m.vers ? `part à ${esc(m.vers)}${m.div && m.div !== (S.division || 1) ? ` (${esc(abrDivision(m.div))})` : ''}`
-        : m.age >= 33 ? 'raccroche' : "part à l'étranger")}${m.somme ? ` · <b>${esc(m.somme)}</b>` : ''}</i></span>
+        : m.age >= 33 && !m.libre ? 'raccroche' : "part à l'étranger")}${m.somme ? ` · <b>${esc(m.somme)}</b>` : ''}</i></span>
   </div>`).join('')}</div>`;
 }
 function ecranMercato(){
@@ -1822,7 +1825,7 @@ function ecranCarriere(){
 }
 
 /* ---------------- le journal ---------------- */
-const JRN_ICO = { debut:'🎬', semaine:'🏋️', arret:'💬', moment:'⚡', match:'⚽', decouverte:'✨',
+const JRN_ICO = { debut:'🎬', vestiaire:'✊', semaine:'🏋️', arret:'💬', moment:'⚡', match:'⚽', decouverte:'✨',
   saison:'🗓️', ete:'☀️', offre:'📞', mercato:'🔁', division:'🪜', argent:'💰', vie:'🏡', fin:'🏁' };
 function ecranJournal(){
   // Groupé par journée, la plus récente en haut : la liste brute était un mur.

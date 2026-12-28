@@ -228,6 +228,18 @@ function cConnaitreAdvHTML(nom){
 /* LA COMPOSITION (27/12/2026) : une idée, et les noms que ça change. Elle reste jusqu'à
    ce qu'on la change, comme l'approche, donc elle n'ajoute aucun clic ; ce qui la remet
    en question, c'est la ligne des titulaires qui enchaînent. */
+/* Une parole donnée se tient ici, chaque semaine, et l'écran nomme celui qui la paie. */
+function cParolesHTML(sam){
+  return cParoles().map((p, i) => {
+    const j = cJoueur(p.nom), reste = p.sur - p.m, manque = p.but - p.faits, c = (sam.paroles || []).find(x => x.nom === p.nom);
+    const dedans = sam.onze.some(x => x.nom === p.nom);
+    const etat = !dispoDe(j) ? "Il ne peut pas jouer : le match ne comptera pas."
+      : p.pause ? (reste - 1 < manque ? "Sans lui samedi, ta parole est trahie." : `Pas samedi. Il en faudra ${manque} sur les ${reste - 1} suivants.`)
+      : c ? `Il prend la place ${cDe(c.contre)}, ${cMotEcart(cEcartJoueurs(c.contre, p.nom))}.` : dedans ? "Il est dans ton onze." : "Il n'a pas de place à prendre à son poste.";
+    return `<div style="margin-top:8px">🤝 <b>${esc(p.nom)} : ${p.faits} sur ${p.but}</b>, encore ${reste} match${reste > 1 ? 's' : ''} pour tenir parole. ${esc(etat)}
+      ${dispoDe(j) ? `<div class="tris" style="margin:4px 0 0"><button class="tri${p.pause ? '' : ' on'}" onclick="cParoleSamedi(${i}, true)">Il joue samedi</button><button class="tri${p.pause ? ' on' : ''}" onclick="cParoleSamedi(${i}, false)">Pas samedi</button></div>` : ''}</div>`;
+  }).join('');
+}
 function cCompoHTML(){
   const c = cCompoDe(), info = matchAnnexe(S.journee);
   const noms = l => etListe(l.map(x => x.nom));
@@ -244,6 +256,7 @@ function cCompoHTML(){
     ${!info ? ligne('', sam) : mer.inn.length || sam.inn.length ? ligne('Mercredi', mer) + ligne('Samedi', sam) : ''}
     ${sam.onze.length < 11 ? `<div>Il te manque un homme à un poste : un autre dépannera.</div>` : ''}
     ${rien ? `<div>${rien}</div>` : ''}
+    ${cParolesHTML(sam)}
     ${cuits.length ? `<div>🪫 ${cuits.length > 3 ? `${cuits.length} titulaires enchaînent, dont ${esc(noms(cuits.slice(0, 3)))}` : `${esc(noms(cuits))} enchaîne${cuits.length > 1 ? 'nt' : ''}`} : moins bon${cuits.length > 1 ? 's' : ''} samedi, et plus près de la blessure.</div>` : ''}
   </div>`;
 }
@@ -451,6 +464,8 @@ function ecranCBilan(){
         ves.reste.moy == null ? '' : `, ${virg(ves.reste.moy)} de moyenne`}.</p></div></div>` : ''}
     ${ves.part ? `<div class="bloc perdu"><span class="i">🚪</span><div><h4>Celui qui veut partir</h4>
       <p class="narr" style="margin:0">${esc(ves.part.nom)}, ${ves.part.age} ans, ${ves.part.nb} match${ves.part.nb > 1 ? 's' : ''}. Il n'attendra pas une saison de plus.</p></div></div>` : ''}
+    ${(l => l.length ? `<div class="bloc perdu"><span class="i">🚪</span><div><h4>Ils partent libres</h4>
+      <p class="narr" style="margin:0">${esc(etListe(l.map(j => j.nom)))}. Sans indemnité.</p></div></div>` : '')((S.equipe || []).filter(j => j.partJuin))}
     ${(S.vie && (S.vie.chantiers || []).length) ? `<div class="bloc"><span class="i">🏡</span><div>
       <h4>En dehors du terrain</h4><p class="narr" style="margin:0">${(S.vie.chantiers || []).map(x =>
         esc(x.nom) + (x.coule ? ' (a coulé)' : '')).join(' · ')}. <i>${esc(direProches())}</i></p></div></div>` : ''}
@@ -984,7 +999,7 @@ ${(() => { const f = S.finances; if (!f || f.club !== S.club.nom || !f.vu) retur
     const rien = !ete && !mien.length && !duCentre.length && !(m.centre || []).length
       && !(m.in || []).length && !(m.out || []).length && !autres.length;
     corps = `${ete ? `<h3>Pendant l'été</h3>
-      ${ete.partis.length ? mvtHTML(ete.partis.map(x => ({ ...x, somme: x.age >= 33 ? '' : 'fin de contrat, sans indemnité' })), 'out') : ''}
+      ${ete.partis.length ? mvtHTML(ete.partis.map(x => ({ ...x, somme: x.libre ? 'parti libre, sans indemnité' : x.age >= 33 ? '' : 'fin de contrat, sans indemnité' })), 'out') : ''}
       ${ete.arrivees.length ? mvtHTML(ete.arrivees, 'in') : ''}` : ''}
     ${mien.length ? `<h3>On t'a pris</h3>${mvtHTML(mien.map(x => ({ ...x, de: S.club.nom,
       somme: x.niv != null && x.age != null ? sous(cValeur(x.niv, x.age)) : '' })), 'out')}` : ''}

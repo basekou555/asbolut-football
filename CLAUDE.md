@@ -4976,6 +4976,36 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   47 % des faits, zéro libellé faux, score = film.
 - **À FAIRE ENSEMBLE** : la revue des arrêts et des situations de match, et leurs troisièmes options.
   Mesuré le 27/12 : 92 % des décisions du coach et 41 % de celles du joueur·euse n'ont que deux options.
+- **QUATRE DÉCISIONS OÙ QUELQU'UN D'AUTRE PAIE** (le propriétaire, 28/12/2026 : « il y a des joueurs qui
+  me demandent de leur promettre qu'ils vont jouer, sinon ils partent… un des aspects qui te fait
+  douter, c'est quand la décision, elle impacte aussi les autres », puis « ouais ça marche »).
+  - **La règle, qui vaut pour la suite** : ce qu'on maîtrise garde sa force, et **ce qui fait hésiter,
+    c'est à qui ça coûte, écrit avant le clic**. L'usure du geste et des chantiers, que j'avais
+    proposée, est **rejetée** (« toujours une bonne excuse pour pas que ça marche »).
+  - **La parole** (`S.paroles`, « TA PAROLE » dans `coach.js`) remplace l'arrêt de l'agent, dont la
+    promesse n'était vérifiée par rien. Un remplaçant demande 6 titularisations sur ses 8 prochains
+    matchs de championnat, 7 si on a déjà trahi (`S.credit`). Il entre seul dans le onze de samedi à la
+    place d'un homme nommé, on peut dire « pas samedi », la semaine affiche le compte. Tenue : il
+    prolonge. Trahie : il part libre en juin (`j.partJuin`, `cPartirLibres()`), le vestiaire l'apprend.
+    Celui qui a payé peut partir aussi. On peut vendre avant celui qui partira libre.
+  - **Le gamin** nomme celui qu'il pousse dehors ; il est jugé sur **sa note** (`cReglerEssai()`), plus
+    avant le coup d'envoi ; au troisième « attends », il part.
+  - **Le penalty** est réclamé par un attaquant ou un milieu qui ne marque plus (`j.sec`) ; la réussite
+    est celle du tireur (niveau, forme), pas celle du banc.
+  - **Le carton rouge affaiblit vraiment** (`C_ROUGE`, dans les deux sens) : la suite du match est
+    rejouée à dix, la situation arrive à chaque fois, et on choisit qui paie (un attaquant sacrifié ou
+    un milieu qui court pour deux et peut se blesser). Le mode joueur·euse n'est pas touché.
+  - **Mesuré**. À dix, 402 rouges : **1,35 fois** les buts encaissés prévus à onze et **0,76
+    fois** les buts marqués (avant, un rouge ne changeait presque rien). Promettre toujours, « gagne ta place »
+    toujours, refuser toujours : **1,13 / 1,20 / 1,11** point par match (± 0,05), donc aucune réponse
+    évidente ; refuser coûte cinq fois plus de départs libres que promettre (33 contre 7 sur 96
+    saisons). 128 carrières de deux saisons : **1,11 contre 1,10** point par match avant. Renvois : 82
+    contre 65 sur 256 saisons, un écart trop petit pour conclure. Score = film 0 écart, 0 but hors du
+    terrain, 0 texte cassé. Aucune migration.
+  - **Limites** : une parole se tient presque toujours si on ne dit jamais « pas samedi » (89 sur 95) ;
+    le prix est chez l'autre. « Le faire jouer » (le blessé) ne met toujours pas le blessé dans le onze.
+  - **La suite convenue** : la boutique où ton staff reste des gens (idée approuvée), puis le début de
+    partie. Et côté joueur·euse, le geste deviendra un choix « pour toi », sans rater plus souvent.
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).

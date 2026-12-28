@@ -4772,7 +4772,7 @@ function effectifTrie(){
     niv:j.niv, val: vaut(j),
     moy: moyDe(j), res: moyReserve(j), nbR: j.nbR || 0,
     b:j.sB || 0, p:j.sP || 0, ja:j.sJ || 0, ro:j.sRC || 0, min:j.sMin || 0, prev: j.prev || null,
-    cle: LIGNE_DU_POSTE[j.poste], monte: !!j.monte,
+    cle: LIGNE_DU_POSTE[j.poste], monte: !!j.monte, part: !!j.partJuin,
     blesse: j.blesse > 0, susp: j.susp > 0, boude: (j.rancune || 0) > 1.5,
     cuit: S.mode === 'coach' && (j.charge || 0) >= C_CUIT }));
   if (S.mode !== 'coach'){
