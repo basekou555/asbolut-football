@@ -333,7 +333,7 @@ const LIEN_ICO = { coach:"🎽", vestiaire:"✊", club:"🏟️", supporters:"�
 function topHTML(){
   // hors saison, la journée et le classement sont ceux de l'année d'avant : on ne
   // les affiche pas, on dit où on en est vraiment
-  const hors = { ete:"L'été", offres:'Les offres', mercato:'Mercato', vie:'Ta vie', carriere:'Fin de carrière' }[S.ecran];
+  const hors = { ete:"L'été", offres:'Les offres', mercato:'Mercato', vie:'Ta vie', carriere:'Fin de carrière', journal:'Le journal' }[S.ecran];
   const pos = hors ? 0 : maPlace();
   return `<div class="top">
     <div><div class="who">${esc(S.moi.nom)}</div>
@@ -408,6 +408,10 @@ function aideEcran(){
     "Elles arrivent une à la fois. Refuser la fait disparaître : la suivante peut être pire, ou ne pas venir.",
     "Négocier : une seule tentative par offre.",
     "🤝 ou ❤️ en tête : l'offre que ton agent est allé chercher, là où tu lui as dit de chercher pendant la saison. Les autres arrivent comme d'habitude."] }];
+  if (e === 'journal') return [{ t:"Le journal", l:[
+    "Une saison par bloc, la dernière en haut. Touche une saison pour l'ouvrir.",
+    "Les boutons du haut choisissent ce que tu cherches, dans toutes les saisons à la fois. « Tout » ajoute aussi tes séances.",
+    "Dans une saison, le plus récent est en haut."] }];
   if (e === 'cmercato' && typeof cAideMercato === 'function') return cAideMercato();
   if (e === 'coffres') return [{ t:"Les moyens d'un club", l:[
     "Transferts : l'argent qu'il te donnerait pour recruter cet été, avec le président et la direction que tu trouverais en arrivant.",
@@ -1394,7 +1398,7 @@ function ecranBilan(){
           S.selec.buts ? `, ${S.selec.buts} but${S.selec.buts > 1 ? 's' : ''}` : ''}${
           S.selec.notes.length ? `, ${virg(Math.round(S.selec.notes.reduce((a, b) => a + b, 0) / S.selec.notes.length * 10) / 10)} de moyenne` : ''}. ${
           S.selec.dedans ? "Tu es toujours dans leurs plans." : "Ils ne t'ont pas gardé."}</p></div></div>` : ''}
-    ${carriereHTML()}
+    ${parcoursHTML()}
     <div class="btn-row"><button class="btn ghost" onclick="ouvrirJournal()">📓 Le journal</button>
       <button class="btn" onclick="ouvrirEte()">L'été →</button></div>
   </div>
@@ -1402,14 +1406,41 @@ function ecranBilan(){
 }
 
 /* ---------------- la trêve ---------------- */
-/* Ce que ta carrière a déjà laissé : la ligne qui donne envie d'une saison de plus. */
-function carriereHTML(){
+/* LE PARCOURS, UNE LIGNE PAR SAISON, DANS LES DEUX MODES (le propriétaire, 28/12/2026 :
+   « dans la page de l'été où on a les propositions de club, tu peux remettre le
+   parcours aussi ? »). Une seule fabrique : le bilan, les offres, la fin de carrière et
+   les titres du journal lisent les mêmes lignes. */
+function trophees(a){
+  return `${a.pos === 1 && a.div !== 2 && !a.vire && !a.parti ? ' 🏆' : ''}${a.coupe ? ' 🏅' : ''}${a.euro ? ' ⭐' : ''}`;
+}
+const drapeauDe = a => a.pays && a.pays !== 'FR' ? (PAYS[a.pays] || {}).dr + ' ' : '';
+const saisonCourte = an => `${String(an).slice(2)}-${String(an + 1).slice(2)}`;
+function ligneSaison(a){
+  const coach = S.mode === 'coach';
+  const place = a.pos ? rangOrd(a.pos) + (a.div === 2 ? ' D2' : '') : '';
+  const dit = coach
+    ? [`${a.v}V ${a.n}N ${a.d}D`, `objectif ${rangOrd(a.objectif)}`, a.vire ? 'remercié en route' : a.parti ? `parti à la ${a.journee}ᵉ journée` : '']
+    : [place, `${a.matchs} match${a.matchs > 1 ? 's' : ''}`, a.buts ? `${a.buts} but${a.buts > 1 ? 's' : ''}` : ''];
+  return `<div><span class="p">${saisonCourte(a.annee)}</span>
+    <span>${drapeauDe(a)}${esc(a.club)}${trophees(a)} <i>${dit.filter(Boolean).join(' · ')}</i></span>
+    <span class="n">${coach ? place : a.note == null ? '—' : virg(a.note)}</span></div>`;
+}
+function parcoursLignes(){
+  return `<div class="notes parcours">${((S.carriere && S.carriere.annees) || []).map(ligneSaison).join('')}</div>`;
+}
+function parcoursHTML(ouvert){
   const c = S.carriere;
-  if (!c || !c.saisons) return '';
-  const moy = moyCarriere();
-  return `<div class="sit"><div><span class="k">La carrière</span><span class="p">${c.saisons} saison${c.saisons > 1 ? 's' : ''} · ${c.matchs} matchs · ${c.buts} but${c.buts > 1 ? 's' : ''}${moy == null ? '' : ` · ${virg(Math.round(moy * 100) / 100)} de moyenne`}</span></div>
-    ${c.titres ? `<div><span class="k">Les titres</span><span class="p">${c.titres} championnat${c.titres > 1 ? 's' : ''}</span></div>` : ''}
-    <div><span class="k">Les clubs</span><span class="p">${esc(c.clubs.join(', '))}</span></div></div>`;
+  if (!c || !(c.annees || []).length) return '';
+  const nb = (n, m) => n ? `${n} ${m}${n > 1 ? 's' : ''}` : '';
+  const moy = S.mode === 'coach' ? null : moyCarriere();
+  const bas = S.mode === 'coach'
+    ? [c.virages ? `${c.virages} fois remercié` : 'jamais remercié']
+    : [`${c.matchs} matchs`, nb(c.buts, 'but'), nb(c.passes, 'passe') && nb(c.passes, 'passe') + ' déc.',
+      moy == null ? '' : `${virg(Math.round(moy * 100) / 100)} de moyenne`];
+  return `<details class="fold"${ouvert ? ' open' : ''}><summary>Ton parcours <i>${[nb(c.saisons, 'saison'), nb(c.clubs.length, 'club'),
+      nb(c.titres, 'titre'), nb(c.coupes, 'coupe'), c.europes ? `${c.europes} Europe${c.europes > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ')}</i></summary>
+    ${parcoursLignes()}
+    <p class="sub" style="margin:6px 0 0">${bas.filter(Boolean).join(' · ')}</p></details>`;
 }
 function ecranEte(){
   return `<div class="card">
@@ -1510,7 +1541,7 @@ function ecranOffres(){
       : `${esc(S.club.nom)} n'a pas prolongé, et aucun club n'est venu. Il va falloir trouver autre chose.`}</p>
     ${situationTete()}
     <div class="btn-row"><button class="btn" onclick="finCarriere('personne')">Arrêter là</button></div>
-  </div>`;
+  </div>${parcoursHTML(true)}${liensJournal()}`;
   /* Sous contrat, deux onglets : le club qui appelle (une offre à la fois, comme
      avant) et ton club. Sans appel, on est directement chez ton club. */
   const onglets = !S.libre && ent ? `<div class="tris">
@@ -1538,7 +1569,7 @@ function ecranOffres(){
     <p class="sub">${ent ? `L'offre de ${esc(ent.nom)} est dans l'autre onglet : rester, c'est la laisser.` : "Si tu restes, c'est à ce prix-là."}</p>
     <div class="btn-row"><button class="btn" onclick="resterAuClub()">Rester à ${esc(o.nom)}</button></div>
     ${raccrocherHTML('raccrocher')}
-  </div>`;
+  </div>${parcoursHTML(true)}${liensJournal()}`;
   }
   const club = S.libre ? null : offreClub();
   return `<div class="card">
@@ -1561,7 +1592,7 @@ function ecranOffres(){
       <button class="btn ghost" onclick="passerOffre()">Refuser</button>
       <button class="btn" onclick="signerOffre()">Signer</button></div>
     ${raccrocherHTML('raccrocher')}
-  </div>`;
+  </div>${parcoursHTML(true)}${liensJournal()}`;
 }
 /* ================== L'ÉCRAN DU MERCATO ==================
    Le mercato d'un joueur n'est pas un marché qu'on opère, c'est un marché qu'on
@@ -1813,10 +1844,7 @@ function ecranCarriere(){
     ${meilleure ? `<div class="bloc gagne"><span class="i">⭐</span><div><h4>Ta saison</h4>
       <p class="narr" style="margin:0">${meilleure.annee}-${meilleure.annee + 1} à ${esc(meilleure.club)} : ${meilleure.matchs} matchs, ${meilleure.buts} but${meilleure.buts > 1 ? 's' : ''}${meilleure.note == null ? '' : `, ${virg(meilleure.note)} de moyenne`}${meilleure.pos ? ` — ${meilleure.pos}ᵉ du championnat` : ''}.</p></div></div>` : ''}
     <h3>Saison par saison</h3>
-    <div class="notes">${(c.annees || []).map(a => `<div>
-      <span class="p">${String(a.annee).slice(2)}</span>
-      <span>${a.pays && a.pays !== 'FR' ? (PAYS[a.pays] || {}).dr + ' ' : ''}${esc(a.club)} <i>${a.matchs} m·${a.buts} b${a.pos ? ` · ${a.pos}ᵉ` : ''}</i>${a.pos === 1 ? ' 🏆' : ''}${a.coupe ? ' 🏅' : ''}${a.euro ? ' ⭐' : ''}</span>
-      <span class="n">${a.note == null ? '—' : virg(a.note)}</span></div>`).join('')}</div>
+    ${parcoursLignes()}
     <p class="sub">Les clubs : ${esc((c.clubs || []).join(', ')) || '—'}.</p>
     ${(c.pays || []).length > 1 ? `<p class="sub">Les pays : ${(c.pays || [])
       .map(p => `${(PAYS[p] || {}).dr || ''} ${esc(nomPays(p).replace(/^(la |l')/, ''))}`).join(' · ')}.</p>` : ''}
@@ -1828,35 +1856,67 @@ function ecranCarriere(){
 }
 
 /* ---------------- le journal ---------------- */
+/* LE JOURNAL SE FEUILLETTE PAR SAISON (le propriétaire, 28/12/2026 : « le journal, il
+   est très très dense, c'est compliqué de retrouver les infos »). Mesuré : 170 lignes
+   par saison, dont les trois quarts sont des séances, des faits de match et des scores.
+   Une saison est un bloc replié dont le titre est la ligne du parcours, et un filtre
+   choisit ce qu'on y cherche ; au départ, seulement ce qui a changé la carrière. */
 const JRN_ICO = { debut:'🎬', vestiaire:'✊', semaine:'🏋️', arret:'💬', moment:'⚡', match:'⚽', decouverte:'✨',
-  saison:'🗓️', ete:'☀️', offre:'📞', mercato:'🔁', division:'🪜', argent:'💰', vie:'🏡', fin:'🏁' };
+  saison:'🗓️', ete:'☀️', offre:'📞', mercato:'🔁', division:'🪜', argent:'💰', vie:'🏡', fin:'🏁',
+  club:'🧢', coach:'📋', coupe:'🏅', euro:'⭐', trophee:'🏆', selection:'🎽', pays:'🧳', poste:'🎯', treve:'❄️' };
+const JRN_FILTRES = [
+  { id:'essentiel', t:"L'essentiel", k:['debut', 'saison', 'offre', 'pays', 'division', 'trophee', 'poste', 'coach', 'fin'] },
+  { id:'matchs', t:"Résultats", k:['match', 'coupe', 'euro', 'trophee', 'selection'] },
+  { id:'choix', t:"Choix", k:['arret', 'vestiaire', 'ete', 'treve'] },
+  { id:'terrain', t:"En match", k:['moment'] },
+  { id:'mercato', t:"Mercato", k:['mercato', 'club', 'offre'] },
+  { id:'vie', t:"Argent et vie", k:['argent', 'vie'] },
+  { id:'tout', t:"Tout", k:null }];
+/* Une façon de regarder, pas une donnée de carrière : hors de la sauvegarde. */
+let jrnFiltre = 'essentiel';
+function filtrerJournal(id){ jrnFiltre = id; rendreSurPlace(); }
+/* La ligne de journal sans ce que la colonne de gauche dit déjà. */
+const jrnTexte = x => esc(String(x.txt || '').replace(/^J\d+ · /, ''));
+function jrnTitre(annee){
+  const l = ((S.carriere && S.carriere.annees) || []).filter(a => a.annee === annee);
+  const der = l[l.length - 1];
+  if (!der) return annee === S.annee ? `${esc(S.club.nom)} <i>en cours</i>` : '';
+  const clubs = l.map(a => a.club).filter((x, i, t) => t.indexOf(x) === i);
+  return `${clubs.map(esc).join(' → ')}${l.map(trophees).join('')} <i>${der.vire ? 'remercié' : der.pos ? rangOrd(der.pos) + (der.div === 2 ? ' D2' : '') : ''}</i>`;
+}
 function ecranJournal(){
-  // Groupé par journée, la plus récente en haut : la liste brute était un mur.
-  const par = [];
-  S.journal.forEach(x => {
-    const cle = x.annee + '·' + x.j;
-    let g = par.find(y => y.cle === cle);
-    if (!g){ g = { cle, annee:x.annee, j:x.j, lignes:[] }; par.push(g); }
-    g.lignes.push(x);
+  const f = JRN_FILTRES.find(x => x.id === jrnFiltre) || JRN_FILTRES[0];
+  const ans = [];
+  (S.journal || []).forEach(x => {
+    let g = ans.find(y => y.annee === x.annee);
+    if (!g){ g = { annee:x.annee, jours:[] }; ans.push(g); }
+    if (f.k && !f.k.includes(x.type)) return;
+    /* Un paquet par journée, dans l'ordre où c'est arrivé : l'été d'avant et l'été
+       d'après portent le même numéro, donc on ne regroupe que ce qui se suit. */
+    const j = x.j > JOURNEES ? 'été' : 'J' + x.j;
+    let d = g.jours[g.jours.length - 1];
+    if (!d || d.j !== j){ d = { j, l:[] }; g.jours.push(d); }
+    d.l.push(x);
   });
-  par.reverse();
-  return `<div class="card">
-    <div class="step">Tout ce qui est arrivé, dans l'ordre</div>
+  ans.reverse();
+  return `<div class="card no-sticky">
     <h2>Le journal</h2>
-    <p class="sub">C'est la seule mémoire du jeu : le bilan, la fin de carrière et le classement de tes parties en sortent.</p>
-    ${par.map(g => `<h3>${g.lignes.every(x => x.type === 'saison')
-        ? `Fin de saison ${g.annee}-${g.annee + 1}`
-        : g.lignes.every(x => x.type === 'debut') ? `${g.annee} · le départ`
-        : `${g.annee}-${g.annee + 1} · ${ordinal(Math.min(g.j, JOURNEES))} journée`}</h3>
-      <div class="jrn">${g.lignes.map(x =>
-        `<div><span>${JRN_ICO[x.type] || '•'}</span><span>${esc(x.txt)}</span></div>`).join('')}</div>`).join('')}
+    <div class="tris">${JRN_FILTRES.map(x =>
+      `<button class="tri${x.id === f.id ? ' on' : ''}" onclick="filtrerJournal('${x.id}')">${x.t}</button>`).join('')}</div>
+    ${ans.map((g, i) => {
+      const n = g.jours.reduce((a, d) => a + d.l.length, 0);
+      return `<details class="fold saison"${i === 0 ? ' open' : ''}><summary><b>${saisonCourte(g.annee)}</b> ${jrnTitre(g.annee)}</summary>
+        ${n ? `<div class="jrn">${g.jours.slice().reverse().map(d => d.l.map((x, k) =>
+          `<div><span class="d">${k ? '' : d.j}</span><span>${JRN_ICO[x.type] || '•'}</span><span>${jrnTexte(x)}</span></div>`).join('')).join('')}</div>`
+          : `<p class="sub" style="margin:0">Rien de ce côté-là cette saison.</p>`}</details>`;
+    }).join('')}
     <div class="btn-row"><button class="btn" onclick="fermerJournal()">Revenir</button></div>
     <p class="sub" style="margin:12px 0 0">Les coulisses : <a href="labo.html" style="color:var(--gold-dim)">le banc d'essai</a>,
       qui rejoue des saisons en accéléré pour vérifier qu'aucune option n'écrase les autres.</p>
   </div>`;
 }
 let RETOUR = 'semaine';
-function ouvrirJournal(){ RETOUR = S.ecran; S.ecran = 'journal'; rendre(); }
+function ouvrirJournal(){ jrnFiltre = 'essentiel'; RETOUR = S.ecran; S.ecran = 'journal'; rendre(); }
 function fermerJournal(){ S.ecran = RETOUR; rendre(); }
 
 function recommencer(){

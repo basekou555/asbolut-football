@@ -11,7 +11,7 @@
 function cTopHTML(){
   const hors = { cbilan:"Le bilan", cvire:"La porte", coffres:"Les offres",
     cmercato:"Mercato", cvie:"La vie", cprepa:"Pr\u00e9paration",
-    ccarriere:"Fin du parcours", cappel:"Un appel" }[S.ecran];
+    ccarriere:"Fin du parcours", cappel:"Un appel", journal:"Le journal" }[S.ecran];
   const pos = hors ? 0 : cPlace();
   return `<div class="top">
     <div><div class="who">${esc(S.moi.nom)}</div>
@@ -470,7 +470,7 @@ function ecranCBilan(){
     ${(S.vie && (S.vie.chantiers || []).length) ? `<div class="bloc"><span class="i">🏡</span><div>
       <h4>En dehors du terrain</h4><p class="narr" style="margin:0">${(S.vie.chantiers || []).map(x =>
         esc(x.nom) + (x.coule ? ' (a coulé)' : '')).join(' · ')}. <i>${esc(direProches())}</i></p></div></div>` : ''}
-    ${cCarriereHTML()}
+    ${parcoursHTML()}
     <div class="btn-row"><button class="btn ghost" onclick="ouvrirJournal()">📓 Le journal</button>
       <button class="btn" onclick="cOuvrirEte()">L'été →</button></div>
   </div>
@@ -497,15 +497,6 @@ function cMotStaffF(d){
   return p < 3 ? "L'enveloppe du staff ne bouge pas."
     : d > 0 ? `L'enveloppe du staff grandit de ${p} %.` : `L'enveloppe du staff se resserre de ${p} %.`;
 }
-function cCarriereHTML(){
-  const c = S.carriere; if (!c || !c.annees.length) return '';
-  return `<details class="fold"><summary>Ton parcours</summary><div class="notes">
-    ${c.annees.map(a => `<div><span class="p">${String(a.annee).slice(2)}</span>
-      <span>${esc(a.club)} <i>${a.v}V ${a.n}N ${a.d}D · objectif ${cOrd(a.objectif)}${a.vire ? ' · remercié en route' : a.parti ? ` · parti à la ${a.journee}ᵉ journée` : ''}</i>${a.pos === 1 && a.div === 1 && !a.vire ? ' 🏆' : ''}${a.coupe ? ' 🏅' : ''}${a.euro ? ' ⭐' : ''}</span>
-      <span class="n">${a.pos}ᵉ</span></div>`).join('')}
-  </div><p class="sub">${c.saisons} saison${c.saisons > 1 ? 's' : ''} · ${c.titres} titre${c.titres > 1 ? 's' : ''} · ${c.coupes} coupe${c.coupes > 1 ? 's' : ''} · ${c.virages || 0} fois remercié${(c.virages || 0) > 1 ? '' : ''}.</p></details>`;
-}
-
 /* ---------------- la porte ---------------- */
 /* C'EST LE « NE PAS JOUER » DE L'ENTRAÎNEUR·EUSE, et donc la vraie tension du mode.
    Le propriétaire avait fait fermer l'impasse côté joueur·euse le 27/09 (« je sais
@@ -528,7 +519,7 @@ function ecranCVire(){
       : `Ton contrat finissait en juin : le club te paie jusque-là, rien de plus.`}</p>
     <div class="btn-row"><button class="btn ghost" onclick="ouvrirJournal()">📓 Le journal</button>
       <button class="btn" onclick="cApresVirage()">La suite →</button></div>
-  </div>${cCarriereHTML()}`;
+  </div>${parcoursHTML()}`;
 }
 
 /* ---------------- les offres ---------------- */
@@ -541,13 +532,13 @@ function ecranCOffres(){
     ${negoDitHTML()}${agentEchecHTML()}
     <p class="narr">Tu as regardé la préparation des autres à la télévision.</p>
     <div class="btn-row"><button class="btn" onclick="cFinCarriere('personne n\'a rappelé')">Voir ce qu'il restera</button></div>
-  </div>` : `<div class="card">
+  </div>${parcoursHTML(true)}${liensJournal()}` : `<div class="card">
     <div class="step">L'été</div><div class="big-ico">📵</div>
     <h2>Plus d'autre proposition</h2>
     ${negoDitHTML()}${agentEchecHTML()}
     <p class="narr">Il te reste ton banc. Tu repars pour une saison à ${esc(S.club.nom)}.</p>
     <div class="btn-row"><button class="btn" onclick="cResterAuClub()">Rester à ${esc(S.club.nom)}</button></div>
-  </div>`;
+  </div>${parcoursHTML(true)}${liensJournal()}`;
   const reste = (S.offres || []).length - (S.offreIdx || 0) - 1;
   /* SOUS CONTRAT, TOUTES LES OFFRES SE VOIENT (le propriétaire, 21/12/2026 : « j'ai
      qu'une seule offre de club à l'intersaison »). L'écran montrait la première avec
@@ -591,7 +582,7 @@ function ecranCOffres(){
     <p class="sub">${autres ? "Les autres clubs sont dans les onglets : signer ici, c'est les laisser." : "Si tu restes, c'est à ce prix-là."}</p>
     <div class="btn-row"><button class="btn" onclick="cSignerOffre()">Rester à ${esc(o.nom)}</button></div>
     ${raccrocherHTML('cRaccrocher')}
-  </div>${liensJournal()}`;
+  </div>${parcoursHTML(true)}${liensJournal()}`;
   }
   return `<div class="card">
     <div class="step">L'été · ${S.libre ? 'une proposition' : etape}</div>
@@ -622,7 +613,7 @@ function ecranCOffres(){
       ${S.libre ? `<button class="btn ghost" onclick="cPasserOffre()">Refuser</button>` : ''}
       <button class="btn" onclick="cSignerOffre()">Signer à ${esc(o.nom)}</button></div>
     ${raccrocherHTML('cRaccrocher')}
-  </div>${liensJournal()}`;
+  </div>${parcoursHTML(true)}${liensJournal()}`;
 }
 /* Tout ce qu'un club te demandera, pas seulement le championnat (le propriétaire,
    22/12/2026 : « dans les offres des autres clubs, qu'on ait les objectifs »). */
@@ -1217,7 +1208,8 @@ function ecranCCarriere(){
     </div>
     ${cVieFinaleHTML()}
     ${gensFinalHTML()}
-    ${cCarriereHTML()}
+    <h3>Saison par saison</h3>
+    ${parcoursLignes()}
     <p class="sub">Les clubs : ${esc(c.clubs.join(', ')) || '—'}.</p>
     ${(c.pays || []).length > 1 ? `<p class="sub">Les pays : ${(c.pays || [])
       .map(p => `${(PAYS[p] || {}).dr || ''} ${esc(nomPays(p).replace(/^(la |l')/, ''))}`).join(' · ')}.</p>` : ''}

@@ -5043,6 +5043,19 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   - **Limites** : l'attaché de presse, l'agent, l'avocat et le conseiller n'ont qu'un nom et une trace, pas
     de situation à eux ; dans un petit club, le coach n'a qu'une ou deux personnes, donc peu d'histoires.
   - **La suite convenue** : le début de partie, puis le geste du joueur·euse en choix « pour toi ».
+- **LE PARCOURS SUR LA PAGE DES OFFRES, ET UN JOURNAL QUI SE FEUILLETTE** (le propriétaire, 28/12/2026 :
+  « dans la page de l'été où on a les propositions de club, tu peux remettre le parcours aussi ? Le
+  journal, il est très très dense, c'est compliqué de retrouver les infos »).
+  - **`parcoursHTML(ouvert)`** (ecrans.js) est commun aux deux modes : une ligne par saison (club, place,
+    trophées, bilan ou note), les totaux dans le titre. Ouvert sous les offres, replié au bilan de
+    saison ; les fins de carrière lisent les mêmes lignes (`parcoursLignes()`). Il remplace
+    `carriereHTML()` et `cCarriereHTML()`.
+  - **Le journal** : une saison par bloc replié, titrée comme le parcours, la dernière ouverte. Un filtre
+    (`JRN_FILTRES`, hors sauvegarde) : l'essentiel (au départ), résultats, choix, en match, mercato, vie,
+    tout. Mesuré : une saison fait 170 lignes, dont les trois quarts sont des séances, des faits de match
+    et des scores ; l'essentiel en garde quatre ou cinq.
+  - Corrigé au passage : ouvert l'été, le journal affichait en tête un classement faux (la ligue d'après),
+    et une première place en D2 portait un 🏆 au bilan de carrière du joueur·euse.
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
