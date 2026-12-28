@@ -580,18 +580,6 @@ function cObjectifsTexte(){
   if (S.objEuro != null) p.push(`${S.objEuro === 1 ? 'sortir des poules' : 'au moins ' + C_MOT_EURO[S.objEuro]} en Europe`);
   return p.length > 1 ? p.slice(0, -1).join(', ') + ' et ' + p[p.length - 1] : p[0];
 }
-/* CE QU'ON PAIE UN BANC. Mesuré avant de toucher à la formule, une carrière entière :
-   un entraîneur gagnait **2 à 25 k€ par an**, et son compte finissait à 93 k€ après
-   vingt-cinq saisons. La cause est une réutilisation abusive : `salaireDe()` est la
-   courbe d'un **joueur**, convexe parce qu'un très bon joueur vaut dix fois un bon
-   (`((niv-45)/30)^2,6`), et on lui passait la **force d'un club** — or un club de
-   seconde division vaut 45, c'est-à-dire le pied de la courbe, c'est-à-dire rien.
-   Un banc ne se paie pas comme une star : il se paie au standing du club, plus ce
-   qu'on a déjà gagné. D'où une courbe à soi, en millions de 2015 : 0,22 en D2,
-   0,6 pour un milieu de Ligue 1, 2,7 pour un grand de France, 5,9 pour un grand
-   d'Europe. Le palmarès vaut jusqu'à 80 % de plus — c'est ce qui rend un vainqueur
-   cher, et c'est la seule chose du métier qui s'accumule. */
-const C_SAL_BASE = .22, C_SAL_PENTE = 10.5, C_SAL_HAUT = .8;
 /* `pays` est facultatif : sans lui on lit celui où tu entraînes. */
 /* LE BANC SE PAIE EN PART DE LA MASSE SALARIALE (le propriétaire, 23/12/2026 : « tu me
    recommandes quoi pour le salaire des coachs dans les petits clubs ? »). La courbe à soi
@@ -607,25 +595,6 @@ function cSalaireDe(force, div, presse, pays){
   const part = C_PART_MASSE + Math.min(C_PART_PALMARES, (c.titres || 0) * .005 + (c.coupes || 0) * .002);
   const x = masse * part * clamp(1 + ((presse == null ? 50 : presse) - 50) * .006, .8, 1.15);
   return Math.round(Math.max(1.2 * salaireMin(div || 1, 40, pays || S.pays || 'FR'), x) * 1000) / 1000;
-}
-/* L'ancienne courbe, gardée pour mémoire et pour comparer : elle n'est plus appelée. */
-function cSalaireAncien(force, div, presse, pays){
-  const era = typeof eraForYear === 'function' ? eraForYear(S.annee) : { marketSize:1 };
-  const c = S.carriere || { titres:0, coupes:0 };
-  const palmares = 1 + Math.min(.8, (c.titres || 0) * .12 + (c.coupes || 0) * .05);
-  let x = C_SAL_BASE * Math.exp((force - 45) / C_SAL_PENTE)
-    * clamp(.65 + ((presse == null ? 50 : presse) - 50) * .006, .45, 1.15)
-    * ((div || 1) === 2 ? .45 : 1) * palmares;
-  /* LE HAUT DE LA COURBE, COMME POUR LES JOUEURS (le propriétaire, 22/12/2026 : « est-ce
-     que mon salaire de coach, il a été adapté par rapport à la masse salariale ? »). Non :
-     les salaires des joueurs avaient été tassés au sommet le matin même, pas le sien.
-     Mesuré dans un grand club d'aujourd'hui : 23,7 M€ par an pour lui, 22,9 M€ pour sa
-     star, 11 % de toute la masse — un entraîneur payé comme son meilleur joueur. Même
-     remède que `haut()` : au-dessus de `C_SAL_HAUT` il suit une racine, donc un club
-     moyen ne bouge pas et seul le sommet redescend. */
-  if (x > C_SAL_HAUT) x = C_SAL_HAUT * Math.sqrt(x / C_SAL_HAUT);
-  return Math.round(x * (era.marketSize || 1)
-    * facteurPays(pays || S.pays || 'FR', S.annee) * 1000) / 1000;
 }
 function cSalaire(){
   return cSalaireDe(S.club.force, S.division || 1, S.liens.president);
@@ -1425,14 +1394,10 @@ function cLancerMatch(info){
   const porte = adv.dom && !info ? clamp((S.liens.supporters - 50) * .034, -1.2, 1.2) : 0;
   const dyn = info ? 0 : dynMatch(S.club.nom, adv.nom);
   const diff = nous - adv.force + (adv.dom ? 2.4 : -2.4) + porte + dyn + (info ? 1.2 : 0);
-  /* L'APPROCHE (19/12/2026) : plus de buts des deux côtés, ou moins. Ça ne fait
-     pas gagner tout seul — ça sert celui qui vaut plus quand on ouvre, et celui qui
-     vaut moins quand on ferme. C'est une lecture de l'adversaire, pas un bonus. */
-  const ap = cApprocheDe();
-  const lamN = tameXG(1.35 * Math.exp(diff / 19)) * ap.n;
+  const lamN = tameXG(1.35 * Math.exp(diff / 19));
   /* « Les laisser venir et frapper dans le dos » ouvre vraiment des espaces : sans
      cette ligne, l'option annonçait un risque qui n'existait pas. */
-  const lamE = tameXG(1.35 * Math.exp(-diff / 19)) * (1 + (S.grp.ouvert || 0)) * ap.e;
+  const lamE = tameXG(1.35 * Math.exp(-diff / 19)) * (1 + (S.grp.ouvert || 0));
   const bn = poisson(lamN);
   const be = poisson(lamE);
   const m = { adv, statut:'coach', bn, be, minutes:0, note:null, buts:0, passes:0,
@@ -1440,7 +1405,7 @@ function cLancerMatch(info){
     onze: eq.onze, banc: eq.banc, reserve: eq.reserve,
     absents: eq.absents.map(x => ({ nom:x.nom, poste:x.poste, raison: x.ref.susp > 0 ? 'susp' : 'blesse' })),
     compo: S.compoSem && S.compoSem.id,
-    ecartOnze: eq.ecart, porte, force: nous, dyn, approche: ap.id, esp: espResultat(diff - dyn),
+    ecartOnze: eq.ecart, porte, force: nous, dyn, esp: espResultat(diff - dyn),
     lam: { n: lamN, e: lamE }, fac: { n:1, e:1 },
     consignes: [{ k:'mt', min:45 }, { k:'chg', min:65 }],
     detail: cDetailForce(eq.ecart, fo), formeOnze: fo,
@@ -1949,14 +1914,6 @@ function cChoisirConsigne(id){
   cSuiteMatch();
 }
 
-/* ---------------- l'approche ---------------- */
-const CAPPROCHES = [
-  { id:'equilibre', ico:'⚖️', nom:"Comme d'habitude", dit:"Ni plus ni moins que ce que l'équipe vaut.", n:1, e:1 },
-  { id:'attaquer', ico:'⚔️', nom:"Aller les chercher", dit:"Plus de buts des deux côtés. Ça sert l'équipe qui vaut plus que l'autre.", n:1.2, e:1.2 },
-  { id:'fermer', ico:'🧱', nom:"Fermer le jeu", dit:"Moins de buts des deux côtés. Ça sert l'équipe qui vaut moins que l'autre.", n:.8, e:.78 },
-];
-function cApprocheDe(){ return CAPPROCHES.find(a => a.id === S.approche) || CAPPROCHES[0]; }
-function cChoisirApproche(id){ S.approche = id; sauver(); rendreSurPlace(); }
 // sur le papier, sans un chiffre : qui vaut plus, ce samedi
 function cDireFavori(adv){
   const ecart = cForce(cEcartCompo()) - adv.force + (adv.dom ? 2.4 : -2.4) + dynMatch(S.club.nom, adv.nom);
@@ -4776,12 +4733,10 @@ function cOuvrirMercato(hiver){
   S.ecran = 'cmercato'; sauver(); rendre();
 }
 function cCibleCourante(){ const m = S.marche; return m && m.deck[m.idx] || null; }
-function cCibleSuivante(){ if (S.marche && S.marche.idx < S.marche.deck.length - 1){ S.marche.dit = null; S.marche.idx++; sauver(); rendreSurPlace(); } }
 /* LES ONGLETS DU MERCATO (le propriétaire, 21/12/2026 : « comme pour les offres de
    contrat, avoir les onglets pour passer d'un joueur à l'autre, plutôt que de changer
    de page à chaque fois »). On saute directement au dossier qu'on veut. */
 function cVoirDossier(i){ if (S.marche && S.marche.deck[i]){ S.marche.dit = null; S.marche.idx = i; sauver(); rendreSurPlace(); } }
-function cCiblePrecedente(){ if (S.marche && S.marche.idx > 0){ S.marche.dit = null; S.marche.idx--; sauver(); rendreSurPlace(); } }
 /* PROPOSER MOINS (le propriétaire, 21/12/2026 : « de la négociation… pour signer des
    joueurs »). Une seule tentative par dossier : son club accepte 20 % de moins, fait un
    pas (10 %), ou **raccroche** — et le joueur ira ailleurs. Ce qui pèse : ton carnet et

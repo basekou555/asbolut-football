@@ -5056,6 +5056,19 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     et des scores ; l'essentiel en garde quatre ou cinq.
   - Corrigé au passage : ouvert l'été, le journal affichait en tête un classement faux (la ligue d'après),
     et une première place en D2 portait un 🏆 au bilan de carrière du joueur·euse.
+- **L'APPROCHE DU SAMEDI EST RETIRÉE** (le propriétaire, 28/12/2026 : « faut retirer du coup
+  l'approche du samedi », puis « ce serait bien qu'on regarde s'il y a des trucs à retirer aussi »).
+  `CAPPROCHES` posait la même question que « Préparer samedi » juste en dessous et que la consigne de la
+  mi-temps. Une partie qui avait choisi autre chose que « comme d'habitude » revient au neutre, sans
+  migration ; la ligne « sur le papier » (qui est favori) reste, à côté des jambes. Une dizaine
+  de fonctions et constantes que plus rien n'appelait sont parties aussi.
+  - **Mesuré pour la suite** (24 saisons de coach, 30 de joueur·euse) : l'écran de la semaine du coach
+    fait 2 870 px de haut, dont 660 pour les cinq chantiers ; dans « Toute ta situation », les quatre
+    cases « Ton métier » changent 0,1 à 0,4 fois par saison, la qualité et le défaut jamais ; « La
+    condition » dit la même phrase 90 % du temps, et le chantier la redit. En match, « ton gardien se
+    tient l'épaule », le coup franc et « ils jouent la montre » font 34 % des situations du coach.
+  - **Proposé, pas fait** : retirer l'attitude du joueur·euse (la jumelle de l'approche), et ce que la
+    liste ci-dessus désigne. À décider avec lui.
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).

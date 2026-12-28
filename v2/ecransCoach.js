@@ -64,7 +64,7 @@ function cSituationHTML(ouvert){
     celSit('🏥', "Le groupe", cDireInfirmerie(), 'grp', null),
     celSit('📈', "La dynamique", direDynamique(S.club.nom), 'dyn', POURQUOI_DYN),
     celSit('🏋️', "La condition", cDireCondition(), 'cond',
-      "C'est ce que la semaine athlétique construit : la vitesse de récupération et les blessures."),
+      "C'est ce que le chantier de la condition construit : la vitesse de récupération et les blessures."),
     celSit('📋', "L'objectif", cDireObjectif(), 'obj',
       cPourquoi('president')),
   ].join('');
@@ -181,9 +181,8 @@ function ecranCSemaine(){
     ${merc ? `<p class="narr" style="margin:0 0 8px"><b>${esc(merc)}</b> Les jambes de mercredi seront celles de samedi.</p>` : ''}
     ${S.tribune ? `<div class="lack"><b>Tu es suspendu de banc.</b> Tu suivras le match depuis la tribune : tes décisions passeront moins bien.</div>` : ''}
     ${gensMotHTML()}
-    <p class="sub" style="margin:0 0 4px">🫁 ${esc(cDireJambes())}</p>
+    <p class="sub" style="margin:0 0 4px">🫁 ${esc(cDireJambes())}<br>⚖️ ${esc(cDireFavori(adv))}</p>
     ${cCompoHTML()}
-    ${cApprocheHTML(adv)}
     <h3 style="margin-top:12px">Préparer samedi</h3>
     <p class="sub" style="margin:-2px 0 6px">${st.ico} ${esc(st.t)} ${esc(origine)} <b>Ton staff : ${esc(st.rep[p.hint].staff)}</b> ${esc(cDireStaffFiable())}</p>
     ${prep}
@@ -227,7 +226,7 @@ function cConnaitreAdvHTML(nom){
     : `<p class="sub" style="margin:0 0 10px">Tu ne les as encore jamais préparés.</p>`}`;
 }
 /* LA COMPOSITION (27/12/2026) : une idée, et les noms que ça change. Elle reste jusqu'à
-   ce qu'on la change, comme l'approche, donc elle n'ajoute aucun clic ; ce qui la remet
+   ce qu'on la change, donc elle n'ajoute aucun clic ; ce qui la remet
    en question, c'est la ligne des titulaires qui enchaînent. */
 /* Une parole donnée se tient ici, chaque semaine, et l'écran nomme celui qui la paie. */
 function cParolesHTML(sam){
@@ -260,17 +259,6 @@ function cCompoHTML(){
     ${cParolesHTML(sam)}
     ${cuits.length ? `<div>🪫 ${cuits.length > 3 ? `${cuits.length} titulaires enchaînent, dont ${esc(noms(cuits.slice(0, 3)))}` : `${esc(noms(cuits))} enchaîne${cuits.length > 1 ? 'nt' : ''}`} : moins bon${cuits.length > 1 ? 's' : ''} samedi, et plus près de la blessure.</div>` : ''}
   </div>`;
-}
-/* L'APPROCHE DE SAMEDI (19/12/2026) : elle reste jusqu'à ce qu'on la change, donc
-   elle ne coûte pas de clic, et « comme d'habitude » est l'option de ne rien faire.
-   Elle est en tête de la semaine, avant les séances (le propriétaire, 24/12/2026). */
-function cApprocheHTML(adv){
-  const a = cApprocheDe();
-  /* L'approche se lit contre le favori : c'est ici qu'on le dit, pas dans la fiche. */
-  return `<h3 style="margin-top:12px">Ton approche samedi</h3>
-  ${adv ? `<p class="sub" style="margin:0 0 6px">${esc(cDireFavori(adv))}</p>` : ''}
-  <div class="tris">${CAPPROCHES.map(x => `<button class="tri${x.id === a.id ? ' on' : ''}" onclick="cChoisirApproche('${x.id}')">${x.ico} ${esc(x.nom)}</button>`).join('')}</div>
-  <p class="sub" style="margin:-4px 0 0">${esc(a.dit)}</p>`;
 }
 function cDireMercredi(){
   const info = matchAnnexe(S.journee);
@@ -819,7 +807,6 @@ function cDossierHTML(){
    choisit qui vendre — donc c'est là qu'il l'avait demandé, et c'est la colonne qu'on
    appuie. Son état vit hors de la sauvegarde, comme `triEff` : c'est une façon de
    regarder, pas une donnée de carrière. */
-const ORDRE_POSTE = { G:0, D:1, M:2, A:3 };
 /* L'EFFECTIF DU MERCATO EST CELUI DE LA SEMAINE (le propriétaire, 21/12/2026 : « il
    faudrait que je puisse voir les stats de mes joueurs… remettre la fenêtre d'effectif
    comme celle de la page des entraînements, avec les éléments plus adaptés au format

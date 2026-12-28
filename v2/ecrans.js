@@ -395,7 +395,6 @@ function aideEcran(){
     { t:"Ta parole", l:["Un joueur à qui tu as promis de jouer entre tout seul dans ton onze de samedi, à la place de celui que l'écran nomme. Tu peux dire « pas samedi », tant qu'il reste assez de matchs.",
       "Seul le championnat compte, et un match où il est blessé ou suspendu ne compte pas.",
       "Tenue, il prolonge et le vestiaire te croit plus. Trahie, il part libre en juin et le prochain demandera davantage."] },
-    { t:"L'approche", l:["Elle reste jusqu'à ce que tu la changes : aucun clic de plus d'une semaine sur l'autre."] },
     { t:"Les chantiers", l:["Un chantier coûte un peu de fatigue et ne rapporte rien samedi.",
       "Tant qu'il est en construction, il ne rend presque rien ; une fois opérationnel, il paie à chaque match, et une séance de temps en temps suffit à le garder.",
       "Sans entretien, il s'oublie un peu chaque semaine."] },

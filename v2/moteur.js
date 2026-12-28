@@ -424,7 +424,6 @@ const PENTE_CLUB = 2.4;
    rente. */
 const ELAN_CLUB = .12;
 const TIRAGE_CLUB = 7.5;   // c'est lui qui fait qu'on ne sait jamais qui sera fort
-const RAPPEL_CLUB = .35;   // et lui qui empêche un club de s'échapper
 
 /* ========== LES CLUBS ADVERSES ONT UN EFFECTIF, PAS UN NOMBRE ==========
    Le propriétaire, 27/09/2026 : « les équipes en face et les joueurs d'en face qui
@@ -5052,18 +5051,6 @@ function finirTreve(){
   S.treveFaite = true; S.treve = null;
   S.ecran = 'semaine'; sauver(); rendre();
 }
-function avancerVite(n){
-  for (let i = 0; i < n && S.journee < JOURNEES; i++){
-    choisirSemaine('normale');
-    const joue = () => { while (S.ecran === 'moment' || S.ecran === 'mitemps') S.ecran === 'mitemps' ? choisirMiTemps('consigne') : choisirMoment(0); };
-    joue();
-    if (S.ecran === 'resultat' && S.dernier && S.dernier.mer) finirMercredi();
-    if (S.ecran === 'arret') choisirArret(0);
-    joue();
-    if (S.journee < JOURNEES) apresMatch(); else break;
-  }
-  rendre();
-}
 function finSaison(){
   const pos = classementTrie().findIndex(x => x.nom === S.club.nom) + 1;
   /* `moyenneNotes()` renvoie 6 quand on n'a aucune note : c'est commode pour les
@@ -5706,7 +5693,6 @@ function cibleCorps(age){
   const a = age == null ? (S && S.moi ? S.moi.age : 20) : age;
   return clamp(96 - Math.max(0, a - 25) * 1.9, 58, 96);
 }
-const plafondCorps = cibleCorps;
 /* Ce qu'on mange décide de la vitesse à laquelle le corps descend : le diététicien,
    puis le chef, relèvent la cible vers laquelle il revient chaque semaine. */
 function cibleCorpsSoigne(){
@@ -6895,20 +6881,6 @@ function direCommentMonter(){
   if (ecart > 6) return `Tu es encore loin de ${devant.nom}. Il n'y a que le travail \u00e0 ton poste.`;
   if (S.etats.forme < 55) return "Tu n'es pas en forme. Une bonne sortie, m\u00eame en r\u00e9serve, et il te regardera.";
   return `${devant.nom} n'est pas loin. Une blessure, une suspension, une bonne semaine, et la place s'ouvre.`;
-}
-function direPlace(){
-  const l = monPoste(), places = FORMATION[S.moi.poste];
-  const dispo = l.filter(x => x.dispo);
-  const rang = dispo.findIndex(x => x.moi);
-  const manquent = l.length - dispo.length;
-  const dit = manquent ? ` ${manquent} manque${manquent > 1 ? 'nt' : ''} à ton poste.` : '';
-  if (rang < 0) return "Tu n'es pas disponible cette semaine.";
-  const devant = dispo.slice(0, rang).map(x => x.nom);
-  if (rang < places) return (rang === 0 ? "Personne ne te passe devant."
-    : `Tu es dans le onze, derrière ${devant.slice(-1)[0]}.`) + dit;
-  if (rang === places) return `${devant.slice(-1)[0]} te passe devant, mais ça se joue à rien.` + dit;
-  if (rang <= places + 1) return `${devant.slice(-2).join(' et ')} sont devant toi.` + dit;
-  return `Tu es loin dans la hiérarchie du poste. Tu n'es pas dans ses plans.` + dit;
 }
 /* La case BLESSURE disait « Rien ne te fait mal » pendant que la hiérarchie du
    poste, dix lignes plus haut, te marquait « à l'infirmerie » (le propriétaire,
