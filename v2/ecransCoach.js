@@ -753,7 +753,7 @@ function cSousTitreDossier(x){
   if (x.cle === 'ancien') d.push(`il a joué pour toi à ${x.ancien}`);
   else if (x.cle === 'centre') d.push("ton centre de formation");
   else if (x.cle === 'libre') d.push(x.age >= 29 ? "libre, son club ne l'a pas prolongé" : "libre, on l'a laissé partir");
-  else if (x.cle === 'ds') d.push("le dossier du directeur sportif");
+  else if (x.cle === 'ds') d.push(x.profil === 'retour' ? "celui qui avait gardé ton numéro" : "le dossier du directeur sportif");
   else if (!x.de) d.push("de l'étranger");   // un dossier de club nomme déjà son club
   return d.join(' · ');
 }
@@ -782,7 +782,7 @@ function cDossierHTML(){
       ? `<i class="pill vie">Il sort de chez toi, et il est libre</i>` : ''}${x.cle === 'libre'
       ? `<i class="pill vie">Aucune indemnité \u2014 mais il se paie sur le salaire</i>` : ''}${x.cle === 'ancien'
       ? `<i class="pill vie">Il veut te suivre</i><i class="pill vie">un cinquième moins cher</i>` : ''}${x.cle === 'ds'
-      ? `<i class="pill vie">Le profil que tu as demandé au directeur sportif</i>` : ''}</div>
+      ? `<i class="pill vie">${x.profil === 'retour' ? "Il vient pour toi" : "Le profil que tu as demandé au directeur sportif"}</i>` : ''}</div>
     <div class="sheet">
       ${cSaisonCibleHTML(x)}
       ${x.prix ? cValeurDossierHTML(x) : ''}
@@ -902,13 +902,13 @@ function cDemandeHTML(d, i){
   const j = (S.equipe || []).find(x => x.nom === d.nom) || { niv:d.niv, age:d.age };
   return `<div class="demande"><b>${esc(d.vers || "Un club étranger")} veut ${esc(d.nom)}</b>
     <span class="sub">${esc(po ? po.nom.toLowerCase() : d.poste)}, ${d.age} ans${d.tit ? ', titulaire' : ''} — ${esc(sous(d.prix))} sur la table,
-      ${esc(sous(cNetVente(d.prix)))} pour ton budget. ${d.veut ? "<b>Il veut y aller.</b>" : "Il n'a pas envie de partir."}</span>
+      ${esc(sous(cNetVente(d.prix)))} pour ton budget. ${d.promis ? "<b>Tu lui as promis de le laisser partir.</b>" : d.veut ? "<b>Il veut y aller.</b>" : "Il n'a pas envie de partir."}</span>
     <span class="sub">Vendu par toi sur le marché : ${esc(sous(cNetVente(cPrixVente(j))))} pour ton budget.</span>
     ${d.nego ? `<span class="sub">🤝 ${esc(d.nego)}</span>` : ''}
     <div class="row" style="margin-top:8px">
       <button class="opt" style="flex:1" onclick="cDemande(${i},'ok')"><span class="ico">✅</span><span><b>Accepter</b></span></button>
       ${d.nego ? '' : `<button class="opt" style="flex:1" onclick="cDemande(${i},'plus')"><span class="ico">🤝</span><span><b>Faire monter</b><span class="sub">ils peuvent laisser tomber</span></span></button>`}
-      <button class="opt" style="flex:1" onclick="cDemande(${i},'non')"><span class="ico">✋</span><span><b>Refuser</b>${d.veut ? `<span class="sub">il t'en voudra</span>` : ''}</span></button>
+      <button class="opt" style="flex:1" onclick="cDemande(${i},'non')"><span class="ico">✋</span><span><b>Refuser</b>${d.promis ? `<span class="sub">tu trahis ta parole</span>` : d.veut ? `<span class="sub">il t'en voudra</span>` : ''}</span></button>
     </div></div>`;
 }
 /* LA PAGE DU MERCATO, EN TROIS ONGLETS (le propriétaire, 21/12/2026 : « c'est une page
@@ -1204,6 +1204,7 @@ function ecranCCarriere(){
       <div><div class="v">${c.coupes}+${c.europes}</div><div class="k">coupes</div></div>
       <div><div class="v">${c.virages || 0}</div><div class="k">fois remercié</div></div>
     </div>
+    ${debutFinalHTML()}
     ${cVieFinaleHTML()}
     ${gensFinalHTML()}
     <h3>Saison par saison</h3>
@@ -1237,11 +1238,13 @@ function cCreationHTML(){
     <div class="btn-row"><button class="btn ghost" onclick="etape(0)">Retour</button></div>
     <p class="sub">Une qualité et un défaut seront tirés au sort : tu ne les choisis pas, et ils te tiendront tout le parcours.</p>
   </div>`;
-  return `<div class="card">
+  if (NEW.bureau == null) NEW.bureau = Math.floor(Math.random() * D_BUREAU.length);
+  return `<div class="card scene s-bureau">
     <div class="step">Création · étape 3 sur 3</div>
-    <h2>Ce que tu es venu faire</h2>
-    <p class="narr">C'est là-dessus que tu te jugeras en juin, même si le président juge autre chose.</p>
-    ${CAMBITIONS.map((a, i) => optHTML('🎯', a.nom, a.sous, null, `cSetAmbition(${i})`)).join('')}
+    <div class="lieu"><span>🏛️</span>Le bureau du président</div>
+    <h2>« Pourquoi vous êtes là ? »</h2>
+    <p class="narr">${esc(D_BUREAU[NEW.bureau])}</p>
+    ${CAMBITIONS.map((a, i) => { const x = D_BUREAU_L[a.id]; return optHTML(x.ico, x.l, x.sub, [{ c:'neutre', t:x.dit }], `cSetAmbition(${i})`); }).join('')}
     <div class="btn-row"><button class="btn ghost" onclick="etape(1)">Retour</button></div>
   </div>`;
 }
@@ -1256,6 +1259,6 @@ function cSetAmbition(i){
   NEW.ambition = CAMBITIONS[i];
   if (!NEW.nom) NEW.nom = "Le coach";
   cNouvellePartie({ nom:NEW.nom, annee:NEW.annee, origine:NEW.origine, ambition:NEW.ambition });
-  S.apresCoeur = S.ecran; S.ecran = 'coeur'; sauver();
+  S.apresCoeur = 'debut'; S.ecran = 'coeur'; sauver();
   rendre();
 }

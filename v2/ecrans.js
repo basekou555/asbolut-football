@@ -113,7 +113,7 @@ function rendre(){
   const f = { semaine:ecranSemaine, arret:ecranArret, moment:ecranMoment, mitemps:ecranMiTemps,
     resultat:ecranResultat, bilan:ecranBilan, journal:ecranJournal,
     ete:ecranEte, offres:ecranOffres, mercato:ecranMercato, vie:ecranVie, treve:ecranTreve,
-    carriere:ecranCarriere, tirage:ecranTirage, coeur:ecranCoeur,
+    carriere:ecranCarriere, tirage:ecranTirage, coeur:ecranCoeur, debut:ecranDebut,
     /* Le mode entraîneur·euse a ses écrans, pas ses copies : tout ce qui est
        commun (le classement, l'effectif, le film du match, les notes, le journal)
        est appelé par eux. */
@@ -121,7 +121,7 @@ function rendre(){
     cresultat:ecranCResultat, cbilan:ecranCBilan, cvire:ecranCVire,
     coffres:ecranCOffres, cmercato:ecranCMercato, cvie:ecranCVie,
     cprepa:ecranCPrepa, ctreve:ecranCTreve, ccarriere:ecranCCarriere, cappel:ecranCAppel }[S.ecran];
-  el.innerHTML = (S.ecran === 'tirage' || S.ecran === 'coeur' ? '' : S.mode === 'coach' ? cTopHTML() : topHTML())
+  el.innerHTML = (['tirage', 'coeur', 'debut'].includes(S.ecran) ? '' : S.mode === 'coach' ? cTopHTML() : topHTML())
     + (f ? f() : `<div class="card"><h2>Écran inconnu</h2><p class="sub">${esc(S.ecran)}</p></div>`);
   window.scrollTo(0, 0);
 }
@@ -192,11 +192,15 @@ function creationHTML(){
     <p class="sub">Une qualité et un défaut seront tirés au sort à la fin de la création. Tu ne les choisis pas, et ils te tiendront toute la carrière.</p>
   </div>`;
 
-  return `<div class="card">
+  /* L'ambition se dit à la table de la cuisine (28/12/2026) : la même question, un soir
+     différent d'une partie à l'autre. */
+  if (NEW.soir == null) NEW.soir = Math.floor(Math.random() * D_CUISINE.length);
+  return `<div class="card scene s-cuisine">
     <div class="step">Création · étape 3 sur 4</div>
-    <h2>Ce que tu veux de cette vie</h2>
-    <p class="narr">À dix-huit ans, on a tous une idée de pourquoi on court. Elle changera peut-être.</p>
-    ${AMBITIONS.map((a, i) => optHTML(a.ico, a.nom, a.sub, null, `setAmbition(${i})`)).join('')}
+    <div class="lieu"><span>🍲</span>La table de la cuisine</div>
+    <h2>La veille de ta signature</h2>
+    <p class="narr">${esc(D_CUISINE[NEW.soir])}</p>
+    ${AMBITIONS.map((a, i) => { const x = D_CUISINE_L[a.id]; return optHTML(a.ico, x.l, x.sub, [{ c:'neutre', t:x.dit }], `setAmbition(${i})`); }).join('')}
     <div class="btn-row"><button class="btn ghost" onclick="etape(1)">Retour</button></div>
   </div>`;
 }
@@ -245,8 +249,9 @@ function ecranCoeur(){
 function choisirCoeur(nom){
   S.coeur = nom ? { nom, pays: S.pays || 'FR' } : null;
   if (nom) jrn('debut', nom === S.club.nom ? `Ton club de cœur, et c'est là que tu commences : ${nom}.` : `Ton club de cœur : ${nom}.`);
-  S.ecran = S.apresCoeur || (S.mode === 'coach' ? 'csemaine' : 'tirage'); delete S.apresCoeur;
-  sauver(); rendre();
+  const suite = S.apresCoeur || (S.mode === 'coach' ? 'csemaine' : 'tirage'); delete S.apresCoeur;
+  if (suite === 'debut') return lancerDebut('cmercato');
+  S.ecran = suite; sauver(); rendre();
 }
 
 /* ---------------- le tirage ----------------
@@ -271,7 +276,7 @@ function ecranTirage(){
     <p class="sub" id="rtxt" style="opacity:0">Quinze points en plus sur un axe, quinze en moins sur
       un autre, dans tes chiffres dès le premier match. Ça ne bougera plus : c'est ce que tu es.</p>
     <div class="btn-row" id="rbtn" style="opacity:0;pointer-events:none">
-      <button class="btn" onclick="finirTirage()">Commencer la saison</button></div>
+      <button class="btn" onclick="finirTirage()">Continuer</button></div>
   </div>`;
 }
 function lancerRoulette(){
@@ -301,7 +306,7 @@ function lancerRoulette(){
   };
   tourner('rq', QUALITES, q, 1500, () => tourner('rf', DEFAUTS, f, 1500, fini));
 }
-function finirTirage(){ S.ecran = 'semaine'; sauver(); rendre(); }
+function finirTirage(){ lancerDebut('semaine'); }
 
 /* ---------------- bandeau ---------------- */
 const LIEN_NOM = { coach:"Le coach", vestiaire:"Le vestiaire", club:"Le club", supporters:"Le stade",
@@ -591,7 +596,13 @@ function rapportDetail(){
     if (m.notes && m.notes.length) l.push(`  notes : ${m.notes.map(n =>
       `${n.nom} ${n.note}${n.min != null ? '/' + n.min + "'" : ''}`).join(' · ')}`);
   };
-  if (S.ecran === 'moment' || S.ecran === 'cmoment' || S.ecran === 'cconsigne' || S.ecran === 'mitemps'){
+  if (S.ecran === 'debut' && S.debut && S.debut.vue){
+    const v = S.debut.vue, s = dScene(v.id);
+    l.push(`  la scène « ${v.id} » : ${s.titre(v.ctx)}`);
+    s.opts(v.ctx).forEach(o => l.push(`    · ${o.l}`));
+    if (v.fait) l.push(`  choisi : ${v.fait.l} → ${v.fait.suite}`);
+  }
+  else if (S.ecran === 'moment' || S.ecran === 'cmoment' || S.ecran === 'cconsigne' || S.ecran === 'mitemps'){
     faitDit(m && m.moments ? m.moments[S.momentIdx] : null);
     if (S.faitAnnexe) l.push("  (fait de mercredi : coupe ou Europe)");
     matchDit();
@@ -931,7 +942,7 @@ function tuileEffHTML(x, o = {}){
     : `<span class="n">${x.moy == null ? '\u2014' : virg(x.moy)}</span>`;
   const etat = x.blesse ? ' \u{1FA7C}' : x.susp ? ' \u{1F7E5}' : x.boude ? ' \u{1F624}' : x.cuit ? ' \u{1FAAB}' : '';
   const t = `${o.poste ? `${esc(x.poste)} \u00b7 ` : ''}<span class="${ex ? 'ex' : ''}"${ex ? ' title="la saison passée"' : ''}>${ex ? x.prev.nb : (x.nb || 0)} m</span> \u00b7 ${x.age} ans`;
-  const qui = x.moi ? 'toi' : x.rival ? 'ton poste' : o.recrue ? 'recrue' : x.part ? 'part en juin' : x.monte ? 'il monte' : '';
+  const qui = x.moi ? 'toi' : S.mode === 'coach' && x.nom === dCapitaine() ? (x.part ? 'capitaine · part en juin' : 'capitaine') : x.rival ? 'ton poste' : o.recrue ? 'recrue' : x.part ? 'part en juin' : x.monte ? 'il monte' : '';
   let bas = o.bas || '';
   if (!bas && S.mode === 'coach'){
     const j = (S.equipe || []).find(y => y.nom === x.nom);
@@ -1836,6 +1847,7 @@ function ecranCarriere(){
     <p class="sub">Les clubs : ${esc((c.clubs || []).join(', ')) || '—'}.</p>
     ${(c.pays || []).length > 1 ? `<p class="sub">Les pays : ${(c.pays || [])
       .map(p => `${(PAYS[p] || {}).dr || ''} ${esc(nomPays(p).replace(/^(la |l')/, ''))}`).join(' · ')}.</p>` : ''}
+    ${debutFinalHTML()}
     ${vieFinaleHTML()}
     ${gensFinalHTML()}
     <div class="btn-row"><button class="btn ghost" onclick="ouvrirJournal()">📓 Le journal</button>

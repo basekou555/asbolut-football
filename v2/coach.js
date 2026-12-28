@@ -1523,7 +1523,7 @@ function cCx(m, min){
   const dernier = avant[avant.length - 1];
   const jeuneE = (m.chg || []).find(c => c.entrant && c.min <= min - 8 && c.entrant.ref
     && c.entrant.ref.age <= 22 && surNom(c.entrant.nom));
-  const capitaine = [...champ].sort((a, b) => ((b.ref && b.ref.age) || 0) - ((a.ref && a.ref.age) || 0))[0];
+  const capitaine = champ.find(x => x.nom === dCapitaine()) || [...champ].sort((a, b) => ((b.ref && b.ref.age) || 0) - ((a.ref && a.ref.age) || 0))[0];
   const tireurs = champ.filter(x => x.poste === 'A' || x.poste === 'M').sort((a, b) => b.niv - a.niv);
   const tireur = tireurs[0];
   const chaud = evs.filter(x => x.type === 'but' && x.nous && x.min < min && surNom(x.qui) && (!tireur || x.qui !== tireur.nom))
@@ -2171,7 +2171,7 @@ function cApresMatch(){
   if (aCPetite('agents')) cBougerAxe('reseau', .12);
   if (aCPetite('seminaires')) cBougerAxe('jeu', .12);
   userPetites(CPETITES);
-  gensSemaine();
+  gensSemaine(); debutSemaine();
   vivreEquipe();
   S.equipe.forEach(j => { if (!j.casse) return; delete j.casse; if (dispoDe(j)) j.blesse = ri(1, 3); });
   cVivreCompo(S.semaine === 'repos'); S.compoSem = null;
@@ -2497,7 +2497,7 @@ const CARRETS = [
      retrouve le joueur par `S.equipe.find(j => j.nom === sujet)`, n'en trouvait
      jamais aucun : le `formeSujet` de la première option ne s'appliquait à personne. */
   { id:'capitaine', quand: () => S.journee >= 4 && ligneFaible() != null,
-    titre:"Le capitaine frappe à la porte",
+    titre: s => { const c = dCapitaine(); return c && c !== s ? `${c}, ton capitaine, frappe à la porte` : "Le capitaine frappe à la porte"; },
     sujet: () => { const j = visageDe(ligneFaible()); return j ? j.nom : "Ton joueur"; },
     texte: s => `« ${s} est en train de se perdre. Il faut que tu lui parles, toi. »`,
     options:[
@@ -2846,6 +2846,7 @@ function cAppliquer(o, sujet, cible, cle){
       : `Le temps de te décider, il avait dit oui à quelqu'un d'autre.`;
   }
   if (o.gens) suite = gensAppliquer(o.gens) || suite;
+  if (o.debut) suite = debutAppliquer(o.debut) || suite;
   if (o.envelopper && cible){
     const c = C_STAFF.find(x => x.id === cible.id);
     if (c && !aCStaff(c.id)){
@@ -4031,7 +4032,7 @@ function cDemarrerSaison(){
   S.club = { nom: S.club.nom, force: e ? e.force : S.club.force };
   /* Les demandes se tirent sur l'année qui commence : le prix du marché d'un joueur
      dépend de l'année, et une demande tirée la veille pouvait tomber sous lui. */
-  S.demandes = cTirerDemandes();
+  S.demandes = debutDemande(cTirerDemandes());
   S.venduPart = cPartVente();
   S.venduAuto = Math.round(brut * S.venduPart * 1000) / 1000;
   S.venduBrut = Math.round(brut * 1000) / 1000;
@@ -4612,8 +4613,17 @@ function cCibles(budget, hiver){
     const d = Object.assign({}, S.dossierDS);
     /* Son nom a été tiré en cours de saison : un transfert a pu le prendre depuis.
        On le renomme plutôt que de fabriquer un doublon dans le championnat. */
-    if (pris.has(d.nom)) d.nom = nomAdverse(pris);
-    l.push(d);
+    if (d.profil === 'retour'){
+      /* Celui de la première semaine, lui, existe vraiment : on le reprend là où il joue. */
+      const e = toutesLesEquipes().find(x => x.sq.some(j => j.n === d.nom)), j = e && e.sq.find(x => x.n === d.nom);
+      d.de = e && e !== mien ? e.nom : null;
+      if (j){ d.niv = Math.round(j.v); d.pot = j.t; d.age = j.a; }
+      for (let i = l.length - 1; i >= 0; i--) if (l[i].nom === d.nom) l.splice(i, 1);
+      if (e !== mien) l.push(d);
+    } else {
+      if (pris.has(d.nom)) d.nom = nomAdverse(pris);
+      l.push(d);
+    }
   }
   const stRec = cRecettes().st;
   l.forEach(x => { x.sal = Math.round(cSalDe(x, stRec)
@@ -4732,7 +4742,7 @@ function cOuvrirMercato(hiver){
      pas (une sauvegarde d'avant le lot du mercato), et sans cette remise à zéro il
      recréditerait l'indemnité de l'été passé. */
   S.venduAuto = 0; S.venduBrut = 0;
-  const b = Math.round((cBudget(hiver) + vendu) * 1000) / 1000;
+  const b = Math.round((cBudget(hiver) + vendu + debutCagnotte(hiver)) * 1000) / 1000;
   const demandes = hiver ? [] : (S.demandes || []);
   S.demandes = null;
   S.marche = { hiver: !!hiver, budget: b, budget0: b, idx: 0, vendu, venduBrut, venduPart,
@@ -5003,7 +5013,8 @@ function cDemandeVendre(d, t){
 function cDemandeRefuser(d, doux){
   const j = (S.equipe || []).find(x => x.nom === d.nom);
   let t;
-  if (d.veut){
+  if (d.promis) t = debutPromesseTrahie(d);
+  else if (d.veut){
     if (j){ j.frustre = doux ? 6 : 12; j.rancune = Math.max(j.rancune || 0, 2); }
     if (!doux) cBougerLigne(LIGNE_DU_POSTE[d.poste], -1.5);
     t = `${d.nom} voulait partir. Il reste, et il te le fera sentir quelques semaines.`;

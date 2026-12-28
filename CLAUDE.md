@@ -5083,17 +5083,39 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     des situations au lieu de 34. Au joueur·euse, la cuisse, la bagarre et l'erreur d'un coéquipier passent
     de 2,4-2,6 à 1,0-1,2 par saison (`tirerFait()`, `S.vuFaits`).
   - Mesuré : 81 saisons, zéro erreur ; score = film ; anciennes sauvegardes reprises.
-- **LE DÉBUT DE PARTIE, EN DISCUSSION, RIEN N'EST CODÉ** (28/12/2026). Première proposition : trois scènes
-  fixes par mode. Gardées : **la table de la cuisine** (l'ambition du joueur·euse) et **le bureau du
-  président** (celle du coach). Rejetées : tirer ou servir son ami devant le recruteur (« tiré par les
-  cheveux… dans les 2 cas, je signe ») ; le titulaire de 33 ans contre le jeune, et le vieux capitaine
-  (« ça se joue pas vraiment comme ça… il y a un juste milieu ») ; la place de l'ancien patron à chaque
-  carrière (« un peu bizarre »). Il veut plus de propositions, et que le début change d'une partie à l'autre.
-  Deuxième proposition (une scène tirée sur quatre, puis la cantine ou le brassard) : le côté joueur·euse
-  « ça va », sauf le changement de poste, « pas très clair ». Côté coach, rejetées : les salaires en retard
-  (« pas adapté »), la recrue du président (« pas ouf »), l'adjoint en place (« dans tous les cas, tu le
-  fais partir… on vient avec le sien ou on garde les deux »). Règle à en tirer : pas de scène dont tout le
-  monde connaît déjà la réponse. Reste : le meilleur joueur qui veut partir.
+- **LE DÉBUT DE PARTIE : DES SCÈNES, ET QUELQU'UN QUI REVIENT** (le propriétaire, 27 et 28/12/2026 :
+  « un des trucs qu'on peut améliorer, c'est le setup du début », puis « oui, code le début de partie »).
+  Tout vit dans **`v2/debut.js`**, commun aux deux modes, et dans `S.debut`.
+  - **Le déroulé** : l'ambition se choisit dans une scène (la table de la cuisine, ou le bureau du
+    président, trois soirs possibles), puis le club de cœur, la roulette (joueur·euse), **une scène tirée au
+    sort** et une fixe. Joueur·euse : l'agent, le genou, le poste ou le contrat, puis la table de la
+    cantine. Entraîneur·euse : ton meilleur joueur veut partir, de l'argent pour un seul, il en faut un
+    dehors, un ancien à toi, une équipe faite pour défendre, puis le brassard. Une nouvelle partie évite les
+    deux ou trois dernières scènes vues (`ac2-debuts`, hors sauvegarde). « Départ rapide » les saute.
+  - **Les gens nommés existent** : ce sont les joueurs de ton effectif, et ce que la scène dit est vrai
+    (« il lui manque un milieu » : `dFaireLeTrou()` libère vraiment la dernière place du onze).
+  - **Les choix continuent** : le genou caché peut lâcher à l'automne ; un an de contrat, et le club te
+    laisse partir en juin s'il n'est pas convaincu (**36 %** mesuré, deux offres garanties) ; le poste prêté
+    pour un an, rendu ou non selon ta saison ; l'allié de la cantine se fâche quand tu lui passes devant ;
+    le joueur à qui on a promis un départ reçoit une vraie demande l'été d'après, et refuser trahit ta
+    parole ; l'argent gardé revient au mercato suivant ; le brassard rangé un mois fait apparaître celui que
+    les autres écoutent. `S.capitaine` : le capitaine est nommé dans l'effectif et dans les arrêts.
+  - **Quelqu'un revient** (`dRevient`, une fois, quatre à sept ans après) avec un texte et des choix qui
+    dépendent de ce que tu avais fait. Côté coach, c'est un vrai joueur : toujours chez toi, dans un autre
+    club (il peut revenir par le mercato), ou en train de passer ses diplômes. Le bilan de carrière a un
+    bloc « Comment ça avait commencé ».
+  - **Rejetées par lui, à ne pas reproposer** : tirer ou servir son ami devant le recruteur, le titulaire de
+    33 ans contre le jeune, la place de l'ancien patron, les salaires en retard, la recrue du président,
+    l'adjoint en place. **La règle à en tirer** : pas de scène dont tout le monde connaît déjà la réponse.
+  - **Mesuré** : première saison, 68 à 90 parties par choix. Changer de poste donne **18 titularisations
+    contre 10** en restant, avec une note plus basse (5,9 contre 6,1) ; les autres choix du joueur·euse restent dans la
+    bande habituelle (17 à 24 matchs). Entraîneur·euse : 0,86 à 1,00 point par match selon le choix, contre
+    0,94 sans scène. Le retour arrive dans **24 carrières sur 24** (joueur·euse, neuf saisons) ; les 40
+    choix rendus, zéro erreur, zéro texte cassé, score = film. Aucune migration.
+  - **Trouvé au passage** : après un changement de poste en première saison, tes anciens rivaux n'avaient
+    plus de poste (« undefined » dans les notes). Corrigé, et réparé au chargement ; le bandeau affiche
+    enfin le nouveau poste.
+  - **La suite convenue** : le geste du joueur·euse en choix « pour toi », sans rater plus souvent.
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).

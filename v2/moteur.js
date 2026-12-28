@@ -2131,6 +2131,7 @@ function appliquer(o){
   if (o.ligneMoi) bougerLigne(LIGNE_DU_POSTE[S.moi.poste], amorti(o.ligneMoi));
   // les gens qui travaillent avec toi (`gens.js`) : leur phrase passe devant les autres
   if (o.gens) suite = gensAppliquer(o.gens) || suite;
+  if (o.debut) suite = debutAppliquer(o.debut) || suite;
   if (o.staffUp && S.arret && S.arret.sujet)
     suite = monterStaff(S.arret.sujet) || `Le temps de te décider, il avait dit oui à quelqu'un d'autre.`;
   if (o.coach50){ S.liens.coach = 50; }
@@ -2160,9 +2161,13 @@ const POSTE_A = { G:'dans les buts', D:'en défense', M:'au milieu', A:'devant' 
    chose du jeu qui le fasse, et c'est juste : « j'ai toujours été bon à ce poste »
    ne veut plus rien dire quand on change de poste. */
 const VOISIN_POSTE = { D:['M'], M:['D', 'A'], A:['M'] };
-function changerPoste(){
-  const n = pick(VOISIN_POSTE[S.moi.poste] || []); if (!n) return null;
+function changerPoste(vers){
+  const n = vers || pick(VOISIN_POSTE[S.moi.poste] || []); if (!n) return null;
+  /* Tes rivaux n'ont pas de poste écrit : c'était le tien. Ils le gardent en redevenant des
+     coéquipiers, sinon ils jouaient « undefined » (trouvé le 28/12/2026). */
+  S.concurrents.forEach(c => { c.poste = S.moi.poste; });
   S.moi.poste = n;
+  { const p = POSTES.find(x => x.id === n); if (p){ S.moi.posteNom = p.nom; S.moi.specNom = p.spec; } }
   S.moi.socle.spec = Math.max(30, S.moi.socle.spec - 8);
   bougerAxe('spec', -8);
   // tout l'effectif se re-partage : tes anciens rivaux redeviennent des coéquipiers
@@ -4924,7 +4929,7 @@ function apresMatch(){
   if (S.etats.suspension > 0) S.etats.suspension--;
   if (d && d.blessure) S.etats.blessure = d.blessure;
   if (d && d.suspendu) S.etats.suspension = d.suspendu;
-  gensSemaine();
+  gensSemaine(); debutSemaine();
   /* Une semaine passe, on digère : le temps répare une part de ce qu'on a pris,
      jamais au-delà de ce qu'on avait. Sans ça, seule la séance mentale répare et
      elle devient obligatoire — mesuré, elle écrasait toutes les autres. */
@@ -6083,7 +6088,9 @@ function genererOffres(){
      pas pouvoir finir une carrière à vingt-quatre ans sur un tirage à zéro offre. Une
      proposition au moins arrive. Les deux vieilles causes (l'âge, la saison blanche)
      gardent leur dureté. */
+  const dehors = debutDehors();     // un an de contrat au départ, et le club n'a pas été convaincu
   if (S.clubDescendu && !combien && cand.length) combien = 1;
+  if (dehors) combien = Math.min(cand.length, Math.max(combien, 2));
   const tires = [];
   for (let k = 0; k < combien && cand.length; k++){
     let t = poids.reduce((a, x) => a + x, 0) * Math.random(), i = 0;
@@ -6132,7 +6139,7 @@ function genererOffres(){
   const cl = S.liens.club;
   const dur = (S.moi.age >= 33 && S.stats.matchs < 10) || (S.stats.matchs === 0 && S.moi.age >= 21);
   /* Et la descente à l'étranger : il n'y a pas d'échelon inférieur où te suivre. */
-  S.libre = (dur && cl < 64) || (cl < 28 && S.stats.matchs < 18) || !!S.clubDescendu;
+  S.libre = ((dur && cl < 64) || (cl < 28 && S.stats.matchs < 18) || dehors) && !debutProtege() || !!S.clubDescendu;
   if (S.libre) jrn('offre', cl < 28 && !dur
     ? `${S.club.nom} ne prolonge pas : ils ont tourné la page depuis longtemps.`
     : `${S.club.nom} ne prolonge pas.`);
@@ -6339,7 +6346,7 @@ function salaireRester(){
   const force = e ? e.force : S.club.force;
   const neuf = salaireDe(niveau(), S.moi.age, force, S.division || 1)
     * (1 + (S.liens.club - 50) * .006);
-  return Math.max(S.salaire * .8, (S.salaire + neuf) / 2);
+  return debutSalaire(Math.max(S.salaire * .8, (S.salaire + neuf) / 2));
 }
 function resterAuClub(){
   if (S.libre) return;
@@ -6659,6 +6666,7 @@ function demarrerSaison(club, reste){
   S.semaine = null; S.seance = null; S.match = null; S.dernier = null; S.arret = null;
   S.eqJour = null; S.bilan = null; S.offres = null; S.vuArrets = {}; S.vuFaits = {}; S.recentArrets = [];
   S.mercato = null; S.mouvDiv = null;
+  debutEte();
   jrn('debut', `${S.annee}-${S.annee + 1}, ${S.moi.age} ans, ${S.club.nom}, ${nomDivision()}.`);
   S.ecran = 'semaine'; sauver(); rendre();
 }
@@ -7124,6 +7132,11 @@ function charger(){
     if (d.v !== VERSION) return null;
     relierMatch(d);
     remplacerGestes(d);
+    /* Une partie où l'on avait changé de poste avant le 28/12/2026 peut porter des
+       coéquipiers sans poste : on leur donne celui où il manque le plus de monde. */
+    if (d.mode !== 'coach') (d.equipe || []).filter(j => !j.poste).forEach(j => {
+      const n = p => d.equipe.filter(x => x.poste === p).length - EFFECTIF[p];
+      j.poste = ['D', 'M', 'A'].sort((a, b) => n(a) - n(b))[0]; });
     return d;
   } catch(e){ return null; }
 }

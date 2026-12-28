@@ -402,3 +402,17 @@ button.chip.on{border-color:var(--gold);color:var(--gold);background:color-mix(i
 .partie.on{ border-color:var(--gold); }
 .partie b, .partie .sub{ display:block; }
 .partie .btn-row{ margin-top:10px; }
+
+/* LES SCÈNES DU DÉBUT : un lieu et une lumière par scène, pour qu'aucune ne ressemble à
+   la précédente. */
+.scene{ --lieu:#c9a24b; border-top:3px solid var(--lieu);
+  background:linear-gradient(180deg, color-mix(in srgb, var(--lieu) 17%, var(--panel)) 0, var(--panel) 240px); }
+.scene .lieu{ display:flex; align-items:center; gap:10px; color:var(--lieu); font-size:12.5px; font-weight:600; margin:2px 0 8px; }
+.scene .lieu span{ font-size:26px; line-height:1; }
+.scene .narr{ font-size:14.5px; line-height:1.65; margin-bottom:14px; }
+.scene .dchoix{ font-weight:600; border-left:3px solid var(--lieu); padding-left:10px; margin:0 0 12px; }
+.s-cuisine{ --lieu:#e6a75c; } .s-agent{ --lieu:#7fb0d6; } .s-genou{ --lieu:#8fd0c4; } .s-poste{ --lieu:#8fc27a; }
+.s-contrat{ --lieu:#d8d2bd; } .s-cantine{ --lieu:#ef9f7a; }
+.s-bureau{ --lieu:#c9a24b; } .s-partir{ --lieu:#8fb6c9; } .s-argent{ --lieu:#8fc27a; } .s-dehors{ --lieu:#de7a80; }
+.s-ancien{ --lieu:#a79be0; } .s-defendre{ --lieu:#b0b8a8; } .s-brassard{ --lieu:#e9c35e; }
+.scene .dstep{ display:flex; justify-content:space-between; align-items:center; }
