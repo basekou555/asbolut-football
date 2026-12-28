@@ -287,12 +287,12 @@ const D_SCENES = [
       { id:'b', ico:'⭐', l:`${c.b}, à partir d'aujourd'hui`, sub:"C'est lui qui gagne les matchs.",
         dit:[{ c:'foot', t:`⭐ ${c.b} se sent important, et il reste` }, { c:'risk', t:`💔 ${c.v} le prend mal, les anciens aussi` }],
         fait: () => { dBrassard(c.b); const j = cJoueur(c.b), v = cJoueur(c.v); if (j){ bougerForme(j, 2.5); if (!j.partJuin) j.fidele = S.annee; }
-          if (v){ bougerForme(v, -2); v.rancune = Math.min(6, (v.rancune || 0) + 1.5); } cBougerVestiaire(-4);
+          if (v){ bougerForme(v, -2); v.rancune = Math.min(6, (v.rancune || 0) + 1.5); } cBougerVestiaire(-3);
           return `${c.v} l'a posé dans la main ${dDe(c.b)}. Il n'a pas serré.`; } },
       { id:'vote', ico:'🗳️', l:"Ils votent, à bulletin secret", sub:"Vingt-deux papiers dans une casquette.",
         dit:[{ c:'foot', t:"✊ le vestiaire est à eux, et ils aiment ça" }, { c:'risk', t:"🤷 tu ne choisis pas, et le président se demande qui commande" }],
         fait: () => { const l = S.equipe.filter(j => j.poste !== 'G' && j.nom !== c.b).sort((a, b) => b.niv - a.niv).slice(0, 14);
-          const e = Math.random() < .35 ? c.v : pick(l).nom; dBrassard(e); cBougerVestiaire(6); dForme(e, 1.5); S.liens.president = clamp(S.liens.president - 7);
+          const e = Math.random() < .35 ? c.v : pick(l).nom; dBrassard(e); cBougerVestiaire(6); dForme(e, 1.5); S.liens.president = clamp(S.liens.president - 5);
           return e === c.v ? `Quatorze voix pour ${c.v}. Il a plié le papier et l'a gardé.` : `${e}, d'une voix. Personne ne l'avait vu venir, lui non plus.`; } },
       { id:'attendre', ico:'👁️', l:"Attendre un mois", sub:"Le brassard retourne dans l'armoire.",
         dit:[{ c:'foot', t:"👁️ dans un mois, tu sauras qui ils écoutent vraiment" }, { c:'risk', t:"🗣️ d'ici là, ça parle dans ton dos" }],

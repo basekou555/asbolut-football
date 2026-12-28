@@ -5109,7 +5109,7 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     l'adjoint en place. **La règle à en tirer** : pas de scène dont tout le monde connaît déjà la réponse.
   - **Mesuré** : première saison, 68 à 90 parties par choix. Changer de poste donne **18 titularisations
     contre 10** en restant, avec une note plus basse (5,9 contre 6,1) ; les autres choix du joueur·euse restent dans la
-    bande habituelle (17 à 24 matchs). Entraîneur·euse : 0,86 à 1,00 point par match selon le choix, contre
+    bande habituelle (17 à 24 matchs). Entraîneur·euse : 0,85 à 1,01 point par match selon le choix (± 0,04), contre
     0,94 sans scène. Le retour arrive dans **24 carrières sur 24** (joueur·euse, neuf saisons) ; les 40
     choix rendus, zéro erreur, zéro texte cassé, score = film. Aucune migration.
   - **Trouvé au passage** : après un changement de poste en première saison, tes anciens rivaux n'avaient
