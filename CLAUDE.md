@@ -5148,6 +5148,22 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     début). C'est sa règle (ce qu'on maîtrise garde sa force) : c'est le prix qui fait hésiter, pas le risque.
     Et « ils jouent la montre » n'arrive plus à 0-4.
 
+- **LE MERCREDI A UN NOM, ET DEUX MATCHS FONT DEUX ONZE** (le propriétaire, 28/12/2026 : « je sais jamais
+  qui je vais affronter parce que c'est le nom du match du samedi qui est affiché », puis « les matchs
+  s'enchaînent… je peux pas changer de 11 entre le premier et le deuxième match »).
+  - **L'adversaire de coupe ou d'Europe était tiré au coup d'envoi**, donc aucun écran ne pouvait le nommer.
+    `advMer()` le tire une fois pour la semaine (`S.advMer`) ; `programmeHTML()` affiche les deux matchs à la
+    même taille, dans l'ordre, avec le lieu et ce que vaut l'adversaire, dans les deux modes (et la
+    sélection, dont le texte montrait des astérisques).
+  - **Entraîneur·euse : le onze de mercredi (`S.compoMer`) se choisit sur la semaine, celui de samedi
+    (`S.compo`) sur un écran entre les deux** (`csamedi`), quand on sait qui est fatigué ou blessé.
+    « Tout pour mercredi » disparaît ; le samedi a « Reposer ceux de mercredi » (jusqu'à sept). Les paroles
+    données (championnat seulement) ne s'affichent que là. Un clic de plus, seulement ces semaines-là.
+  - **Trouvé sur une capture, en ligne depuis le 22/12** : la première semaine d'une carrière de
+    joueur·euse, « Ta situation » affichait du code (`d => d > 0 ? h : b`). Les sondes cherchent `=>` aussi.
+  - Mesuré : 83 mercredis, nom affiché = nom joué, onze annoncé = onze joué ; 16 parcours de coach de quatre
+    saisons, 1,28 point par match contre 1,31 avant (± 0,07) ; score = film ; sauvegardes de la version en
+    ligne reprises dans les deux modes. Aucune migration.
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.

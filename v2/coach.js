@@ -688,6 +688,7 @@ function cChoisirSemaine(id){
      coup, pour ne pas mesurer des décisions qu'il ne prend pas. */
   const info = matchAnnexe(S.journee); const joue = !!info && !SIM;
   S.annexe = info && !joue ? cJouerAnnexe(info) : null;
+  if (S.annexe) cFigerCompo(true);
   if (joue) return cLancerMatch(info);
   cApresSemaine();
 }
@@ -706,21 +707,28 @@ function cApresSemaine(){ cPoserEquipeDuJour(); cOuvrirArrets(); }
 const CCOMPOS = [
   { id:'mieux', ico:'⭐', nom:"Le meilleur onze",
     dit:"Le plus fort sur le papier. Les titulaires enchaînent, le banc s'impatiente.",
-    ditMer:"Tes titulaires jouent les deux matchs. Ça se paiera en fatigue." },
+    ditMer:"Le plus fort sur le papier. Ils auront ce match dans les jambes samedi." },
   { id:'tourner', ico:'🔄', nom:"Faire tourner",
     dit:"Tous ceux qui sont fatigués (🪫) soufflent, les autres gardent leur place.",
-    ditMer:"Les remplaçants mercredi, les titulaires samedi." },
+    ditMer:"Jusqu'à sept remplaçants jouent, tes titulaires gardent leurs jambes pour samedi." },
   { id:'jeunes', ico:'🌱', nom:"Lancer les jeunes",
     dit:"Ils progressent en jouant. Nettement moins fort samedi.",
-    ditMer:"Ils jouent les deux matchs et progressent. Nettement moins fort." },
-  { id:'mercredi', ico:'🎯', nom:"Tout pour mercredi", mer:true,
-    ditMer:"Les titulaires mercredi, les remplaçants samedi." },
+    ditMer:"Ils progressent en jouant. Nettement moins fort mercredi." },
+  // le samedi d'une semaine à deux matchs, et lui seul
+  { id:'mercredi', ico:'🛌', nom:"Reposer ceux de mercredi", mer:true,
+    dit:"Jusqu'à sept de ceux qui ont joué mercredi laissent leur place." },
 ];
-function cCompoDe(){
-  const c = CCOMPOS.find(x => x.id === S.compo) || CCOMPOS[0];
-  return c.mer && !matchAnnexe(S.journee) ? CCOMPOS[0] : c;
+/* DEUX MATCHS, DEUX ONZE (le propriétaire, 28/12/2026 : « les matchs s'enchaînent entre la
+   journée de coupe ou d'Europe, et du coup je peux pas changer de onze entre le premier et
+   le deuxième »). Un seul choix, fait le lundi, décidait des deux. Celui de mercredi
+   (`S.compoMer`) se prend sur l'écran de la semaine, celui de samedi (`S.compo`) après le
+   match, quand on sait qui est fatigué et qui s'est blessé (écran `csamedi`). */
+function cCompoDe(mer){
+  const id = mer ? S.compoMer || (S.compo === 'mercredi' ? 'mieux' : S.compo) : S.compo;
+  const c = CCOMPOS.find(x => x.id === id) || CCOMPOS[0];
+  return c.mer && (mer || !matchAnnexe(S.journee)) ? CCOMPOS[0] : c;
 }
-function cChoisirCompo(id){ S.compo = id; sauver(); rendreSurPlace(); }
+function cChoisirCompo(id, mer){ if (mer) S.compoMer = id; else S.compo = id; sauver(); rendreSurPlace(); }
 /* La fatigue d'un joueur : un match entier en ajoute 1, une semaine en retire C_CHARGE_REPOS.
    Mesurée en matchs, elle ne pèse qu'au-delà de deux. */
 const C_CHARGE_REPOS = .5, C_CHARGE_PAUSE = 1, C_CHARGE_MAX = 9, C_CHARGE_SEUIL = 2, C_CHARGE_POIDS = .7, C_USURE_REF = .6;
@@ -880,7 +888,6 @@ function cOnzeIdee(id, mer){
   const b = cBase(), rien = { onze: b.onze, out: [], inn: [] };
   const charge = x => x.ref.charge || 0;
   const champ = b.onze.filter(x => x.poste !== 'G');
-  const info = matchAnnexe(S.journee);
   /* Qui souffle : le plus fatigué, tant que celui qui le remplace tient à peu près son
      niveau. Sortir le meilleur du groupe pour le quinzième n'est pas tourner. */
   const trou = s => { const r = b.par[s.poste].find(x => !b.onze.includes(x)); return r ? s.niv - r.niv : 99; };
@@ -893,31 +900,36 @@ function cOnzeIdee(id, mer){
      27/12/2026 : « plutôt que de sortir les trois fatigués, faut faire sortir le nombre de
      personnes qui sont en dessous d'un certain niveau »). Un, cinq ou personne : tous ceux
      qui portent la 🪫, tant qu'il reste quelqu'un de plus frais à leur poste. */
-  if (id === 'tourner' && !info){
+  if (id === 'tourner' && !mer){
     const las = champ.filter(x => charge(x) >= C_CUIT).sort((x, y) => charge(y) - charge(x));
     return cEchanger(b, las.length, las, l => l.filter(x => charge(x) < C_CUIT));
   }
-  if (id === 'tourner') return mer ? tournant(C_TOURNER_MER) : rien;
-  if (id === 'mercredi' && info) return mer ? rien : tournant(C_TOURNER_MER);
+  if (id === 'tourner') return tournant(C_TOURNER_MER);
+  if (id === 'mercredi' && !mer){
+    const hier = (S.compoSem || {}).mer || [], joue = x => hier.includes(x.nom);
+    return cEchanger(b, C_TOURNER_MER, champ.filter(joue).sort((x, y) => (charge(y) - trou(y) * .35) - (charge(x) - trou(x) * .35)),
+      l => l.filter(x => !joue(x)));
+  }
   return rien;
 }
-/* Ce que ta composition retire à samedi, face au meilleur onze reposé. */
-function cEcartCompo(){
-  const o = cOnzeCompo(cCompoDe().id, false).onze, b = cBase().onze;
+/* Ce que ta composition retire au match, face au meilleur onze reposé. */
+function cEcartCompo(mer){
+  const o = cOnzeCompo(cCompoDe(mer).id, !!mer).onze, b = cBase().onze;
   const t = l => l.reduce((a, x) => a + x.niv, 0);
   return (t(o) - t(b) - o.reduce((a, x) => a + cUsure(x.ref), 0)) / 11 + C_USURE_REF;
 }
 // ceux qui ont besoin de souffler, le plus fatigué d'abord
 const C_CUIT = 3;
 function cCuits(l){ return l.filter(x => (x.ref.charge || 0) >= C_CUIT).sort((a, b) => b.ref.charge - a.ref.charge); }
-/* Les deux onze de la semaine sont figés au moment où l'on choisit : sans ça, le match de
-   mercredi (la forme qui bouge) aurait pu changer celui que l'écran venait d'annoncer. */
-function cFigerCompo(){
-  const id = cCompoDe().id, info = matchAnnexe(S.journee);
-  const sam = cOnzeCompo(id, false);
-  S.compoSem = { id, sam: sam.onze.map(x => x.nom),
-    mer: info ? cOnzeCompo(id, true).onze.map(x => x.nom) : null,
-    lances: id === 'jeunes' ? sam.inn.map(x => x.nom) : [], paroles: sam.paroles };
+/* Le onze est figé au moment où l'on choisit : ce que l'écran annonce est ce qui joue.
+   Une semaine à deux matchs le fige deux fois, la seconde après le mercredi (`apres`). */
+function cFigerCompo(apres){
+  const id = cCompoDe().id, info = matchAnnexe(S.journee), idMer = cCompoDe(true).id;
+  const avant = S.compoSem || {}, noms = l => l.map(x => x.nom);
+  const sam = cOnzeCompo(id, false), mer = info && !apres ? cOnzeCompo(idMer, true) : null;
+  S.compoSem = { id, idMer, sam: noms(sam.onze), mer: mer ? noms(mer.onze) : apres ? avant.mer : null,
+    lances: mer ? (idMer === 'jeunes' ? noms(mer.inn) : []) : id === 'jeunes' ? noms(sam.inn) : [],
+    paroles: sam.paroles };
 }
 function cForcesCompo(mer){
   if (!S.compoSem) cFigerCompo();
@@ -988,7 +1000,7 @@ const liste = l => l.length <= 1 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' 
 
 /* ---------------- le mercredi ---------------- */
 function cJouerAnnexe(info){
-  const adv = advAnnexe(info);
+  const adv = advMer(info);
   const eq = equipeDuJour(1, cForcesCompo(true));
   const nous = cForce(eq.ecart, cFormeOnze(eq.onze)) + 1.2;
   const diff = nous - adv.force;
@@ -1388,7 +1400,7 @@ function cLancerMatch(info){
      de samedi (il n'est pas encore posé : c'est ta composition qui dit qui joue), la
      préparation de la semaine vise l'adversaire de samedi, le stade et l'élan du
      championnat ne jouent pas. */
-  const adv = info ? { ...advAnnexe(info), dom: !!info.dom } : adversaire(S.journee);
+  const adv = info ? { ...advMer(info), dom: !!info.dom } : adversaire(S.journee);
   const eq = info ? equipeDuJour(1, cForcesCompo(true)) : cEquipeDuJourLue();
   const fo = cFormeOnze(eq.onze);
   const nous = cForce(eq.ecart, fo) - (info ? (S.grp.plan || 0) : 0);
@@ -1405,7 +1417,7 @@ function cLancerMatch(info){
     faits:[], moments:[], jaune:0, blessure:0,
     onze: eq.onze, banc: eq.banc, reserve: eq.reserve,
     absents: eq.absents.map(x => ({ nom:x.nom, poste:x.poste, raison: x.ref.susp > 0 ? 'susp' : 'blesse' })),
-    compo: S.compoSem && S.compoSem.id,
+    compo: S.compoSem && (info ? S.compoSem.idMer : S.compoSem.id),
     ecartOnze: eq.ecart, porte, force: nous, dyn, esp: espResultat(diff - dyn),
     lam: { n: lamN, e: lamE }, fac: { n:1, e:1 },
     consignes: [{ k:'mt', min:45 }, { k:'chg', min:65 }],
@@ -1924,9 +1936,9 @@ function cChoisirConsigne(id){
   cSuiteMatch();
 }
 
-// sur le papier, sans un chiffre : qui vaut plus, ce samedi
-function cDireFavori(adv){
-  const ecart = cForce(cEcartCompo()) - adv.force + (adv.dom ? 2.4 : -2.4) + dynMatch(S.club.nom, adv.nom);
+// sur le papier, sans un chiffre : qui vaut plus, samedi (ou mercredi : les mêmes termes que `cLancerMatch`)
+function cDireFavori(adv, mer){
+  const ecart = cForce(cEcartCompo(mer)) - adv.force + (adv.dom ? 2.4 : -2.4) + (mer ? 1.2 : dynMatch(S.club.nom, adv.nom));
   return ecart > 4 ? "Sur le papier, vous êtes favoris." : ecart < -4 ? "Sur le papier, ils sont plus forts que vous."
     : "Sur le papier, ça se vaut.";
 }
@@ -2181,12 +2193,15 @@ function cFinMercredi(m){
   S.dernier = m; S.ecran = 'cresultat';
   sauver(); rendre();
 }
-/* La semaine reprend où elle en était : le groupe de samedi se pose après le
-   mercredi, donc ses jambes y entrent. La journée n'est pas finie. */
+/* Le mercredi est joué, samedi reste à composer : l'écran `csamedi` montre qui est
+   fatigué et qui manque, puis la semaine reprend (le groupe, les arrêts, le match). */
 function cFinirMercredi(){
   S.match = null; S.dernier = null; S.momentIdx = 0;
-  cApresSemaine();
-  sauver(); rendre();
+  S.ecran = 'csamedi'; sauver(); rendre();
+}
+function cPartirSamedi(){
+  if (S.ecran !== 'csamedi') return;
+  cFigerCompo(true); cApresSemaine();
 }
 function cApresMatch(){
   S.eqJour = null;

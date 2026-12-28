@@ -155,7 +155,7 @@ function cPrepLigne(m){
 function ecranCSemaine(){
   const adv = adversaire(S.journee);
   const entete = adv.dom ? `${S.club.nom} reçoit ${adv.nom}` : `${S.club.nom} se déplace à ${adv.nom}`;
-  const merc = cDireMercredi();
+  const info = matchAnnexe(S.journee), merc = !!info;
   const p = cPrepSem(), st = STYLES_ADV[p.style], ch = cCh();
   const jeunes = cJeunesChantier();
   const coutPrep = Math.round(C_PREP_FR * (merc ? C_PREP_COUPE : 1));
@@ -186,14 +186,14 @@ function ecranCSemaine(){
       plies.map(carteCh).join('')}</details>` : '');
   return `${cSituationHTML(true)}
   <div class="card">
-    <div class="step">${esc(entete)}</div>
+    <div class="step">${merc ? "Deux matchs cette semaine" : esc(entete)}</div>
     <h2>Ta semaine</h2>
-    ${merc ? `<p class="narr" style="margin:0 0 8px"><b>${esc(merc)}</b> Les jambes de mercredi seront celles de samedi.</p>` : ''}
+    ${programmeHTML(adv)}
     ${S.tribune ? `<div class="lack"><b>Tu es suspendu de banc.</b> Tu suivras le match depuis la tribune : tes décisions passeront moins bien.</div>` : ''}
     ${gensMotHTML()}
-    <p class="sub" style="margin:0 0 4px">🫁 ${esc(cDireJambes())}<br>⚖️ ${esc(cDireFavori(adv))}</p>
-    ${cCompoHTML()}
-    <h3 style="margin-top:12px">Préparer samedi</h3>
+    <p class="sub" style="margin:0 0 4px">🫁 ${esc(cDireJambes())}<br>⚖️ ${esc(merc ? cDireFavori({ ...advMer(info), dom: info.dom }, true) + ' Les jambes de mercredi seront celles de samedi.' : cDireFavori(adv))}</p>
+    ${cCompoHTML(merc)}
+    <h3 style="margin-top:12px">Préparer samedi${merc ? ` contre ${esc(adv.nom)}` : ''}</h3>
     <p class="sub" style="margin:-2px 0 6px">${st.ico} ${esc(st.t)} ${esc(origine)} <b>Ton staff : ${esc(st.rep[p.hint].staff)}</b> ${esc(cDireStaffFiable())}</p>
     ${prep}
     <h3 style="margin-top:12px">Avancer un chantier</h3>
@@ -250,31 +250,38 @@ function cParolesHTML(sam){
       ${dispoDe(j) ? `<div class="tris" style="margin:4px 0 0"><button class="tri${p.pause ? '' : ' on'}" onclick="cParoleSamedi(${i}, true)">Il joue samedi</button><button class="tri${p.pause ? ' on' : ''}" onclick="cParoleSamedi(${i}, false)">Pas samedi</button></div>` : ''}</div>`;
   }).join('');
 }
-function cCompoHTML(){
-  const c = cCompoDe(), info = matchAnnexe(S.journee);
+function cCompoHTML(mer){
+  const c = cCompoDe(mer), info = matchAnnexe(S.journee), jour = mer ? 'mercredi' : 'samedi';
   const noms = l => etListe(l.map(x => x.nom));
-  const ligne = (quand, r) => r.inn.length
-    ? `<div>${quand ? `<b>${quand}.</b> ` : ''}Entre${r.inn.length > 1 ? 'nt' : ''} ${esc(noms(r.inn))}. Souffle${r.out.length > 1 ? 'nt' : ''} ${esc(noms(r.out))}.</div>`
-    : quand ? `<div><b>${quand}.</b> Tes titulaires.</div>` : '';
-  const sam = cOnzeCompo(c.id, false), mer = info ? cOnzeCompo(c.id, true) : null;
+  const sam = cOnzeCompo(c.id, !!mer);
   const cuits = cCuits(sam.onze);
-  const rien = c.id === 'jeunes' && !sam.inn.length ? "Personne de vingt-deux ans ou moins à faire entrer de plus."
-    : c.id === 'tourner' && !info && !sam.inn.length ? (cuits.length ? "Personne de plus frais à leur poste." : "Personne n'est fatigué : ton meilleur onze joue.") : '';
-  return `<h3 style="margin-top:12px">Ton onze</h3>
-  <div class="tris">${CCOMPOS.filter(x => !x.mer || info).map(x => `<button class="tri${x.id === c.id ? ' on' : ''}" onclick="cChoisirCompo('${x.id}')">${x.ico} ${esc(x.nom)}</button>`).join('')}</div>
-  <div class="sub" style="margin:-4px 0 0">${esc((info && c.ditMer) || c.dit)}
-    ${!info ? ligne('', sam) : mer.inn.length || sam.inn.length ? ligne('Mercredi', mer) + ligne('Samedi', sam) : ''}
+  const rien = sam.inn.length ? '' : c.id === 'jeunes' ? "Personne de vingt-deux ans ou moins à faire entrer de plus."
+    : c.id === 'mercredi' ? "Aucun de tes titulaires n'a de remplaçant reposé à son poste."
+    : c.id === 'tourner' ? (cuits.length || mer ? "Personne de plus frais à leur poste." : "Personne n'est fatigué : ton meilleur onze joue.") : '';
+  return `<h3 style="margin-top:12px">Ton onze${info ? ` de ${jour}` : ''}</h3>
+  <div class="tris">${CCOMPOS.filter(x => !x.mer || info && !mer).map(x => `<button class="tri${x.id === c.id ? ' on' : ''}" onclick="cChoisirCompo('${x.id}', ${!!mer})">${x.ico} ${esc(x.nom)}</button>`).join('')}</div>
+  <div class="sub" style="margin:-4px 0 0">${esc((mer && c.ditMer) || c.dit)}
+    ${sam.inn.length ? `<div>Entre${sam.inn.length > 1 ? 'nt' : ''} ${esc(noms(sam.inn))}. Souffle${sam.out.length > 1 ? 'nt' : ''} ${esc(noms(sam.out))}.</div>` : ''}
+    ${mer ? `<div><b>Celui de samedi se choisit après ce match.</b></div>` : ''}
     ${sam.onze.length < 11 ? `<div>Il te manque un homme à un poste : un autre dépannera.</div>` : ''}
     ${rien ? `<div>${rien}</div>` : ''}
-    ${cParolesHTML(sam)}
-    ${cuits.length ? `<div>🪫 ${cuits.length > 3 ? `${cuits.length} titulaires enchaînent, dont ${esc(noms(cuits.slice(0, 3)))}` : `${esc(noms(cuits))} enchaîne${cuits.length > 1 ? 'nt' : ''}`} : moins bon${cuits.length > 1 ? 's' : ''} samedi, et plus près de la blessure.</div>` : ''}
+    ${mer ? '' : cParolesHTML(sam)}
+    ${cuits.length ? `<div>🪫 ${cuits.length > 3 ? `${cuits.length} titulaires enchaînent, dont ${esc(noms(cuits.slice(0, 3)))}` : `${esc(noms(cuits))} enchaîne${cuits.length > 1 ? 'nt' : ''}`} : moins bon${cuits.length > 1 ? 's' : ''} ${jour}, et plus près de la blessure.</div>` : ''}
   </div>`;
 }
-function cDireMercredi(){
-  const info = matchAnnexe(S.journee);
-  if (!info) return null;
-  return info.c === 'coupe' ? `Mercredi, la Coupe ${TOURS_COUPE[info.t]}.`
-    : `Mercredi, l'Europe — ${TOURS_EURO[info.t]}.`;
+/* ---------------- entre les deux matchs de la semaine ---------------- */
+function ecranCSamedi(){
+  const adv = adversaire(S.journee), t = classementTrie().findIndex(e => e.nom === adv.nom) + 1;
+  const absents = groupe().filter(x => !x.dispo).map(x => x.nom);
+  return `<div class="card">
+    <div class="step">Mercredi est joué · place à samedi</div>
+    <h2>${esc(adv.dom ? `${adv.nom} vient chez vous` : `Vous allez chez ${adv.nom}`)}</h2>
+    <p class="sub" style="margin:-4px 0 8px">Championnat${t ? ` · ${rangOrd(t)}` : ''}${S.seance ? ` · ta semaine : ${esc(minuscule(S.seance.nom))}` : ''}</p>
+    <p class="sub" style="margin:0 0 4px">🫁 ${esc(cDireJambes())}<br>⚖️ ${esc(cDireFavori(adv))}${
+      absents.length ? `<br>🩼 ${esc(etListe(absents))} ${absents.length > 1 ? 'manquent' : 'manque'}.` : ''}</p>
+    ${cCompoHTML(false)}
+    <div class="btn-row"><button class="btn" onclick="cPartirSamedi()">En route pour samedi</button></div>
+  </div>${effectifHTML()}${liensJournal()}`;
 }
 
 /* ---------------- un arrêt ---------------- */
@@ -406,7 +413,7 @@ function ecranCResultat(){
         <span class="n">${virg(j.note)}</span></div>`).join('')}</div>` : ''}
     ${!mer && m.mvt && m.mvt.length ? `<h3>Ce que ça change</h3><div class="mvt">${m.mvt.map(x =>
       `<div><span class="${x.up ? 'up' : 'dn'}">${CLIEN_ICO[x.k] || LIEN_ICO[x.k] || '•'}</span><span>${esc(x.mot)}</span></div>`).join('')}</div>` : ''}
-    <div class="btn-row">${mer ? `<button class="btn" onclick="cFinirMercredi()">La suite de la semaine</button>`
+    <div class="btn-row">${mer ? `<button class="btn" onclick="cFinirMercredi()">Composer pour samedi</button>`
       : `<button class="btn" onclick="cApresMatch()">${fin ? "Le bilan de la saison" : "La semaine suivante"}</button>`}</div>
   </div>
   ${mer ? '' : classementHTML()}${liensJournal()}`;

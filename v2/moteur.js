@@ -2617,11 +2617,20 @@ function advAnnexe(info){
   const c = pick(info.t >= 6 ? tri.slice(0, 10) : tri);
   return { nom:c.n, force: Math.round(clamp(52 + (c.s[dk] || 2) * PENTE_EURO, 46, 80)), euro:true };
 }
+/* L'ADVERSAIRE DU MERCREDI EST CONNU DÈS LE LUNDI (le propriétaire, 28/12/2026 : « je
+   sais jamais qui je vais affronter parce que c'est le nom du match du samedi qui est
+   affiché »). Il était tiré au coup d'envoi, donc aucun écran ne pouvait le nommer. Tiré
+   une fois pour la semaine, puis relu partout : l'écran et le match parlent du même club. */
+function advMer(info){
+  const cle = `${S.annee}/${S.journee}/${S.club.nom}`;
+  if (!S.advMer || S.advMer.cle !== cle){ S.advMer = { cle, a: advAnnexe(info) }; sauver(); }
+  return { ...S.advMer.a };
+}
 /* Le match de mercredi : on le joue, on ne l'opère pas. Même moteur de score,
    même sélection (avec plus de rotation en coupe), mais pas de fait de match —
    ceux-là restent pour samedi, pour que la semaine garde ses trois clics. */
 function jouerAnnexe(info){
-  const adv = advAnnexe(info);
+  const adv = advMer(info);
   const eq = equipeDuJour(info.c === 'coupe' ? ROTATION_COUPE : ROTATION);
   const ent = S.lignes[LIGNE_CLE[S.moi.poste]] - 50;
   const nous = S.club.force + eq.ecart + (vestiaire() - 50) * .04
@@ -2927,16 +2936,21 @@ function jouerSelection(){
   }
   return f;
 }
-/* Ce qu'on dit du mercredi qui vient, sur l'écran de la semaine : la décision
-   d'entraînement doit le savoir. */
+/* Ce qu'on dit du mercredi qui vient, sur l'écran de la semaine (les deux modes) : qui,
+   où, et à quel point c'est du lourd. */
 function direMercredi(){
-  if (S.selec && S.selec.dedans && J_SELEC.includes(S.journee))
-    return `Cette semaine, **deux matchs en sélection**, à trois mille kilomètres. Samedi tombe quand même.`;
+  if (S.mode !== 'coach' && S.selec && S.selec.dedans && J_SELEC.includes(S.journee))
+    return { ico:'🇫🇷', titre:"Deux matchs en sélection", sous:"À trois mille kilomètres. Samedi tombe quand même." };
   const info = matchAnnexe(S.journee);
   if (!info) return null;
-  return info.c === 'coupe'
-    ? `Mercredi, la Coupe ${TOURS_COUPE[info.t]}.`
-    : `Mercredi, l'Europe — ${TOURS_EURO[info.t]}.`;
+  const a = advMer(info), coupe = info.c === 'coupe';
+  const place = classementTrie().findIndex(e => e.nom === a.nom) + 1;
+  const vaut = a.petit ? "un club de l'échelon inférieur"
+    : place ? `${rangOrd(place)} de votre championnat`
+    : a.euro ? (a.force >= 72 ? "un géant d'Europe" : a.force >= 68 ? "un grand d'Europe" : "un habitué de l'Europe") : '';
+  return { ico: coupe ? '🏅' : '⭐',
+    titre: info.finale ? `Finale contre ${a.nom}` : info.dom ? `${a.nom} vient chez vous` : `Vous allez chez ${a.nom}`,
+    sous: `${coupe ? `Coupe, ${TOURS_COUPE[info.t]}` : `Europe, ${TOURS_EURO[info.t]}`}${vaut ? ` · ${vaut}` : ''}` };
 }
 
 /* ===================== LE PLAN DU COACH, ET CE QUE TU EN FAIS =====================
@@ -3205,7 +3219,7 @@ function choisirMiTemps(id){
    comptés pour le championnat. Le groupe est tiré avec la rotation de la
    compétition, avant que le coach pose celui de samedi, comme avant. */
 function lancerMatch(info){
-  const adv = info ? { ...advAnnexe(info), dom: !!info.dom } : adversaire(S.journee);
+  const adv = info ? { ...advMer(info), dom: !!info.dom } : adversaire(S.journee);
   const eq = info ? equipeDuJour(info.c === 'coupe' ? ROTATION_COUPE : ROTATION) : equipeDuJourLue();
   const statut = eq.statut;
   const nous = S.club.force + eq.ecart + (vestiaire() - 50) * .04

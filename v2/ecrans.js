@@ -117,7 +117,7 @@ function rendre(){
     /* Le mode entraîneur·euse a ses écrans, pas ses copies : tout ce qui est
        commun (le classement, l'effectif, le film du match, les notes, le journal)
        est appelé par eux. */
-    csemaine:ecranCSemaine, carret:ecranCArret, cmoment:ecranCMoment, cconsigne:ecranCConsigne,
+    csemaine:ecranCSemaine, csamedi:ecranCSamedi, carret:ecranCArret, cmoment:ecranCMoment, cconsigne:ecranCConsigne,
     cresultat:ecranCResultat, cbilan:ecranCBilan, cvire:ecranCVire,
     coffres:ecranCOffres, cmercato:ecranCMercato, cvie:ecranCVie,
     cprepa:ecranCPrepa, ctreve:ecranCTreve, ccarriere:ecranCCarriere, cappel:ecranCAppel }[S.ecran];
@@ -390,8 +390,9 @@ function aideEcran(){
   const e = S && S.ecran;
   if (!e) return null;
   if (e === 'semaine') return [aideEffectif()];
-  if (e === 'csemaine') return [
-    { t:"Ton onze", l:["Ton choix reste jusqu'à ce que tu le changes. Les noms affichés sont ceux qui joueront, sauf blessure.",
+  if (e === 'csemaine' || e === 'csamedi') return [
+    { t:"Ton onze", l:["Une semaine à deux matchs, tu composes deux fois : mercredi d'abord, puis samedi une fois ce match joué.",
+      "Ton choix reste jusqu'à ce que tu le changes. Les noms affichés sont ceux qui joueront, sauf blessure.",
       "🪫 : un joueur qui enchaîne les matchs. Il perd un peu de son niveau et se blesse plus. Un match sans jouer, une semaine de récupération ou la trêve le reposent.",
       "Un bon joueur qui ne commence jamais perd sa forme, et le vestiaire s'en ressent.",
       "Lancer les jeunes : ceux de vingt-deux ans ou moins que tu fais entrer progressent à chaque match, jusqu'à leur potentiel."] },
@@ -627,9 +628,9 @@ function rapportDetail(){
       (a.options || a.opts || []).forEach((o, i) => l.push(`  [${i}] « ${o.l} »`));
     }
   }
-  else if (S.ecran === 'semaine' || S.ecran === 'csemaine'){
+  else if (S.ecran === 'semaine' || S.ecran === 'csemaine' || S.ecran === 'csamedi'){
     const an = typeof matchAnnexe === 'function' ? matchAnnexe(S.journee) : null;
-    l.push(`la semaine : ${an ? 'un match de ' + an.c + ' mercredi' : 'pas de match en semaine'}`
+    l.push(`la semaine : ${an ? `un match de ${an.c} mercredi contre ${advMer(an).nom}` : 'pas de match en semaine'}`
       + `${S.eqJour ? ` · le coach t'a annoncé : ${S.eqJour.statut}` : ''}`);
     if (S.semaineArret) l.push(`  la semaine d'avant : « ${S.semaineArret.titre} » → « ${S.semaineArret.choix} »`);
   }
@@ -775,7 +776,8 @@ function sitCourte(complet, exclure){
     return pt(a) === c.txt && !sens ? null : { ...c, sens };
   }).filter(Boolean).map((c, i) => ({ c, i }))
     .sort((x, y) => ((x.c.prio ?? 50) - (y.c.prio ?? 50)) || x.i - y.i).map(x => x.c)
-    : cases.filter(c => !c.cache).slice(0, 4);
+    // la première semaine n'a rien à comparer : la phrase seule, jamais la direction
+    : cases.filter(c => !c.cache).slice(0, 4).map(c => ({ ...c, sens: '' }));
   /* `exclure` : ce que le bandeau d'état dit déjà en tête de l'écran ne remonte pas une
      deuxième fois ici (le détail reste dans « Toute ta situation »). */
   const vus = bouge.filter(c => !(exclure || []).includes(c.nom)).slice(0, 8);
@@ -1056,7 +1058,7 @@ function ficheAdvHTML(adv, extra){
   idx.forEach(k => { if (prec >= 0 && k > prec + 1) bout += `<div class="saut">…</div>`; bout += ligne(t[k], k); prec = k; });
   const ent = t[i] || {}, elan = direElanAdv(adv.nom);
   return `<div class="card fiche">
-    <div class="step">${adv.dom ? "Ils viennent chez vous" : "Vous allez chez eux"}</div>
+    <div class="step">${matchAnnexe(S.journee) ? 'Samedi · ' : ''}${adv.dom ? "Ils viennent chez vous" : "Vous allez chez eux"}</div>
     <h2>${esc(adv.nom)}</h2>
     <p class="sub" style="margin:-4px 0 8px">${i >= 0 && ent.j ? `${ordinal(i + 1)} · ${ent.pts} pts en ${ent.j} journée${ent.j > 1 ? 's' : ''}` : "La saison n'a pas commencé."}</p>
     ${elan ? `<p class="narr" style="margin:0 0 8px">${esc(elan)}</p>` : ''}
@@ -1070,6 +1072,16 @@ function liensJournal(){
   return `<div class="btn-row"><button class="btn ghost" onclick="ouvrirJournal()">📓 Le journal</button></div>`;
 }
 
+/* LES DEUX MATCHS DE LA SEMAINE, DANS L'ORDRE ET À LA MÊME TAILLE (28/12/2026) : le titre
+   nommait samedi, et le mercredi tenait dans une petite ligne sans adversaire. */
+function programmeHTML(adv){
+  const m = direMercredi();
+  if (!m) return '';
+  const t = classementTrie().findIndex(e => e.nom === adv.nom) + 1;
+  const l = (jour, ico, titre, sous) => `<div><span class="j">${jour}</span><div><b>${ico} ${esc(titre)}</b><span class="sub">${esc(sous)}</span></div></div>`;
+  return `<div class="prog">${l(m.ico === '🇫🇷' ? 'Avant' : 'Mercredi', m.ico, m.titre, m.sous)}${
+    l('Samedi', '🏟️', adv.dom ? `${adv.nom} vient chez vous` : `Vous allez chez ${adv.nom}`, `Championnat${t ? ` · ${rangOrd(t)}` : ''}`)}</div>`;
+}
 /* ---------------- la semaine ---------------- */
 function ecranSemaine(){
   const adv = adversaire(S.journee);
@@ -1079,11 +1091,12 @@ function ecranSemaine(){
      l'effectif, puis le classement — « le classement qui est plus annexe ». */
   return `${etatHTML()}${situationHTML(true)}
   <div class="card">
-    <div class="step">${esc(entete)}</div>
+    <div class="step">${direMercredi() ? "Deux rendez-vous cette semaine" : esc(entete)}</div>
     <h2>Ta semaine</h2>
+    ${programmeHTML(adv)}
     ${gensMotHTML()}
     ${planHTML()}
-    ${direMercredi() ? `<p class="narr" style="margin:0 0 8px"><b>${esc(direMercredi())}</b> Ce que tu travailles se paiera deux fois cette semaine.</p>` : ''}
+    ${direMercredi() ? `<p class="narr" style="margin:0 0 8px">Ce que tu travailles se paiera deux fois cette semaine.</p>` : ''}
     ${empeche === 'blessure' ? `<div class="lack"><b>Tu es à l'infirmerie.</b> Encore ${S.etats.blessure} journée${S.etats.blessure > 1 ? 's' : ''}. Ce que tu fais de la semaine compte quand même.</div>` : ''}
     ${empeche === 'suspension' ? `<div class="lack"><b>Tu es suspendu.</b> Encore ${S.etats.suspension} match${S.etats.suspension > 1 ? 's' : ''}. Tu t'entraînes sans jouer.</div>` : ''}
     <h3 style="margin-top:14px">Ce que tu travailles</h3>
