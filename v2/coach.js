@@ -238,7 +238,7 @@ const C_PREP_EX = .55;   // ce que vaut une préparation contre ton ancien adjoi
 /* Ton staff a raison plus ou moins souvent : l'analyste vidéo et l'adjoint sont là
    pour ça, et ton propre jeu aussi. */
 function cJusteStaff(){
-  return clamp(.6 + cStaffVal('analyste', [.16, .22, .27], 0) + cStaffVal('adjoint', [.05, .07, .09], 0)
+  return clamp(.6 + cStaffVal('analyste', [.04, .1, .16, .22, .27], 0) + cStaffVal('adjoint', [.01, .03, .05, .07, .09], 0)
     + (cAxe('jeu') - 50) * .004, .52, .93);
 }
 function cPrepSem(){
@@ -258,7 +258,7 @@ function cDireStaffFiable(){
   const p = cJusteStaff();
   return p >= .8 ? "Ton analyste se trompe rarement."
     : p >= .68 ? "Ton staff voit juste, la plupart du temps."
-    : "Sans analyste, c'est une intuition plus qu'une certitude.";
+    : "Il devine plus qu'il ne sait : un meilleur analyste se tromperait moins.";
 }
 
 /* LES CHANTIERS : ce qui se construit pour tous les samedis d'après. Un chantier
@@ -353,7 +353,7 @@ const C_ATHLE_MAX = 6, C_ATHLE_OUBLI = .82;
    un stage à la trêve) qui s'en va vite, et le chantier, qui tient. */
 function cCondition(){ return clamp((S.grp.athle || 0) + chEff(cCh().condition) * C_ATHLE_MAX, 0, C_ATHLE_MAX); }
 function cRecup(){ return C_RECUP_FR * (1 + cCondition() * .05)
-  * cStaffVal('prepaPhys', [1.14, 1.21, 1.27], 1); }
+  * cStaffVal('prepaPhys', [1.03, 1.08, 1.14, 1.21, 1.27], 1); }
 
 function cNouvellePartie(c){
   const base = {}; CAXES.forEach(a => base[a] = 50);
@@ -399,6 +399,7 @@ function cNouvellePartie(c){
   cPoserPlafond();
   poserSalaire(cSalaire());
   S.ccontrat = 2;
+  cStaff();
   S.vie.anVie = S.annee;
   jrn('debut', `${S.moi.nom}, entraîneur·euse de ${S.club.nom}. ${nomDivision()}, objectif ${S.objectif}ᵉ.`);
   /* LA PREMIÈRE SAISON A SON MERCATO AUSSI. Un entraîneur qui signe recrute — et
@@ -1914,7 +1915,7 @@ function cChoisirConsigne(id){
     if (o.frais) faits = co.fraisNeuf ? cFaireTactique(m, co.min, co.fraisNeuf, false) : cFaireFrais(m, co.min);
     /* TON BANC DÉCIDE DE CE QUE LA CONSIGNE RAPPORTE : il grossit l'effet voulu et
        amortit le prix. Depuis la tribune, tu passes moins bien. */
-    const k = clamp(1 + (cAxe('banc') - 50) * .012, .7, 1.35) * (S.tribune ? cStaffVal('adjoint', [.93, .97, 1], .8) : 1);
+    const k = clamp(1 + (cAxe('banc') - 50) * .012, .7, 1.35) * (S.tribune ? cStaffVal('adjoint', [.84, .89, .93, .97, 1], .8) : 1);
     const fn = o.n > 1 ? 1 + (o.n - 1) * k : 1 - (1 - o.n) / k;
     const fe = o.e < 1 ? 1 - (1 - o.e) * k : 1 + (o.e - 1) / k;
     m.fac = m.fac || { n:1, e:1 };
@@ -1991,8 +1992,8 @@ function cReussite(m, vue, i){
   const usee = Math.min(C_LASSE_PMAX, C_LASSE_P * cFoisVu(cle));
   const nomO = o.qui || def.qui, tir = o.tireur ? cJoueur((nomO && nomO(vue.cx || {})) || '') : null;
   return o.tireur ? clamp(o.p + (tir ? clamp((tir.niv - S.club.force) * .01, -.06, .06) + (tir.forme || 0) * .015 : 0), .4, .92)
-    : clamp(o.p + (cAxe('banc') - 50) * C_BANC * (o.duel ? .5 : 1) + (o.duel ? clamp((m.ecartForce || 0) * .012, -.15, .15) : 0) + ent + (S.tribune ? cStaffVal('adjoint', [-.03, -.015, 0], -.08) : 0) - usee
-    + cStaffVal('analyste', [.06, .085, .105], 0)
+    : clamp(o.p + (cAxe('banc') - 50) * C_BANC * (o.duel ? .5 : 1) + (o.duel ? clamp((m.ecartForce || 0) * .012, -.15, .15) : 0) + ent + (S.tribune ? cStaffVal('adjoint', [-.065, -.045, -.03, -.015, 0], -.08) : 0) - usee
+    + cStaffVal('analyste', [.015, .035, .06, .085, .105], 0)
     /* Leur façon de jouer et ce qu'ils valent (enjeux.js) : sans ça, la réussite ne lisait
        que toi, et la même option finissait toujours par passer. */
     + cPoidsFace(m, def.id, i, o), .1, .88);
@@ -2246,7 +2247,7 @@ function cApresMatch(){
      assez vite, il se blesse ») : ici elle vaut pour vingt-deux personnes. */
   if (S.grp.fr < 48){
     const r = (48 - S.grp.fr) * .0007 * (1 - cCondition() * .085)
-      * cStaffVal('prepaPhys', [.7, .58, .48], 1);
+      * cStaffVal('prepaPhys', [.93, .82, .7, .58, .48], 1);
     S.equipe.forEach(j => { if (dispoDe(j) && Math.random() < r) j.blesse = ri(1, 4); });
   }
   // les jambes reviennent, et c'est la condition du groupe qui dit à quelle vitesse
@@ -2672,14 +2673,15 @@ const CARRETS = [
   { id:'enveloppe', quand: () => S.journee >= 4 && S.journee <= 28 && ((S.vuArrets || {}).enveloppe || 0) < 1 && !!cStaffHorsEnveloppe(),
     titre:"Le président et ton staff",
     cible: () => cStaffHorsEnveloppe(),
-    texte: (s, c) => { const x = C_STAFF.find(y => y.id === (c || {}).id) || C_STAFF[0];
-      return `« ${x.nom}, je veux bien. Mais l'enveloppe est pleine : je le prends sur ton salaire, ${sous(x.sal)} par an, tant que tu es chez nous. »`; },
-    options:[
-      { l:"Accepter : il vient, et tu gagnes moins", envelopper:true, liens:{ president:3 },
-        dits:[{c:'foot', t:"🧑‍🏫 un homme de plus dans ton staff, dès lundi"}, {c:'risk', t:"💰 ton salaire baisse, ici"}] },
-      { l:"Garder ton salaire", liens:{ direction:-2 },
-        dits:[{c:'foot', t:"💰 ton salaire ne bouge pas"}, {c:'risk', t:"🧑‍🏫 tu feras sans lui"}] },
-    ] },
+    texte: (s, k) => { const c = cHorsCible(k), x = C_STAFF.find(y => y.id === c.id);
+      return `${c.nom} est libre, et il est plus fort que ${c.vieux}, ton ${gMeta(c.id).m}. « Je veux bien, dit le président. Mais l'enveloppe est pleine : je le prends sur ton salaire, ${sous(c.prix)} par an, tant que tu es chez nous. » Avec lui : ${cQuoiStaff(x, c.niv)}.`; },
+    options:[],
+    opts: (s, k) => { const c = cHorsCible(k); return [
+      { l:`Prendre ${c.prenom}, sur ton salaire`, envelopper:true, liens:{ president:3 },
+        dits:[{c:'foot', t:`✨ ${cEtoiles(c.niv)} dès lundi`}, {c:'risk', t:"💰 ton salaire baisse, ici"}, {c:'risk', t:`🚪 ${c.vieuxP} s'en va`}] },
+      { l:`Garder ${c.vieuxP}`, liens:{ direction:-2 }, gens:{ lien:{ [c.id]:8 } },
+        dits:[{c:'foot', t:"💰 ton salaire ne bouge pas"}, {c:'vie', t:`🤝 ${c.vieuxP} l'a su`}, {c:'risk', t:"🏛️ la direction s'était renseignée"}] },
+    ]; } },
   { id:'maison', quand: () => S.journee >= 5 && proches() >= 30,
     titre:"Chez toi",
     texte: () => `C'est le troisième dimanche de suite que tu travailles. On ne te l'a pas dit, mais on l'a compté.`,
@@ -2890,13 +2892,16 @@ function cAppliquer(o, sujet, cible, cle){
   if (o.debut) suite = debutAppliquer(o.debut) || suite;
   if (o.fil) suite = filAppliquer(o.fil) || suite;
   if (o.envelopper && cible){
-    const c = C_STAFF.find(x => x.id === cible.id);
-    if (c && !aCStaff(c.id)){
-      S.envBonus = Math.round(((S.envBonus || 0) + c.sal) * 100) / 100;
-      poserSalaire((S.salaire || 0) - c.sal);
-      S.cstaff = cStaff().concat(c.id);
-      jrn('club', `${c.nom} entre dans ton staff, payé sur ton salaire : ${sous(S.salaire)} par an désormais.`);
-      suite = `${c.nom} commence lundi. Ton salaire passe à ${sous(S.salaire)} par an, tant que tu es ici.`;
+    const k = cHorsCible(cible), n = cNivStaff(k.id);
+    if (n && n < C_STAFF_MAX){
+      const p = pers(k.id);
+      gArchiver(k.id, false, "remplacé"); gAutres(k.id, -5);
+      cPoserNivStaff(k.id, k.niv);
+      S.gens[k.id] = { ...gNouveau(58), prenom:k.prenom, nom:k.nom };
+      S.envBonus = Math.round(((S.envBonus || 0) + k.prix) * 100) / 100;
+      poserSalaire((S.salaire || 0) - k.prix);
+      jrn('club', `${k.nom} remplace ${p.nom} dans ton staff, payé sur ton salaire : ${sous(S.salaire)} par an désormais.`);
+      suite = `${k.nom} commence lundi, et ${p.prenom} a rendu son badge. Ton salaire passe à ${sous(S.salaire)} par an, tant que tu es ici.`;
     }
   }
   if (o.dossier){
@@ -3243,67 +3248,85 @@ const CPETITES = [
     prix:0.04, quoi:"ton jeu progresse, même sans séance vidéo",
     dit:[{c:'foot',t:"📋 ton jeu"},{c:'risk',t:"⏳ six mois"}] },
 ];
-/* LE STAFF TECHNIQUE EST PAYÉ PAR LE CLUB (le propriétaire, 19/12/2026 : « le coach
-   paye son staff, alors que normalement c'est pris en charge par le club »). Il quitte
-   donc la boutique : le club te donne une **enveloppe staff** qui grandit avec lui, et
-   tu choisis qui y faire entrer, à la préparation de chaque été — c'est là que tu
-   reconduis ou non. Un petit club paie un adjoint, un grand paie les quatre. Ton
-   salaire, lui, ne sert plus qu'à ta vie et aux deux personnes qui travaillent pour
-   toi et non pour le club : l'attaché de presse et l'agent. */
+/* LE STAFF TECHNIQUE EST PAYÉ PAR LE CLUB (le propriétaire, 19/12/2026), ET AUCUN CLUB
+   N'EN MANQUE (28/12/2026 : « chaque club devrait avoir au moins un staff complet…
+   plutôt que de ne pas en avoir, c'est de pas avoir la même qualité… plutôt que d'en
+   mettre 3, peut-être monter à 5 niveaux, et comme ça tu peux avoir de tous les prix »).
+   Les quatre postes sont donc toujours occupés, et l'enveloppe du club décide de la
+   qualité : on choisit qui monter, jamais qui ne pas avoir. Les niveaux 3, 4 et 5 sont
+   les trois niveaux d'avant, au même prix et avec le même effet ; les niveaux 1 et 2
+   sont ce qu'un petit club peut payer. `quoi` dit ce que chaque niveau change. */
 const C_STAFF = [
-  { id:'adjoint', ico:'🧢', nom:"Un adjoint de confiance", sal:0.25,
-    niv:["Un adjoint de confiance", "Un adjoint qui a déjà dirigé", "Un ancien entraîneur de haut niveau"],
-    plus:"suspendu, tu ne perds presque plus rien du match, et ton staff voit plus juste",
-    sub:"Il tient le banc quand tu es en tribune, et il a son mot sur l'adversaire.",
-    quoi:"la tribune coûte moins au match, et ton staff voit plus juste",
-    dit:[{c:'foot',t:"🎯 suspendu, tu restes sur le match"},{c:'foot',t:"🔎 ton staff lit mieux l'adversaire"}] },
-  { id:'prepaPhys', ico:'💪', nom:"Un préparateur physique", sal:0.3,
-    niv:["Un préparateur physique", "Un préparateur venu d'un grand club", "Une cellule de performance"],
-    plus:"le groupe récupère encore plus vite, et se blesse encore moins",
-    sub:"Celui qui connaît les corps avant les noms.",
-    quoi:"le groupe récupère vite et se blesse moins",
-    dit:[{c:'foot',t:"🫁 récupération"},{c:'foot',t:"🩼 moins de blessures"}] },
-  { id:'analyste', ico:'🎥', nom:"Un analyste vidéo", sal:0.2,
-    niv:["Un analyste vidéo", "Une cellule vidéo à deux", "Une cellule vidéo et données"],
-    plus:"tes décisions en match réussissent plus, et l'adversaire se lit mieux",
-    sub:"Il est derrière toi sur le banc, l'oreillette branchée, et il voit ce que tu ne vois pas.",
-    quoi:"tes décisions en cours de match réussissent plus",
-    dit:[{c:'foot',t:"🎯 les situations de match"}] },
-  { id:'recruteur', ico:'🔍', nom:"Un recruteur", sal:0.2,
-    niv:["Un recruteur", "Une cellule de recrutement", "Un réseau de recruteurs jusqu'à l'étranger"],
-    plus:"encore plus de dossiers au mercato, et des clubs plus forts qui te lâchent leurs joueurs",
-    sub:"Il dort dans les hôtels de province et il t'appelle à minuit.",
-    quoi:"on te sort beaucoup plus de dossiers au mercato",
-    dit:[{c:'foot',t:"📋 la table du mercato s'allonge"}] },
+  { id:'adjoint', ico:'🧢', sal:0.25,
+    niv:["Un éducateur du club", "Un adjoint à mi-temps", "Un adjoint de confiance", "Un adjoint qui pourrait diriger", "Un adjoint que tout le monde s'arrache"],
+    quoi:["il dépanne ; suspendu, tu perds presque tout du match", "suspendu, tu perds encore beaucoup du match",
+      "la tribune coûte moins au match, et ton staff voit plus juste", "la tribune ne coûte presque rien, et il lit bien l'adversaire",
+      "suspendu, tu ne perds plus rien du match, et l'adversaire se lit d'avance"] },
+  { id:'prepaPhys', ico:'💪', sal:0.3,
+    niv:["Un prof de sport du coin", "Un préparateur à mi-temps", "Un préparateur physique", "Un préparateur et son équipe", "Une cellule de performance"],
+    quoi:["il compte les tours de terrain, et c'est à peu près tout", "le groupe récupère un peu mieux",
+      "le groupe récupère vite et se blesse moins", "le groupe récupère très vite, et se blesse beaucoup moins",
+      "les matchs s'enchaînent, et les blessures sont deux fois plus rares"] },
+  { id:'analyste', ico:'🎥', sal:0.2,
+    niv:["Un stagiaire et une caméra", "Un analyste à mi-temps", "Un analyste vidéo", "Une cellule vidéo à deux", "Une cellule vidéo et données"],
+    quoi:["il filme, et il se trompe souvent sur l'adversaire", "il aide un peu à lire l'adversaire",
+      "tes décisions en match réussissent plus, et l'adversaire se lit mieux", "tes décisions réussissent nettement plus, et il se trompe peu",
+      "il voit presque tout avant toi, l'adversaire comme le match"] },
+  { id:'recruteur', ico:'🔍', sal:0.2,
+    niv:["Un bénévole et son carnet", "Un recruteur à mi-temps", "Un recruteur", "Une cellule de recrutement", "Un réseau de recruteurs jusqu'à l'étranger"],
+    quoi:["il connaît surtout les joueurs du coin", "quelques bons dossiers de plus au mercato",
+      "nettement plus de dossiers au mercato", "beaucoup de dossiers, et des clubs plus forts qui lâchent leurs joueurs",
+      "le mercato entier passe par son téléphone"] },
 ];
-/* Une sauvegarde d'avant avait payé ce staff de sa poche : il passe sur l'enveloppe,
-   et si elle ne le couvre pas, la prochaine préparation dira qui part. */
-function cStaff(){
-  if (!S.cstaff){
-    const ids = C_STAFF.map(c => c.id);
-    S.cstaff = ((S.vie || {}).achats || []).filter(id => ids.includes(id));
-    if (S.vie) S.vie.achats = (S.vie.achats || []).filter(id => !ids.includes(id));
-  }
-  return S.cstaff;
-}
-function aCStaff(id){ return !!S && S.mode === 'coach' && cStaff().includes(id); }
-/* TROIS NIVEAUX PAR MÉTIER (le propriétaire, 22/12/2026 : « est-ce qu'on peut faire
-   progresser le staff, recruter des gens plus forts ? Là j'ai du budget, mais je peux
-   pas recruter mieux »). Un niveau de plus coûte plus cher sur l'enveloppe et grossit
-   l'effet qui existait déjà — rien de nouveau n'est branché. Un grand club ne paie pas
-   tout le monde au plus haut : il faut choisir qui monter. Une sauvegarde d'avant n'a
-   pas `cstaffNiv` : chacun y est au premier niveau. */
-const C_STAFF_SAL = [1, 1.8, 2.8];
-function cNivStaff(id){
-  if (!aCStaff(id)) return 0;
-  return clamp(((S.cstaffNiv || {})[id]) || 1, 1, 3);
-}
-function cStaffVal(id, vals, sans){ const n = nivActif(id); return n ? vals[n - 1] : sans; }
+const C_STAFF_IDS = C_STAFF.map(c => c.id);
+/* Le prix d'un niveau, en parts du salaire de référence (celui du niveau 3). */
+const C_STAFF_SAL = [.12, .45, 1, 1.8, 2.8], C_STAFF_MAX = 5;
+/* Ce que le club dépense de lui-même avant que tu choisisses : il reste toujours de quoi
+   faire monter quelqu'un. */
+const C_STAFF_MAISON = .6;
 function cSalStaff(id, n){
   const c = C_STAFF.find(x => x.id === id); if (!c) return 0;
   return Math.round(c.sal * C_STAFF_SAL[(n || cNivStaff(id) || 1) - 1] * 100) / 100;
 }
-function cNomStaff(c, n){ return (c.niv || [])[(n || cNivStaff(c.id) || 1) - 1] || c.nom; }
+const cSommeStaff = niv => Math.round(C_STAFF_IDS.reduce((a, id) => a + cSalStaff(id, niv[id] || 1), 0) * 100) / 100;
+/* LE STAFF QU'UN CLUB A DÉJÀ : tout le monde en poste, puis l'argent monte les plus bas
+   d'abord, avec un poste que ce club soigne mieux que les autres (tiré de son nom, donc
+   toujours le même). */
+function cStaffMaison(niv){
+  const n = {}; C_STAFF_IDS.forEach(id => n[id] = (niv || {})[id] || 1);
+  let h = 0; for (const x of (S.club && S.club.nom) || '') h = (h * 31 + x.charCodeAt(0)) >>> 0;
+  const fort = C_STAFF_IDS[h % C_STAFF_IDS.length], cap = cEnveloppeStaff() * C_STAFF_MAISON;
+  for (;;){
+    const id = C_STAFF_IDS.filter(x => n[x] < C_STAFF_MAX)
+      .sort((a, b) => (n[a] - (a === fort ? 1.5 : 0)) - (n[b] - (b === fort ? 1.5 : 0)))
+      .find(x => cSommeStaff({ ...n, [x]: n[x] + 1 }) <= cap + 1e-9);
+    if (!id) return n;
+    n[id]++;
+  }
+}
+/* Tous les postes, toujours. Une sauvegarde d'avant avait des postes vides et trois
+   niveaux : ses niveaux deviennent 3, 4 et 5 (même prix, même effet), et ses postes vides
+   reçoivent ce que le club a sous la main. Encore avant, ce staff était payé de sa poche. */
+function cStaff(){
+  if (S.cstaffV !== 5){
+    const v = S.vie || {}, la = S.cstaff || (v.achats || []).filter(id => C_STAFF_IDS.includes(id));
+    if (v.achats) v.achats = v.achats.filter(id => !C_STAFF_IDS.includes(id));
+    const niv = {}; la.forEach(id => niv[id] = clamp((S.cstaffNiv || {})[id] || 1, 1, 3) + 2);
+    S.cstaffV = 5; delete S.cstaff;
+    S.cstaffNiv = cStaffMaison(niv);
+    if (S.club) S.staffClub = S.staffClub || S.club.nom;
+  }
+  return C_STAFF_IDS;
+}
+function cNivStaff(id){
+  if (!S || S.mode !== 'coach' || !cStaff().includes(id)) return 0;
+  return clamp((S.cstaffNiv || {})[id] || 1, 1, C_STAFF_MAX);
+}
+function cPoserNivStaff(id, n){ S.cstaffNiv = { ...(S.cstaffNiv || {}), [id]: clamp(n, 1, C_STAFF_MAX) }; }
+function cStaffVal(id, vals, sans){ const n = nivActif(id); return n ? vals[n - 1] : sans; }
+function cNomStaff(c, n){ return c.niv[(n || cNivStaff(c.id) || 1) - 1]; }
+function cQuoiStaff(c, n){ return c.quoi[(n || cNivStaff(c.id) || 1) - 1]; }
+const cEtoiles = n => '★'.repeat(n) + '☆'.repeat(C_STAFF_MAX - n);
 /* L'ENVELOPPE DU STAFF VIT DES RÉSULTATS, COMME LA MASSE SALARIALE (le propriétaire,
    24/12/2026 : « j'ai fait une bonne saison, mais niveau staff, j'ai pas pu l'augmenter
    comme ça devrait être… on peut incorporer la masse salariale du staff dans une partie
@@ -3316,92 +3339,108 @@ function cNomStaff(c, n){ return (c.niv || [])[(n || cNivStaff(c.id) || 1) - 1] 
    d'époque et à paliers (les salaires minimums), le staff non — mesuré, la même part
    donnait de 5 % à 86 % de ce que le club paie aujourd'hui. */
 const C_STAFF_CLAUSE = 1.3;
+/* Au-dessus de 60, l'enveloppe grandit plus vite : c'est là qu'un club peut payer un staff
+   de renom. Elle couvre toujours au moins les quatre postes au premier niveau. */
+function cBaseStaff(force, div){
+  return clamp(.2 + (force - 42) * .035 + Math.max(0, force - 60) * .03, .2, 2) * (div > 1 ? .75 : 1);
+}
+const cPlafStaff = v => Math.max(cSommeStaff({}), Math.min(3.2, v));
 function cEnveloppeStaff(){
-  const f = (S.club && S.club.force) || 50;
-  /* Au-dessus de 60, l'enveloppe grandit plus vite : c'est là qu'un club peut payer
-     un staff de renom, pas seulement un staff complet. */
-  const base = clamp(.2 + (f - 42) * .035 + Math.max(0, f - 60) * .03, .2, 2) * ((S.division || 1) > 1 ? .75 : 1);
-  return Math.round((Math.min(3.2, base * cStaffF() * cStaffClauseF()) + (S.envBonus || 0)) * 100) / 100;
+  const base = cBaseStaff((S.club && S.club.force) || 50, S.division || 1);
+  return Math.round((cPlafStaff(base * cStaffF() * cStaffClauseF()) + (S.envBonus || 0)) * 100) / 100;
+}
+/* Ce qu'une enveloppe veut dire : le niveau que les quatre peuvent avoir en même temps. */
+function cMotEnvStaff(v){
+  let n = 1; while (n < C_STAFF_MAX && C_STAFF_IDS.reduce((a, id) => a + cSalStaff(id, n + 1), 0) <= v + 1e-9) n++;
+  return `de quoi payer les quatre à ${cEtoiles(n)}`;
 }
 function cStaffF(){ return (S.finances && S.club && S.finances.club === S.club.nom && S.finances.staffF) || 1; }
 function cStaffClauseF(){ return S.staffClause && S.club && S.staffClause === S.club.nom ? C_STAFF_CLAUSE : 1; }
-/* Ce que l'arrêt `enveloppe` peut proposer : quelqu'un qui manque, que l'enveloppe ne
-   couvre pas, et que ton salaire peut payer. */
+/* Ce que l'arrêt `enveloppe` peut proposer : quelqu'un de plus fort à un poste, que
+   l'enveloppe ne couvre pas et que ton salaire peut payer. Il a un nom, et celui dont il
+   prend la place aussi. */
 function cStaffHorsEnveloppe(){
   const libre = cEnveloppeStaff() - cMasseStaff();
-  const l = C_STAFF.filter(c => !aCStaff(c.id) && c.sal > libre + 1e-9 && (S.salaire || 0) >= c.sal * 2.5);
-  return l.length ? { id: pick(l).id } : null;
+  const l = C_STAFF_IDS.filter(id => { const n = cNivStaff(id); if (n >= C_STAFF_MAX) return false;
+    const d = cSalStaff(id, n + 1) - cSalStaff(id, n);
+    return d > libre + 1e-9 && (S.salaire || 0) >= d * 2.5; });
+  if (!l.length) return null;
+  const id = pick(l), n = cNivStaff(id), q = gNouveau(58);
+  return { id, niv: n + 1, prix: Math.round((cSalStaff(id, n + 1) - cSalStaff(id, n)) * 100) / 100,
+    prenom: q.prenom, nom: q.nom, vieux: pers(id).nom, vieuxP: pers(id).prenom };
+}
+/* Une sauvegarde arrêtée sur cet écran avant les cinq niveaux ne nommait que le poste. */
+function cHorsCible(c){
+  if (c && c.niv) return c;
+  const id = (c && c.id) || 'adjoint', n = cNivStaff(id), niv = Math.min(C_STAFF_MAX, n + 1);
+  return { id, niv, prix: Math.round((cSalStaff(id, niv) - cSalStaff(id, n)) * 100) / 100,
+    prenom:"Marc", nom:"Marc Delorme", vieux: pers(id).nom, vieuxP: pers(id).prenom };
 }
 /* Ce que l'arrêt `achat` peut proposer : quelqu'un pour toi, à ta portée. */
 function cAchatPropose(){
   const l = CBOUTIQUE.filter(c => !aCAchat(c.id) && cCout(c) <= (S.argent || 0));
   return l.length ? { id: pick(l).id } : null;
 }
-function cMasseStaff(){
-  return Math.round(cStaff().reduce((a, id) => a + cSalStaff(id), 0) * 100) / 100;
-}
-/* Monter d'un cran : on garde la personne, on paie mieux, et l'effet grossit. */
+function cMasseStaff(){ cStaff(); return cSommeStaff(S.cstaffNiv || {}); }
+/* MONTER D'UN CRAN, OU CHERCHER QUELQU'UN D'AUTRE. Celui qui est là grandit d'un cran par
+   été et il t'en sait gré ; pour aller plus vite, il faut prendre quelqu'un d'autre, et
+   c'est lui qui le paie. */
+const cAGrandi = id => (S.staffCran || {})[id] === S.annee;
+function cPeutStaff(id, k){ const n = cNivStaff(id);
+  return k < n || cMasseStaff() - cSalStaff(id, n) + cSalStaff(id, k) <= cEnveloppeStaff() + 1e-9; }
 function cMonterStaff(id){
-  const c = C_STAFF.find(x => x.id === id), n = cNivStaff(id); if (!c || !n || n >= 3) return;
-  if (cMasseStaff() - cSalStaff(id, n) + cSalStaff(id, n + 1) > cEnveloppeStaff() + 1e-9) return;
-  S.cstaffNiv = Object.assign({}, S.cstaffNiv || {}, { [id]: n + 1 });
+  const c = C_STAFF.find(x => x.id === id), n = cNivStaff(id);
+  if (!c || n >= C_STAFF_MAX || cAGrandi(id) || !cPeutStaff(id, n + 1)) return;
+  cPoserNivStaff(id, n + 1);
+  S.staffCran = { ...(S.staffCran || {}), [id]: S.annee };
   gLien(id, 8);   // il garde sa place, avec plus de moyens
-  S.staffNote = `${pers(id).nom} a désormais les moyens qu'il demandait : ${minuscule(cNomStaff(c, n + 1))}.`;
-  jrn('club', `${pers(id).nom} : ${minuscule(cNomStaff(c, n + 1))}, sur l'enveloppe du club.`);
+  S.staffNote = `${pers(id).nom} monte d'un cran : ${cQuoiStaff(c)}.`;
+  jrn('club', `${pers(id).nom}, ton ${gMeta(id).m}, monte d'un cran sur l'enveloppe du club.`);
   sauver(); rendreSurPlace();
 }
-function cEmbaucher(id){
-  const c = C_STAFF.find(x => x.id === id); if (!c || aCStaff(id)) return;
-  if (cMasseStaff() + c.sal > cEnveloppeStaff() + 1e-9) return;
-  S.cstaff = cStaff().concat(id);
-  S.cstaffNiv = Object.assign({}, S.cstaffNiv || {}, { [id]: 1 });
-  S.staffNote = `${pers(id).nom} commence lundi.`;
-  jrn('club', `${pers(id).nom} entre dans ton staff : ${minuscule(c.nom)}.`);
-  sauver(); rendre();
-}
-function cRenvoyerStaff(id){
-  const c = C_STAFF.find(x => x.id === id); if (!c) return;
-  const p = pers(id);
+function cRemplacerStaff(id, k){
+  const c = C_STAFF.find(x => x.id === id), n = cNivStaff(id);
+  if (!c || k === n || k < 1 || k > C_STAFF_MAX || !cPeutStaff(id, k)) return;
+  const p = pers(id), ans = gAns(p);
   gArchiver(id, false, "non reconduit"); gAutres(id, -5);
-  S.cstaff = cStaff().filter(x => x !== id);
-  if (S.cstaffNiv) delete S.cstaffNiv[id];
-  S.staffNote = `Tu ne reconduis pas ${p.nom}, là ${gAns(p)}. La place est libre sur l'enveloppe, et les autres l'ont appris avant toi.`;
-  jrn('club', `${p.nom}, ton ${gMeta(id).m}, n'est pas reconduit.`);
-  sauver(); rendre();
+  cPoserNivStaff(id, k);
+  S.staffCran = { ...(S.staffCran || {}), [id]: S.annee };
+  const q = S.gens[id] = gNouveau(55);
+  S.staffNote = `${q.nom} commence lundi : ${minuscule(cNomStaff(c))}. ${p.nom}, là ${ans}, a vidé son bureau, et les autres l'ont appris avant toi.`;
+  jrn('club', `${q.nom} remplace ${p.nom} : ${minuscule(cNomStaff(c))}.`);
+  sauver(); rendreSurPlace();
 }
-/* Chaque été : si l'enveloppe a baissé (un club plus petit, une descente), le dernier
-   arrivé part le premier, et l'écran le dit. */
+/* Chaque été : qui t'a suivi, qui était déjà là, et ce que l'enveloppe peut encore payer. */
 function cRevoirStaff(){
-  const partis = [], baisses = [], restes = [];
+  cStaff();
+  const restes = [], places = [], hausses = [], n0 = {};
   /* CHANGER DE CLUB, C'EST SAVOIR QUI TE SUIT (28/12/2026) : ceux que tu as trop tirés
-     restent là-bas. Les autres font leurs cartons. */
-  if (S.staffClub && S.club && S.staffClub !== S.club.nom)
-    cStaff().slice().forEach(id => { const p = pers(id); if (p.lien >= G_SUIT) return;
+     restent là-bas, et on trouve sur place celui que le club avait déjà. Les autres ont
+     au moins les moyens de la maison : on n'arrive pas au Real avec un bénévole. */
+  if (S.staffClub && S.club && S.staffClub !== S.club.nom){
+    const m = cStaffMaison();
+    C_STAFF_IDS.forEach(id => { const p = pers(id);
+      if (p.lien >= G_SUIT){ if (m[id] > cNivStaff(id)){ cPoserNivStaff(id, m[id]); hausses.push(p.nom); } return; }
       restes.push(p.nom); gArchiver(id, false, `resté à ${S.staffClub}`);
-      S.cstaff = S.cstaff.filter(x => x !== id); if (S.cstaffNiv) delete S.cstaffNiv[id]; });
+      cPoserNivStaff(id, m[id]); places.push(pers(id).nom); });
+  }
   S.staffClub = S.club.nom;
-  /* D'abord on paie moins ceux qu'on avait fait monter (le plus haut d'abord) : un
-     club qui rétrécit garde ses gens avant de les perdre. */
+  C_STAFF_IDS.forEach(id => n0[id] = cNivStaff(id));
+  /* Une enveloppe qui rétrécit paie moins bien, elle ne vide pas de poste : on redescend
+     d'abord ceux qu'on paie le plus cher. */
   while (cMasseStaff() > cEnveloppeStaff() + 1e-9){
-    const haut = cStaff().filter(id => cNivStaff(id) > 1).sort((a, b) => cNivStaff(b) - cNivStaff(a))[0];
+    const haut = C_STAFF_IDS.filter(id => cNivStaff(id) > 1).sort((a, b) => cNivStaff(b) - cNivStaff(a) || cSalStaff(b) - cSalStaff(a))[0];
     if (!haut) break;
-    const c = C_STAFF.find(x => x.id === haut);
-    baisses.push(cNomStaff(c));
-    S.cstaffNiv[haut] = cNivStaff(haut) - 1;
+    cPoserNivStaff(haut, cNivStaff(haut) - 1);
   }
-  while (cStaff().length && cMasseStaff() > cEnveloppeStaff() + 1e-9){
-    const id = S.cstaff[S.cstaff.length - 1]; S.cstaff = S.cstaff.slice(0, -1);
-    if (S.cstaffNiv) delete S.cstaffNiv[id];
-    partis.push(pers(id).nom); gArchiver(id, false, '');
-  }
+  const baisses = C_STAFF_IDS.filter(id => cNivStaff(id) < n0[id]).map(id => `${pers(id).nom} (${n0[id]}★ → ${cNivStaff(id)}★)`);
   S.staffNote = [
-    restes.length ? `${liste(restes)} ${restes.length > 1 ? "n'ont pas voulu te suivre" : "n'a pas voulu te suivre"} ici.` : '',
-    baisses.length ? `L'enveloppe du club a baissé : il a fallu redescendre d'un cran (${liste(baisses.map(x => minuscule(x)))}).` : '',
-    partis.length ? `L'enveloppe du club ne couvre plus tout le monde : ${liste(partis)} ${partis.length > 1 ? 'sont partis' : 'est parti'}.` : '',
+    restes.length ? `${liste(restes)} ${restes.length > 1 ? "n'ont pas voulu te suivre" : "n'a pas voulu te suivre"} ici. Sur place, tu trouves ${liste(places)}.` : '',
+    hausses.length ? `${liste(hausses)} ${hausses.length > 1 ? "t'ont suivi, et ils découvrent les moyens" : "t'a suivi, et découvre les moyens"} de la maison.` : '',
+    baisses.length ? `L'enveloppe du club ne paie plus autant : ${liste(baisses)} ${baisses.length > 1 ? 'travaillent' : 'travaille'} avec moins de moyens.` : '',
   ].filter(Boolean).join(' ');
-  baisses.forEach(n => jrn('club', `${n} : l'enveloppe ne paie plus ce niveau, on redescend d'un cran.`));
   restes.forEach(n => jrn('club', `${n} ne t'a pas suivi.`));
-  partis.forEach(n => jrn('club', `${n} part : l'enveloppe ne le couvre plus.`));
+  baisses.forEach(n => jrn('club', `${n} : l'enveloppe du staff a baissé.`));
 }
 const CBOUTIQUE = [
   { id:'presse', ico:'📣', nom:"Un attaché de presse",
@@ -3929,11 +3968,10 @@ function cFinancesOffre(o){
     const plafond = cPlafondBase() * (nx.capR || 1);
     const f = clamp(.45 + (S.liens.president - 50) * .011
       + (clamp(S.liens.direction + (o.clause === 'budget' ? 12 : 0)) - 50) * .006, .25, 1.6);
-    const fs = (S.club.force || 50);
-    const sBase = clamp(.2 + (fs - 42) * .035 + Math.max(0, fs - 60) * .03, .2, 2) * ((S.division || 1) > 1 ? .75 : 1);
+    const sBase = cBaseStaff(S.club.force || 50, S.division || 1);
     const clause = o.clause === 'staff' || cStaffClauseF() > 1 ? C_STAFF_CLAUSE : 1;
     return { masse: cMasse(), plafond, budget: plafond * .40 * (nx.budF || 1) * f,
-      staff: Math.min(3.2, sBase * (nx.staffF || 1) * clause) + (S.envBonus || 0), estime:false };
+      staff: cPlafStaff(sBase * (nx.staffF || 1) * clause) + (S.envBonus || 0), estime:false };
   }
   const pays = o.pays || paysCourant(), ailleurs = o.pays && o.pays !== paysCourant();
   const garde = ailleurs ? S.mondes && S.mondes[o.pays] : null;
@@ -3960,9 +3998,9 @@ function cFinancesOffre(o){
   const pres = (o.promesse === 'patience' ? 72 : 58) - (o.nego && o.nego.type === 'plus' && o.nego.issue !== 'non' ? 5 : 0);
   const dir = clamp((o.promesse === 'budget' ? 68 : 50) + (o.clause === 'budget' ? 12 : 0));
   const f = clamp(.45 + (pres - 50) * .011 + (dir - 50) * .006, .25, 1.6);
-  const sBase = clamp(.2 + (o.force - 42) * .035 + Math.max(0, o.force - 60) * .03, .2, 2) * (div > 1 ? .75 : 1);
+  const sBase = cBaseStaff(o.force, div);
   return { masse, plafond, budget: plafond * .40 * f,
-    staff: Math.min(3.2, sBase * (o.clause === 'staff' ? C_STAFF_CLAUSE : 1)), estime };
+    staff: cPlafStaff(sBase * (o.clause === 'staff' ? C_STAFF_CLAUSE : 1)), estime };
 }
 function cSignerOffre(){
   const o = cOffreCourante(); if (!o) return;
@@ -4469,7 +4507,7 @@ function cCandidatDS(profil, posteVoulu){
    voit** dans ce qu'on te propose. */
 function cRelais(){
   return clamp(((cAxe('reseau') - 50) * .6 + ((S.liens.direction || 50) - 50) * .4) / 28
-    + cStaffVal('recruteur', [.35, .5, .62], 0), -1, 1);
+    + cStaffVal('recruteur', [.07, .2, .35, .5, .62], 0), -1, 1);
 }
 /* ET ÇA SE DIT, sinon ça n'existe pas : une table longue ou courte sans raison
    affichée serait un chiffre de plus. La phrase nomme les deux jauges qui la font. */

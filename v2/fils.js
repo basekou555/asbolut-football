@@ -407,7 +407,7 @@ const FILS_C = [
 
   /* ---- quand on a l'âge ---- */
   { id:'coeurCoach', moment: () => S.moi.age >= 54 && S.journee >= 3 && !!S.vie,
-    ctx: () => { const g = (S.gens || {}).adjoint; return { x: aCStaff('adjoint') && g ? g.nom : "ton adjoint" }; },
+    ctx: () => { const g = (S.gens || {}).adjoint; return { x: g ? g.nom : "ton adjoint" }; },
     titre: () => "Le docteur t'a gardé plus longtemps que les joueurs",
     texte: () => `Il a posé le stylo. « Je vous dis ce que je dirais à un joueur : vous jouez sur une fissure. Sauf que la vôtre est là. » Il a montré ta poitrine.`,
     opts: d => [

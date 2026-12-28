@@ -71,9 +71,7 @@ function gIds(){
 const gDuClub = id => gCoach() && C_STAFF.some(c => c.id === id);
 const gNiv = id => gDuClub(id) ? cNivStaff(id) : gCoach() ? (aCAchat(id) ? 1 : 0) : nivStaff(id);
 function gPoserNiv(id, n){
-  if (gDuClub(id)){
-    if (!n){ S.cstaff = cStaff().filter(x => x !== id); if (S.cstaffNiv) delete S.cstaffNiv[id]; }
-    else S.cstaffNiv = { ...(S.cstaffNiv || {}), [id]: n };
+  if (gDuClub(id)){ cPoserNivStaff(id, n);   // aucun poste du club n'est jamais vide
   } else if (!n){ S.vie.achats = (S.vie.achats || []).filter(x => x !== id); if (S.vie.niv) delete S.vie.niv[id]; }
   else S.vie.niv = { ...(S.vie.niv || {}), [id]: n };
 }
@@ -119,16 +117,18 @@ function gArchiver(id, bien, ou){
 }
 /* Quelqu'un s'en va. S'il part bien, il te présente celui qui prend la suite, un cran en
    dessous ; s'il part fâché, on repart du premier cran. À un seul cran, la place est
-   vide jusqu'à la prochaine occasion de recruter. Rend la phrase de la suite. */
+   vide jusqu'à la prochaine occasion de recruter — sauf dans le staff du club, où
+   quelqu'un reprend toujours le poste (deux crans plus bas s'il part fâché). Rend la phrase de la suite. */
 function gPartir(id, bien, ou){
-  const p = pers(id), n = gNiv(id), reste = n < 2 ? 0 : bien ? n - 1 : 1;
+  const p = pers(id), n = gNiv(id), club = gDuClub(id);
+  const reste = club ? Math.max(1, n - (bien ? 1 : 2)) : n < 2 ? 0 : bien ? n - 1 : 1;
   gArchiver(id, bien, ou);
   gPoserNiv(id, reste);
   jrn(gCoach() ? 'club' : 'vie', `${p.nom}, ton ${gMeta(id).m} ${p.an < S.annee ? 'depuis ' + p.an : 'de cette saison'}, s'en va${ou ? ` : ${ou}` : ''}.`);
-  if (!reste) return gDuClub(id) ? "La place est vide jusqu'à la préparation de l'été."
-    : "La place est vide jusqu'à la prochaine ouverture de la boutique.";
+  if (!reste) return "La place est vide jusqu'à la prochaine ouverture de la boutique.";
   const q = S.gens[id] = gNouveau(50);
-  return bien ? `Avant de partir, il t'a présenté ${q.nom}, qui prend la suite avec moins de moyens.`
+  return bien ? `Avant de partir, il t'a présenté ${q.nom}, qui prend la suite${reste < n ? ' avec moins de moyens' : ''}.`
+    : club ? `${q.nom} reprend le poste${reste < n ? ', avec moins de moyens' : ''}.`
     : `${q.nom} reprend le poste, en repartant du début.`;
 }
 /* Ceux qu'on n'a plus (impayés, non reconduits) quittent la liste. */
@@ -156,7 +156,7 @@ function gensAppliquer(g){
   if (g.retour){
     const a = (S.gensAnciens || []).find(x => x.nom === g.retour.nom); const id = g.retour.id;
     if (a && gNiv(id)){
-      const n = gNiv(id), max = gDuClub(id) ? 3 : ((BOUTIQUE.find(c => c.id === id) || {}).niv || [1]).length;
+      const n = gNiv(id), max = gDuClub(id) ? C_STAFF_MAX : ((BOUTIQUE.find(c => c.id === id) || {}).niv || [1]).length;
       gArchiver(id, false, '');
       S.gensAnciens = S.gensAnciens.filter(x => x.nom !== a.nom);
       S.gens[id] = { prenom:a.prenom, nom:a.nom, an:a.de, lien:82, absent:0, revenu:true };
@@ -269,6 +269,8 @@ const G_VIE = [
 const G_FAMILLES = [
   { id:'gAppel', qui:'tous', ctx(){
       const id = gUn(gActifs().filter(x => { const p = pers(x);
+        /* On ne débauche que quelqu'un qui a fait ses preuves. */
+        if (gDuClub(x) && gNiv(x) < 3) return false;
         return S.annee - p.an >= 2 && p.lien < G_FIDELE && !(p.appel > S.annee - 3); }));
       if (!id) return null;
       if (id !== 'adjoint') return { ...gQui(id) };
@@ -303,7 +305,7 @@ const G_FAMILLES = [
       { l:"Lui dire que tu as besoin de lui", gens:{ lien:{ [c.id]:-26 }, mot:`${c.prenom} a dit « bien sûr ». Il a refermé la porte doucement.` },
         dit:[{ c:'foot', t:"✅ il reste au travail" }, { c:'risk', t:"🏥 il ne sera pas là-bas" }, gDit(c.id, -26)] },
     ] },
-  { id:'gConflit', qui:'tous', ans: () => gActifs().length >= 4 ? 1 : 2, ctx(){
+  { id:'gConflit', qui:'tous', ans: () => gCoach() ? 3 : gActifs().length >= 4 ? 1 : 2, ctx(){
       const l = gIds().filter(id => gMeta(id).veut && gLa(id)); if (l.length < 2) return null;
       const a = pick(l), b = pick(l.filter(x => x !== a));
       return { a: { ...gQui(a), veut: pick(gMeta(a).veut) }, b: { ...gQui(b), veut: pick(gMeta(b).veut) } }; },
@@ -376,7 +378,7 @@ const G_FAMILLES = [
         dit:[{ c:'vie', t:"🏡 ta place à table" }, { c:'risk', t:"🩺 ton corps le sent" }, gDit('chef', -11)] },
     ] },
   /* ---------- l'entraîneur·euse ---------- */
-  { id:'gLeverC', qui:'coach', ctx(){
+  { id:'gLeverC', qui:'coach', ans: () => 2, ctx(){
       if (!gLa('prepaPhys')) return null;
       const l = (S.compoSem || {}).sam || [];
       const j = S.equipe.filter(x => l.includes(x.nom) && x.poste !== 'G' && (x.charge || 0) >= 2.6 && dispoDe(x) && gRemplacantDe(x.nom))
@@ -438,5 +440,6 @@ function gensFinalHTML(){
 }
 const aideGens = () => ({ t:"Ceux qui travaillent avec toi", l:[
   "Chacun a un nom, des années avec toi, et un avis. Ce qu'ils t'apportent ne baisse jamais ; ce qui change, c'est s'ils restent.",
-  "Si tu leur demandes trop, ils partent en juin. Quelqu'un reprend le poste, en repartant du premier niveau.",
+  gCoach() ? "Si tu leur demandes trop, ils partent en juin. Quelqu'un reprend le poste, avec moins de moyens."
+    : "Si tu leur demandes trop, ils partent en juin. Quelqu'un reprend le poste, en repartant du premier niveau.",
   "Si tu en laisses un partir pour une belle place, il te présente la suite, un cran en dessous. Et il se souviendra de toi."] });

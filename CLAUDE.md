@@ -5164,6 +5164,27 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   - Mesuré : 83 mercredis, nom affiché = nom joué, onze annoncé = onze joué ; 16 parcours de coach de quatre
     saisons, 1,28 point par match contre 1,31 avant (± 0,07) ; score = film ; sauvegardes de la version en
     ligne reprises dans les deux modes. Aucune migration.
+- **UN STAFF COMPLET PARTOUT, ET CINQ NIVEAUX** (le propriétaire, 28/12/2026 : « chaque club devrait avoir au
+  moins un staff complet… plutôt que de ne pas en avoir, c'est de pas avoir la même qualité… plutôt que d'en
+  mettre 3, peut-être monter à 5 niveaux, et comme ça tu peux avoir de tous les prix »).
+  - **Les quatre postes de l'entraîneur·euse sont toujours occupés**, du bénévole (★) à la cellule de
+    performance (★★★★★). Les niveaux 3, 4 et 5 sont les trois d'avant (même prix, même effet) ; 1 et 2 coûtent
+    12 et 45 % du niveau 3. L'enveloppe ne change pas : elle décide de la qualité, et on choisit qui monter.
+  - **Un cran par été pour celui qui est là** ; pour aller plus vite, « Chercher quelqu'un d'autre » montre les
+    cinq prix, et dit que l'autre s'en va et que les trois restants s'en souviendront.
+  - **Chaque club a déjà son staff** (`cStaffMaison()`, 60 % de l'enveloppe, un poste plus soigné que les
+    autres, toujours le même pour un club). Ceux qui te suivent y ont au moins les moyens de la maison ;
+    ceux qui restent sont remplacés sur place. Une enveloppe qui baisse fait perdre des crans, jamais un poste.
+  - L'arrêt « Le président et ton staff » nomme celui qui arrive et celui qui part. Les offres disent ce que
+    l'enveloppe permet (« de quoi payer les quatre à ★★★☆☆ »).
+  - **Mesuré**, 60 parcours de deux saisons de chaque côté : **1,14 point par match contre 1,08** (± 0,03 chacun),
+    0,42 renvoi contre 0,45 : au mieux un léger coup de pouce aux petits clubs, à la limite du hasard. Sur dix saisons,
+    niveau moyen 1,5 dans les plus petits clubs, 2,7 au-dessus de 60 de force. Score = film, 0 erreur, 0
+    texte cassé ; parties de la version en ligne reprises dans les deux modes (un poste vide reçoit
+    quelqu'un, les niveaux 1-3 deviennent 3-5 au premier regard, `S.cstaffV`). `VERSION` ne bouge pas.
+  - Ça remplace, dans les notes du 19 et du 22/12, les postes vides, les trois niveaux et la limite « dans un
+    petit club, le coach n'a qu'une ou deux personnes ».
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.

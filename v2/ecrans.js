@@ -433,7 +433,8 @@ function aideEcran(){
   if (e === 'treve' || e === 'vie') return [aideGens()];
   if (e === 'cprepa') return [aideGens(), { t:"Ton staff", l:[
     "Il est payé par le club, sur une enveloppe qui suit tes résultats, comme la masse salariale.",
-    "Ceux qui sont là restent si tu ne dis rien.",
+    "Les quatre postes sont toujours occupés. Ce que l'argent change, c'est la qualité, de ★ à ★★★★★. Ceux qui sont là restent si tu ne dis rien.",
+    "Quelqu'un monte d'un cran par été. Pour aller plus vite, il faut prendre quelqu'un d'autre, et celui qui était là s'en va.",
     "Tu peux faire relever l'enveloppe de 30 % en négociant ton contrat."] }];
   if (e === 'cvie' || e === 'ctreve') return [{ t:"La boutique", l:[
     "Ton adjoint, ton préparateur, ton analyste et ton recruteur sont payés par le club : tu les choisis à la préparation de l'été.",
@@ -692,7 +693,7 @@ function rapportDetail(){
       + ` · prix : ${CHANTIERS.map(c => `${c.id} ${coutChantier(c)}`).join(', ')}`);
   }
   else if (S.ecran === 'cprepa'){
-    l.push(`préparation : ${S.prepa ? S.prepa.id : 'pas encore choisie'} · staff du club : ${cStaff().join(', ') || 'personne'}`
+    l.push(`préparation : ${S.prepa ? S.prepa.id : 'pas encore choisie'} · staff du club : ${cStaff().map(id => `${id} ${cNivStaff(id)}/5`).join(', ')}`
       + ` · enveloppe ${cEnveloppeStaff()} · engagé ${cMasseStaff()} · ${S.staffNote || ''}`);
   }
   else if (S.ecran === 'vie' || S.ecran === 'cvie' || S.ecran === 'ctreve'){

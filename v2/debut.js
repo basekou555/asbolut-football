@@ -241,9 +241,9 @@ const D_SCENES = [
         dit:[{ c:'foot', t:`✊ ${c.contre} est rassuré, le groupe aussi` }, { c:'risk', t:"💔 il vient quand même, un peu moins fier" }],
         fait: () => { dEngager(c, -3); dForme(c.contre, 2); cBougerVestiaire(1);
           return "« D'accord, coach. » Il n'a plus dit « je viens demain ». Il est arrivé jeudi."; } },
-      ...(aCStaff('adjoint') ? [] : [{ id:'adjoint', ico:'🧢', l:"Lui proposer de devenir ton adjoint", sub:"« Arrêter ? Maintenant ? »",
-        dit:[{ c:'foot', t:"🧢 un adjoint, tout de suite" }, { c:'risk', t:"💔 il avait encore deux ans dans les jambes" }, { c:'risk', t:"🏦 un salaire que la direction n'avait pas prévu" }],
-        fait: () => { S.cstaff = cStaff().concat('adjoint'); S.envBonus = Math.round(((S.envBonus || 0) + .25) * 100) / 100; S.liens.direction = clamp(S.liens.direction - 9);
+      ...(cNivStaff('adjoint') >= 3 ? [] : [{ id:'adjoint', ico:'🧢', l:"Lui proposer de devenir ton adjoint", sub:"« Arrêter ? Maintenant ? »",
+        dit:[{ c:'foot', t:"🧢 un vrai adjoint, tout de suite" }, { c:'risk', t:"💔 il avait encore deux ans dans les jambes" }, { c:'risk', t:"🏦 un salaire que la direction n'avait pas prévu" }],
+        fait: () => { S.envBonus = Math.round(((S.envBonus || 0) + cSalStaff('adjoint', 3) - cSalStaff('adjoint')) * 100) / 100; cPoserNivStaff('adjoint', 3); S.liens.direction = clamp(S.liens.direction - 9);
           S.gens = S.gens || {}; S.gens.adjoint = { prenom:c.prenom, nom:`${c.prenom} ${c.nom.split(' ').slice(1).join(' ')}`, an:S.annee, lien:66, absent:0 };
           return "Il a rappelé à deux heures du matin. « Je vais le dire à ma femme. Après, je prends la route. »"; } }]),
       { id:'non', ico:'✋', l:"Lui dire non", sub:"Tu veux arriver ici sans passé.",

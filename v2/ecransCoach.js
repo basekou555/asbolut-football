@@ -71,7 +71,6 @@ function cSituationHTML(ouvert){
      payé de sa poche et les chantiers n'apparaissaient **nulle part**. Un achat
      invisible neuf mois sur douze n'existe pas. */
   const st = ((S.vie || {}).achats || []).map(id => CBOUTIQUE.find(x => x.id === id)).filter(Boolean);
-  const sc = C_STAFF.filter(c => aCStaff(c.id));
   const pt = ((S.vie || {}).petites || []).map(id => CPETITES.find(x => x.id === id)).filter(Boolean);
   const tr = ((S.vie || {}).chantiers || []).filter(x => !x.coule);
   const hors = [
@@ -79,9 +78,9 @@ function cSituationHTML(ouvert){
       ? ' · ton club paie ton staff personnel' : (S.vie || {}).entretien
       ? ` · ${sous(S.vie.entretien)} par an pour ton staff` : ''}.`, 'arg',
       "Il se dépense à la trêve d'hiver et en juin, et ce qu'on garde se paie chaque année."),
-    sc.length ? celSit('🧑‍🏫', "Ton staff",
-      sc.map(c => `${c.ico} ${pers(c.id).nom}${cNivStaff(c.id) > 1 ? ' ' + '★'.repeat(cNivStaff(c.id)) : ''}${pers(c.id).absent ? ' (absent)' : pers(c.id).lien < G_SUIT ? ' (regarde ailleurs)' : ''}`).join(' · '), 'stf',
-      `Payé par le club, sur une enveloppe de ${sous(cEnveloppeStaff())} par an. Tu le choisis à la préparation de l'été.`) : '',
+    celSit('🧑‍🏫', "Ton staff",
+      C_STAFF.map(c => `${c.ico} ${pers(c.id).nom} ${'★'.repeat(cNivStaff(c.id))}${pers(c.id).absent ? ' (absent)' : pers(c.id).lien < G_SUIT ? ' (regarde ailleurs)' : ''}`).join(' · '), 'stf',
+      `Payé par le club, sur une enveloppe de ${sous(cEnveloppeStaff())} par an. Tu le revois à la préparation de l'été.`),
     st.length || pt.length ? celSit('🛎️', "Payé de ta poche",
       st.map(c => `${c.ico} ${minuscule(c.quoi)}`)
         .concat(pt.map(c => `${c.ico} ${minuscule(c.quoi)}`)).join(' · '), 'poche',
@@ -673,7 +672,7 @@ function cMoyensCel(o, actuel){
   return celSit('🏦', o.actuel ? "Les moyens l'an prochain" : "Les moyens",
     `Transferts : ${env}${sous(m.budget)}${a ? ` (chez toi : ${sous(a.budget)})` : ''}. `
     + `Salaires : ${env}${sous(m.masse)} engagés, plafond ${sous(m.plafond)}${marge > m.plafond * .02 ? ` — ${sous(marge)} de marge` : ' — rien de libre'}. `
-    + `Staff : ${env}${sous(m.staff)} par an${a ? ` (chez toi : ${sous(a.staff)})` : ''}.`, 'm', null);
+    + `Staff : ${env}${sous(m.staff)} par an, ${cMotEnvStaff(m.staff)}${a ? ` (chez toi : ${sous(a.staff)})` : ''}.`, 'm', null);
 }
 function cMotClub(o){
   const d = o.force - S.club.force;
@@ -1066,27 +1065,29 @@ function ecranCPrepa(){
 }
 
 /* ========== TON STAFF, SUR L'ENVELOPPE DU CLUB ==========
-   À la préparation de chaque été : ceux qui sont là (et qu'on peut ne pas reconduire),
-   puis ceux qu'on peut faire venir si l'enveloppe le permet. Le club paie, toi tu
-   choisis. */
+   À la préparation de chaque été : les quatre sont là. On fait monter quelqu'un d'un cran,
+   ou on va chercher quelqu'un d'autre, à cinq prix. Le club paie, toi tu choisis. */
 function cStaffHTML(){
   const env = cEnveloppeStaff(), masse = cMasseStaff(), libre = Math.round((env - masse) * 100) / 100;
-  const la = C_STAFF.filter(c => aCStaff(c.id)), pas = C_STAFF.filter(c => !aCStaff(c.id));
+  const manque = (id, k) => Math.round((cSalStaff(id, k) - cSalStaff(id) - libre) * 100) / 100;
   return `<h3>Ton staff — payé par le club</h3>
-    <p class="sub">L'enveloppe du club : ${esc(sous(env))} par an, dont ${esc(sous(masse))} engagés.${
-      cStaffClauseF() > 1 ? ' Ton contrat la relève de 30 %.' : ''}${la.length ? '' : " Personne pour l'instant."}</p>
+    <p class="sub">${esc(sous(env))} par an pour les quatre. ${libre > .004 ? `<b>Il reste ${esc(sous(libre))}.</b>` : 'Tout est engagé.'}${
+      cStaffClauseF() > 1 ? ' Ton contrat relève cette enveloppe de 30 %.' : ''}</p>
     ${S.staffNote ? `<p class="narr" style="border-left:3px solid var(--gold);padding-left:10px">${esc(S.staffNote)}</p>` : ''}
-    ${la.map(c => { const n = cNivStaff(c.id), sal = cSalStaff(c.id, n);
-      const haut = n < 3 ? cSalStaff(c.id, n + 1) : 0, manque = Math.round((haut - sal - libre) * 100) / 100;
-      const cran = n >= 3 ? `<i>Le plus haut niveau.</i>`
-        : `<i>⬆️ ${esc(minuscule(cNomStaff(c, n + 1)))} : ${esc(c.plus)} — ${esc(sous(haut))} par an.${manque > 1e-9 ? ` L'enveloppe ne suit pas : il manque ${esc(sous(manque))}.` : ''}</i>`;
-      return `<div class="mvts"><div class="in"><span class="i">${esc(c.ico)}</span>
-      <span><b>${esc(pers(c.id).nom)}</b> ${'★'.repeat(n)}${'☆'.repeat(3 - n)} <i>${esc(gFiche(c.id))}</i><br><i>${esc(cNomStaff(c, n))} : ${esc(c.quoi)} — ${esc(sous(sal))} par an</i><br>${cran}</span>
-      <span style="grid-column:2;display:flex;flex-wrap:wrap;gap:6px">${n < 3 && manque <= 1e-9 ? `<button class="btn mini" style="margin:0" onclick="cMonterStaff('${c.id}')">Monter d'un cran</button>` : ''}
-      <button class="btn ghost mini" style="margin:0" onclick="cRenvoyerStaff('${c.id}')">Ne pas le reconduire</button></span></div></div>`; }).join('')}
-    ${pas.map(c => optHTML(c.ico, c.nom, `${c.sub} — ${sous(c.sal)} par an, sur l'enveloppe`, c.dit,
-      c.sal <= libre + 1e-9 ? `cEmbaucher('${c.id}')` : null,
-      c.sal <= libre + 1e-9 ? '' : `L'enveloppe est pleine : il faudrait ${sous(Math.round((c.sal - libre) * 100) / 100)} de plus.`)).join('')}`;
+    ${C_STAFF.map(c => { const n = cNivStaff(c.id), p = pers(c.id), haut = n < C_STAFF_MAX && !cAGrandi(c.id), ok = haut && cPeutStaff(c.id, n + 1);
+      return `<div class="mvts staff"><div class="in"><span class="i">${esc(c.ico)}</span>
+      <span><b>${esc(p.nom)}</b> <span class="etoiles">${cEtoiles(n)}</span><br>
+        ${esc(cNomStaff(c, n))}, ${esc(sous(cSalStaff(c.id, n)))} par an : ${esc(cQuoiStaff(c, n))}.<br><i>${esc(gFiche(c.id))}</i></span>
+      <span style="grid-column:2">${ok ? `<button class="btn mini" style="margin:0" onclick="cMonterStaff('${c.id}')">Le faire monter d'un cran · ${esc(sous(cSalStaff(c.id, n + 1)))}</button><br><i>${esc(cQuoiStaff(c, n + 1))}</i>`
+        : n >= C_STAFF_MAX ? '<i>Le plus haut niveau.</i>' : cAGrandi(c.id) ? "<i>Il a déjà changé de moyens cet été.</i>"
+        : `<i>Le cran suivant : il manque ${esc(sous(manque(c.id, n + 1)))} sur l'enveloppe.</i>`}
+        <details class="fold"><summary>Chercher quelqu'un d'autre</summary>
+          <p class="sub">${esc(p.prenom)} s'en irait, là ${esc(gAns(p))}, et les trois autres s'en souviendraient.</p>
+          ${c.niv.map((nom, i) => { const k = i + 1; if (k === n) return '';
+            return `<div class="rang-staff"><span><span class="etoiles">${cEtoiles(k)}</span> ${esc(nom)}<br><i>${esc(sous(cSalStaff(c.id, k)))} par an · ${esc(cQuoiStaff(c, k))}</i></span>${
+              cPeutStaff(c.id, k) ? `<button class="btn ghost mini" style="margin:0" onclick="cRemplacerStaff('${c.id}',${k})">Le prendre</button>`
+                : `<i class="non">il manque<br>${esc(sous(manque(c.id, k)))}</i>`}</div>`; }).join('')}
+        </details></span></div></div>`; }).join('')}`;
 }
 /* ========== LA BOUTIQUE, À L'ÉCRAN ==========
    Un seul bloc, deux endroits : la trêve d'hiver et l'écran de la vie en juin. Il

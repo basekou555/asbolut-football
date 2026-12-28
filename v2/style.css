@@ -311,6 +311,13 @@ button.chip.on{border-color:var(--gold);color:var(--gold);background:color-mix(i
 .mvts i{font-style:normal;color:var(--muted);font-size:11.5px}
 .mvts .in{border-color:var(--gold-dim)}
 .mvts .out{opacity:.7}
+.etoiles{color:var(--gold);letter-spacing:.08em;font-size:12px;white-space:nowrap}
+.staff details.fold{margin:8px 0 2px;padding:8px 11px}
+.staff details.fold summary{text-transform:none;letter-spacing:0;font-size:12px}
+.mvts .rang-staff{display:flex;justify-content:space-between;align-items:center;gap:10px;border:0;border-top:1px solid var(--line);
+  border-radius:0;background:none;padding:8px 0}
+.rang-staff .btn.mini{flex:none}
+.rang-staff .non{flex:none;white-space:nowrap;text-align:right}
 .roul{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:center;
   background:var(--panel-2);border:1px solid var(--line);border-radius:12px;
   padding:14px 16px;margin:0 0 8px;min-height:74px}
