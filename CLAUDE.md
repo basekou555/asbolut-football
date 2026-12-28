@@ -5089,6 +5089,11 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   cheveux… dans les 2 cas, je signe ») ; le titulaire de 33 ans contre le jeune, et le vieux capitaine
   (« ça se joue pas vraiment comme ça… il y a un juste milieu ») ; la place de l'ancien patron à chaque
   carrière (« un peu bizarre »). Il veut plus de propositions, et que le début change d'une partie à l'autre.
+  Deuxième proposition (une scène tirée sur quatre, puis la cantine ou le brassard) : le côté joueur·euse
+  « ça va », sauf le changement de poste, « pas très clair ». Côté coach, rejetées : les salaires en retard
+  (« pas adapté »), la recrue du président (« pas ouf »), l'adjoint en place (« dans tous les cas, tu le
+  fais partir… on vient avec le sien ou on garde les deux »). Règle à en tirer : pas de scène dont tout le
+  monde connaît déjà la réponse. Reste : le meilleur joueur qui veut partir.
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
