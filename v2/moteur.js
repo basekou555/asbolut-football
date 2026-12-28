@@ -526,7 +526,9 @@ function vieillirEffectif(e, pris){
      simule. Le reste des mouvements passe par le marché, donc cette usure est bien
      plus faible qu'avant (elle valait 10 % par joueur et par an) — sinon l'écran du
      mercato affiche huit départs muets et huit gamins du centre, et on n'y lit rien. */
-  e.sq = e.sq.filter(j => j.moi || (j.a < 37 && !(j.a >= 33 && Math.random() < .2) && Math.random() > .02));
+  e.sq = e.sq.filter(j => j.moi || (j.a < 37 && !(j.a >= 33 && Math.random() < .2)
+    // ton club à toi a de vrais contrats : ses départs se jouent dans `cFinirContrats()`
+    && ((S.mode === 'coach' && typeof monClub === 'function' && monClub() === e) || Math.random() > .02)));
   /* LA RÈGLE DU 05/10 VALAIT AUSSI ICI, ET ELLE N'Y ÉTAIT PAS (le propriétaire,
      19/12/2026 : « il y a des joueurs de mon équipe qui disparaissent, et des jeunes
      du centre qui apparaissent un peu au hasard »). `combleLeTrou()` laissait la place

@@ -50,7 +50,7 @@ const FIL_FAIT = {
   dehors: d => { const p = cForcerOnze(d.x, false); return { txt: p ? `${p} jouera à la place ${cDe(d.x)}.` : '' }; },
   dedans: d => { const p = cForcerOnze(d.x, true, d.y); if (p) filForme(p, -1.5); return { txt: p ? `${p} reste sur le banc.` : '' }; },
   promet: d => { const p = cPayeur(d.x); return { txt: cPromettre(d.x, p && p.nom) || '' }; },
-  libre: d => { const j = cJoueur(d.x); if (j) j.partJuin = S.annee; },
+  libre: d => { const j = cJoueur(d.x); if (j) cLibreEnJuin(j); },
   civiere: d => filCasser(d.x, .55),
   soin: d => { const j = jeuNom(d.x), p = cForcerOnze(d.x, false); if (j){ j.blesse = Math.max(j.blesse || 0, d.n || 3); j.forme = 0; cPoserEquipeDuJour(); }
     return { txt: p ? `${p} jouera samedi.` : '' }; },

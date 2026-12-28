@@ -630,7 +630,15 @@ function cForce(ecart, fo){
    pèse trois fois plus. C'est le garde-fou qui empêche « préparer chaque semaine » de
    gagner — le propriétaire l'avait posé lui-même (« c'est beaucoup plus fatigant pour
    les muscles »). */
-function cJambes(){ return (S.grp.fr - 80) * .022 - Math.max(0, 40 - S.grp.fr) * .045; }
+/* LES JAMBES REVIENNENT D'AUTANT PLUS VITE QU'ELLES SONT VIDES, ET ÊTRE FATIGUÉ SE PAIE (le
+   propriétaire, 28/12/2026 : « ils sont souvent vidés… et on peut être vraiment dans la case
+   fatigué et avoir de bonnes performances »). Mesuré : en ne faisant presque que des chantiers,
+   « vidés » 38 % des semaines dans un petit club et 53 % dans un grand, et autant de points
+   vidé que frais. Une semaine rendait juste ce que coûte un match, donc tout le reste creusait
+   jusqu'à zéro. Le rappel (`C_JAMBES_RAPPEL`, sous 70) donne à chaque façon de travailler son
+   niveau de fatigue ; la pente sous 60 fait que ce niveau compte samedi. */
+const C_JAMBES_RAPPEL = .2, C_JAMBES_PENTE = .055;
+function cJambes(){ return (S.grp.fr - 80) * .022 - Math.max(0, 60 - S.grp.fr) * C_JAMBES_PENTE; }
 function cDetailForce(ecart, fo){
   return [
     { k:'effectif', t:"L'effectif", v: S.club.force },
@@ -845,18 +853,18 @@ function cReglerParole(p, tenue){
   S.paroles = cParoles().filter(x => x !== p);
   if (!j) return dit;
   if (tenue){
-    j.fidele = S.annee; delete j.partJuin; bougerForme(j, 1.5); cBougerVestiaire(.8); cBougerCredit(10);
+    j.fidele = S.annee; delete j.partJuin; cFin(j); bougerForme(j, 1.5); cBougerVestiaire(.8); cBougerCredit(10);
     dit.push({ up:true, t:`Parole tenue : ${p.nom} a ses ${p.but} titularisations. Il prolonge.` });
   } else {
-    j.partJuin = S.annee; bougerForme(j, -3); cBougerVestiaire(-2.6); cBougerCredit(-22);
-    dit.push({ up:false, t:`Tu n'as pas tenu parole à ${p.nom}. Il partira libre en juin, et le vestiaire le sait.` });
+    const mot = cPartEnJuin(j); bougerForme(j, -3); cBougerVestiaire(-2.6); cBougerCredit(-22);
+    dit.push({ up:false, t:`Tu n'as pas tenu parole à ${p.nom}. ${mot}, et le vestiaire le sait.` });
   }
   // celui qui a regardé ces matchs depuis le banc à sa place
   const pire = Object.entries(p.banc || {}).sort((a, b) => b[1] - a[1])[0];
   const c = pire && cJoueur(pire[0]);
   if (c && !c.partJuin && c.fidele !== S.annee && pire[1] >= 3 && Math.random() < pire[1] * .07){
-    c.partJuin = S.annee; bougerForme(c, -1.5);
-    dit.push({ up:false, t:`${c.nom} a regardé ${pire[1]} matchs depuis le banc pour ça. Il partira libre en juin.` });
+    const mot = cPartEnJuin(c); bougerForme(c, -1.5);
+    dit.push({ up:false, t:`${c.nom} a regardé ${pire[1]} matchs depuis le banc pour ça. ${mot}.` });
   }
   dit.forEach(x => jrn('vestiaire', x.t));
   return dit;
@@ -872,9 +880,11 @@ function cPartirLibres(){
   (S.equipe || []).filter(j => j.partJuin).forEach(j => {
     const l = toutesLesEquipes().filter(e => e.nom !== S.club.nom
       && j.niv > (e.sq.filter(y => y.p === j.poste).sort((a, b) => b.v - a.v)[FORMATION[j.poste] - 1] || { v:99 }).v);
-    const e = l.length && Math.random() < .7 ? pick(l) : null;
+    // il avait signé en janvier : il va là où il l'a dit
+    const e = j.versJuin !== undefined ? toutesLesEquipes().find(x => x.nom === j.versJuin) || null
+      : l.length && Math.random() < .7 ? pick(l) : null;
     if (e){ e.sq.push({ n:j.nom, p:j.poste, a:j.age, v:j.niv, t:j.pot || potDe(j.niv, j.age) }); e.force = forceEffectif(e.sq); }
-    vers[j.nom] = e ? e.nom : null;
+    vers[j.nom] = { vers: e ? e.nom : null, brut: cEncaisserJuin(j) };
   });
   if (Object.keys(vers).length){ S.equipe = S.equipe.filter(j => !j.partJuin); cSyncEffectif(); }
   return vers;
@@ -2251,7 +2261,7 @@ function cApresMatch(){
     S.equipe.forEach(j => { if (dispoDe(j) && Math.random() < r) j.blesse = ri(1, 4); });
   }
   // les jambes reviennent, et c'est la condition du groupe qui dit à quelle vitesse
-  S.grp.fr = clamp(S.grp.fr - C_MATCH_FR + cRecup(), 0, 100);
+  S.grp.fr = clamp(S.grp.fr - C_MATCH_FR + cRecup() + Math.max(0, 70 - S.grp.fr) * C_JAMBES_RAPPEL, 0, 100);
   S.grp.athle = (S.grp.athle || 0) * C_ATHLE_OUBLI;
   S.grp.plan = 0; S.grp.ouvert = 0; S.prep = null;
   S.tribune = 0;
@@ -2580,7 +2590,8 @@ const CARRETS = [
     sujet: () => (cCandidatParole() || {}).nom, cible: () => cCandidatParole(),
     titre:"Il ferme la porte derrière lui",
     texte: (s, c) => { const j = cJoueur(s), p = cJoueur(c.contre), f = (p || {}).forme || 0;
-      return `« Mon contrat finit en juin. Promets-moi que je joue, sinon je pars. » ${s} vaut ${sous(cValeurMarche(j))}, et libre il ne rapporterait rien. À son poste, il y a ${c.contre} : ${cMotEcart(c.d)}${f >= 1.5 ? ', et en forme' : f <= -1.5 ? ', mais en petite forme' : ''}.`
+      const fini = cReste(j) <= 1;
+      return `« ${fini ? 'Mon contrat finit en juin. ' : ''}Promets-moi que je joue, sinon ${fini ? 'je pars' : 'je demande mon départ'}. » ${s} vaut ${sous(cValeurMarche(j))}${fini ? ', et libre il ne rapporterait rien' : `, et il a un contrat jusqu'en ${cMotFinContrat(cFin(j))}`}. À son poste, il y a ${c.contre} : ${cMotEcart(c.d)}${f >= 1.5 ? ', et en forme' : f <= -1.5 ? ', mais en petite forme' : ''}.`
         + (cCredit() < 45 ? ` Il sait que tu n'as pas toujours tenu parole : il en veut une de plus.` : ''); },
     options:[],
     opts: (s, c) => { const but = cCredit() < 45 ? C_PAROLE.but + 1 : C_PAROLE.but, g = cChanceGagne(s); return [
@@ -2589,7 +2600,7 @@ const CARRETS = [
       { l:"« Gagne ta place »", parole:'gagne',
         dits:[{c:'foot', t:"🪑 personne ne perd la sienne"}, {c: g >= .55 ? 'foot' : 'risk', t: g >= .6 ? "🤝 entre vous, ça passe bien" : g >= .4 ? "🎲 il peut le prendre dans les deux sens" : "😤 il risque de mal le prendre"}] },
       { l:"Lui dire non, en face", parole:'non', formeSujet:-2.5, ligne:1.2,
-        dits:[{c:'foot', t:"✊ le vestiaire respecte"}, {c:'risk', t:"🚪 il partira sans doute libre en juin"}] },
+        dits:[{c:'foot', t:"✊ le vestiaire respecte"}, {c:'risk', t: cReste(cJoueur(s) || {}) <= 1 ? "🚪 il partira sans doute libre en juin" : "🚪 il demandera sans doute son départ"}] },
     ]; } },
   /* Le gamin pousse QUELQU'UN dehors (28/12/2026), et il n'attendra pas toujours. */
   { id:'jeune', quand: () => S.journee >= 4 && !!cGaminDehors(),
@@ -2855,7 +2866,7 @@ function cAppliquer(o, sujet, cible, cle){
     suite = `${qui.nom} est arrêté trois semaines. On le reverra en forme.`; }
   if (o.jeune && qui) bougerForme(qui, o.jeune);
   if (o.attendre && qui){ qui.attendu = (qui.attendu || 0) + 1;
-    if (qui.attendu >= 3){ qui.partJuin = S.annee; suite = `${qui.nom} n'a rien dit. Il partira libre en juin.`; }
+    if (qui.attendu >= 3) suite = `${qui.nom} n'a rien dit. ${cPartEnJuin(qui)}.`;
     else suite = `${qui.nom} a hoché la tête. ${qui.attendu > 1 ? 'La prochaine fois, il ne demandera plus.' : 'Il attendra.'}`; }
   if (o.parole && qui){
     qui.demande = S.annee;
@@ -2864,9 +2875,9 @@ function cAppliquer(o, sujet, cible, cle){
       const bien = o.parole === 'gagne' && Math.random() < cChanceGagne(sujet);
       const part = !bien && Math.random() < (o.parole === 'non' ? .55 : .7);
       if (bien) bougerForme(qui, 2); else if (o.parole === 'gagne') qui.rancune = Math.min(6, (qui.rancune || 0) + 1.5);
-      if (part) qui.partJuin = S.annee;
+      const fini = cReste(qui) <= 1; if (part) cPartEnJuin(qui);
       suite = bien ? `${sujet} a souri. Il reste, et il va te le montrer à l'entraînement.`
-        : part ? `${sujet} ne prolongera pas : il partira libre en juin.${eraHasWinterMercato(S.annee) && S.journee < J_HIVER ? ' Cet hiver, il vaut encore quelque chose.' : ''}`
+        : part ? `${sujet} ${fini ? 'ne prolongera pas : il partira libre en juin' : 'demande son départ : en juin, il s\'en ira pour la moitié de sa valeur'}.${eraHasWinterMercato(S.annee) && S.journee < J_HIVER ? ' Cet hiver, il vaut encore quelque chose.' : ''}`
         : `${sujet} a encaissé. Il reste, sans enthousiasme.`;
       jrn('vestiaire', suite);
     }
@@ -3606,12 +3617,12 @@ function cOuvrirEte(){
   S.podiumPasse = (S.division || 1) === 1 ? classementTrie().slice(0, 3).map(x => x.nom) : [];
   cSyncEffectif();
   const avantEte = (S.equipe || []).map(j => ({ nom:j.nom, poste:j.poste, age:j.age }));
-  const libres = cPartirLibres();
+  const restes = cFinirContrats(), libres = cPartirLibres(), venus = cArriveesJuin();
   if (S.credit != null) S.credit += (60 - S.credit) * .25;   // on oublie, un peu
   promotionsRelegations();
   faireVivreLigue();
   cLireEffectif(true);
-  cNoterEte(avantEte, libres);
+  cNoterEte(avantEte, libres, venus, restes);
   cGenererOffres();
   S.raccroche = 0;
   S.ecran = 'coffres'; sauver(); rendre();
@@ -3623,18 +3634,22 @@ function cOuvrirEte(){
    le centre qui comble. Le mode joueur·euse le lisait déjà (il compare le groupe de
    mai à celui d'août) ; ici `cLireEffectif()` l'avalait sans un mot. On garde la
    différence, pour l'écran du mercato et pour le journal. */
-function cNoterEte(avant, libres = {}){
+function cNoterEte(avant, libres = {}, venus = [], restes = []){
   const ici = new Set((S.equipe || []).map(j => j.nom));
   const avantNoms = new Set(avant.map(j => j.nom));
-  const partis = avant.filter(j => !ici.has(j.nom)).map(j => ({ ...j, age: j.age + 1, ...(j.nom in libres ? { libre:true, vers: libres[j.nom] } : {}) }));
+  const partis = avant.filter(j => !ici.has(j.nom)).map(j => ({ ...j, age: j.age + 1, ...(j.nom in libres ? { libre:true, ...libres[j.nom] } : {}) }));
   const arrivees = (S.equipe || []).filter(j => !avantNoms.has(j.nom))
-    .map(j => ({ nom:j.nom, poste:j.poste, age:j.age }));
-  S.eteClub = { club: S.club.nom, partis, arrivees };
-  partis.forEach(j => jrn('mercato', j.libre ? `${j.nom} part libre${j.vers ? ` à ${j.vers}` : " à l'étranger"}.` : j.age >= 33
+    .map(j => ({ nom:j.nom, poste:j.poste, age:j.age, ...(venus.find(v => v.nom === j.nom) ? { pre:true, de: venus.find(v => v.nom === j.nom).de } : {}) }));
+  restes = restes.filter(n => ici.has(n));
+  S.eteClub = { club: S.club.nom, partis, arrivees, restes };
+  if (restes.length) jrn('mercato', `${etListe(restes)} ${restes.length > 1 ? 'prolongent' : 'prolonge'} avec le club.`);
+  partis.forEach(j => jrn('mercato', j.libre ? `${j.nom} part ${j.brut ? '' : 'libre '}${j.vers ? `à ${j.vers}` : "à l'étranger"}${j.brut ? ` pour ${sous(j.brut)}` : ''}.` : j.age >= 33
     ? `${j.nom} met fin à sa carrière, à ${j.age} ans.`
     : `${j.nom} était en fin de contrat : il part à l'étranger.`));
-  if (arrivees.length) jrn('mercato', `${etListe(arrivees.map(j => `${j.nom} (${j.age} ans)`))} ${
-    arrivees.length > 1 ? 'montent' : 'monte'} du centre de formation.`);
+  arrivees.filter(j => j.pre).forEach(j => jrn('mercato', `${j.nom} arrive libre ${cDe(j.de)}, comme prévu.`));
+  const centre = arrivees.filter(j => !j.pre);
+  if (centre.length) jrn('mercato', `${etListe(centre.map(j => `${j.nom} (${j.age} ans)`))} ${
+    centre.length > 1 ? 'montent' : 'monte'} du centre de formation.`);
 }
 /* QUI T'APPELLE. Une proposition à la fois, comme pour le joueur·euse : refuser la
    fait disparaître, et la suivante peut être pire ou ne pas venir. Ta cote, c'est
@@ -4112,11 +4127,13 @@ function cDemarrerSaison(){
   S.club = { nom: S.club.nom, force: e ? e.force : S.club.force };
   /* Les demandes se tirent sur l'année qui commence : le prix du marché d'un joueur
      dépend de l'année, et une demande tirée la veille pouvait tomber sous lui. */
+  cOuvrirContrats();
   S.demandes = debutDemande(cTirerDemandes());
   S.venduPart = cPartVente();
-  S.venduAuto = Math.round(brut * S.venduPart * 1000) / 1000;
-  S.venduBrut = Math.round(brut * 1000) / 1000;
-  if (S.venduAuto) jrn('mercato', partis.length === 1
+  const juin = cSoldeJuin();
+  S.venduAuto = Math.round((brut + juin) * S.venduPart * 1000) / 1000;
+  S.venduBrut = Math.round((brut + juin) * 1000) / 1000;
+  if (brut) jrn('mercato', partis.length === 1
     ? `Un départ que tu n'as pas décidé : ${sous(S.venduAuto)} pour le mercato.`
     : `${partis.length} départs que tu n'as pas décidés : ${sous(S.venduAuto)} pour le mercato.`);
   /* LES CHANTIERS PASSENT L'ÉTÉ, un peu entamés : c'est ce qui les distingue d'une
@@ -4412,7 +4429,7 @@ function cValeur(niv, age){
    d'un cinquième chaque été : un joueur ne perd pas sa valeur le jour où il signe. */
 function cValeurMarche(j){
   const v = cValeur(j.niv, j.age) * cFormeVente(j);
-  return Math.round(Math.max(v, j.ancre || 0) * 1000) / 1000;
+  return Math.round(Math.max(v, j.ancre || 0) * cFacteurContrat(cReste(j)) * 1000) / 1000;
 }
 /* L'enveloppe de l'été. Elle suit ce que le club pèse, et ce que ta saison a
    rapporté : un président content ouvre le tiroir, un président qui doute le ferme.
@@ -4602,6 +4619,8 @@ function cComposerDeck(l, n, budget){
   Object.keys(EFFECTIF).forEach(po =>
     prendre(mieux(libre().filter(x => x.poste === po)), true));
   /* 3. une de chaque famille, pour qu'aucune porte ne reste fermée */
+  // et en janvier, un joueur au bout de son contrat : c'est le seul moment pour le prendre
+  prendre(mieux(libre().filter(x => x.finit)), true);
   ['ancien', 'libre', 'centre', 'etranger', 'club'].forEach(cle =>
     prendre(mieux(libre().filter(x => x.cle === cle))));
   /* 4. une de chaque bande de prix qui existe vraiment, la plus chère d'abord :
@@ -4627,14 +4646,16 @@ function cCibles(budget, hiver){
       ordre.forEach((j, i) => {
         const remplacant = i >= FORMATION[po];
         const petit = e.force < S.club.force - 2;
+        /* Six mois de contrat : son club ne peut plus le retenir. */
+        const fin = finDe(j.n, S.annee), finit = !!hiver && fin === S.annee && j.a <= 31;   // plus vieux, il pourrait raccrocher l'été même
         const vieux = j.a >= 29;
-        if (!(remplacant || petit || vieux)) return;
+        if (!(remplacant || petit || vieux || finit)) return;
         /* Un club plus fort que le tien ne te lâche pas son titulaire : c'est ce qui
            t'empêche de bâtir le meilleur onze du championnat en un été. */
-        if (!remplacant && e.force > S.club.force + 1 + cRelais() * 3.5) return;
-        l.push({ nom:j.n, poste:po, age:j.a, niv: Math.round(j.v), pot:j.t,
+        if (!remplacant && e.force > S.club.force + (finit ? 4 : 1) + cRelais() * 3.5) return;
+        l.push({ nom:j.n, fin, finit, poste:po, age:j.a, niv: Math.round(j.v), pot:j.t,
           de:e.nom, div:d2, cle:'club',
-          prix: Math.round(cValeur(j.v, j.a) * (remplacant ? .85 : 1.15) * 1000) / 1000 });
+          prix: Math.round(cValeur(j.v, j.a) * (remplacant ? .85 : 1.15) * cFacteurContrat(fin - S.annee + 1) * 1000) / 1000 });
       });
     });
   });
@@ -4651,8 +4672,8 @@ function cCibles(budget, hiver){
     const d2 = (S.ligue.autre || []).some(x => x.nom === e.nom) ? (S.division === 1 ? 2 : 1) : (S.division || 1);
     for (let i = l.length - 1; i >= 0; i--) if (l[i].nom === a.nom) l.splice(i, 1);
     l.push({ nom:j.n, poste:j.p, age:j.a, niv: Math.round(j.v), pot:j.t, de:e.nom, div:d2,
-      cle:'ancien', ancien:a.club, salMult:.9,
-      prix: Math.round(cValeur(j.v, j.a) * .8 * 1000) / 1000 });
+      cle:'ancien', ancien:a.club, salMult:.9, fin: finDe(j.n, S.annee), finit: !!hiver && j.a <= 31 && finDe(j.n, S.annee) === S.annee,
+      prix: Math.round(cValeur(j.v, j.a) * .8 * cFacteurContrat(finDe(j.n, S.annee) - S.annee + 1) * 1000) / 1000 });
     nAnc++;
   });
   /* De l'étranger : on en a besoin, sinon un championnat serré ne laisse rien à
@@ -4660,9 +4681,10 @@ function cCibles(budget, hiver){
   for (let k = 0; k < 3; k++){
     const niv = Math.round(clamp(S.club.force + rnd(-3, 7), 40, 84));
     const age = ri(21, 30);
-    l.push({ nom: nomAdverse(pris), poste: cPosteDemande(), age, niv,
+    const nom = nomAdverse(pris), fin = finDe(nom, S.annee);
+    l.push({ nom, poste: cPosteDemande(), age, niv, fin,
       pot: potDe(niv, age), de: null, cle:'etranger',
-      prix: Math.round(cValeur(niv, age) * 1.25 * 1000) / 1000 });
+      prix: Math.round(cValeur(niv, age) * 1.25 * cFacteurContrat(fin - S.annee + 1) * 1000) / 1000 });
   }
   /* LES JOUEURS LIBRES (le propriétaire, 04/10/2026 : « y'a aucun joueur libre sur le
      mercato en dehors des joueurs du centre »). C'était vrai : la pile n'avait que des
@@ -4758,11 +4780,6 @@ const MOTS_CRAN = ["Très au-dessus de ton onze : il le change tout de suite.",
   "Au-dessus de ton onze à ce poste.", "Au niveau de ton onze : un titulaire de plus.",
   "Un cran sous tes titulaires : de la profondeur.", "Bien en dessous. Il ne jouera pas cette saison."];
 function cMotNiveau(x){ return MOTS_CRAN[cCranNiveau(x)]; }
-function cMotPotentiel(x){
-  const d = (x.pot || x.niv) - x.niv;
-  return x.age <= 21 && d >= 6 ? "Et il a de la marge — beaucoup."
-    : d >= 4 ? "Il peut encore progresser." : x.age >= 31 ? "Il ne progressera plus." : '';
-}
 
 /* ---------------- la fenêtre ---------------- */
 /* CE QUE LE CLUB GARDE SUR UNE VENTE : ENTRE 5 ET 15 % (le propriétaire, 27/12/2026 :
@@ -4803,7 +4820,8 @@ function cFormeVente(j){
   if (!nb || moy == null) return 1;
   return 1 + clamp((moy - 6.3) * .3, -.25, .35) * Math.min(1, nb / 12);
 }
-function cPrixVente(j){ return cValeurMarche(j); }
+/* Une recrue ne se revend pas plus cher qu'on ne l'a payée dans la même fenêtre. */
+function cPrixVente(j){ const v = cValeurMarche(j); return j.recrue && j.paye != null ? Math.min(v, j.paye) : v; }
 function cNetVente(prix){ return Math.round(prix * cPartVente() * 1000) / 1000; }
 function cEncaisserVente(prix){
   const m = S.marche, credit = cNetVente(prix);
@@ -4823,7 +4841,7 @@ function cOuvrirMercato(hiver){
      recréditerait l'indemnité de l'été passé. */
   S.venduAuto = 0; S.venduBrut = 0;
   const b = Math.round((cBudget(hiver) + vendu + debutCagnotte(hiver)) * 1000) / 1000;
-  const demandes = hiver ? [] : (S.demandes || []);
+  const demandes = hiver ? cTirerPrecontrats() : (S.demandes || []);
   S.demandes = null;
   S.marche = { hiver: !!hiver, budget: b, budget0: b, idx: 0, vendu, venduBrut, venduPart,
     deck: cCibles(b, hiver), in: [], out: [], fini: false, demandes };
@@ -4981,6 +4999,7 @@ function cRecruter(){
   { const base = cSalDe(j); const k = base > 0 ? x.sal / base : 1;
     if (Math.abs(k - 1) > .02) j.salX = Math.round(clamp(k, .6, 1.8) * 1000) / 1000; }
   if (x.prix > 0) j.ancre = x.prix;
+  j.paye = x.prix; j.fin = S.annee + cDuree(j) - (m.hiver ? 0 : 1);
   S.equipe.push(j);
   m.budget = Math.round((m.budget - x.prix) * 1000) / 1000;
   m.in.push({ ...x });
@@ -5093,6 +5112,7 @@ function cDemandeVendre(d, t){
 function cDemandeRefuser(d, doux){
   const j = (S.equipe || []).find(x => x.nom === d.nom);
   let t;
+  if (d.pre) return cLaisserPre(d);
   if (d.promis) t = debutPromesseTrahie(d);
   else if (d.veut){
     if (j){ j.frustre = doux ? 6 : 12; j.rancune = Math.max(j.rancune || 0, 2); }
@@ -5108,9 +5128,11 @@ function cDemande(i, act){
   const m = S.marche; if (!m || !m.demandes || !m.demandes[i]) return;
   const d = m.demandes[i];
   m.dit = null;
-  if (act === 'ok'){ m.demandes.splice(i, 1); cDemandeVendre(d); }
+  if (act === 'aligne'){ const j = cJoueur(d.nom); if (!d.pre || !j || cPourquoiPasProlonger(j, true)) return;
+    m.demandes.splice(i, 1); m.dit = cSignerProlongation(j, true); jrn('mercato', m.dit); cSyncEffectif(); }
+  else if (act === 'ok'){ m.demandes.splice(i, 1); cDemandeVendre(d); }
   else if (act === 'non'){ m.demandes.splice(i, 1); m.dit = cDemandeRefuser(d, false); jrn('mercato', m.dit); }
-  else if (act === 'plus' && !d.nego){
+  else if (act === 'plus' && !d.nego && !d.pre){
     const r = clamp(.5 + (d.veut ? .08 : 0) + rnd(-.3, .3), 0, 1);
     const qui = d.vers || "Le club étranger";
     if (r >= .62){ d.prix = Math.round(d.prix * 1.25 * 1000) / 1000; m.demandes.splice(i, 1);
@@ -5156,7 +5178,7 @@ function cFermerMercato(){
      proposé pour financer un achat, dix saisons plus tard. On ne peut annuler un
      transfert que dans la fenêtre où il a été conclu : c'est la règle de la 1.0
      (`p.joinedWindow`), et elle manquait ici. */
-  (S.equipe || []).forEach(j => { delete j.recrue; });
+  (S.equipe || []).forEach(j => { delete j.recrue; delete j.paye; });
   cSyncEffectif();
   /* L'objectif ne se rejuge qu'en août : un président ne révise pas sa demande en
      janvier parce que tu as recruté. */

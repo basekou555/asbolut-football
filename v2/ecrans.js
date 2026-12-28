@@ -375,7 +375,7 @@ let RAP = null;
 function aideEffectif(){
   return { t:"L'effectif", l:[
     "Vingt-deux joueurs, onze titulaires. Pour chacun, sa moyenne, ses matchs, puis ce qu'il a fait de sa saison : \u26bd buts · \u{1F45F} passes décisives · \u{1F7E8}\u{1F7E5} cartons · minutes jouées"
-      + (S.mode === 'coach' ? ", et dessous sa valeur marchande et son salaire." : "."),
+      + (S.mode === 'coach' ? ", où il va (📈 ➡️ 📉), la fin de son contrat (📄), sa valeur marchande et son salaire." : "."),
     "En gris : la saison passée, tant qu'il n'a pas rejoué.",
     "Appuie sur un bouton de tri, une deuxième fois pour renverser le sens.",
     "L'entente du vestiaire, c'est la moyenne des trois lignes (défense, milieu, attaque)."] };
@@ -398,7 +398,9 @@ function aideEcran(){
       "Lancer les jeunes : ceux de vingt-deux ans ou moins que tu fais entrer progressent à chaque match, jusqu'à leur potentiel."] },
     { t:"Ta parole", l:["Un joueur à qui tu as promis de jouer entre tout seul dans ton onze de samedi, à la place de celui que l'écran nomme. Tu peux dire « pas samedi », tant qu'il reste assez de matchs.",
       "Seul le championnat compte, et un match où il est blessé ou suspendu ne compte pas.",
-      "Tenue, il prolonge et le vestiaire te croit plus. Trahie, il part libre en juin et le prochain demandera davantage."] },
+      "Tenue, il prolonge et le vestiaire te croit plus. Trahie, il s'en va en juin et le prochain demandera davantage."] },
+    { t:"Les jambes", l:["Elles reviennent d'autant plus vite qu'elles sont vides : travailler toutes les semaines laisse un groupe émoussé, pas vidé. Préparer sans arrêt, ou enchaîner les mercredis, peut le vider.",
+      "Sous « un peu la langue », chaque cran se paie samedi."] },
     { t:"Les chantiers", l:["Un chantier coûte un peu de fatigue et ne rapporte rien samedi.",
       "Tant qu'il est en construction, il ne rend presque rien ; une fois opérationnel, il paie à chaque match, et une séance de temps en temps suffit à le garder.",
       "Sans entretien, il s'oublie un peu chaque semaine."] },
@@ -951,16 +953,18 @@ function tuileEffHTML(x, o = {}){
     : `<span class="n">${x.moy == null ? '\u2014' : virg(x.moy)}</span>`;
   const etat = x.blesse ? ' \u{1FA7C}' : x.susp ? ' \u{1F7E5}' : x.boude ? ' \u{1F624}' : x.cuit ? ' \u{1FAAB}' : '';
   const t = `${o.poste ? `${esc(x.poste)} \u00b7 ` : ''}<span class="${ex ? 'ex' : ''}"${ex ? ' title="la saison passée"' : ''}>${ex ? x.prev.nb : (x.nb || 0)} m</span> \u00b7 ${x.age} ans`;
-  const qui = x.moi ? 'toi' : S.mode === 'coach' && x.nom === dCapitaine() ? (x.part ? 'capitaine · part en juin' : 'capitaine') : x.rival ? 'ton poste' : o.recrue ? 'recrue' : x.part ? 'part en juin' : x.monte ? 'il monte' : '';
-  let bas = o.bas || '';
-  if (!bas && S.mode === 'coach'){
+  const qui = x.moi ? 'toi' : S.mode === 'coach' && x.nom === dCapitaine() ? (x.part ? 'capitaine · part en juin' : 'capitaine') : x.rival ? 'ton poste' : o.recrue ? 'recrue' : x.part ? 'part en juin' : x.monte && S.mode !== 'coach' ? 'il monte' : '';
+  let bas = o.bas || '', suivi = '';
+  if (S.mode === 'coach'){
     const j = (S.equipe || []).find(y => y.nom === x.nom);
-    if (j && typeof cSalDe === 'function') bas = `<span class="money"><b>${esc(sous(x.val || 0))}</b> \u00b7 ${esc(sous(cSalDe(j)))}/an</span>`;
+    if (j) suivi = cLigneSuivi(j);
+    if (!bas && j && typeof cSalDe === 'function') bas = `<span class="money"><b>${esc(sous(x.val || 0))}</b> \u00b7 ${esc(sous(cSalDe(j)))}/an</span>`;
   }
   return `<div class="${x.moi ? 'me' : ''}${x.blesse || x.susp ? ' out' : ''}">
       <span class="l1"><b>${esc(x.nom)}</b>${etat} <span class="t">${t}</span></span>${note}
       ${statsJoueurHTML(x, qui)}
-      ${bas ? `<span class="m">${bas}</span>` : ''}
+      ${suivi}
+      ${bas ? `<span class="m">${bas}</span>` : ''}${o.pied || ''}
     </div>`;
 }
 /* CE QU'UN JOUEUR A FAIT DE SA SAISON (le propriétaire, 04/10/2026 : « j'aimerais

@@ -5185,6 +5185,44 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   - Ça remplace, dans les notes du 19 et du 22/12, les postes vides, les trois niveaux et la limite « dans un
     petit club, le coach n'a qu'une ou deux personnes ».
 
+- **LES CONTRATS DES JOUEURS, ET CE QUE CHACUN DEVIENT** (le propriétaire, 28/12/2026 : « dans la page
+  Mercato, une information qui manque, c'est les durées de contrat… ça te permet de savoir qui vendre en
+  priorité, qui pourra partir libre… les joueurs qui progressent, qui stagnent et qui régressent… et au
+  Mercato d'hiver, s'il leur reste 6 mois de contrat, qu'ils puissent négocier avec d'autres clubs »). Les
+  arrêts parlaient de contrats, aucun joueur n'en avait. Tout vit dans **`v2/contrats.js`** (mode
+  entraîneur·euse seulement).
+  - **Chaque joueur a une fin de contrat** (`j.fin`). Pour les autres clubs elle se calcule sur le nom
+    (`finDe()`), donc rien de plus dans la sauvegarde. Environ six contrats finissent chaque année.
+  - **En juin, ceux qui arrivent au bout prolongent ou partent libres** (`cFinirContrats()`), selon ce qu'ils
+    jouent, le niveau du club, l'entente de leur ligne et leurs rancunes (`cEnvie()`, dit en mots au
+    mercato). Trois départs imprévus au plus. Ça remplace le tirage de 2 % par an.
+  - **Prolonger** (deux saisons ou moins) coûte un salaire plus haut et une prime ; qui veut partir refuse.
+  - **Un contrat court fait baisser la valeur** (×.92 à deux ans, ×.75 la dernière saison, ×.55 en janvier),
+    dans les deux sens : tes joueurs comme les dossiers. Une recrue ne se revend pas plus cher qu'on ne
+    l'a payée dans la même fenêtre.
+  - **En janvier**, un club peut faire signer un des tiens pour juin : le prolonger (cher, et le vestiaire
+    l'apprend), le vendre tout de suite, ou le garder jusqu'en juin. Et toi, « Le faire signer pour juin » :
+    sans indemnité, 20 % de salaire en plus, deux au plus, et il peut dire non.
+  - **Les scènes disent vrai** : un joueur trahi dont le contrat court encore ne part plus « libre », il
+    s'en va en juin pour la moitié de sa valeur (`cPartEnJuin()`), et l'argent entre au mercato d'été.
+  - **📈 ➡️ 📉** (`cTend()`) sur chaque tuile et chaque dossier : ce que le moteur fera l'été prochain, et ce qui
+    s'est vu depuis un an (« va progresser » contre « progresse »). « Il monte » disparaît côté coach. Tris par
+    contrat et par progression.
+  - **Mesuré**, 120 saisons : annoncé en progrès, il progresse 659 fois sur 662 ; annoncé en baisse, il
+    baisse 498 fois sur 605. Sans jamais prolonger, 1,7 départ libre par été ; en prolongeant, 0,35. Prime et
+    salaire payés = affichés 60 fois sur 60, aucun doublon, zéro erreur. Aucune migration.
+- **LES JAMBES DU GROUPE NE TOMBENT PLUS À ZÉRO, ET ÊTRE FATIGUÉ SE PAIE** (même jour : « les joueurs,
+  ils étaient souvent vidés… je fais très peu repos, mais beaucoup de chantiers… et on peut être vraiment dans
+  la case fatigué et avoir des bonnes performances »). Les deux étaient vrais. Mesuré avec sept chantiers pour
+  une semaine de repos : « vidés » 38 % des semaines dans un petit club, 53 % dans un grand, et 1,90 point
+  par match vidé contre 1,86 frais. Une semaine rendait juste ce que coûte un match : tout le reste creusait.
+  - **Un rappel** (`C_JAMBES_RAPPEL` = .2, sous 70) : plus elles sont vides, plus elles reviennent. Chaque
+    façon de travailler a son niveau : jambes médianes 55 en ne faisant que des chantiers (5 avant), 34 en
+    préparant toujours (0), 80 avec un repos sur trois. « Vidés » tombe à 0 % en faisant des chantiers.
+  - **La pente sous 60** (`cJambes()`) : 45 de jambes coûte 1,6 de force au lieu de 0,8.
+  - L'ordre des politiques tient (40 parcours de deux saisons, points par match ± 0,04) : toujours préparer
+    **0,95**, toujours un chantier 1,01 à 1,06, un repos sur trois **1,08**.
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.

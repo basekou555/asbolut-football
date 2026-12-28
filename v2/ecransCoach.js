@@ -471,8 +471,8 @@ function ecranCBilan(){
         ves.reste.moy == null ? '' : `, ${virg(ves.reste.moy)} de moyenne`}.</p></div></div>` : ''}
     ${ves.part ? `<div class="bloc perdu"><span class="i">🚪</span><div><h4>Celui qui veut partir</h4>
       <p class="narr" style="margin:0">${esc(ves.part.nom)}, ${ves.part.age} ans, ${ves.part.nb} match${ves.part.nb > 1 ? 's' : ''}. Il n'attendra pas une saison de plus.</p></div></div>` : ''}
-    ${(l => l.length ? `<div class="bloc perdu"><span class="i">🚪</span><div><h4>Ils partent libres</h4>
-      <p class="narr" style="margin:0">${esc(etListe(l.map(j => j.nom)))}. Sans indemnité.</p></div></div>` : '')((S.equipe || []).filter(j => j.partJuin))}
+    ${(l => l.length ? `<div class="bloc perdu"><span class="i">🚪</span><div><h4>Ils s'en vont en juin</h4>
+      <p class="narr" style="margin:0">${esc(etListe(l.map(j => `${j.nom} (${cReste(j) <= 1 ? 'libre' : 'sous contrat, à moitié prix'})`)))}.</p></div></div>` : '')((S.equipe || []).filter(j => j.partJuin))}
     ${(S.vie && (S.vie.chantiers || []).length) ? `<div class="bloc"><span class="i">🏡</span><div>
       <h4>En dehors du terrain</h4><p class="narr" style="margin:0">${(S.vie.chantiers || []).map(x =>
         esc(x.nom) + (x.coule ? ' (a coulé)' : '')).join(' · ')}. <i>${esc(direProches())}</i></p></div></div>` : ''}
@@ -785,14 +785,14 @@ function cDossierHTML(){
   return `${dit}<div class="mgroupes">${groupes}</div>${legende}
     <div class="hdr" style="margin-top:14px"><div class="t">${esc(x.nom)}</div>
       <div class="m">${esc(cSousTitreDossier(x))}</div></div>
-    <div class="pills"><i class="pill foot">${esc(cMotNiveau(x))}</i>${cMotPotentiel(x)
-      ? `<i class="pill neutre">${esc(cMotPotentiel(x))}</i>` : ''}${x.cle === 'centre'
+    <div class="pills"><i class="pill foot">${esc(cMotNiveau(x))}</i><i class="pill neutre">${cTend(x).ico} ${esc(cTend(x).long)}</i>${x.cle === 'centre'
       ? `<i class="pill vie">Il sort de chez toi, et il est libre</i>` : ''}${x.cle === 'libre'
       ? `<i class="pill vie">Aucune indemnité \u2014 mais il se paie sur le salaire</i>` : ''}${x.cle === 'ancien'
       ? `<i class="pill vie">Il veut te suivre</i><i class="pill vie">un cinquième moins cher</i>` : ''}${x.cle === 'ds'
       ? `<i class="pill vie">${x.profil === 'retour' ? "Il vient pour toi" : "Le profil que tu as demandé au directeur sportif"}</i>` : ''}</div>
     <div class="sheet">
       ${cSaisonCibleHTML(x)}
+      ${cContratDossierHTML(x)}
       ${x.prix ? cValeurDossierHTML(x) : ''}
       <div><span class="l">Ce qu'il coûte</span><span class="v money">${x.prix ? esc(sous(x.prix)) : 'libre'} · ${esc(sous(x.sal))} par an${x.demande ? ` <i class="sub">(au lieu de ${esc(sous(x.salAvant))})</i>` : ''}</span></div>
       ${miens ? `<div><span class="l">À son poste, tu as</span><span class="v">${miens}</span></div>` : ''}
@@ -813,7 +813,7 @@ function cDossierHTML(){
       ${!x.demande && !x.negoSal && x.cle !== 'centre' && x.sal > cSalMinDe(x) * 1.03 ? `<button class="opt" style="flex:1" onclick="cRepondreSalaire('baisse')"><span class="ico">📉</span><span><b>Proposer moins de salaire</b><span class="sub">${esc(sous(Math.max(cSalMinDe(x), Math.round(x.sal * .85 * 1000) / 1000)))} par an · il peut partir</span></span></button>` : ''}
       ${x.prix && !x.nego ? `<button class="opt" style="flex:1" onclick="cProposerMoins()"><span class="ico">🤝</span><span><b>Négocier</b><span class="sub">${esc(sous(Math.round(x.prix * .8 * 1000) / 1000))} · il peut raccrocher</span></span></button>` : ''}
       <button class="opt" style="flex:1" onclick="cRecruter()" ${blo.length ? 'disabled' : ''}><span class="ico">✍️</span><span><b>${x.demande ? 'Accepter et signer' : 'Recruter'}</b>${blo.length ? `<span class="sub">bloqué : voir ci-dessus</span>` : ''}</span></button>
-    </div>`;
+    </div>${cJuinHTML(x) ? `<div class="row" style="margin-top:10px">${cJuinHTML(x)}</div>` : ''}`;
 }
 /* L'effectif complet, pour vendre. C'est là qu'il choisit qui part (demande du
    propriétaire sur la 1.0 : « c'est là que je choisis qui vendre »). On ne propose le
@@ -842,7 +842,9 @@ const TRIS_VENDRE = [
   { cle:'min',    nom:"minutes", v: x => sansSaison(x) ? (x.prev.min || 0) : (x.min || 0) },
   { cle:'age',    nom:"âge",     v: x => -x.age },
   { cle:'sal',    nom:"salaire", v: x => x.sal },
-  { cle:'val',    nom:"valeur",  v: x => x.brut },
+  { cle:'val',    nom:"valeur",  v: x => x.val },
+  { cle:'fin',    nom:"contrat", v: x => -cFin(x.j) * 100 + x.niv },
+  { cle:'tend',   nom:"progression", v: x => cTend(x.j).g * 10 + (x.j.pot || x.niv) - x.niv },
 ];
 function cTrierVendre(cle){
   if (triVendre.cle === cle && cle !== 'ligne') triVendre.sens = -triVendre.sens;
@@ -852,7 +854,7 @@ function cTrierVendre(cle){
 /* La valeur marchande d'un dossier, et l'écart avec ce que son club demande : c'est ce
    que tu paies en plus (ou en moins) du marché, et c'est dit avant le clic. */
 function cValeurDossierHTML(x){
-  const v = cValeur(x.niv, x.age), e = Math.round((x.prix / v - 1) * 100);
+  const v = cValeur(x.niv, x.age) * (x.fin == null ? 1 : cFacteurContrat(x.fin - S.annee + 1)), e = Math.round((x.prix / v - 1) * 100);
   const mot = e >= 3 ? `on t'en demande ${e} % de plus` : e <= -3 ? `${-e} % en dessous du marché` : 'au prix du marché';
   return `<div><span class="l">Valeur marchande</span><span class="v money">${esc(sous(v))} <i class="sub">— ${esc(mot)}</i></span></div>`;
 }
@@ -865,6 +867,7 @@ function cAideMercato(){
       `Vendu par toi, un joueur part à sa valeur, et le club garde un pourcentage : ${Math.round(cGardeVente() * 100)} % aujourd'hui, entre 5 et 15 % selon le club, le président et la direction. Tout le reste va dans ton budget de transferts.`,
       "Vendre un titulaire casse sa ligne — pas un remplaçant."] },
     { t:"Les couleurs des dossiers", l:["Elles comparent le joueur à ton onze au même poste : vert, il change ton onze ; puis au-dessus, au niveau, un cran sous, bien en dessous."] },
+    ...cAideContrats(),
     { t:"Les demandes des autres clubs", l:["Tu réponds avant de fermer le mercato. Sans réponse, c'est non."] },
     { t:"Ne rien faire", l:["C'est une décision aussi — mais on te la reprochera si le groupe ne tient pas."] },
     aideEffectif()];
@@ -884,7 +887,7 @@ function cVendreHTML(){
     return tuileEffHTML(x, { poste: plat, recrue: j.recrue,
       bas: `<span class="money"><b>${esc(sous(x.val || 0))}</b> · ${esc(sous(x.vente))} si tu le vends · ${esc(sous(x.sal))}/an</span>${peut
         ? `<button class="mini" onclick="cVendre('${j.nom.replace(/'/g, "\\'")}')">Vendre</button>`
-        : `<span class="sub">le onze</span>`}` });
+        : `<span class="sub">le onze</span>`}`, pied: cProlongerHTML(j) });
   };
   const corps = plat
     ? `<div class="lineup rangs">${l.slice().sort((a, b) => (t.v(b) - t.v(a)) * -triVendre.sens).map(tuile).join('')}</div>`
@@ -899,7 +902,7 @@ function cVendreHTML(){
   const pro = cRecettes().pro;
   const regle = `<p class="sub" style="margin:0 0 6px">Le club garde ${Math.round(cGardeVente() * 100)} % de chaque vente${
     pro < 0 ? " (le propriétaire se sert)" : pro > 0 ? " (le propriétaire investit)" : ''}. Le reste est pour ton budget.</p>`;
-  return `${regle}<div class="tris defile">${filtres}</div>
+  return `${regle}${cFinsHTML()}<div class="tris defile">${filtres}</div>
     <div class="tris defile">${tris}</div>
     ${corps}
 `;
@@ -954,7 +957,7 @@ function ecranCMercato(){
   const mien = (S.mercatoVu || []).filter(x => x.de === S.club.nom);
   const duCentre = (S.mercatoVu || []).filter(x => x.centre && x.vers === S.club.nom);
   const ete = !m.hiver && S.eteClub && S.eteClub.club === S.club.nom
-    && (S.eteClub.partis.length || S.eteClub.arrivees.length) ? S.eteClub : null;
+    && (S.eteClub.partis.length || S.eteClub.arrivees.length || (S.eteClub.restes || []).length) ? S.eteClub : null;
   const libres = C_CAP_EFFECTIF - (S.equipe || []).length;
   const nDem = (m.demandes || []).length;
   const autres = (S.mercatoVu || []).filter(x => !x.centre && x.de !== S.club.nom && x.vers !== S.club.nom);
@@ -989,7 +992,7 @@ ${(() => { const f = S.finances; if (!f || f.club !== S.club.nom || !f.vu) retur
     ong('vendre', `Vendre${nDem ? ` <i class="alerte">${nDem}</i>` : ''}`)}${ong('bouge', "Ce qui a bougé")}</div>`;
   let corps;
   if (vue === 'vendre') corps = `${nDem ? `<h3>On vient te les demander</h3>
-      ${m.demandes.map((d, i) => cDemandeHTML(d, i)).join('')}` : ''}
+      ${m.demandes.map((d, i) => d.pre ? cPreHTML(d, i) : cDemandeHTML(d, i)).join('')}` : ''}
     ${m.dit ? `<p class="narr" style="border-left:3px solid var(--gold-dim);padding-left:10px;margin-top:14px">🤝 ${esc(m.dit)}</p>` : ''}
     <h3>Ton effectif</h3>
     ${cVendreHTML()}`;
@@ -997,8 +1000,9 @@ ${(() => { const f = S.finances; if (!f || f.club !== S.club.nom || !f.vu) retur
     const rien = !ete && !mien.length && !duCentre.length && !(m.centre || []).length
       && !(m.in || []).length && !(m.out || []).length && !autres.length;
     corps = `${ete ? `<h3>Pendant l'été</h3>
-      ${ete.partis.length ? mvtHTML(ete.partis.map(x => ({ ...x, somme: x.libre ? 'parti libre, sans indemnité' : x.age >= 33 ? '' : 'fin de contrat, sans indemnité' })), 'out') : ''}
-      ${ete.arrivees.length ? mvtHTML(ete.arrivees, 'in') : ''}` : ''}
+      ${ete.partis.length ? mvtHTML(ete.partis.map(x => ({ ...x, somme: x.brut ? `parti pour ${sous(x.brut)}` : x.libre ? 'parti libre, sans indemnité' : x.age >= 33 ? '' : 'fin de contrat, sans indemnité' })), 'out') : ''}
+      ${ete.arrivees.length ? mvtHTML(ete.arrivees, 'in') : ''}
+      ${(ete.restes || []).length ? `<p class="sub">✍️ ${esc(etListe(ete.restes))} ${ete.restes.length > 1 ? 'arrivaient au bout de leur contrat et ont' : 'arrivait au bout de son contrat et a'} prolongé.</p>` : ''}` : ''}
     ${mien.length ? `<h3>On t'a pris</h3>${mvtHTML(mien.map(x => ({ ...x, de: S.club.nom,
       somme: x.niv != null && x.age != null ? sous(cValeur(x.niv, x.age)) : '' })), 'out')}` : ''}
     ${duCentre.length || (m.centre || []).length ? `<p class="sub">${esc(etListe(duCentre.concat(m.centre || []).map(x => `${x.nom} (${x.age} ans)`)))} ${duCentre.length + (m.centre || []).length > 1 ? 'sont montés' : 'est monté'} du centre pour tenir le groupe.</p>` : ''}

@@ -164,7 +164,7 @@ const D_SCENES = [
           return `Il t'a serré la main très fort. ${sous(net)} entrent dans ton budget, et il te faut un ${D_UN[c.poste]}.`; } },
       { id:'bloquer', ico:'🔒', l:"Il reste, un point c'est tout", sub:"Son contrat court encore un an.",
         dit:[{ c:'foot', t:"💪 tu gardes ton meilleur joueur" }, { c:'risk', t:"💔 il boudera, et partira libre en juin" }],
-        fait: () => { const j = cJoueur(c.nom); if (j){ j.frustre = 10; j.rancune = Math.max(j.rancune || 0, 2); j.partJuin = S.annee; } cBougerLigne(LIGNE_DU_POSTE[c.poste], -2);
+        fait: () => { const j = cJoueur(c.nom); if (j){ j.frustre = 10; j.rancune = Math.max(j.rancune || 0, 2); cLibreEnJuin(j); } cBougerLigne(LIGNE_DU_POSTE[c.poste], -2);
           return "Il a hoché la tête, lentement. À l'entraînement, il a fait exactement ce qu'on lui demandait. Rien de plus."; } },
       { id:'promettre', ico:'🤝', l:"« Encore une saison, et je t'ouvre la porte »", sub:"Il veut l'entendre devant témoin.",
         dit:[{ c:'foot', t:"💪 une saison entière avec lui, à fond" }, { c:'risk', t:"🗝️ en juin, il faudra le laisser partir" }],
@@ -349,7 +349,7 @@ function dEngager(x, forme){
   const sort = S.equipe.length >= 22 && l.length > FORMATION[x.poste] ? l[0] : null;
   if (sort){ const e = dClubPour(sort.poste, sort.niv, false); if (e){ e.sq.push({ n:sort.nom, p:sort.poste, a:sort.age, v:sort.niv, t:sort.pot || potDe(sort.niv, sort.age) }); e.force = forceEffectif(e.sq); }
     S.equipe.splice(S.equipe.indexOf(sort), 1); }
-  S.equipe.push({ nom:x.nom, poste:x.poste, age:x.age, niv:x.niv, pot:x.pot || x.niv, forme:forme || 0, blesse:0, susp:0, prog:0, note:null, recrue:true });
+  S.equipe.push({ nom:x.nom, poste:x.poste, age:x.age, niv:x.niv, pot:x.pot || x.niv, forme:forme || 0, blesse:0, susp:0, prog:0, note:null, recrue:true, paye:x.prix });
   cSyncEffectif();
   jrn('mercato', `${x.nom} signe, avant même l'ouverture du mercato${sort ? `. ${sort.nom} lui laisse sa place dans le groupe` : ''}.`);
   return sort ? sort.nom : null;
@@ -484,9 +484,10 @@ function debutDemande(l){
 }
 function debutPromesseTrahie(dem){
   const j = cJoueur(dem.nom);
-  if (j){ j.partJuin = S.annee; j.frustre = 16; j.rancune = 3; bougerForme(j, -3); }
+  const mot = j ? cPartEnJuin(j) : 'Il partira en juin';
+  if (j){ j.frustre = 16; j.rancune = 3; bougerForme(j, -3); }
   cBougerCredit(-24); cBougerVestiaire(-4); if (S.debut) S.debut.trahi = true;
-  return `Tu avais promis à ${dem.nom} de le laisser partir. Il partira libre en juin, et tout le vestiaire sait ce que vaut ta parole.`;
+  return `Tu avais promis à ${dem.nom} de le laisser partir. ${mot}, et tout le vestiaire sait ce que vaut ta parole.`;
 }
 /* L'enveloppe qu'on a gardée au coffre. */
 function debutCagnotte(hiver){
