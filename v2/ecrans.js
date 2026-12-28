@@ -384,9 +384,7 @@ function aidePastilles(){
 function aideEcran(){
   const e = S && S.ecran;
   if (!e) return null;
-  if (e === 'semaine') return [
-    { t:"Ton attitude", l:["Elle reste jusqu'à ce que tu la changes. Elle ne pèse sur le score que si tu commences le match."] },
-    aideEffectif()];
+  if (e === 'semaine') return [aideEffectif()];
   if (e === 'csemaine') return [
     { t:"Ton onze", l:["Ton choix reste jusqu'à ce que tu le changes. Les noms affichés sont ceux qui joueront, sauf blessure.",
       "🪫 : un joueur qui enchaîne les matchs. Il perd un peu de son niveau et se blesse plus. Un match sans jouer, une semaine de récupération ou la trêve le reposent.",
@@ -803,19 +801,6 @@ function situationHTML(ouvert){
     + celSit('\u26bd', "Technique", direGeste())
     + celSit('\u{1F9E0}', "Mental", direEncaisse())
     + (direGestes() ? celSit('\u2728', "Tes gestes", direGestes()) : '');
-  /* TA QUALITÉ ET TON DÉFAUT NE SONT PAS DES JAUGES (le propriétaire, 27/09/2026 :
-     « je ne comprends pas ce que représente nerfs d'acier et ischios en verre,
-     pourquoi ils sont là et comme cela »). Ils étaient rangés dans la même grille
-     que la fraîcheur et le mental, sans dire de quel axe ils parlent : « DES NERFS
-     D'ACIER » (+15 de mental, pour toujours) se lisait à côté de « MENTAL : quand
-     ça se tend, tu joues petit » (ta réserve, en ce moment) — et les deux se
-     contredisaient à l'œil. Ils ont désormais leur propre section, chacun nomme
-     son axe, et une ligne dit d'où ils viennent. */
-  let tire = '';
-  if (S.moi.qual.vu){ const q = QUALITES.find(x => x.id === S.moi.qual.id);
-    tire += celSit('\u2728', q.nom, `${motAxe(q.axe)} — ${q.dit}`, true); }
-  if (S.moi.def.vu){ const f = DEFAUTS.find(x => x.id === S.moi.def.id);
-    tire += celSit('\u26a0\ufe0f', f.nom, `${motAxe(f.axe)} — ${f.dit}`, true); }
   /* ========== EN DEHORS DU TERRAIN ==========
      « Je ne vois pas les pages des temps hors football » (le propriétaire, 02/10/2026).
      Les trois écrans hors football existaient et sortaient bien — une fois par an, en
@@ -860,7 +845,7 @@ function situationHTML(ouvert){
   return sitCourte(`
     <h3>Autour de toi</h3><div class="sit">${gens}${maLigne}${grp}${celSit('\u{1F4C8}', "La dynamique", direDynamique(S.club.nom), false, POURQUOI_DYN)}</div>
     ${concurrenceHTML()}
-    <h3>Toi</h3><div class="sit">${toi}${tire}</div>
+    <h3>Toi</h3><div class="sit">${toi}</div>
     <h3>En dehors du terrain</h3><div class="sit">${hors}</div>
     <p class="narr" style="margin-top:12px">${esc(direStaff())}</p>
     <p class="sub">${S.stats.matchs} match${S.stats.matchs > 1 ? 's' : ''} jou\u00e9${S.stats.matchs > 1 ? 's' : ''}${S.stats.titus ? `, dont ${S.stats.titus} comme titulaire` : ''}${S.stats.buts ? ` \u00b7 ${S.stats.buts} but${S.stats.buts > 1 ? 's' : ''}` : ''}${S.stats.notes.length ? ` \u00b7 moyenne ${virg(moyenneNotes())}` : ''}.</p>`,
@@ -1007,12 +992,6 @@ function direDynamique(nom){
     : `Plus rien ne passe : ${serie}, bien en dessous de ce que vous valez.`;
 }
 const POURQUOI_DYN = "Elle entre dans la force de l'équipe à chaque match, pour tous les clubs.";
-function attitudeHTML(){
-  const a = attitudeDe();
-  return `<h3>Ton attitude samedi</h3>
-  <div class="tris">${ATTITUDES.map(x => `<button class="tri${x.id === a.id ? ' on' : ''}" onclick="choisirAttitude('${x.id}')">${x.ico} ${esc(x.nom)}</button>`).join('')}</div>
-  <p class="sub" style="margin:-4px 0 0">${esc(a.dit)}</p>`;
-}
 function classementHTML(){
   const t = classementTrie();
   const N = t.length;
@@ -1090,7 +1069,6 @@ function ecranSemaine(){
     ${direMercredi() ? `<p class="narr" style="margin:0 0 8px"><b>${esc(direMercredi())}</b> Ce que tu travailles se paiera deux fois cette semaine.</p>` : ''}
     ${empeche === 'blessure' ? `<div class="lack"><b>Tu es à l'infirmerie.</b> Encore ${S.etats.blessure} journée${S.etats.blessure > 1 ? 's' : ''}. Ce que tu fais de la semaine compte quand même.</div>` : ''}
     ${empeche === 'suspension' ? `<div class="lack"><b>Tu es suspendu.</b> Encore ${S.etats.suspension} match${S.etats.suspension > 1 ? 's' : ''}. Tu t'entraînes sans jouer.</div>` : ''}
-    ${attitudeHTML()}
     <h3 style="margin-top:14px">Ce que tu travailles</h3>
     ${SEMAINES.map(s => optHTML(s.ico, s.nom, s.sub, s.dit, `choisirSemaine('${s.id}')`)).join('')}
   </div>
@@ -1249,7 +1227,6 @@ function ecranResultat(){
            dire : une prime tombée, un salaire renégocié, un poste qui change. */
         m.arret.suite ? ` ${esc(m.arret.suite)}` : ''}</p>` : ''}
       ${m.seance ? `<p class="narr">${esc(m.seance.texte)}</p>` : ''}` : ''}
-    ${m.attitude && m.attitude !== 'normal' && m.minutes ? `<p class="sub">Ton attitude : ${esc((ATTITUDES.find(a => a.id === m.attitude) || {}).nom || '')}.</p>` : ''}
     ${mer ? '' : planResHTML(m)}
     <h3>Le film du match</h3>
     <div class="tl">${filmHTML(m)}</div>
@@ -1424,8 +1401,20 @@ function ligneSaison(a){
     <span>${drapeauDe(a)}${esc(a.club)}${trophees(a)} <i>${dit.filter(Boolean).join(' · ')}</i></span>
     <span class="n">${coach ? place : a.note == null ? '—' : virg(a.note)}</span></div>`;
 }
+/* TA QUALITÉ ET TON DÉFAUT NE CHANGENT JAMAIS (28/12/2026) : ils n'ont rien à faire dans
+   « Ta situation », qui dit ce qui bouge. Ils sont avec le parcours et en tête du journal,
+   dans les deux modes. */
+function ceQueTuEsHTML(){
+  const m = S.moi || {}, coach = S.mode === 'coach';
+  const q = (coach ? CQUALITES : QUALITES).find(x => m.qual && x.id === m.qual.id);
+  const f = (coach ? CDEFAUTS : DEFAUTS).find(x => m.def && x.id === m.def.id);
+  const axe = x => coach ? CAXE_MOT[x.axe] : motAxe(x.axe);
+  const c = (ico, x) => x ? `<div><span class="k">${ico} ${esc(x.nom)}</span>
+    <span class="v">${esc(axe(x))} — ${esc(coach ? x.t : x.dit)}</span></div>` : '';
+  return q || f ? `<div class="sit">${c('⭐', q)}${c('🔻', f)}</div>` : '';
+}
 function parcoursLignes(){
-  return `<div class="notes parcours">${((S.carriere && S.carriere.annees) || []).map(ligneSaison).join('')}</div>`;
+  return `${ceQueTuEsHTML()}<div class="notes parcours">${((S.carriere && S.carriere.annees) || []).map(ligneSaison).join('')}</div>`;
 }
 function parcoursHTML(ouvert){
   const c = S.carriere;
@@ -1900,6 +1889,7 @@ function ecranJournal(){
   ans.reverse();
   return `<div class="card no-sticky">
     <h2>Le journal</h2>
+    <details class="fold saison"><summary><b>Ce que tu es</b> ta qualité et ton défaut</summary>${ceQueTuEsHTML()}</details>
     <div class="tris">${JRN_FILTRES.map(x =>
       `<button class="tri${x.id === f.id ? ' on' : ''}" onclick="filtrerJournal('${x.id}')">${x.t}</button>`).join('')}</div>
     ${ans.map((g, i) => {

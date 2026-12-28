@@ -1275,7 +1275,7 @@ const CMOMENTS = [
         ok:{ t:"Ils ont serré les dents jusqu'au bout. Personne ne l'oubliera.", ligne:{ def:1.2, mil:1.2, att:1.2 }, fit:-3 },
         ko:{ t:"Les jambes ont lâché dans le dernier quart d'heure, et ça s'est payé.", butEux:1, fit:-5 } },
     ] },
-  { id:'coup_franc', min:[30, 85], poids:.55,
+  { id:'coup_franc', min:[30, 85], poids:.35, parAn:2,
     quand: cx => !!cx.tireurNom && !!cx.autreTireur && cx.eux >= cx.nous - 1,
     titre:"Coup franc à vingt mètres", ico:'🧱',
     texte: cx => `Faute à l'entrée de leur surface. ${cx.tireurNom} pose le ballon, ${cx.autreTireur} le lui réclame.`,
@@ -1350,7 +1350,7 @@ const CMOMENTS = [
         ok:{ t:"Il s'est relevé tout seul, et c'est lui qui la met au fond.", but:1, joueur:3, liens:{ presse:2 } },
         ko:{ t:"Un ballon perdu de plus, au pire endroit.", butEux:1, joueur:-1.5 } },
     ] },
-  { id:'montre', min:[74, 86], poids:.7,
+  { id:'montre', min:[74, 86], poids:.4, parAn:1,
     quand: cx => cx.eux >= cx.nous && cx.eux > 0,
     titre:"Ils jouent la montre", ico:'⌛',
     texte: cx => `${cx.min}ᵉ. Leur gardien met quarante secondes à dégager, et un des leurs reste au sol à chaque contact.`,
@@ -1364,7 +1364,7 @@ const CMOMENTS = [
         ok:{ t:"Plus un arrêt de jeu, plus un ballon pour eux. Ça a fini par céder.", but:1, fit:-2 },
         ko:{ t:"À vouloir aller trop vite, vous le leur avez rendu.", butEux:1, fit:-3 } },
     ] },
-  { id:'gardien', min:[20, 80], poids:.35,
+  { id:'gardien', min:[20, 80], poids:.2, parAn:1,
     quand: cx => !!cx.gardienNom && cx.sortGardien,
     qui: cx => cx.gardienNom,
     titre:"Ton gardien se tient l'épaule", ico:'🧤',
@@ -1585,7 +1585,7 @@ const MOMENTS_REMPLACES = ['mitemps_mene', 'mitemps_devant'];
 function cTirerMoments(m){
   const dispo = [];
   CMOMENTS.forEach(mo => {
-    if (MOMENTS_REMPLACES.includes(mo.id)) return;
+    if (MOMENTS_REMPLACES.includes(mo.id) || mo.parAn && ((S.vuMom || {})[mo.id] || 0) >= mo.parAn) return;
     // une situation qui parle d'un événement tombe juste après lui, pas au hasard
     const min = mo.minDe ? mo.minDe(m) : mo.min[0] === mo.min[1] ? mo.min[0] : ri(mo.min[0], mo.min[1]);
     if (min == null) return;
@@ -1601,12 +1601,18 @@ function cTirerMoments(m){
      88ᵉ… votre meilleur joueur ne court pas »). Mesuré avant : « la décision » et « il
      ne court pas » faisaient 68 % des tirages, parce qu'elles étaient applicables à
      huit matchs sur dix. Elles pèsent moins, et douze autres sont arrivées. */
+  /* Et une situation déjà vue cette saison pèse moins à chaque passage (28/12/2026) : le
+     gardien, le coup franc et la montre faisaient à eux trois un tiers des arrêts. Baisser
+     leur poids ne suffisait pas (souvent, rien d'autre n'était possible) : ils ont un
+     maximum par saison (`parAn`). */
+  const vus = S.vuMom || (S.vuMom = {});
+  const pds = x => (x.mo.poids == null ? 1 : x.mo.poids) / (1 + (vus[x.mo.id] || 0));
   // un carton rouge ne se rate pas : la situation arrive à chaque fois
   const pris = dispo.filter(x => x.mo.prio), sac = shuffle(frais.filter(x => !x.mo.prio));
   while (pris.length < combien && sac.length){
-    const tot = sac.reduce((a, x) => a + (x.mo.poids == null ? 1 : x.mo.poids), 0);
+    const tot = sac.reduce((a, x) => a + pds(x), 0);
     let r = Math.random() * tot, k = 0;
-    for (; k < sac.length - 1; k++){ r -= sac[k].mo.poids == null ? 1 : sac[k].mo.poids; if (r <= 0) break; }
+    for (; k < sac.length - 1; k++){ r -= pds(sac[k]); if (r <= 0) break; }
     const x = sac.splice(k, 1)[0];
     // deux situations à la même minute ne se lisent pas
     if (!pris.some(y => Math.abs(y.min - x.min) < 3)) pris.push(x);
@@ -1616,6 +1622,7 @@ function cTirerMoments(m){
     texte: x.mo.texte(x.cx), cx:x.cx,
     opts: cOptsVues(x.mo, x.cx) }));
   m.momentDefs = pris.map(x => x.mo.id);
+  m.momentDefs.forEach(id => vus[id] = (vus[id] || 0) + 1);
   S.recentMoments = [...m.momentDefs, ...recents].slice(0, 4);
 }
 function cSuiteMatch(){
@@ -4038,7 +4045,7 @@ function cDemarrerSaison(){
   if (chAvant){ S.grp.ch = {}; for (const k in chAvant) S.grp.ch[k] = chAvant[k] * C_CH_ETE; S.grp.chClub = chClub; S.grp.chJeune = chJ; }
   S.journee = 0; S.arrets = 0; S.semaine = null; S.seance = null; S.match = null;
   S.dernier = null; S.annexe = null; S.eqJour = null; S.vire = null;
-  S.serie = []; S.vuArrets = {}; S.recentArrets = []; S.recentMoments = []; S.hiverFait = false;
+  S.serie = []; S.vuArrets = {}; S.vuMom = {}; S.recentArrets = []; S.recentMoments = []; S.hiverFait = false;
   S.prepaFaite = false; S.prepa = null; S.prepaSuite = '';
   S.treveFaite = false; S.ctreve = null; S.avance = 0; S.bonusDossiers = 0;
   S.paroles = []; S.essai = null;

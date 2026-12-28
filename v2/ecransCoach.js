@@ -63,21 +63,8 @@ function cSituationHTML(ouvert){
       "C'est ce que l'équipe produira samedi — et ce qu'une semaine chargée coûte."),
     celSit('🏥', "Le groupe", cDireInfirmerie(), 'grp', null),
     celSit('📈', "La dynamique", direDynamique(S.club.nom), 'dyn', POURQUOI_DYN),
-    celSit('🏋️', "La condition", cDireCondition(), 'cond',
-      "C'est ce que le chantier de la condition construit : la vitesse de récupération et les blessures."),
     celSit('📋', "L'objectif", cDireObjectif(), 'obj',
       cPourquoi('president')),
-  ].join('');
-  const toi = CAXES.map(a => celSit(
-    { jeu:'🧠', groupe:'✊', banc:'🪑', reseau:'🤝' }[a], CAXE_NOM[a], cDireAxe(a), a,
-    { jeu:"Il entre dans la force de l'équipe à chaque match.",
-      groupe:"Les ententes montent plus vite, et tombent moins.",
-      banc:"C'est la réussite de tes décisions en cours de match.",
-      reseau:"C'est lui qui fait qu'un club t'appelle, et que la direction te suit." }[a])).join('');
-  const q = CQUALITES.find(x => x.id === S.moi.qual.id), f = CDEFAUTS.find(x => x.id === S.moi.def.id);
-  const perso = [
-    q ? celSit('⭐', q.nom, q.t, 'q', `Quinze points de plus sur ${CAXE_MOT[q.axe]}, pour toujours.`) : '',
-    f ? celSit('🔻', f.nom, f.t, 'f', `Quinze points de moins sur ${CAXE_MOT[f.axe]}, pour toujours.`) : '',
   ].join('');
   /* EN DEHORS DU TERRAIN, PENDANT LA SAISON. Les écrans hors football arrivaient en
      juin puis disparaissaient : pendant les trente-quatre journées, le compte, le staff
@@ -110,13 +97,25 @@ function cSituationHTML(ouvert){
   return sitCourte(`
     <div class="sitHead">Autour de toi</div><div class="sit">${gens}</div>
     <div class="sitHead">Ton équipe</div><div class="sit">${equipe}</div>
-    <div class="sitHead">Ton métier</div><div class="sit">${toi}</div>
-    <div class="sitHead">Ce qu'on sait de toi</div><div class="sit">${perso}</div>
     <div class="sitHead">En dehors du terrain</div><div class="sit">${hors}</div>
     <div class="lineHead">Les trois lignes<span>Leur moyenne est l'entente du vestiaire, et elle entre dans la force de l'équipe.</span></div>
     <div class="sit">${LIGNES.map(k => celSit(
       { def:'🛡️', mil:'🧭', att:'🎯' }[k], LIGNE_NOM[k], maLigne(k), k,
       ENJEU_LIGNE_COACH[k])).join('')}</div>`);
+}
+/* TON MÉTIER SE LIT EN JUIN (28/12/2026) : les quatre axes changent de phrase moins d'une
+   fois toutes les deux saisons, donc ils étaient du bruit chaque semaine. Au bilan, ils
+   disent aussi ce que l'année a fait bouger (`an0`, la photo d'août). */
+function cMetierHTML(){
+  const a0 = S.moi.an0 || {};
+  return `<h3>Ton métier</h3><div class="sit">${CAXES.map(a => {
+    const d = (S.moi.base[a] || 0) - (a0[a] == null ? S.moi.base[a] : a0[a]);
+    return `<div><span class="k">${{ jeu:'🧠', groupe:'✊', banc:'🪑', reseau:'🤝' }[a]} ${CAXE_NOM[a]}</span>
+      <span class="v">${d >= 1 ? '<b>Tu as progressé.</b> ' : ''}${esc(cDireAxe(a))}
+      <span class="sub" style="display:block">${{ jeu:"Il entre dans la force de l'équipe à chaque match.",
+        groupe:"Les ententes montent plus vite, et tombent moins.",
+        banc:"C'est la réussite de tes décisions en cours de match.",
+        reseau:"C'est lui qui fait qu'un club t'appelle, et que la direction te suit." }[a]}</span></span></div>`; }).join('')}</div>`;
 }
 const ENJEU_LIGNE_COACH = {
   def:"Plus ils se trouvent, moins vous encaissez.",
@@ -166,14 +165,25 @@ function ecranCSemaine(){
     `cChoisirSemaine('prep${k}')`)).join('');
   const club = cStyleClub(adv.nom);
   const origine = p.style === club.adn ? "C'est leur jeu, depuis toujours." : `C'est la touche de ${p.coach}, leur entraîneur.`;
-  const travaux = CTRAVAUX.map(c => {
+  const carteCh = c => {
     const l = ch[c.id] || 0;
     const quoi = c.id === 'jeune' && jeunes.length
       ? `${etListe(jeunes.map(j => j.nom))} : ${jeunes.length > 1 ? 'ils progressent plus vite, et prennent' : 'il progresse plus vite, et prend'} confiance` : c.quoi;
     return optHTML(c.ico, c.nom, quoi, chantierDits(l),
       c.id === 'jeune' && !jeunes.length ? null : `cChoisirSemaine('ch:${c.id}')`,
       c.id === 'jeune' && !jeunes.length ? "Personne de vingt-deux ans ou moins dans ton groupe." : null);
-  }).join('');
+  };
+  /* ON NE MONTRE QUE CE QUI DEMANDE UNE SÉANCE (28/12/2026) : les deux chantiers en cours
+     les plus avancés et ceux qui vont retomber. Le reste s'ouvre d'un clic, avec ce qui
+     tient tout seul écrit dessus. Rien de commencé : tout est là. */
+  const nv = c => ch[c.id] || 0;
+  const enCours = CTRAVAUX.filter(c => nv(c) >= 8 && nv(c) < C_CH_PALIER).sort((a, b) => nv(b) - nv(a)).slice(0, 2);
+  const montres = CTRAVAUX.filter(c => enCours.includes(c) || nv(c) >= C_CH_PALIER && semainesAuDessus(nv(c)) <= 2);
+  const plies = CTRAVAUX.filter(c => !montres.includes(c)), tiennent = plies.filter(c => nv(c) >= C_CH_PALIER);
+  const travaux = !CTRAVAUX.some(c => nv(c) >= 8) ? CTRAVAUX.map(carteCh).join('')
+    : montres.map(carteCh).join('') + (plies.length ? `<details class="fold"${montres.length ? '' : ' open'}><summary>Les autres chantiers <i>${
+      tiennent.length ? esc(etListe(tiennent.map(c => minuscule(c.nom))) + (tiennent.length > 1 ? ' tiennent seuls' : ' tient seul')) : plies.length + ' à lancer'}</i></summary>${
+      plies.map(carteCh).join('')}</details>` : '');
   return `${cSituationHTML(true)}
   <div class="card">
     <div class="step">${esc(entete)}</div>
@@ -458,6 +468,7 @@ function ecranCBilan(){
     ${(S.vie && (S.vie.chantiers || []).length) ? `<div class="bloc"><span class="i">🏡</span><div>
       <h4>En dehors du terrain</h4><p class="narr" style="margin:0">${(S.vie.chantiers || []).map(x =>
         esc(x.nom) + (x.coule ? ' (a coulé)' : '')).join(' · ')}. <i>${esc(direProches())}</i></p></div></div>` : ''}
+    ${cMetierHTML()}
     ${parcoursHTML()}
     <div class="btn-row"><button class="btn ghost" onclick="ouvrirJournal()">📓 Le journal</button>
       <button class="btn" onclick="cOuvrirEte()">L'été →</button></div>

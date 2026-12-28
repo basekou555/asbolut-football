@@ -5067,8 +5067,28 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     cases « Ton métier » changent 0,1 à 0,4 fois par saison, la qualité et le défaut jamais ; « La
     condition » dit la même phrase 90 % du temps, et le chantier la redit. En match, « ton gardien se
     tient l'épaule », le coup franc et « ils jouent la montre » font 34 % des situations du coach.
-  - **Proposé, pas fait** : retirer l'attitude du joueur·euse (la jumelle de l'approche), et ce que la
-    liste ci-dessus désigne. À décider avec lui.
+- **SEPT CHOSES RETIRÉES, RANGÉES OU RENDUES PLUS RARES** (le propriétaire, 28/12/2026 : « oui, tu peux
+  faire les 7 », sur la liste ci-dessus).
+  - **L'attitude du joueur·euse est retirée** (`ATTITUDES`) : le plan du coach, la mi-temps et les options
+    en match posent déjà la question. Une partie qui en avait choisi une revient au neutre, sans migration.
+  - **« Ta situation » ne garde que ce qui bouge** : la case « La condition » disparaît (le chantier la
+    dit) ; les quatre axes de l'entraîneur·euse passent au bilan de saison (`cMetierHTML()`, avec « tu as
+    progressé » contre `an0`) ; la qualité et le défaut sont avec le parcours et en tête du journal, dans
+    les deux modes (`ceQueTuEsHTML()`).
+  - **Les chantiers** : on montre les deux en cours les plus avancés et ceux à entretenir ; le reste est
+    replié, avec ce qui tient seul écrit dessus. Rien de commencé : les cinq sont là. L'écran de la semaine
+    du coach passe de 2 870 à 2 500 px (médiane).
+  - **Des situations plus rares** : au coach, le gardien et la montre une fois par saison, le coup franc
+    deux (`parAn`), et chaque situation pèse moins à chaque passage (`S.vuMom`) ; les trois font 18 %
+    des situations au lieu de 34. Au joueur·euse, la cuisse, la bagarre et l'erreur d'un coéquipier passent
+    de 2,4-2,6 à 1,0-1,2 par saison (`tirerFait()`, `S.vuFaits`).
+  - Mesuré : 81 saisons, zéro erreur ; score = film ; anciennes sauvegardes reprises.
+- **LE DÉBUT DE PARTIE, EN DISCUSSION, RIEN N'EST CODÉ** (28/12/2026). Première proposition : trois scènes
+  fixes par mode. Gardées : **la table de la cuisine** (l'ambition du joueur·euse) et **le bureau du
+  président** (celle du coach). Rejetées : tirer ou servir son ami devant le recruteur (« tiré par les
+  cheveux… dans les 2 cas, je signe ») ; le titulaire de 33 ans contre le jeune, et le vieux capitaine
+  (« ça se joue pas vraiment comme ça… il y a un juste milieu ») ; la place de l'ancien patron à chaque
+  carrière (« un peu bizarre »). Il veut plus de propositions, et que le début change d'une partie à l'autre.
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).

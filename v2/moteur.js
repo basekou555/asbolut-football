@@ -2928,23 +2928,6 @@ function direMercredi(){
     : `Mercredi, l'Europe — ${TOURS_EURO[info.t]}.`;
 }
 
-/* TON ATTITUDE DANS LE MATCH (le propriétaire, 19/12/2026 : « jouer plus offensif,
-   jouer plus défensif, en tant que joueur, il y a des choses à faire »). Elle se
-   choisit sur l'écran de la semaine, elle reste jusqu'à ce qu'on la change — donc
-   elle ne coûte pas un clic de plus — et « comme d'habitude » est l'option de ne
-   rien faire. Chacune coûte quelque chose : on ne marque pas pour soi en jouant pour
-   les autres, et on expose l'équipe en allant tout chercher. */
-const ATTITUDES = [
-  { id:'normal', ico:'⚖️', nom:"Comme d'habitude", dit:"Rien ne change.", n:1, e:1, but:1, passe:1, faits:0 },
-  { id:'equipe', ico:'🤝', nom:"Pour l'équipe", dit:"Plus de passes, moins de buts pour toi. Ta ligne s'entend mieux.",
-    n:1.04, e:.97, but:.7, passe:1.35, faits:0 },
-  { id:'risques', ico:'🔥', nom:"Prendre des risques", dit:"Plus de buts et de faits de match pour toi, mais l'équipe s'expose.",
-    n:1.03, e:1.07, but:1.35, passe:.85, faits:.35 },
-  { id:'place', ico:'🧱', nom:"Tenir ta place", dit:"Moins de buts pour toi, l'équipe encaisse moins, et le coach aime ça.",
-    n:.97, e:.94, but:.85, passe:.9, faits:0 },
-];
-function attitudeDe(){ return ATTITUDES.find(a => a.id === S.attitude) || ATTITUDES[0]; }
-function choisirAttitude(id){ S.attitude = id; sauver(); rendreSurPlace(); }
 /* ===================== LE PLAN DU COACH, ET CE QUE TU EN FAIS =====================
    Le propriétaire, 23/12/2026, milieu à Chelsea avec ses quatre axes au plafond :
    « il n'y a que l'attitude qui influence un match… même si je peux pas faire un
@@ -3231,11 +3214,8 @@ function lancerMatch(info){
   const ent = S.lignes[LIGNE_CLE[S.moi.poste]] - 50;
   const monDerriere = S.moi.poste === 'G' || S.moi.poste === 'D';
   const aide = monDerriere && statut === 'titulaire' ? ent * .08 : 0;
-  /* TON ATTITUDE (19/12/2026) ne pèse sur le score que si tu commences : un
-     remplaçant ne décide pas de la manière dont l'équipe aborde le match. */
-  const att = statut === 'titulaire' ? attitudeDe() : ATTITUDES[0];
-  const bn = poisson(tameXG(1.35 * Math.exp(diff / 19)) * att.n);
-  const be = poisson(tameXG(1.35 * Math.exp(-(diff + aide) / 19)) * att.e);
+  const bn = poisson(tameXG(1.35 * Math.exp(diff / 19)));
+  const be = poisson(tameXG(1.35 * Math.exp(-(diff + aide) / 19)));
 
   /* LA PHOTO D'AVANT-MATCH SE PREND AU COUP D'ENVOI. Elle était prise dans
      `finirMatch()`, c'est-à-dire **après** que les faits de match ont appliqué leurs
@@ -3248,7 +3228,7 @@ function lancerMatch(info){
     av: photoAvantMatch(),
     onze: eq.onze, banc: eq.banc, reserve: eq.reserve,
     absents: eq.absents.map(x => ({ nom:x.nom, poste:x.poste,
-      raison: (x.ref.susp > 0 ? 'susp' : 'blesse') })), ecartOnze: eq.ecart, porte, dyn, attitude: attitudeDe().id,
+      raison: (x.ref.susp > 0 ? 'susp' : 'blesse') })), ecartOnze: eq.ecart, porte, dyn,
     esp: espResultat(diff - dyn),
     /* La difficulté est celle de **l'équipe**, pas la tienne : `nous` contient ton
        propre apport (`(niveauJour() − force) × .12` quand tu es titulaire), et le
@@ -3349,9 +3329,9 @@ function lancerMatch(info){
      est ce qu'on voit dans un vrai championnat. */
   const chance = { G:0, D:.055, M:.155, A:.28 }[S.moi.poste]
     * (S.moi.poste === 'A' ? 1 + ent * .012 : 1)
-    * clamp(1 + (S.moi.base.spec - 50) * .006, .7, 1.3) * attitudeDe().but;
+    * clamp(1 + (S.moi.base.spec - 50) * .006, .7, 1.3);
   const chancePasse = { G:0, D:.10, M:.24, A:.18 }[S.moi.poste]
-    * (S.moi.poste === 'M' ? 1 + ent * .012 : 1) * attitudeDe().passe;
+    * (S.moi.poste === 'M' ? 1 + ent * .012 : 1);
   evs.filter(e => e.type === 'but' && e.nous).forEach(e => {
     const surLeTerrain = m.minutes && e.min >= entree && e.min <= sortie;
     if (surLeTerrain && Math.random() < chance){ e.moi = true; m.buts++; }
@@ -3661,7 +3641,7 @@ A: [
       deux — le geste touche toujours tout le vestiaire, c'est ce qu'est un vestiaire,
       mais à l'échelle de ce qu'il fait. */
 const MOMENTS_TOUS = [
-  { id:'craque', q:"Un coéquipier vient de commettre l'erreur du match. Il est resté à genoux, les mains sur le visage.", axe:'ment',
+  { id:'craque', poids:.45, q:"Un coéquipier vient de commettre l'erreur du match. Il est resté à genoux, les mains sur le visage.", axe:'ment',
     gk:{ 0:{ ok:{ ligne:6 } }, 1:{ ko:{ ligne:-5, coach:-3 } } },
     opts:[
       { l:"Aller le relever", p:.6,
@@ -3720,7 +3700,7 @@ const MOMENTS_TOUS = [
       { l:"Jouer ton match", p:.8,
         ok:{ t:"Tu finis ton match comme tu l'avais commencé.", n:.4, e:{ spec:.3 } },
         ko:{ t:"Il n'existe pas, et le coach t'a regardé faire.", n:-.2, e:{ coach:-2, vestiaire:-1.5 } } } ] },
-  { id:'bagarre', q:"Il l'a fauché, il reste au-dessus de lui, et il lui parle. Tout le monde monte.", axe:'ment',
+  { id:'bagarre', poids:.45, q:"Il l'a fauché, il reste au-dessus de lui, et il lui parle. Tout le monde monte.", axe:'ment',
     gk:{ 0:{ p:-.05, ok:{ vestiaire:4.5 }, ko:{ coach:-4 } }, 1:{ ko:{ vestiaire:-1 } } },
     opts:[
       { l:"Y aller", p:.55,
@@ -3729,7 +3709,7 @@ const MOMENTS_TOUS = [
       { l:"Rester à l'écart", p:.85,
         ok:{ t:"Tu gardes la tête froide, l'arbitre le note.", n:.3, e:{ coach:2 } },
         ko:{ t:"Ils ont compté qui est venu, et tu n'y étais pas.", n:-.2, e:{ vestiaire:-2.5 } } } ] },
-  { id:'cuisse', q:"Ça tire derrière la cuisse. Le banc t'a vu la toucher.", axe:'phys', tard:true,
+  { id:'cuisse', poids:.45, q:"Ça tire derrière la cuisse. Le banc t'a vu la toucher.", axe:'phys', tard:true,
     opts:[
       { l:"Demander le changement", p:.7,
         ok:{ t:"Le kiné confirme : tu as bien fait de sortir, aucune blessure.", n:0, ev:['sortie'], e:{ corps:3, coach:1 } },
@@ -3956,6 +3936,18 @@ function sortirDuMatch(m, min){
 /* « Tu peux monter le nombre de faits par match. » Mesuré avant : 64 % des matchs
    n'en avaient aucun, 32 % un, 3 % deux. Avec trente et un faits au lieu de huit,
    on peut se le permettre : 60 % au moins un, 15 % deux. */
+/* LES HISTOIRES REVIENNENT MOINS QUE LE JEU (28/12/2026). Un tir ou un tacle peut se
+   répéter, c'est le poste ; la cuisse, la bagarre ou l'erreur d'un coéquipier, non :
+   chacune sortait autant qu'un geste du poste. Elles pèsent moins (`poids`), et de moins
+   en moins à chaque passage dans la saison (`S.vuFaits`, remis à zéro l'été). */
+const FAITS_HISTOIRES = MOMENTS_TOUS.map(f => f.id);
+function tirerFait(sac){
+  const vus = S.vuFaits || {};
+  const p = sac.map(f => (f.poids || 1) / (FAITS_HISTOIRES.includes(f.id) ? 1 + (vus[f.id] || 0) : 1));
+  let r = Math.random() * p.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < sac.length; i++){ r -= p[i]; if (r <= 0) return sac[i]; }
+  return sac[sac.length - 1];
+}
 function tirerMoments(m, entree, sortie){
   if (!m.minutes) return;
   const bas = Math.max(entree + 2, 10), haut = Math.min(sortie - 2, 88);
@@ -3967,8 +3959,6 @@ function tirerMoments(m, entree, sortie){
      triplé de faits de faire un 10 ; ce qu'il rend, c'est le relief. */
   const t = Math.random();
   let n = t < .35 ? 0 : t < .77 ? 1 : t < .94 ? 2 : 3;
-  // prendre des risques, c'est aller chercher le ballon qui décide
-  if (n < 3 && Math.random() < attitudeDe().faits) n++;
   /* UN ROUGE DANS TON CAMP EST LE MOMENT DU MATCH. Une fois le fait ancré sur une
      vraie expulsion, il lui fallait l'événement **et** le tirage : mesuré, 3 sorties
      sur 1 878 faits, autant dire une famille morte. Quand l'événement a vraiment eu
@@ -3982,8 +3972,8 @@ function tirerMoments(m, entree, sortie){
   for (let i = m.moments.length; i < n; i++){
     /* Une ancre qui ne trouve pas son événement ne doit pas coûter le fait : on retire
        une fois dans le sac. Sans ça, les deux familles ancrées mangeaient 10 % des faits. */
-    let f = pick(sac);
-    if (f.ancre && !f.ancre(m, bas, haut)) f = pick(sac);
+    let f = tirerFait(sac);
+    if (f.ancre && !f.ancre(m, bas, haut)) f = tirerFait(sac);
     if (m.moments.some(x => x.id === f.id)) continue;
     // la cuisse ne tire qu'en seconde période, la montée qu'en fin de match serré
     let mn = ri(bas, haut), q = f.q;
@@ -4002,6 +3992,8 @@ function tirerMoments(m, entree, sortie){
     delete mo.ancre;
     m.moments.push(mo);
   }
+  const vus = S.vuFaits || (S.vuFaits = {});
+  m.moments.forEach(x => vus[x.id] = (vus[x.id] || 0) + 1);
   m.moments.sort((a, b) => a.min - b.min);
 }
 /* UN SEUL FAIT LE MERCREDI. « Ça ne rallonge pas ta semaine, ça la coûte » : la coupe
@@ -4506,13 +4498,6 @@ function finirMatch(){
   c[m.adv.nom].pts += res === 'D' ? 3 : res === 'N' ? 1 : 0;
   c[m.adv.nom][res === 'D' ? 'v' : res === 'N' ? 'n' : 'd']++;
   noterForme(S.club.nom, res, m.esp); noterForme(m.adv.nom, res === 'V' ? 'D' : res === 'D' ? 'V' : 'N', -(m.esp || 0));
-  }
-  /* Ce que ton attitude laisse après le match, quand tu as joué : jouer pour les
-     autres soude ta ligne, tenir ta place rassure le coach. Prendre des risques ne
-     laisse rien ici : son prix et son gain sont dans le match lui-même. */
-  if (m.minutes){
-    if (m.attitude === 'equipe') bougerLigne(LIGNE_DU_POSTE[S.moi.poste], .3);
-    if (m.attitude === 'place') S.liens.coach = clamp(S.liens.coach + .3);
   }
   /* `m.res` était posé APRÈS `notesEquipe(m)`, qui le lit : le bonus de victoire
      sur les notes des coéquipiers valait donc toujours zéro. */
@@ -6672,7 +6657,7 @@ function demarrerSaison(club, reste){
   S.moi.an0 = { tech:S.moi.base.tech, phys:S.moi.base.phys, ment:S.moi.pic.ment, spec:S.moi.base.spec };
   S.journee = 0; S.arrets = 0; S.sansJouer = 0; S.cartons = 0;
   S.semaine = null; S.seance = null; S.match = null; S.dernier = null; S.arret = null;
-  S.eqJour = null; S.bilan = null; S.offres = null; S.vuArrets = {}; S.recentArrets = [];
+  S.eqJour = null; S.bilan = null; S.offres = null; S.vuArrets = {}; S.vuFaits = {}; S.recentArrets = [];
   S.mercato = null; S.mouvDiv = null;
   jrn('debut', `${S.annee}-${S.annee + 1}, ${S.moi.age} ans, ${S.club.nom}, ${nomDivision()}.`);
   S.ecran = 'semaine'; sauver(); rendre();
