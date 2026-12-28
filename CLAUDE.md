@@ -5222,6 +5222,29 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   - **La pente sous 60** (`cJambes()`) : 45 de jambes coûte 1,6 de force au lieu de 0,8.
   - L'ordre des politiques tient (40 parcours de deux saisons, points par match ± 0,04) : toujours préparer
     **0,95**, toujours un chantier 1,01 à 1,06, un repos sur trois **1,08**.
+- **LES NOUVEAUX, UNE PROGRESSION QUI N'EST PLUS GARANTIE, DES CONTRATS PLUS CLAIRS** (le propriétaire,
+  28/12/2026 : « il faut faire une distinction entre les jeunes et les nouveaux… quand on fait jouer les
+  jeunes, c'est eux déjà les meilleurs du onze » ; « au lieu de va progresser, peut progresser… que ce soit pas
+  une garantie, juste une tendance » ; « sur les contrats, un truc un peu plus clair, un peu plus précis »).
+  - **Un nouveau n'est pas encore installé** (`cEstNouveau()`) : une recrue de la saison (`j.arr`), ou un joueur
+    de vingt-deux ans ou moins hors du meilleur onze, tant qu'il n'a pas commencé dix matchs pour toi
+    (`j.tc`). « Lancer les jeunes » et « Intégrer les jeunes » deviennent **les nouveaux** ; ils prennent
+    confiance, leur ligne monte, et ceux de vingt-six ans ou moins progressent. Étiquette « nouveau » dans l'effectif.
+  - **La cause des jeunes trop forts** : le gamin qui monte (`monte`) était le plus jeune, titulaire ou non, et
+    gagnait 0,3 par semaine sans regarder son potentiel. Il est choisi hors du onze, reste le même toute la
+    saison, gagne 0,12 et s'arrête à son potentiel (`cGrandir()`). Mesuré : 73 % des joueurs du chantier déjà
+    titulaires avant, **31 %** après (des recrues) ; le gamin passe de +13,9 à **+4,7** par saison.
+  - **La progression est une tendance** (`anneeDe()`, tous les clubs, les deux modes) : une année pour rien, normale
+    ou double. Chez toi, un jeune sur le banc stagne une fois sur trois, un titulaire une sur dix. Mesuré :
+    annoncé en progrès, il progresse **74 %** du temps (99 % avant) ; en déclin, il baisse **60 %** du temps (82 %).
+  - **Les mots** (`cTend()`) : « peut progresser », « peut décliner » pour ce qu'on espère ; « progresse », « stagne,
+    peut repartir », « tient son niveau », « moins performant » pour ce qu'on a vu depuis un an.
+  - **Les contrats** : la durée puis la date (« dernière année (juin 2014) », « 1 an et demi (juin 2015) »), rouge la
+    dernière année, orange l'avant-dernière ; ce qui arrive **sans rien faire** ; le salaire avant → après et la
+    prime ; sur un dossier, son contrat actuel et celui qu'il signerait. En tête, qui devrait rester, qui hésite,
+    qui veut partir.
+  - « Faire éclore » demande 6,5 de moyenne au lieu de 6,6 (20 / 13 / 36 contre 17 / 14 / 33 avant). Points par
+    match 1,12 contre 1,01 (± 0,05, trente parcours) : pas de baisse. Aucune migration.
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).

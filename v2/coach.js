@@ -267,7 +267,7 @@ function cDireStaffFiable(){
 const CTRAVAUX = [
   { id:'pressing', ico:'🔥', nom:"Le pressing", quoi:"un peu plus de force, à chaque match" },
   { id:'arretes', ico:'🚩', nom:"Les coups de pied arrêtés", quoi:"des buts sur corner et coup franc" },
-  { id:'jeune', ico:'🌱', nom:"Intégrer les jeunes", quoi:"jusqu'à trois jeunes progressent plus vite, et prennent confiance" },
+  { id:'jeune', ico:'🌱', nom:"Intégrer les nouveaux", quoi:"trois joueurs pas encore installés prennent confiance" },
   { id:'condition', ico:'💪', nom:"La condition", quoi:"on récupère plus vite, on se blesse moins" },
   { id:'cohesion', ico:'🤝', nom:"La cohésion", quoi:"les trois lignes montent plus vite et tombent moins" },
 ];
@@ -281,12 +281,24 @@ const C_COH_AMP = .4, C_COH_SEM = .6;
    Mesuré avant : le chantier sur un seul gamin ne valait que +4 de niveau et 4 matchs
    sur la saison (+16 contre +12 sans). Il porte maintenant sur les trois plus jeunes
    de vingt-deux ans ou moins ; le gamin qui monte garde sa croissance de base. */
-const C_CH_JEUNES = 3, C_CH_JEUNE_GAIN = .3;
-function cJeunesChantier(){
-  return S.equipe.filter(j => j.age <= 22)
-    .sort((a, b) => (b.monte ? 1 : 0) - (a.monte ? 1 : 0) || a.age - b.age || b.niv - a.niv)
+/* LES NOUVEAUX, PAS LES JEUNES (le propriétaire, 28/12/2026 : « il faut faire une distinction
+   entre les jeunes et les nouveaux… quand on fait jouer les jeunes, c'est eux déjà les
+   meilleurs du onze »). Mesuré : 71 % des joueurs du chantier étaient déjà titulaires. Un
+   nouveau n'est pas encore installé : une recrue de la saison, ou un joueur de vingt-deux ans
+   ou moins hors du meilleur onze, tant qu'il n'a pas commencé dix matchs pour toi. */
+const C_CH_JEUNES = 3, C_CH_JEUNE_GAIN = .3, C_INSTALLE = 10;
+function cTitus(j){ return j.tc != null ? j.tc : (j.nb || 0) + ((j.prev || {}).nb || 0); }
+function cDuOnze(j){ return S.equipe.filter(x => x.poste === j.poste && x.niv > j.niv).length < FORMATION[j.poste]; }
+function cEstNouveau(j){
+  return !j.partJuin && cTitus(j) < C_INSTALLE && (j.arr >= S.annee || j.age <= 22 && !cDuOnze(j));
+}
+function cNouveauxChantier(){
+  return S.equipe.filter(cEstNouveau)
+    .sort((a, b) => (b.monte ? 1 : 0) - (a.monte ? 1 : 0) || (b.arr >= S.annee ? 1 : 0) - (a.arr >= S.annee ? 1 : 0) || b.niv - a.niv)
     .slice(0, C_CH_JEUNES);
 }
+/* Un joueur ne dépasse pas ce qu'il peut devenir. */
+function cGrandir(j, v){ j.niv = Math.max(j.niv, Math.min(j.niv + v, j.pot == null ? j.niv + v : j.pot)); }
 const C_CH_ETE = .75;
 const C_CH_GAIN = 22, C_CH_OUBLI = .97, C_CH_FR = 5;
 function cCh(){
@@ -443,9 +455,14 @@ function cLireEffectif(neuf){
     j.charge = 0; j.attente = 0; j.sec = 0; delete j.casse; j.note = null; j.noteR = null; j.sum = 0; j.nb = 0; j.sumR = 0; j.nbR = 0;
     j.sB = 0; j.sP = 0; j.sJ = 0; j.sRC = 0; j.sMin = 0; });
   delete S.equipe.monte;
-  S.equipe.forEach(j => delete j.monte);
-  const jeune = S.equipe.filter(j => j.age <= 22).sort((a, b) => a.age - b.age)[0];
-  if (jeune) jeune.monte = true;
+  /* Le gamin qui monte : le plus prometteur de ceux qui ne sont pas encore du onze. Il reste
+     le même toute la saison ; recharger la page ne le change plus. */
+  if (neuf || !S.equipe.some(j => j.monte)){
+    S.equipe.forEach(j => delete j.monte);
+    const petits = S.equipe.filter(j => j.age <= 22 && j.poste !== 'G'), hors = petits.filter(j => !cDuOnze(j));
+    const jeune = (hors.length ? hors : petits).sort((a, b) => a.age - b.age || (b.pot || b.niv) - (a.pot || a.niv))[0];
+    if (jeune) jeune.monte = true;
+  }
   S.club.force = e.force;
 }
 function cSyncEffectif(){
@@ -720,9 +737,9 @@ const CCOMPOS = [
   { id:'tourner', ico:'🔄', nom:"Faire tourner",
     dit:"Tous ceux qui sont fatigués (🪫) soufflent, les autres gardent leur place.",
     ditMer:"Jusqu'à sept remplaçants jouent, tes titulaires gardent leurs jambes pour samedi." },
-  { id:'jeunes', ico:'🌱', nom:"Lancer les jeunes",
-    dit:"Ils progressent en jouant. Nettement moins fort samedi.",
-    ditMer:"Ils progressent en jouant. Nettement moins fort mercredi." },
+  { id:'jeunes', ico:'🌱', nom:"Lancer les nouveaux",
+    dit:"Les recrues et ceux qui n'ont pas encore leur place : ils s'installent en jouant. Moins fort samedi.",
+    ditMer:"Les recrues et ceux qui n'ont pas encore leur place : ils s'installent en jouant. Moins fort mercredi." },
   // le samedi d'une semaine à deux matchs, et lui seul
   { id:'mercredi', ico:'🛌', nom:"Reposer ceux de mercredi", mer:true,
     dit:"Jusqu'à sept de ceux qui ont joué mercredi laissent leur place." },
@@ -905,8 +922,8 @@ function cOnzeIdee(id, mer){
   const tournant = n => cEchanger(b, n, champ.slice().sort((x, y) => (charge(y) - trou(y) * .35) - (charge(x) - trou(x) * .35)),
     (l, s) => l.filter(x => charge(x) <= charge(s)));
   if (id === 'jeunes') return cEchanger(b, C_JEUNES_N,
-    champ.filter(x => x.ref.age > C_JEUNE_AGE).sort((x, y) => x.niv - y.niv),
-    l => l.filter(x => x.ref.age <= C_JEUNE_AGE));
+    champ.filter(x => !cEstNouveau(x.ref)).sort((x, y) => x.niv - y.niv),
+    l => l.filter(x => cEstNouveau(x.ref)));
   /* ON NE SORT PAS TROIS HOMMES, ON SORT CEUX QUI SONT FATIGUÉS (le propriétaire,
      27/12/2026 : « plutôt que de sortir les trois fatigués, faut faire sortir le nombre de
      personnes qui sont en dessous d'un certain niveau »). Un, cinq ou personne : tous ceux
@@ -953,8 +970,8 @@ function cNoterCompo(m){
   const sorti = new Map((m.chg || []).filter(c => c.sortant).map(c => [c.sortant.nom, c.min]));
   (m.onze || []).forEach(x => { const j = x.ref; if (!j) return;
     if (j.poste !== 'G') j.charge = Math.min(C_CHARGE_MAX, (j.charge || 0) + (sorti.get(x.nom) || 90) / 90);
-    j.attente = 0;
-    if (S.compoSem && (S.compoSem.lances || []).includes(x.nom)) j.niv = Math.max(j.niv, Math.min(j.niv + C_JEUNE_MATCH, j.pot || j.niv + 1)); });
+    j.attente = 0; j.tc = cTitus(j) + 1;
+    if (S.compoSem && (S.compoSem.lances || []).includes(x.nom)){ if (j.age <= 26) cGrandir(j, C_JEUNE_MATCH); bougerForme(j, .4); } });
   (m.chg || []).forEach(c => { const j = c.entrant && c.entrant.ref;
     if (j && j.poste !== 'G') j.charge = Math.min(C_CHARGE_MAX, (j.charge || 0) + (90 - c.min) / 90); });
 }
@@ -985,7 +1002,7 @@ function cForcerOnze(nom, dedans, contre){
     : S.equipe.filter(x => x.poste === j.poste && dispoDe(x) && !l.includes(x.nom)).sort((a, b) => b.niv - a.niv)[0];
   if (!autre) return null;
   l[l.indexOf(dedans ? autre.nom : nom)] = dedans ? nom : autre.nom;
-  if (dedans && j.age <= C_JEUNE_AGE) S.compoSem.lances = (S.compoSem.lances || []).concat(nom);
+  if (dedans && (cEstNouveau(j) || j.age <= C_JEUNE_AGE)) S.compoSem.lances = (S.compoSem.lances || []).concat(nom);
   cPoserEquipeDuJour();
   return autre.nom;
 }
@@ -1975,7 +1992,7 @@ function cEcrireMoment(m, min, o){
     if (k === 'president') v < 0 ? cCoutPresident(-v, null) : (S.liens.president = clamp(S.liens.president + cGainPresident(v)));
     else S.liens[k] = clamp((S.liens[k] || 50) + v); });
   if (o.fit) S.grp.fr = clamp(S.grp.fr + o.fit, 0, 100);
-  if (o.jeuneUp){ const j = S.equipe.find(x => x.monte); if (j){ j.niv += o.jeuneUp * .35; bougerForme(j, 2); } }
+  if (o.jeuneUp){ const j = S.equipe.find(x => x.monte); if (j){ cGrandir(j, o.jeuneUp * .35); bougerForme(j, 2); } }
   if (o.jeuneDown){ const j = S.equipe.find(x => x.monte); if (j) bougerForme(j, -o.jeuneDown); }
   if (o.cadreDown){ const c = S.equipe.filter(j => dispoDe(j)).sort((a, b) => b.niv - a.niv)[0];
     if (c){ bougerForme(c, -o.cadreDown * .5); c.rancune = (c.rancune || 0) + o.cadreDown; } }
@@ -2230,10 +2247,10 @@ function cApresMatch(){
   /* Le gamin qui monte progresse tout seul ; les jeunes du chantier progressent plus
      vite quand on travaille avec eux : c'est le chantier qui remplace les individuels. */
   const ch = cCh();
-  S.equipe.forEach(j => { if (j.monte) j.niv = Math.min(j.niv + .3, S.club.force + 12); });
-  cJeunesChantier().forEach(j => {
-    j.niv = Math.min(j.niv + C_CH_JEUNE_GAIN * chEff(ch.jeune), S.club.force + 12);
-    if (ch.jeune >= 8) bougerForme(j, .5 * chEff(ch.jeune)); });
+  S.equipe.forEach(j => { if (j.monte) cGrandir(j, .12); });
+  cNouveauxChantier().forEach(j => {
+    if (j.age <= 26) cGrandir(j, C_CH_JEUNE_GAIN * chEff(ch.jeune));
+    if (ch.jeune >= 8){ bougerForme(j, .6 * chEff(ch.jeune)); bougerLigne(LIGNE_DU_POSTE[j.poste], .3 * chEff(ch.jeune)); } });
   const coh = chEff(ch.cohesion) * C_COH_SEM;
   if (ch.cohesion >= 8) LIGNES.forEach(k => bougerLigne(k, coh));
   CTRAVAUX.forEach(c => ch[c.id] *= C_CH_OUBLI);
@@ -3059,10 +3076,11 @@ function cJugerAmbition(pos, desc, mont){
      compte **neuf** de médiane. Elle ne mesurait donc pas une décision mais la pyramide
      des âges du club, qu'on ne choisit pas. Un jeune qui éclôt, c'est un jeune que tu
      as **titularisé** et qui a **répondu** : moins de 23 ans, la moitié de la saison
-     jouée, et une moyenne au-dessus de 6,6. Mesuré sur 197 saisons : deux et plus dans
+     jouée, et une moyenne d'au moins 6,5 (6,6 jusqu'au 28/12/2026, quand les jeunes progressaient
+     à coup sûr). Mesuré sur 197 saisons : deux et plus dans
      33 % des saisons, un dans 30 %, aucun dans 37 % — un arbitrage, enfin. */
   const moy = x => (x.nb || 0) ? (x.sum || 0) / x.nb : 0;
-  const ecl = S.equipe.filter(x => x.age <= 22 && (x.nb || 0) >= 17 && moy(x) >= 6.6);
+  const ecl = S.equipe.filter(x => x.age <= 22 && (x.nb || 0) >= 17 && moy(x) >= 6.5);
   const j = ecl.length;
   const noms = liste(ecl.slice(0, 2).map(x => x.nom));
   return j >= 2 ? { ok:true, t:`${noms} ${j > 2 ? `et ${j - 2} autre${j > 3 ? 's' : ''} ` : ''}ont tenu une saison pleine à ton poste de confiance. C'est ça, ton métier.` }
@@ -3640,6 +3658,7 @@ function cNoterEte(avant, libres = {}, venus = [], restes = []){
   const partis = avant.filter(j => !ici.has(j.nom)).map(j => ({ ...j, age: j.age + 1, ...(j.nom in libres ? { libre:true, ...libres[j.nom] } : {}) }));
   const arrivees = (S.equipe || []).filter(j => !avantNoms.has(j.nom))
     .map(j => ({ nom:j.nom, poste:j.poste, age:j.age, ...(venus.find(v => v.nom === j.nom) ? { pre:true, de: venus.find(v => v.nom === j.nom).de } : {}) }));
+  arrivees.forEach(a => { const j = cJoueur(a.nom); j.arr = S.annee + 1; j.tc = 0; });
   restes = restes.filter(n => ici.has(n));
   S.eteClub = { club: S.club.nom, partis, arrivees, restes };
   if (restes.length) jrn('mercato', `${etListe(restes)} ${restes.length > 1 ? 'prolongent' : 'prolonge'} avec le club.`);
@@ -4999,6 +5018,7 @@ function cRecruter(){
   { const base = cSalDe(j); const k = base > 0 ? x.sal / base : 1;
     if (Math.abs(k - 1) > .02) j.salX = Math.round(clamp(k, .6, 1.8) * 1000) / 1000; }
   if (x.prix > 0) j.ancre = x.prix;
+  j.arr = S.annee; j.tc = 0;
   j.paye = x.prix; j.fin = S.annee + cDuree(j) - (m.hiver ? 0 : 1);
   S.equipe.push(j);
   m.budget = Math.round((m.budget - x.prix) * 1000) / 1000;
@@ -5098,7 +5118,7 @@ function cDemandeVendre(d, t){
       cSyncEffectif();
       const g = jeuneDuCentre(j.poste, e, nomsPris());
       S.equipe.push({ nom:g.n, poste:g.p, age:g.a, niv: Math.round(g.v), pot:g.t,
-        forme:0, blesse:0, susp:0, prog:0, note:null, centre:true });
+        forme:0, blesse:0, susp:0, prog:0, note:null, centre:true, arr:S.annee, tc:0 });
       m.centre = (m.centre || []).concat([{ nom:g.n, age:g.a }]);
     }
     cSyncEffectif();

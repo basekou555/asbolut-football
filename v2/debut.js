@@ -349,7 +349,7 @@ function dEngager(x, forme){
   const sort = S.equipe.length >= 22 && l.length > FORMATION[x.poste] ? l[0] : null;
   if (sort){ const e = dClubPour(sort.poste, sort.niv, false); if (e){ e.sq.push({ n:sort.nom, p:sort.poste, a:sort.age, v:sort.niv, t:sort.pot || potDe(sort.niv, sort.age) }); e.force = forceEffectif(e.sq); }
     S.equipe.splice(S.equipe.indexOf(sort), 1); }
-  S.equipe.push({ nom:x.nom, poste:x.poste, age:x.age, niv:x.niv, pot:x.pot || x.niv, forme:forme || 0, blesse:0, susp:0, prog:0, note:null, recrue:true, paye:x.prix });
+  S.equipe.push({ nom:x.nom, poste:x.poste, age:x.age, niv:x.niv, pot:x.pot || x.niv, forme:forme || 0, blesse:0, susp:0, prog:0, note:null, recrue:true, paye:x.prix, arr:S.annee, tc:0 });
   cSyncEffectif();
   jrn('mercato', `${x.nom} signe, avant même l'ouverture du mercato${sort ? `. ${sort.nom} lui laisse sa place dans le groupe` : ''}.`);
   return sort ? sort.nom : null;

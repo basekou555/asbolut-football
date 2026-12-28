@@ -322,7 +322,7 @@ const CPOLITIQUES = [
 function cIdPolitique(x){
   if (x === 'prep') return 'prep' + cPrepSem().hint;
   if (x === 'ch'){
-    const ch = cCh(), jeunes = cJeunesChantier().length;
+    const ch = cCh(), jeunes = cNouveauxChantier().length;
     const ok = CTRAVAUX.filter(c => c.id !== 'jeune' || jeunes);
     return 'ch:' + ok.sort((a, b) => ch[a.id] - ch[b.id])[0].id;
   }

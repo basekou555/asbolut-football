@@ -395,7 +395,7 @@ function aideEcran(){
       "Ton choix reste jusqu'à ce que tu le changes. Les noms affichés sont ceux qui joueront, sauf blessure.",
       "🪫 : un joueur qui enchaîne les matchs. Il perd un peu de son niveau et se blesse plus. Un match sans jouer, une semaine de récupération ou la trêve le reposent.",
       "Un bon joueur qui ne commence jamais perd sa forme, et le vestiaire s'en ressent.",
-      "Lancer les jeunes : ceux de vingt-deux ans ou moins que tu fais entrer progressent à chaque match, jusqu'à leur potentiel."] },
+      "Un nouveau n'est pas encore installé : une recrue de la saison, ou un joueur de vingt-deux ans ou moins hors de ton meilleur onze, tant qu'il n'a pas commencé dix matchs pour toi. Le lancer lui donne confiance, et le fait progresser s'il a encore de la marge."] },
     { t:"Ta parole", l:["Un joueur à qui tu as promis de jouer entre tout seul dans ton onze de samedi, à la place de celui que l'écran nomme. Tu peux dire « pas samedi », tant qu'il reste assez de matchs.",
       "Seul le championnat compte, et un match où il est blessé ou suspendu ne compte pas.",
       "Tenue, il prolonge et le vestiaire te croit plus. Trahie, il s'en va en juin et le prochain demandera davantage."] },
@@ -953,7 +953,7 @@ function tuileEffHTML(x, o = {}){
     : `<span class="n">${x.moy == null ? '\u2014' : virg(x.moy)}</span>`;
   const etat = x.blesse ? ' \u{1FA7C}' : x.susp ? ' \u{1F7E5}' : x.boude ? ' \u{1F624}' : x.cuit ? ' \u{1FAAB}' : '';
   const t = `${o.poste ? `${esc(x.poste)} \u00b7 ` : ''}<span class="${ex ? 'ex' : ''}"${ex ? ' title="la saison passée"' : ''}>${ex ? x.prev.nb : (x.nb || 0)} m</span> \u00b7 ${x.age} ans`;
-  const qui = x.moi ? 'toi' : S.mode === 'coach' && x.nom === dCapitaine() ? (x.part ? 'capitaine · part en juin' : 'capitaine') : x.rival ? 'ton poste' : o.recrue ? 'recrue' : x.part ? 'part en juin' : x.monte && S.mode !== 'coach' ? 'il monte' : '';
+  const qui = x.moi ? 'toi' : S.mode === 'coach' && x.nom === dCapitaine() ? (x.part ? 'capitaine · part en juin' : 'capitaine') : x.rival ? 'ton poste' : x.part ? 'part en juin' : x.neuf ? 'nouveau' : x.monte && S.mode !== 'coach' ? 'il monte' : '';
   let bas = o.bas || '', suivi = '';
   if (S.mode === 'coach'){
     const j = (S.equipe || []).find(y => y.nom === x.nom);

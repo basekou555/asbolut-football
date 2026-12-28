@@ -514,12 +514,28 @@ function combleLeTrou(e){
   if (typeof monClub !== 'function' || monClub() !== e) return true;
   return e.sq.length <= PLANCHER_GROUPE;
 }
+/* Une année pour rien (0), normale (1) ou double (2). Dans ton club, jouer fait pencher la
+   balance : sur le banc, un jeune stagne une fois sur trois ; titulaire, une sur dix. */
+function anneeDe(e, j){
+  let rien = .2, plus = .2;
+  if (S.mode === 'coach' && typeof monClub === 'function' && monClub() === e){
+    const x = (S.equipe || []).find(y => y.nom === j.n);
+    const part = clamp(((x && x.sMin) || 0) / (34 * 90 * .8), 0, 1);
+    if (j.a <= 26){ rien = .35 - part * .25; plus = .1 + part * .15; }
+  }
+  const r = Math.random();
+  return r < rien ? 0 : r > 1 - plus ? 2 : 1;
+}
 function vieillirEffectif(e, pris){
   e.sq.forEach(j => {
     if (j.moi) return;               // toi, c'est `vieillir()` qui s'en occupe
     j.a++;
     if (j.t == null) j.t = potDe(j.v, j.a);
-    const c = courbeAge(j.a);
+    /* PERSONNE N'EST SÛR DE PROGRESSER (le propriétaire, 28/12/2026 : « on n'est jamais sûr
+       de leur progression… une indication, une tendance »). La courbe d'âge donne la
+       pente, l'année donne le reste : une année pour rien, une année normale, ou une année
+       où il explose — et un vieux peut tenir un an de plus. */
+    const c = courbeAge(j.a) * anneeDe(e, j);
     j.v = dec1(clamp(j.v + (c > 0 ? Math.min(c, Math.max(0, j.t - j.v)) : c) + rnd(-.8, .8), 38, 86));
   });
   /* Les fins de carrière et les départs à l'étranger : ce qui sort du monde qu'on
@@ -4806,7 +4822,7 @@ function effectifTrie(){
     niv:j.niv, val: vaut(j),
     moy: moyDe(j), res: moyReserve(j), nbR: j.nbR || 0,
     b:j.sB || 0, p:j.sP || 0, ja:j.sJ || 0, ro:j.sRC || 0, min:j.sMin || 0, prev: j.prev || null,
-    cle: LIGNE_DU_POSTE[j.poste], monte: !!j.monte, part: !!j.partJuin,
+    cle: LIGNE_DU_POSTE[j.poste], monte: !!j.monte, part: !!j.partJuin, neuf: S.mode === 'coach' && cEstNouveau(j),
     blesse: j.blesse > 0, susp: j.susp > 0, boude: (j.rancune || 0) > 1.5,
     cuit: S.mode === 'coach' && (j.charge || 0) >= C_CUIT }));
   if (S.mode !== 'coach'){

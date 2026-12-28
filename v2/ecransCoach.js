@@ -156,7 +156,7 @@ function ecranCSemaine(){
   const entete = adv.dom ? `${S.club.nom} reçoit ${adv.nom}` : `${S.club.nom} se déplace à ${adv.nom}`;
   const info = matchAnnexe(S.journee), merc = !!info;
   const p = cPrepSem(), st = STYLES_ADV[p.style], ch = cCh();
-  const jeunes = cJeunesChantier();
+  const jeunes = cNouveauxChantier();
   const coutPrep = Math.round(C_PREP_FR * (merc ? C_PREP_COUPE : 1));
   const prep = st.rep.map((r, k) => optHTML(k === p.hint ? '👉' : '▸', r.l, r.s,
     [r.pari ? { c:'risk', t:"🎲 pari : beaucoup, ou ça se retourne" } : { c:'foot', t:"🛡️ sûr : un peu, même à côté" },
@@ -167,10 +167,10 @@ function ecranCSemaine(){
   const carteCh = c => {
     const l = ch[c.id] || 0;
     const quoi = c.id === 'jeune' && jeunes.length
-      ? `${etListe(jeunes.map(j => j.nom))} : ${jeunes.length > 1 ? 'ils progressent plus vite, et prennent' : 'il progresse plus vite, et prend'} confiance` : c.quoi;
+      ? `${etListe(jeunes.map(j => j.nom))} : ${jeunes.length > 1 ? 'ils prennent' : 'il prend'} confiance, leur ligne ${jeunes.length > 1 ? 'les' : 'le'} trouve mieux, et un jeune peut progresser` : c.quoi;
     return optHTML(c.ico, c.nom, quoi, chantierDits(l),
       c.id === 'jeune' && !jeunes.length ? null : `cChoisirSemaine('ch:${c.id}')`,
-      c.id === 'jeune' && !jeunes.length ? "Personne de vingt-deux ans ou moins dans ton groupe." : null);
+      c.id === 'jeune' && !jeunes.length ? "Tout le monde est installé dans ton groupe." : null);
   };
   /* ON NE MONTRE QUE CE QUI DEMANDE UNE SÉANCE (28/12/2026) : les deux chantiers en cours
      les plus avancés et ceux qui vont retomber. Le reste s'ouvre d'un clic, avec ce qui
@@ -254,7 +254,7 @@ function cCompoHTML(mer){
   const noms = l => etListe(l.map(x => x.nom));
   const sam = cOnzeCompo(c.id, !!mer);
   const cuits = cCuits(sam.onze);
-  const rien = sam.inn.length ? '' : c.id === 'jeunes' ? "Personne de vingt-deux ans ou moins à faire entrer de plus."
+  const rien = sam.inn.length ? '' : c.id === 'jeunes' ? "Personne de nouveau à faire entrer : tout le monde est installé, ou joue déjà."
     : c.id === 'mercredi' ? "Aucun de tes titulaires n'a de remplaçant reposé à son poste."
     : c.id === 'tourner' ? (cuits.length || mer ? "Personne de plus frais à leur poste." : "Personne n'est fatigué : ton meilleur onze joue.") : '';
   return `<h3 style="margin-top:12px">Ton onze${info ? ` de ${jour}` : ''}</h3>
@@ -884,7 +884,7 @@ function cVendreHTML(){
   const tuile = x => {
     const j = x.j;
     const peut = (S.equipe || []).filter(y => y.poste === j.poste).length > FORMATION[j.poste];
-    return tuileEffHTML(x, { poste: plat, recrue: j.recrue,
+    return tuileEffHTML(x, { poste: plat,
       bas: `<span class="money"><b>${esc(sous(x.val || 0))}</b> · ${esc(sous(x.vente))} si tu le vends · ${esc(sous(x.sal))}/an</span>${peut
         ? `<button class="mini" onclick="cVendre('${j.nom.replace(/'/g, "\\'")}')">Vendre</button>`
         : `<span class="sub">le onze</span>`}`, pied: cProlongerHTML(j) });
