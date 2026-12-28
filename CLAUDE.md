@@ -4965,7 +4965,7 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     carrière de seize saisons pèse 384 Ko (coach) à 534 Ko (joueur·euse), et 690 Ko tombent à 136.
   - **Une sauvegarde qui échoue s'affiche** (`alerteSauvegarde()`) ; elle se taisait, et on ne quitte plus
     une partie qui n'a pas pu s'écrire. Le déménagement range une carrière inconnue à côté des autres.
-  - Vérifié : 21 contrôles au navigateur (allers-retours rapides, six parties, septième refusée, partie
+  - Vérifié : 19 contrôles au navigateur (allers-retours rapides, six parties, septième refusée, partie
     illisible, mémoire pleine, création abandonnée), zéro erreur, une partie revient identique.
 - **UN GESTE N'OUVRE QUE LES ACTIONS OÙ IL A UN SENS** (même message : « j'avais un penalty et le geste
   débloqué, c'était passe à l'aveugle »). Le jeu prenait le dernier geste appris de l'axe et le collait sur
