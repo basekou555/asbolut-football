@@ -1351,7 +1351,8 @@ const CMOMENTS = [
         ko:{ t:"Un ballon perdu de plus, au pire endroit.", butEux:1, joueur:-1.5 } },
     ] },
   { id:'montre', min:[74, 86], poids:.4, parAn:1,
-    quand: cx => cx.eux >= cx.nous && cx.eux > 0,
+    // à 0-4, personne ne joue la montre
+    quand: cx => cx.eux >= cx.nous && cx.eux > 0 && cx.eux - cx.nous <= 1,
     titre:"Ils jouent la montre", ico:'⌛',
     texte: cx => `${cx.min}ᵉ. Leur gardien met quarante secondes à dégager, et un des leurs reste au sol à chaque contact.`,
     opts:[
@@ -1577,7 +1578,9 @@ function cFaireDix(m, t, cx){
 }
 // le texte d'une option peut dépendre de la situation : qui sort, qui attend
 function cOptsVues(mo, cx){
-  return mo.opts.map(o => ({ l: typeof o.l === 'function' ? o.l(cx) : o.l, dits: typeof o.dits === 'function' ? o.dits(cx) : o.dits }));
+  const vue = (o, i, plus) => { const ici = cEnjeuOpt(mo.id, i, o), d = typeof o.dits === 'function' ? o.dits(cx) : o.dits;
+    return { l: typeof o.l === 'function' ? o.l(cx) : o.l, dits: ici ? d.concat({ c:ici.c, t:ici.t }) : d, plus }; };
+  return mo.opts.map((o, i) => vue(o, i)).concat(cPlusVus(mo.id).map(x => vue(x.o, mo.opts.length + x.k, x.k)));
 }
 /* La mi-temps n'est plus une situation tirée au sort : c'est la consigne `mt`, qui
    arrive à chaque match où le score se joue encore. */
@@ -1965,22 +1968,43 @@ function cEcrireMoment(m, min, o){
   if (a){ bougerForme(a, (o.autre.forme || 0) + (o.soifNom === a.nom ? o.autre.soif || 0 : 0));
     if (o.autre.vexe) a.rancune = Math.min(6, (a.rancune || 0) + o.autre.vexe); }
 }
-function cChoisirMoment(i){
-  const m = S.match, vue = m.moments[S.momentIdx];
-  const def = CMOMENTS.find(x => x.id === vue.id);
-  const o = def.opts[i] || def.opts[0];
+/* La réussite d'une option : ce que tu vaux, ce qu'ils savent faire, et qui ils sont. Un
+   seul endroit, pour qu'une mesure et le match ne puissent pas se contredire. */
+function cReussite(m, vue, i){
+  const def = CMOMENTS.find(x => x.id === vue.id), pl = (vue.opts[i] || {}).plus;
+  const o = pl != null ? C_PLUS[vue.id][pl] : def.opts[i] || def.opts[0], cle = `${def.id}/${i}`;
   /* La réussite dépend de **ton banc** et de l'entente de la ligne concernée : c'est
      l'effet de football de l'axe `banc`, et il se mesure. */
   const ent = o.ligneCle ? (S.lignes[o.ligneCle] - 50) * .004 : 0;
-  const cle = `${def.id}/${i}`;
   const usee = Math.min(C_LASSE_PMAX, C_LASSE_P * cFoisVu(cle));
   const nomO = o.qui || def.qui, tir = o.tireur ? cJoueur((nomO && nomO(vue.cx || {})) || '') : null;
-  const p = o.tireur ? clamp(o.p + (tir ? clamp((tir.niv - S.club.force) * .01, -.06, .06) + (tir.forme || 0) * .015 : 0), .4, .92)
+  return o.tireur ? clamp(o.p + (tir ? clamp((tir.niv - S.club.force) * .01, -.06, .06) + (tir.forme || 0) * .015 : 0), .4, .92)
     : clamp(o.p + (cAxe('banc') - 50) * C_BANC * (o.duel ? .5 : 1) + (o.duel ? clamp((m.ecartForce || 0) * .012, -.15, .15) : 0) + ent + (S.tribune ? cStaffVal('adjoint', [-.03, -.015, 0], -.08) : 0) - usee
-    + cStaffVal('analyste', [.06, .085, .105], 0), .1, .93);
+    + cStaffVal('analyste', [.06, .085, .105], 0)
+    /* Leur façon de jouer et ce qu'ils valent (enjeux.js) : sans ça, la réussite ne lisait
+       que toi, et la même option finissait toujours par passer. */
+    + cPoidsFace(m, def.id, i, o), .1, .88);
+}
+function cChoisirMoment(i){
+  const m = S.match, vue = m.moments[S.momentIdx];
+  const def = CMOMENTS.find(x => x.id === vue.id), pl = (vue.opts[i] || {}).plus;
+  // une troisième option ouverte par un chantier (`C_PLUS`, enjeux.js)
+  const o = pl != null ? C_PLUS[vue.id][pl] : def.opts[i] || def.opts[0];
+  const cle = `${def.id}/${i}`, p = cReussite(m, vue, i);
   const reussi = Math.random() < p;
   cNoterOption(cle);
-  const iss = reussi ? o.ok : o.ko;
+  const iss = { ...(reussi ? o.ok : o.ko) };
+  const ici = cEnjeuOpt(def.id, i, o);
+  if (ici){
+    const li = iss.liens = { ...(iss.liens || {}) };
+    if (reussi && ici.ok) Object.entries(ici.ok).forEach(([k, v]) => li[k] = (li[k] || 0) + v);
+    if (!reussi && ici.doux) Object.keys(li).forEach(k => { if (li[k] < 0) li[k] *= ici.doux; });
+  }
+  // ce que coûte une option de chantier se paie dans les deux cas
+  if (o.fitO) iss.fit = (iss.fit || 0) + o.fitO;
+  if (o.chargeO) iss.charge = (iss.charge || 0) + o.chargeO;
+  if (o.vexeO) iss.vexe = (iss.vexe || 0) + o.vexeO;
+  if (o.use) cCh()[o.ch] = Math.max(0, cCh()[o.ch] - o.use);
   const cx = vue.cx || cCx(m, vue.min);
   const quiF = o.qui || def.qui;
   const nom = quiF ? quiF(cx) : '';
@@ -2173,6 +2197,7 @@ function cApresMatch(){
   userPetites(CPETITES);
   gensSemaine(); debutSemaine();
   vivreEquipe();
+  filsSemaine();
   S.equipe.forEach(j => { if (!j.casse) return; delete j.casse; if (dispoDe(j)) j.blesse = ri(1, 3); });
   cVivreCompo(S.semaine === 'repos'); S.compoSem = null;
   cParoles().forEach(p => delete p.pause);
@@ -2740,6 +2765,7 @@ function cOuvrirArrets(){
     /* Une famille aux options calculées (`opts`) les range entières : elles sont des
        données, et le clic relit celle qu'on a vue. */
     options: a.opts ? a.opts(sujet, cible) : a.options.map(o => ({ l: typeof o.l === 'function' ? o.l(sujet, cible) : o.l, dits:o.dits })) };
+  poserEnjeuArret(S.arret);
   S.ecran = 'carret'; sauver(); rendre();
 }
 /* RIEN N'AMORTISSAIT LA RÉPÉTITION (le propriétaire, 13/10/2026, son journal à
@@ -2797,7 +2823,7 @@ function cAppliquer(o, sujet, cible, cle){
   const la = cle ? cLasse(cle) : 1;
   const am = v => v > 0 ? v * la : v;
   if (o.liens) Object.entries(o.liens).forEach(([k0, v0]) => {
-    const k = k0, v = am(v0);
+    const k = k0, v = multArret(am(v0));
     if (k === 'proches') bougerProches(v);
     else if (k === 'president') v < 0 ? cCoutPresident(-v, null) : (S.liens.president = clamp(S.liens.president + cGainPresident(v)));
     else S.liens[k] = clamp((S.liens[k] || 50) + v); });
@@ -2847,6 +2873,7 @@ function cAppliquer(o, sujet, cible, cle){
   }
   if (o.gens) suite = gensAppliquer(o.gens) || suite;
   if (o.debut) suite = debutAppliquer(o.debut) || suite;
+  if (o.fil) suite = filAppliquer(o.fil) || suite;
   if (o.envelopper && cible){
     const c = C_STAFF.find(x => x.id === cible.id);
     if (c && !aCStaff(c.id)){

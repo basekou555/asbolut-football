@@ -1618,7 +1618,8 @@ const ARRETS = [
       { l:"Promettre un résultat", liens:{ supporters:8, club:3 }, promesse:'resultat',
         dit:[{c:'foot',t:"📣 le stade s'enflamme"},{c:'risk',t:"⏳ si vous perdez samedi, tu le paieras"}] },
     ] },
-  { id:'ancien', quand: () => S.journee >= 5 && vestiaire() < 52,
+  // à partir de vingt-sept ans, l'ancien du vestiaire, c'est presque toi
+  { id:'ancien', quand: () => S.moi.age <= 26 && S.journee >= 5 && vestiaire() < 52,
     titre:"Le plus ancien du vestiaire te prend à part",
     texte:"« On mange tous ensemble jeudi. Tu viens, ou tu rentres encore chez toi ? »",
     options:[
@@ -1688,7 +1689,8 @@ const ARRETS = [
   /* « Acquiescer et passer à autre chose » était coach −1 et rien : une punition
      pour n'avoir rien choisi. Supprimée. La famille la plus fréquente du jeu
      (2,47 par saison) devient un vrai duel. */
-  { id:'coachPlan', quand: () => S.journee >= 4,
+  // à trente ans, il ne te montre plus de vidéo : il te demande ton avis (`coachAvis`, fils.js)
+  { id:'coachPlan', quand: () => S.moi.age < 30 && S.journee >= 4,
     titre:"Le coach te montre une vidéo",
     texte:"« Regarde. Là, tu es en retard d'une demi-seconde. Je ne te demande pas d'être plus fort, je te demande d'être là avant. »",
     options:[
@@ -2040,6 +2042,7 @@ function ouvrirArrets(){
   S.arret = { id:a.id, options:opts, sujet: q ? q.nom : null, ligne: l,
     titre: typeof a.titre === 'function' ? a.titre(q, l) : a.titre,
     texte: typeof a.texte === 'function' ? a.texte(q, l) : a.texte };
+  poserEnjeuArret(S.arret);
   S.arrets++; S.ecran = 'arret'; sauver(); rendre();
 }
 function choisirArret(i){
@@ -2058,7 +2061,8 @@ function appliquer(o){
   const amorti = v => v < 0 ? v * (1 - enc * .4) : v;
   // `ligne` vise la ligne dont parle l'arrêt ; `liens.vestiaire` vise les trois
   if (o.ligne && S.arret && S.arret.ligne) bougerLigne(S.arret.ligne, amorti(o.ligne));
-  Object.entries(o.liens || {}).forEach(([k, v]) => {
+  Object.entries(o.liens || {}).forEach(([k, v0]) => {
+    const v = multArret(v0);
     if (k === 'vestiaire') bougerVestiaire(amorti(v));
     /* LES ARRÊTS OUVRENT LES TIENS (29/09/2026). Jusqu'ici `S.vie.proches` ne
        bougeait qu'à l'intersaison : la jauge qui amortit chaque coup dur était la
@@ -2132,6 +2136,8 @@ function appliquer(o){
   // les gens qui travaillent avec toi (`gens.js`) : leur phrase passe devant les autres
   if (o.gens) suite = gensAppliquer(o.gens) || suite;
   if (o.debut) suite = debutAppliquer(o.debut) || suite;
+  if (o.enjeu) suite = enjeuAppliquer(o.enjeu) || suite;
+  if (o.fil) suite = filAppliquer(o.fil) || suite;
   if (o.staffUp && S.arret && S.arret.sujet)
     suite = monterStaff(S.arret.sujet) || `Le temps de te décider, il avait dit oui à quelqu'un d'autre.`;
   if (o.coach50){ S.liens.coach = 50; }
@@ -3077,7 +3083,10 @@ function enrichirMoments(m){
     const mesG = gesteMis ? [] : gestesPour(f.id);
     if (mesG.length){
       const g = pick(mesG), [io, l] = g.va[f.id], base = opts[io];
-      opts.push({ ...base, l, p: Math.min(.92, base.p + .15), geste: g.id, toi: false });
+      /* UN GESTE EST UN CHOIX POUR TOI (28/12/2026) : il réussit aussi souvent qu'avant, et
+         quelqu'un le paie (`prixGeste()`, dans enjeux.js). */
+      const o = { ...base, l, p: Math.min(.92, base.p + .15), geste: g.id, toi: true };
+      o.prix = prixGeste(m, f, o); opts.push(o);
       gesteMis = true;
     }
     if (p && PLAN_FAITS.includes(f.id)){
@@ -3089,6 +3098,7 @@ function enrichirMoments(m){
     }
     f.opts = opts;
   });
+  poserFace(m); poserDette(m);
 }
 /* Un moment « chaud » se juge sur le score à sa minute : recalculé quand la mi-temps
    a changé la suite du match. */
@@ -3334,7 +3344,7 @@ function lancerMatch(info){
      est ce qu'on voit dans un vrai championnat. */
   const chance = { G:0, D:.055, M:.155, A:.28 }[S.moi.poste]
     * (S.moi.poste === 'A' ? 1 + ent * .012 : 1)
-    * clamp(1 + (S.moi.base.spec - 50) * .006, .7, 1.3);
+    * clamp(1 + (S.moi.base.spec - 50) * .006, .7, 1.3) * partButs(m);
   const chancePasse = { G:0, D:.10, M:.24, A:.18 }[S.moi.poste]
     * (S.moi.poste === 'M' ? 1 + ent * .012 : 1);
   evs.filter(e => e.type === 'but' && e.nous).forEach(e => {
@@ -4076,6 +4086,8 @@ function choisirMoment(i){
     /* La version louée à la saison, deux fois moins forte que l'analyste à toi. */
     + (aPetite('images') ? .035 : 0)
     + (S.etats.fraicheur - 80) * .001 - pression
+    // celui que tu as en face (enjeux.js) : en moyenne zéro, ce samedi-là non
+    + poidsFace(f, o, idx)
     /* Suivre le plan : ce que tu en as compris, puis s'il était juste. */
     + (o.plan && m.plan ? (PLAN_CLARTE[m.plan.clarte] || 0) + (m.plan.bon ? .08 : -.08) : 0);
   const reussi = Math.random() < clamp(o.p + bonus, .05, .95);
@@ -4115,7 +4127,9 @@ function choisirMoment(i){
     } else { ecrireFait(m, f, ['equipe']); f.txt += " Trois passes plus tard, c'est au fond."; }
   }
   /* Jouer pour toi : ton nom circule quand ça passe, le coach le note quand ça casse. */
-  if (o.toi) effetFait(reussi ? { supporters:2, agent:1.5, coach:-.6 } : { coach:-1.5 }, `« ${o.l} », à la ${f.min}ᵉ`);
+  if (o.prix) payerGeste(m, f, o, reussi);
+  else if (o.toi) effetFait(reussi ? { supporters:2, agent:1.5, coach:-.6 } : { coach:-1.5 }, `« ${o.l} », à la ${f.min}ᵉ`);
+  reglerDette(f, o);
   // ce qu'elle vaut sur ta note : zéro quand l'événement la paie déjà
   if (r.n) (m.noteFaits = m.noteFaits || []).push(r.n);
   // et le deuxième effet, fusionné avec la variante gardien quand il y en a une
@@ -4929,7 +4943,7 @@ function apresMatch(){
   if (S.etats.suspension > 0) S.etats.suspension--;
   if (d && d.blessure) S.etats.blessure = d.blessure;
   if (d && d.suspendu) S.etats.suspension = d.suspendu;
-  gensSemaine(); debutSemaine();
+  gensSemaine(); debutSemaine(); enjeuxSemaine(); filsSemaine();
   /* Une semaine passe, on digère : le temps répare une part de ce qu'on a pris,
      jamais au-delà de ce qu'on avait. Sans ça, seule la séance mentale répare et
      elle devient obligatoire — mesuré, elle écrasait toutes les autres. */

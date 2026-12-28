@@ -404,7 +404,13 @@ function aideEcran(){
     aideEffectif()];
   if (e === 'bilan' || e === 'cbilan') return [aideEffectif()];
   if (e === 'moment') return [{ t:"Les faits de match", l:[
-    "Tes axes et le hasard trancheront.", "Tu ne sauras jamais si l'autre option aurait marché."] }];
+    "Tes axes et le hasard trancheront.", "Tu ne sauras jamais si l'autre option aurait marché.",
+    "⚔️ En face : contre un joueur au-dessus des autres, l'option la plus osée passe moins souvent. Contre un plus faible, elle passe mieux.",
+    "✨ Ton geste réussit plus souvent que le reste. Il est pour toi : quelqu'un le paie, et l'écran dit qui."] }];
+  if (e === 'cmoment') return [{ t:"Pendant le match", l:[
+    "🔎 En face : leur façon de jouer rend une option meilleure que l'autre. Ce n'est pas la même d'un club à l'autre.",
+    "✨ Une option de plus vient d'un chantier que tu as mené jusqu'au bout.",
+    "Le même choix n'a pas le même prix dans un petit club et dans un grand."] }];
   if (e === 'resultat' || e === 'cresultat') return [aidePastilles()];
   if (e === 'offres') return [{ t:"Les offres", l:[
     "Elles arrivent une à la fois. Refuser la fait disparaître : la suivante peut être pire, ou ne pas venir.",
@@ -1115,6 +1121,7 @@ function ecranArret(){
     <div class="step">Avant ${esc(adversaire(S.journee).nom)} · ce qui est en train de t'arriver</div>
     <h2>${esc(a.titre)}</h2>
     <p class="narr">${esc(a.texte)}</p>
+    ${a.ici ? `<p class="narr plan">${esc(a.ici)}</p>` : ''}
     ${a.options.map((o, i) => optHTML(o.ico || '💬', o.l, o.sub, o.dit, `choisirArret(${i})`)).join('')}
   </div>`;
 }
@@ -1132,6 +1139,7 @@ function ecranMoment(){
     <h2>${esc(f.q)}</h2>
     ${f.ctx ? `<div class="lack"><b>${esc(f.ctx)}</b> ${esc(direTete())}</div>` : ''}
     <p class="narr">${m.entree ? `Tu es entré à la ${ordinal(m.entree)}. ` : ''}Une seconde pour décider.</p>
+    ${f.face ? `<p class="narr plan"><b>⚔️ En face.</b> ${esc(f.face.t)}</p>` : ''}
     ${f.opts.some(o => o.plan) && m.plan && direPlan(m.plan) ? `<p class="narr plan"><b>📋 Le plan.</b> ${esc(direPlan(m.plan))}</p>` : ''}
     ${f.opts.map((o, i) => `<button class="opt" onclick="choisirMoment(${i})"><span class="ico">${o.plan ? '📋' : o.geste ? '✨' : o.toi ? '⭐' : '⚡'}</span><span><b>${esc(o.l)}</b>${tagsOpt(o)}</span></button>`).join('')}
   </div>`;
@@ -1155,6 +1163,9 @@ function tagsOpt(o){
   if (o.plan) t.push({ t: "dans le plan", c: 'foot' });
   if (o.geste) t.push({ t: "ton geste", c: 'foot' });
   if (o.toi) t.push({ t: "pour toi", c: 'vie' });
+  if (o.prix) t.push({ t: o.prix.t, c: 'risk' });
+  if (o.dette) t.push({ t: "ta parole", c: 'vie' });
+  if (o.trahit) t.push({ t: `✍️ ${o.trahit} attendait celui-là`, c: 'risk' });
   return t.length ? ' ' + pills(t) : '';
 }
 /* ---------------- le résultat ---------------- */
@@ -1848,6 +1859,7 @@ function ecranCarriere(){
     ${(c.pays || []).length > 1 ? `<p class="sub">Les pays : ${(c.pays || [])
       .map(p => `${(PAYS[p] || {}).dr || ''} ${esc(nomPays(p).replace(/^(la |l')/, ''))}`).join(' · ')}.</p>` : ''}
     ${debutFinalHTML()}
+    ${filFinalHTML()}
     ${vieFinaleHTML()}
     ${gensFinalHTML()}
     <div class="btn-row"><button class="btn ghost" onclick="ouvrirJournal()">📓 Le journal</button>

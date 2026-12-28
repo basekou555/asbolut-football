@@ -5115,7 +5115,38 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   - **Trouvé au passage** : après un changement de poste en première saison, tes anciens rivaux n'avaient
     plus de poste (« undefined » dans les notes). Corrigé, et réparé au chargement ; le bandeau affiche
     enfin le nouveau poste.
-  - **La suite convenue** : le geste du joueur·euse en choix « pour toi », sans rater plus souvent.
+- **CE QUI SE JOUE VRAIMENT, ET DES CHOIX QUI REVIENNENT** (le propriétaire, 28/12/2026 : « Fait tout », en
+  réponse à la suite convenue — le geste, puis la vision « garder la flamme » du 27/12). Deux fichiers communs
+  aux deux modes : **`v2/enjeux.js`** (les matchs, le prix d'un choix) et **`v2/fils.js`** (les histoires en
+  deux temps).
+  - **Un geste est un choix pour toi** (`prixGeste()`, `payerGeste()`). Il réussit **aussi souvent qu'avant**
+    (mesuré à niveau égal : 70 % puis 70 % pour un milieu, 79 % puis 80 % pour un attaquant), et quelqu'un le
+    paie, écrit avant le clic : le coéquipier nommé qui était seul, celui qui couvre derrière toi, ou le coach.
+    Au troisième ballon refusé au même homme (`S.oublis`), il vient te voir (`gesteOubli`) : lui **promettre le
+    prochain** (l'action suivante le nomme, `S.dette`, et le trahir coûte), lui tenir tête (il ne te cherche plus
+    six journées, `S.froid`), ou, avec trois gestes acquis, **lui apprendre le tien** (`S.eleve`).
+  - **Celui que tu as en face a un nom** (`poserFace()`) : l'écran dit s'il est bon, et ça pèse surtout sur
+    l'option la plus osée. En moyenne zéro (mesuré : −0,07 et +0,17 point de niveau), ce samedi-là, non.
+  - **Entraîneur·euse : leur façon de jouer** rend une option meilleure que l'autre (`C_FACE`), et l'écran le
+    dit. L'option la plus sûre change selon l'adversaire dans 7 situations sur 19. `cReussite()` est le seul
+    endroit qui calcule une réussite ; son plafond passe de .93 à .88.
+  - **Un chantier opérationnel ouvre une troisième option** en match (`C_PLUS`, neuf), sans être annoncée, et
+    elle se paie : un homme vidé, un tireur vexé, une combinaison qui ne surprend plus.
+  - **Petit club, club installé, grand club** (`rangClub()`) : reculer se paie dans un grand club même quand ça
+    marche, un point tenu se fête dans un petit, et la presse, le stade ou le président coûtent ×1,5 ou ×0,6.
+  - **Dix histoires en deux temps**, chacune une fois par carrière, une nouvelle au plus par saison, et la suite
+    dépend du premier choix. Joueur·euse : le copain du centre (avant 22 ans), celui qui boite, les primes, ton
+    frère agent, celui qui prendra ta place (après 31 ans). Entraîneur·euse : deux retards, « lui ou moi », le
+    gamin en vitrine (pas dans un grand club), le secret du docteur, ton cœur (après 54 ans). À trente ans, le
+    coach ne montre plus de vidéo, il demande ton avis (`coachAvis`). Le bilan de carrière a « Ce que tu as
+    choisi pour les autres ». Une blessure annoncée tombe après le match (`filsSemaine()`), jamais avant.
+  - **Mesuré** contre la version en ligne, 36 carrières de cinq saisons par version : joueur·euse **1,94 point
+    par match contre 1,90**, 78 % de gestes réussis contre 80 % ; entraîneur·euse (24 par version) 1,25 contre
+    1,30 (± 0,06) et 0,7 renvoi contre 1,1 : rien ne dépasse le hasard. Score = film, 0 texte cassé, 0 erreur ;
+    parties de la version en ligne reprises en semaine, en arrêt et en plein match. Aucune migration.
+  - **Limite** : un entraîneur au sommet a encore une option à 75 % ou plus dans **79 %** des situations (7 % au
+    début). C'est sa règle (ce qu'on maîtrise garde sa force) : c'est le prix qui fait hésiter, pas le risque.
+    Et « ils jouent la montre » n'arrive plus à 0-4.
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).

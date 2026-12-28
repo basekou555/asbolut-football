@@ -285,6 +285,7 @@ function ecranCArret(){
     <div class="big-ico">💬</div>
     <h2>${esc(a.titre)}</h2>
     <p class="narr">${esc(a.texte)}</p>
+    ${a.ici ? `<p class="narr plan">${esc(a.ici)}</p>` : ''}
     ${a.options.map((o, i) => optHTML('▸', o.l, null, o.dits, `cChoisirArret(${i})`,
       cDireLasse(`${a.id}/${i}`))).join('')}
   </div>${liensJournal()}`;
@@ -303,7 +304,8 @@ function ecranCMoment(){
     <div class="big-ico">${f.ico}</div>
     <h2>${esc(f.titre)}</h2>
     <p class="narr">${esc(f.texte)}</p>
-    ${f.opts.map((o, i) => optHTML('⚡', o.l, null, o.dits, `cChoisirMoment(${i})`,
+    ${cDireFace(m, f) ? `<p class="narr plan"><b>🔎 En face.</b> ${esc(cDireFace(m, f))}</p>` : ''}
+    ${f.opts.map((o, i) => optHTML(o.plus != null ? '✨' : '⚡', o.l, null, o.dits, `cChoisirMoment(${i})`,
       cDireLasse(`${f.id}/${i}`))).join('')}
   </div>`;
 }
@@ -1205,6 +1207,7 @@ function ecranCCarriere(){
       <div><div class="v">${c.virages || 0}</div><div class="k">fois remercié</div></div>
     </div>
     ${debutFinalHTML()}
+    ${filFinalHTML()}
     ${cVieFinaleHTML()}
     ${gensFinalHTML()}
     <h3>Saison par saison</h3>
