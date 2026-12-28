@@ -705,11 +705,6 @@ function cMotEffectif(o){
    coquille affichait « Niveau 6,4 », or aucune valeur de jauge n'arrive à l'écran ici.
    Le niveau d'un dossier se lit donc **en mots**, comparé à ton onze (`cMotNiveau`) —
    l'argent, l'âge et les moyennes de match restent chiffrés, comme partout. */
-/* « A et B et C » n'est pas du français : des virgules, et un seul « et ». */
-function etListe(l){
-  if (l.length <= 1) return l[0] || '';
-  return l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1];
-}
 /* LA SAISON PASSÉE D'UNE RECRUE (le propriétaire, 21/12/2026 : « c'est bien pour le
    mercato d'été si on a les stats de l'année d'avant, comme ça on peut se baser sur des
    données aussi »). Les autres clubs jouent hors de l'écran : leurs joueurs n'ont pas de
@@ -785,7 +780,7 @@ function cDossierHTML(){
   return `${dit}<div class="mgroupes">${groupes}</div>${legende}
     <div class="hdr" style="margin-top:14px"><div class="t">${esc(x.nom)}</div>
       <div class="m">${esc(cSousTitreDossier(x))}</div></div>
-    <div class="pills"><i class="pill foot">${esc(cMotNiveau(x))}</i><i class="pill neutre">${cTend(x).ico} ${esc(cTend(x).long)}</i>${x.cle === 'centre'
+    <div class="pills"><i class="pill foot">${esc(cMotNiveau(x))}</i><i class="pill neutre">${cTend(x).ico} ${esc(cTend(x).long)}</i>${!x.de && ['etranger', 'ds'].includes(x.cle) ? '<i class="pill vie">🧭 Autre pays : il lui faudra peut-être du temps</i>' : ''}${x.cle === 'centre'
       ? `<i class="pill vie">Il sort de chez toi, et il est libre</i>` : ''}${x.cle === 'libre'
       ? `<i class="pill vie">Aucune indemnité \u2014 mais il se paie sur le salaire</i>` : ''}${x.cle === 'ancien'
       ? `<i class="pill vie">Il veut te suivre</i><i class="pill vie">un cinquième moins cher</i>` : ''}${x.cle === 'ds'
@@ -812,7 +807,7 @@ function cDossierHTML(){
     <div class="row" style="margin-top:10px">
       ${!x.demande && !x.negoSal && x.cle !== 'centre' && x.sal > cSalMinDe(x) * 1.03 ? `<button class="opt" style="flex:1" onclick="cRepondreSalaire('baisse')"><span class="ico">📉</span><span><b>Proposer moins de salaire</b><span class="sub">${esc(sous(Math.max(cSalMinDe(x), Math.round(x.sal * .85 * 1000) / 1000)))} par an · il peut partir</span></span></button>` : ''}
       ${x.prix && !x.nego ? `<button class="opt" style="flex:1" onclick="cProposerMoins()"><span class="ico">🤝</span><span><b>Négocier</b><span class="sub">${esc(sous(Math.round(x.prix * .8 * 1000) / 1000))} · il peut raccrocher</span></span></button>` : ''}
-      <button class="opt" style="flex:1" onclick="cRecruter()" ${blo.length ? 'disabled' : ''}><span class="ico">✍️</span><span><b>${x.demande ? 'Accepter et signer' : 'Recruter'}</b>${blo.length ? `<span class="sub">bloqué : voir ci-dessus</span>` : ''}</span></button>
+      ${cSignerHTML(x, blo.length > 0)}
     </div>${cJuinHTML(x) ? `<div class="row" style="margin-top:10px">${cJuinHTML(x)}</div>` : ''}`;
 }
 /* L'effectif complet, pour vendre. C'est là qu'il choisit qui part (demande du

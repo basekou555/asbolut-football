@@ -172,7 +172,7 @@ const D_SCENES = [
           return "Il a répété ta phrase mot pour mot, pour être sûr. Tout le vestiaire l'a sue avant midi."; } },
       { id:'augmenter', ico:'📈', l:"Le payer pour qu'il reste", sub:"Moitié plus, et on n'en parle plus.",
         dit:[{ c:'foot', t:"💪 il reste, et il est content" }, { c:'risk', t:"✊ les autres apprendront le chiffre" }, { c:'risk', t:"🏦 moins de place pour recruter" }],
-        fait: () => { const j = cJoueur(c.nom); if (j){ j.salX = 1.5; j.fidele = S.annee; bougerForme(j, 1); } cBougerVestiaire(-3.5); S.liens.direction = clamp(S.liens.direction - 7);
+        fait: () => { const j = cJoueur(c.nom); if (j){ j.salV = ct3(cSalDe(j) * 1.5); j.fidele = S.annee; bougerForme(j, 1); } cBougerVestiaire(-3.5); S.liens.direction = clamp(S.liens.direction - 7);
           return "Il a signé le soir même. Le lendemain, deux joueurs ont demandé à te voir. Pour la même raison."; } },
     ] },
   { id:'argent', mode:'coach', bloc:'avant', ico:'💼', lieu:"La salle du recrutement",

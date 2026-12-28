@@ -5245,6 +5245,29 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     qui veut partir.
   - « Faire éclore » demande 6,5 de moyenne au lieu de 6,6 (20 / 13 / 36 contre 17 / 14 / 33 avant). Points par
     match 1,12 contre 1,01 (± 0,05, trente parcours) : pas de baisse. Aucune migration.
+- **LE SALAIRE SIGNÉ, LA RETRAITE ANNONCÉE, LA PLACE D'UNE RECRUE, L'ADAPTATION** (le propriétaire,
+  28/12/2026, sur ma liste de manques : « les 3 premières, elles sont bien. La 4e aussi »). Tout est dans
+  `v2/contrats.js`, mode entraîneur·euse seulement.
+  - **Le contrat fixe le salaire** (`j.salV`) : il suivait le niveau chaque été malgré la signature. Il ne
+    bouge plus jusqu'au bout, sauf au salaire minimum, et une descente le fait baisser (`cClauseDescente()`).
+    `cSalMarche()` est ce qu'il vaudrait aujourd'hui. À plus de 25 % d'écart, un joueur qui joue **sort son
+    contrat** (arrêt `augment`, une fois par saison) : l'augmenter, payer plus contre deux ans de plus, ou
+    refuser (il s'en souvient en fin de contrat, une fois sur cinq il demande son départ). Possible 4 saisons
+    sur 10 dans un petit club, 7 sur 10 dans un grand. `salX` ne sert plus.
+  - Le plafond des salaires ne descend plus sous 90 % de la masse déjà signée : sans ça, 20 % des mercatos
+    s'ouvraient au-dessus de la limite (7 % avant) ; 0 % après.
+  - **La retraite s'annonce en août** (`cTirerRetraites()`, 🏁) : on ne paie plus une prime à quelqu'un qui
+    arrête. Mesuré avant : 19 sur 122 raccrochaient l'été de leur prolongation. Après : 19 annonces, 19
+    retraites, aucune surprise.
+  - **Une recrue demande sa place** (`cVeutPlace()` : 21 ans ou plus, au niveau du onze) : « Tu seras titulaire »
+    est une vraie parole (six titularisations sur huit, celui qui sort est nommé) ; « Tu te battras pour ta place »
+    coûte 12 % de salaire en plus, et il dit non une fois sur quatre.
+  - **L'adaptation** (`j.adapt`, 🧭) : 2 à 3,5 points de niveau en moins au début, une recrue sur deux venue d'un
+    autre pays, une sur cinq sinon, jamais un ancien joueur ni un gamin du centre. Jouer et « Intégrer les
+    nouveaux » vont plus vite. Il reste dans le meilleur onze : c'est au coach de choisir.
+  - Points par match 1,46 à 1,57 (trois passages de 72 saisons) contre 1,57 avant, score = film, zéro erreur, sauvegardes reprises. Aucune migration.
+  - **Le prêt n'est pas codé** : version simple proposée (prêter un joueur pour la saison, en prendre un,
+    sans option d'achat ni échange), il décide.
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).

@@ -478,6 +478,11 @@ function creerEffectifAdverse(niveau, pris){
    Ce qui manque ici, c'est le marché : il ne se joue plus club par club mais
    **entre les clubs**, dans `mercato()`. */
 const dec1 = v => Math.round(v * 10) / 10;
+/* « A et B et C » n'est pas du français : des virgules, et un seul « et ». */
+function etListe(l){
+  if (l.length <= 1) return l[0] || '';
+  return l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1];
+}
 /* Le potentiel d'un joueur qu'on n'avait pas encore mesuré : ce qu'il peut devenir,
    large quand il est jeune, presque rien quand il ne l'est plus. */
 function potDe(niv, age){
@@ -542,9 +547,10 @@ function vieillirEffectif(e, pris){
      simule. Le reste des mouvements passe par le marché, donc cette usure est bien
      plus faible qu'avant (elle valait 10 % par joueur et par an) — sinon l'écran du
      mercato affiche huit départs muets et huit gamins du centre, et on n'y lit rien. */
-  e.sq = e.sq.filter(j => j.moi || (j.a < 37 && !(j.a >= 33 && Math.random() < .2)
-    // ton club à toi a de vrais contrats : ses départs se jouent dans `cFinirContrats()`
-    && ((S.mode === 'coach' && typeof monClub === 'function' && monClub() === e) || Math.random() > .02)));
+  /* Ton club à toi a de vrais contrats et des retraites annoncées un an avant (`cTirerRetraites()`). */
+  const mien = S.mode === 'coach' && typeof monClub === 'function' && monClub() === e;
+  const fini = new Set(mien ? (S.equipe || []).filter(j => j.retraite === S.annee).map(j => j.nom) : []);
+  e.sq = e.sq.filter(j => j.moi || (j.a < 37 && (mien ? !fini.has(j.n) : !(j.a >= 33 && Math.random() < .2) && Math.random() > .02)));
   /* LA RÈGLE DU 05/10 VALAIT AUSSI ICI, ET ELLE N'Y ÉTAIT PAS (le propriétaire,
      19/12/2026 : « il y a des joueurs de mon équipe qui disparaissent, et des jeunes
      du centre qui apparaissent un peu au hasard »). `combleLeTrou()` laissait la place
@@ -2458,8 +2464,8 @@ function equipeDuJour(rot, forces){
   const banc = conv.filter(x => !onze.includes(x));
   if (F){
     // ceux qui enchaînent rendent moins, et ce sont eux que l'on sort en premier
-    onze.forEach(x => { perte -= cUsure(x.ref) - C_USURE_REF; });
-    tout.forEach(x => { if (F.has(x.nom)) x.choix -= 100; x.choix -= cUsure(x.ref); });
+    onze.forEach(x => { perte -= cUsure(x.ref) + (x.ref.adapt || 0) - C_USURE_REF; });
+    tout.forEach(x => { if (F.has(x.nom)) x.choix -= 100; x.choix -= cUsure(x.ref) + (x.ref.adapt || 0); });
   }
   const statut = coach ? 'coach'
     : S.etats.blessure > 0 ? 'blesse' : S.etats.suspension > 0 ? 'suspendu'
@@ -4709,7 +4715,7 @@ function notesEquipe(m){
        d'un remplaçant ne pèse pas comme celle d'un titulaire. */
     const a = minutes >= 70 ? 1 : minutes >= 30 ? .72 : .45;
     const f = faits[x.nom] || { b:0, p:0, j:0, r:0, pm:0 };
-    const n = 6.1 + (bonus + (x.niv - S.club.force) * .05 + rnd(-.95, .95)
+    const n = 6.1 + (bonus + (x.niv - S.club.force) * .05 - (x.ref.adapt || 0) * .15 + rnd(-.95, .95)
       + (derriere ? (m.be === 0 ? .7 * duelE : m.be >= 4 ? -.7 : 0) : 0)) * a
       + cumul(f.b, POIDS_BUT_AUTRE) + f.p * PASSE_NOTE_AUTRE - f.j * .25 - f.r * 1.3 - (f.pm || 0) * 1.1;
     x.ref.note = Math.round(plafonnerNote(n) * 10) / 10;

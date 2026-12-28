@@ -290,11 +290,11 @@ const C_CH_JEUNES = 3, C_CH_JEUNE_GAIN = .3, C_INSTALLE = 10;
 function cTitus(j){ return j.tc != null ? j.tc : (j.nb || 0) + ((j.prev || {}).nb || 0); }
 function cDuOnze(j){ return S.equipe.filter(x => x.poste === j.poste && x.niv > j.niv).length < FORMATION[j.poste]; }
 function cEstNouveau(j){
-  return !j.partJuin && cTitus(j) < C_INSTALLE && (j.arr >= S.annee || j.age <= 22 && !cDuOnze(j));
+  return !j.partJuin && (j.adapt > 0 || cTitus(j) < C_INSTALLE && (j.arr >= S.annee || j.age <= 22 && !cDuOnze(j)));
 }
 function cNouveauxChantier(){
   return S.equipe.filter(cEstNouveau)
-    .sort((a, b) => (b.monte ? 1 : 0) - (a.monte ? 1 : 0) || (b.arr >= S.annee ? 1 : 0) - (a.arr >= S.annee ? 1 : 0) || b.niv - a.niv)
+    .sort((a, b) => (b.adapt || 0) - (a.adapt || 0) || (b.monte ? 1 : 0) - (a.monte ? 1 : 0) || (b.arr >= S.annee ? 1 : 0) - (a.arr >= S.annee ? 1 : 0) || b.niv - a.niv)
     .slice(0, C_CH_JEUNES);
 }
 /* Un joueur ne dépasse pas ce qu'il peut devenir. */
@@ -808,7 +808,7 @@ function cEcartJoueurs(a, b){ const v = n => { const j = cJoueur(n); return j ? 
 function cCandidatParole(){
   if (S.journee < C_PAROLE.debut || S.journee > C_PAROLE.fin || cParoles().length >= C_PAROLE.max) return null;
   const onze = cBase().onze, dedans = new Set(onze.map(x => x.nom));
-  const l = S.equipe.filter(j => j.poste !== 'G' && j.age >= 20 && !j.monte && !j.partJuin && dispoDe(j)
+  const l = S.equipe.filter(j => j.poste !== 'G' && j.age >= 20 && !j.monte && !j.partJuin && !j.retraite && dispoDe(j)
       && !dedans.has(j.nom) && j.demande !== S.annee && (j.attente || 0) >= 2)
     .map(j => { const p = cPayeur(j.nom, onze); return { nom:j.nom, contre: p && p.nom, d: p ? p.niv - (j.niv + (j.forme || 0)) : 99 }; })
     .filter(x => x.contre && x.d <= C_PAROLE.ecart);
@@ -944,7 +944,7 @@ function cOnzeIdee(id, mer){
 function cEcartCompo(mer){
   const o = cOnzeCompo(cCompoDe(mer).id, !!mer).onze, b = cBase().onze;
   const t = l => l.reduce((a, x) => a + x.niv, 0);
-  return (t(o) - t(b) - o.reduce((a, x) => a + cUsure(x.ref), 0)) / 11 + C_USURE_REF;
+  return (t(o) - t(b) - o.reduce((a, x) => a + cUsure(x.ref) + (x.ref.adapt || 0), 0)) / 11 + C_USURE_REF;
 }
 // ceux qui ont besoin de souffler, le plus fatigué d'abord
 const C_CUIT = 3;
@@ -970,7 +970,7 @@ function cNoterCompo(m){
   const sorti = new Map((m.chg || []).filter(c => c.sortant).map(c => [c.sortant.nom, c.min]));
   (m.onze || []).forEach(x => { const j = x.ref; if (!j) return;
     if (j.poste !== 'G') j.charge = Math.min(C_CHARGE_MAX, (j.charge || 0) + (sorti.get(x.nom) || 90) / 90);
-    j.attente = 0; j.tc = cTitus(j) + 1;
+    j.attente = 0; j.tc = cTitus(j) + 1; if (j.adapt) j.adapt = Math.max(.01, j.adapt - .3);
     if (S.compoSem && (S.compoSem.lances || []).includes(x.nom)){ if (j.age <= 26) cGrandir(j, C_JEUNE_MATCH); bougerForme(j, .4); } });
   (m.chg || []).forEach(c => { const j = c.entrant && c.entrant.ref;
     if (j && j.poste !== 'G') j.charge = Math.min(C_CHARGE_MAX, (j.charge || 0) + (90 - c.min) / 90); });
@@ -981,6 +981,7 @@ function cVivreCompo(repos){
   let bons = 0;
   const seuil = S.club.force - 3;
   S.equipe.forEach(j => {
+    cVivreAdaptation(j);
     // qui n'a commencé aucun match de la semaine récupère vraiment (`attente` est à zéro sinon)
     j.charge = Math.max(0, (j.charge || 0) - r - (j.attente > 0 ? C_CHARGE_PAUSE : 0));
     if (!dispoDe(j)) return;
@@ -2250,6 +2251,7 @@ function cApresMatch(){
   S.equipe.forEach(j => { if (j.monte) cGrandir(j, .12); });
   cNouveauxChantier().forEach(j => {
     if (j.age <= 26) cGrandir(j, C_CH_JEUNE_GAIN * chEff(ch.jeune));
+    if (j.adapt) j.adapt = Math.max(.01, j.adapt - .15 - .5 * chEff(ch.jeune));
     if (ch.jeune >= 8){ bougerForme(j, .6 * chEff(ch.jeune)); bougerLigne(LIGNE_DU_POSTE[j.poste], .3 * chEff(ch.jeune)); } });
   const coh = chEff(ch.cohesion) * C_COH_SEM;
   if (ch.cohesion >= 8) LIGNES.forEach(k => bougerLigne(k, coh));
@@ -2526,7 +2528,7 @@ function cAccepterAppel(){
   S.euro = { engage:false, vivant:false, tour:0, pts:0, hist:[], gagnee:false };
   S.objEuro = null;
   S.grp = { fr: 85, plan: 0, athle: 0 };
-  S.demandes = []; S.eqJour = null; S.serie = [];
+  S.demandes = []; S.eqJour = null; S.serie = []; S.retAn = null;
   jrn('offre', `Tu prends le banc de ${club.nom} à la ${S.journee}ᵉ journée, ${sous(a.salaire)} par an. On te demande ${cObjectifsTexte()}.`);
   cSuiteSemaine();
 }
@@ -2882,6 +2884,7 @@ function cAppliquer(o, sujet, cible, cle){
   if (o.soinSujet && qui){ qui.blesse = Math.max(qui.blesse, 3);
     suite = `${qui.nom} est arrêté trois semaines. On le reverra en forme.`; }
   if (o.jeune && qui) bougerForme(qui, o.jeune);
+  if (o.augment && qui) suite = cAugmenter(qui, o.augment);
   if (o.attendre && qui){ qui.attendu = (qui.attendu || 0) + 1;
     if (qui.attendu >= 3) suite = `${qui.nom} n'a rien dit. ${cPartEnJuin(qui)}.`;
     else suite = `${qui.nom} a hoché la tête. ${qui.attendu > 1 ? 'La prochaine fois, il ne demandera plus.' : 'Il attendra.'}`; }
@@ -3621,9 +3624,6 @@ function cOuvrirEte(){
   cEncaisserLaSaison();
   /* Une saison de contrat de moins, une seule fois par été. */
   if (S.ccVu !== S.annee){ S.ccVu = S.annee; S.ccontrat = cContratReste() - 1;
-    /* Un salaire négocié revient vers le marché d'un été à l'autre : un contrat se renégocie. */
-    (S.equipe || []).forEach(j => { if (!j.salX) return; j.salX = 1 + (j.salX - 1) * .6;
-      if (Math.abs(j.salX - 1) < .03) delete j.salX; });
     /* Ce qu'on a payé pour lui s'efface d'un cinquième chaque été. */
     (S.equipe || []).forEach(j => { if (!j.ancre) return; j.ancre = Math.round(j.ancre * .8 * 1000) / 1000;
       if (j.ancre <= cValeur(j.niv, j.age)) delete j.ancre; }); }
@@ -3637,9 +3637,11 @@ function cOuvrirEte(){
   const avantEte = (S.equipe || []).map(j => ({ nom:j.nom, poste:j.poste, age:j.age }));
   const restes = cFinirContrats(), libres = cPartirLibres(), venus = cArriveesJuin();
   if (S.credit != null) S.credit += (60 - S.credit) * .25;   // on oublie, un peu
+  const div = S.division || 1, base = cSalBase(cRecettes().st);
   promotionsRelegations();
   faireVivreLigue();
   cLireEffectif(true);
+  if ((S.division || 1) > div) cClauseDescente(cSalBase(cRecettes().st) / base);
   cNoterEte(avantEte, libres, venus, restes);
   cGenererOffres();
   S.raccroche = 0;
@@ -4302,10 +4304,14 @@ function cSalBase(st){ return salaireDe(st, 27, st, S.division || 1, null, true)
    1,2 à 2,5 M€ à la Juventus pour des gamins de 18 à 21 ans, encore trop ; à un
    cinquième, 0,7 à 1,4 M€. */
 const C_PREMIER_CONTRAT = .2;
-function cSalDe(j, st){
+/* LE CONTRAT FIXE LE SALAIRE (le propriétaire, 28/12/2026) : `salV`, posé à la signature, ne
+   bouge plus jusqu'au bout. `cSalMarche()` est ce qu'il vaudrait aujourd'hui : l'écart entre
+   les deux est ce qui fait frapper à la porte un joueur devenu trop fort pour sa paie. */
+function cSalDe(j, st){ return j.salV != null ? j.salV : cSalMarche(j, st); }
+function cSalMarche(j, st){
   if (st == null) st = cRecettes().st;
   const premier = (j.centre || j.cle === 'centre') && j.age <= 22 ? C_PREMIER_CONTRAT : 1;
-  /* `salX` : ce qu'il a obtenu en signant, au-dessus ou en dessous du marché (23/12/2026).
+  /* `salX` : l'écart négocié d'une sauvegarde d'avant le 28/12/2026 (voir `cFixerSalaires()`).
      Sans lui, la négociation du salaire ne valait que le jour de la signature. */
   const x = cSalBase(st) * ageSal(j.age) * premier * Math.exp(clamp(j.niv - st, -25, 25) * C_SAL_ECART);
   /* Le salaire minimum de la division vaut pour chacun (un premier contrat en touche la moitié),
@@ -4406,6 +4412,7 @@ function cResultatsSaison(pos){
   return { lignes:l, capR, capAvant:capR0, budF, masseR, staffF, staffAvant:staffF0 };
 }
 function cPoserPlafond(){
+  cFixerSalaires();
   const base = cPlafondBase();
   if (!S.finances || S.finances.club !== S.club.nom){
     /* Un nouveau club paie déjà son effectif : on part de là, sans s'endetter au-delà. */
@@ -4415,7 +4422,9 @@ function cPoserPlafond(){
     if (S.finances.next.staffF) S.finances.staffF = S.finances.next.staffF;
     S.finances.vu = S.finances.next; S.finances.an = S.annee; S.finances.next = null;
   }
-  S.plafondMasse = base * S.finances.capR;
+  /* Les contrats signés courent encore quand l'argent du club baisse : la direction laisse le
+     temps de redescendre. Sous sa propre masse, le plafond ne permet pas de surenchérir. */
+  S.plafondMasse = Math.max(base * S.finances.capR, cMasse() * .9);
 }
 function cPlafond(){
   /* Une sauvegarde d'avant ce lot (ou un club qu'on vient de rejoindre) n'a pas encore
@@ -4448,7 +4457,7 @@ function cValeur(niv, age){
    d'un cinquième chaque été : un joueur ne perd pas sa valeur le jour où il signe. */
 function cValeurMarche(j){
   const v = cValeur(j.niv, j.age) * cFormeVente(j);
-  return Math.round(Math.max(v, j.ancre || 0) * cFacteurContrat(cReste(j)) * 1000) / 1000;
+  return Math.round(Math.max(v, j.ancre || 0) * (j.retraite ? .15 : cFacteurContrat(cReste(j))) * 1000) / 1000;
 }
 /* L'enveloppe de l'été. Elle suit ce que le club pèse, et ce que ta saison a
    rapporté : un président content ouvre le tiroir, un président qui doute le ferme.
@@ -4851,6 +4860,7 @@ function cEncaisserVente(prix){
   return credit;
 }
 function cOuvrirMercato(hiver){
+  cTirerRetraites(); cFixerSalaires();
   /* L'indemnité des départs de l'été entre dans la fenêtre d'été, une seule fois :
      `mercato()` ne tourne qu'à `cDemarrerSaison()`, donc l'hiver n'en a pas. */
   const vendu = hiver ? 0 : (S.venduAuto || 0);
@@ -4906,7 +4916,7 @@ function cProposerMoins(){
    acheter, il le sait), le fait plus souvent. C'est une décision : accepter la nouvelle
    ligne de masse salariale, ou passer. Un ancien et un gamin du centre ne discutent pas. */
 function cDemandeSalaire(x){
-  if (x.demandeVue || x.cle === 'ancien' || x.cle === 'centre') return false;
+  if (x.demandeVue || x.cle === 'ancien' || x.cle === 'centre' || cVeutPlace(x)) return false;
   x.demandeVue = true;
   const p = .22 + (x.gain >= 4 ? .15 : 0) + (x.cle === 'libre' ? .1 : 0);
   if (Math.random() >= p) return false;
@@ -4992,10 +5002,13 @@ function cBlocages(x){
   if (m.place) b.push(`Ton effectif est au complet : il faut vendre quelqu'un d'abord.`);
   return b;
 }
-function cRecruter(){
+function cRecruter(role){
   const m = S.marche, x = cCibleCourante();
   if (!m || !x || cBlocages(x).length) return;
   m.dit = null;
+  const place = cVeutPlace(x), contre = role === 'titulaire' ? cPlacePrise(x.poste) : null;
+  if (place && role === 'titulaire' && cPourquoiPasTitulaire()) return;
+  if (place && role !== 'titulaire' && !cSeBattre(x)) return (sauver(), rendre());
   if (cDemandeSalaire(x)){ jrn('mercato', `${x.nom} réclame ${sous(x.sal)} par an avant de signer.`);
     return (sauver(), rendre()); }
   const pris = nomsPris();
@@ -5012,11 +5025,8 @@ function cRecruter(){
   }
   const j = { nom:x.nom, poste:x.poste, age:x.age, niv:x.niv, pot:x.pot,
     forme:0, blesse:0, susp:0, prog:0, note:null, recrue:true, centre: x.cle === 'centre' || undefined };
-  /* LE SALAIRE SIGNÉ EST CELUI QU'IL TOUCHE. Le salaire d'un joueur se recalcule chaque
-     semaine sur son niveau et la stature du club ; ce que la négociation a fait (sa
-     hausse, ta baisse, la prime d'un joueur libre) est gardé comme un écart au marché. */
-  { const base = cSalDe(j); const k = base > 0 ? x.sal / base : 1;
-    if (Math.abs(k - 1) > .02) j.salX = Math.round(clamp(k, .6, 1.8) * 1000) / 1000; }
+  // le salaire signé est celui qu'il touche, jusqu'au bout de son contrat
+  j.salV = x.sal; j.adapt = cTirerAdaptation(x);
   if (x.prix > 0) j.ancre = x.prix;
   j.arr = S.annee; j.tc = 0;
   j.paye = x.prix; j.fin = S.annee + cDuree(j) - (m.hiver ? 0 : 1);
@@ -5033,6 +5043,7 @@ function cRecruter(){
   S.liens.supporters = clamp(S.liens.supporters + (x.gain >= 4 ? 3 : 1));
   cSyncEffectif();
   jrn('mercato', `${x.nom} signe${x.de ? ` (de ${x.de})` : x.cle === 'centre' ? ' (du centre)' : " (de l'étranger)"}${x.prix ? ` pour ${sous(x.prix)}` : ', libre'}.`);
+  if (place && role === 'titulaire') m.dit = cPromettre(x.nom, contre);
   m.deck.forEach(y => { y.faisable = y.prix <= m.budget && cMasse() + y.sal <= cPlafondDur(); });
   sauver(); rendre();
 }
@@ -5082,10 +5093,10 @@ function cTirerDemandes(){
   const eqs = toutesLesEquipes().filter(e => e.nom !== S.club.nom);
   for (let k = 0; k < n; k++){
     const postes = Object.keys(EFFECTIF).filter(po =>
-      (S.equipe || []).filter(j => j.poste === po && !pris.has(j.nom)).length > FORMATION[po]);
+      (S.equipe || []).filter(j => j.poste === po && !pris.has(j.nom) && !j.retraite).length > FORMATION[po]);
     if (!postes.length) break;
     const po = pick(postes);
-    const l = S.equipe.filter(j => j.poste === po && !pris.has(j.nom)).sort((a, b) => b.niv - a.niv);
+    const l = S.equipe.filter(j => j.poste === po && !pris.has(j.nom) && !j.retraite).sort((a, b) => b.niv - a.niv);
     const star = Math.random() < .33;
     const j = star ? l[0] : (l[FORMATION[po]] || l[0]);
     if (!j) continue;
