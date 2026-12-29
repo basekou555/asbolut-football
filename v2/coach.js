@@ -2348,7 +2348,9 @@ function cFinirMatch(){
   apres.forEach(x => mot('vestiaire', x.up, x.t));
   LIGNES.forEach(k => { if (Math.abs(S.lignes[k] - l0[k]) >= 1.4)
     mot('vestiaire', S.lignes[k] > l0[k], `${LIGNE_NOM[k]} : ${minuscule(direLigne(k))}`); });
+  reglerFeu(m, res, mot);
   gensMatch(m, (up, t) => mot('gens', up, t));
+  cVerdictRecrues(mot);
   if (S.tribune) mot('presse', false, "Tu regarderas le prochain match depuis la tribune.");
   m.detailFin = cDetailForce(m.ecartOnze, m.formeOnze, m.affin, m.duel, (m.jeuE || {}).s);
   S.dernier = m; S.ecran = 'cresultat';
@@ -2559,7 +2561,7 @@ function cVirer(){
   const indemnite = Math.round((S.salaire || 0) * restait * C_INDEMNITE * 1000) / 1000;
   S.argent = Math.round(((S.argent || 0) + indemnite) * 1000) / 1000;
   S.vire = { annee: S.annee, journee: S.journee, club: S.club.nom, place: cPlace(), restait, indemnite };
-  S.ccontrat = 1;
+  S.ccontrat = 1; poserRival();
   jrn('fin', `Tu es démis de tes fonctions à ${S.club.nom}, ${cPlace()}ᵉ après ${S.journee} journées.`
     + (indemnite ? ` Indemnité : ${sous(indemnite)} pour ${restait} saison${restait > 1 ? 's' : ''} de contrat.` : ` Ton contrat finissait en juin.`));
   S.ecran = 'cvire'; sauver(); rendre();
@@ -4927,6 +4929,7 @@ function cCibles(budget, hiver){
   const stRec = cRecettes().st;
   l.forEach(x => { x.sal = Math.round(cSalDe(x, stRec)
     * (x.salMult || 1) * 1000) / 1000; });
+  l.forEach(cDouter);
   /* Faisable d'abord, hors de portée en dernier — c'est le tri de la 1.0, et c'est
      celui qu'il avait validé : on ne veut pas feuilleter dix dossiers injouables.
      **UN JEUNE NE SE JUGE PAS À CE QU'IL APPORTE SAMEDI** (mesuré le 01/10/2026 : sur
@@ -4939,7 +4942,7 @@ function cCibles(budget, hiver){
   const place = x => cMonOnze(x.poste);
   l.forEach(x => { const o = place(x);
     const marge = Math.max(0, (x.pot || x.niv) - x.niv);
-    x.gain = x.niv - o;                     // ce qu'il ajoute à ton onze samedi
+    x.gain = cVu(x) - o;                     // ce qu'il ajoute à ton onze samedi
     x.merite = x.gain + (x.age <= 21 ? marge * .5 : 0);
     x.faisable = x.prix <= budget && cMasse() + x.sal <= cPlafondDur(); });
   l.sort((a, b) => (b.faisable ? 1 : 0) - (a.faisable ? 1 : 0)
@@ -4965,18 +4968,57 @@ function cMonOnze(po){
   const n = FORMATION[po] || 1;
   return l.length >= n ? l[n - 1].niv : (l.length ? l[l.length - 1].niv : S.club.force - 8);
 }
-/* Cinq crans, du plus fort au plus faible, comparés à ton onze à ce poste. La phrase de
-   la fiche et la couleur des noms sur la table du mercato lisent le même cran : elles ne
-   peuvent pas se contredire (le propriétaire, 21/12/2026 : « un code couleur… un cran en
-   dessous ou un cran au-dessus… ça ferait gagner du temps »). */
-function cCranNiveau(x){
-  const d = x.niv - cMonOnze(x.poste);
-  return d >= 7 ? 0 : d >= 3 ? 1 : d >= -1 ? 2 : d >= -6 ? 3 : 4;
+/* ========== LE DOUTE ==========
+   « Le doute sur les recrues, je suis d'accord » (le propriétaire, 29/12/2026). Un dossier
+   ne dit plus ce que vaut un joueur : il dit ce que ton recruteur en croit, avec une
+   fourchette (`doute`) d'autant plus courte qu'il est bon. `vu` est le milieu de la
+   fourchette, et la vérité est toujours dedans. Le prix et le salaire suivent `vu`, pas la
+   vérité : le marché se trompe avec toi, donc une bonne affaire existe, et un flop aussi.
+   On connaît les siens : un ancien joueur n'a pas de fourchette, un gamin du centre presque pas. */
+const C_DOUTE = [9, 7.2, 5.6, 4.2, 3];
+const cVu = x => x.vu == null ? x.niv : x.vu;
+function cDouter(x){
+  if (x.cle === 'ancien') return;
+  const f = x.cle === 'centre' ? .4 : x.cle === 'pret' ? .7 : x.cle === 'ds' ? .6 : !x.de && x.cle !== 'libre' ? 1.2 : 1;
+  const w = C_DOUTE[Math.max(1, nivActif('recruteur')) - 1] * f, e = (Math.random() + Math.random() - 1) * w * .9;
+  const r = (a, b) => b > 0 ? clamp(a / b, .4, 2.5) : 1;
+  x.vu = Math.round((x.niv + e) * 10) / 10; x.doute = Math.round(w * 10) / 10;
+  if (x.prix) x.prix = Math.round(x.prix * r(cValeur(x.vu, x.age), cValeur(x.niv, x.age)) * 1000) / 1000;
+  const st = cRecettes().st; x.sal = Math.round(x.sal * r(cSalDe({ ...x, niv:x.vu }, st), cSalDe(x, st)) * 1000) / 1000;
 }
-const MOTS_CRAN = ["Très au-dessus de ton onze : il le change tout de suite.",
-  "Au-dessus de ton onze à ce poste.", "Au niveau de ton onze : un titulaire de plus.",
-  "Un cran sous tes titulaires : de la profondeur.", "Bien en dessous. Il ne jouera pas cette saison."];
-function cMotNiveau(x){ return MOTS_CRAN[cCranNiveau(x)]; }
+/* L'ENVOYER LE REVOIR : la fourchette se resserre des deux tiers autour de la vérité, le prix
+   ne bouge pas. Trois voyages par fenêtre, et pendant ce temps un autre club peut signer. */
+const C_VOYAGES = 3;
+const cPeutRevoir = x => !!x.doute && !x.revu && x.doute > 1.5 && ((S.marche || {}).voyages || 0) < C_VOYAGES && gLa('recruteur');
+function cRevoir(){
+  const m = S.marche, x = cCibleCourante(); if (!m || !x || !cPeutRevoir(x)) return;
+  m.voyages = (m.voyages || 0) + 1; m.dit = null;
+  if (x.cle !== 'centre' && x.cle !== 'ds' && x.cle !== 'pret' && Math.random() < clamp(.2 - cRelais() * .08, .08, .3)){
+    m.dit = `Pendant que ton recruteur prenait le train, ${x.nom} a signé ailleurs.`; jrn('mercato', m.dit);
+    m.deck.splice(m.idx, 1); if (m.idx >= m.deck.length) m.idx = Math.max(0, m.deck.length - 1);
+  } else { x.revu = true; x.vu = Math.round((x.niv + (x.vu - x.niv) * .3) * 10) / 10; x.doute = Math.round(x.doute * 3.3) / 10; x.gain = x.vu - cMonOnze(x.poste); }
+  sauver(); rendreSurPlace();
+}
+/* Ce que ton recruteur en dit, avec la fourchette sous les yeux. */
+function cMotRecruteur(x){
+  const c = cVu(x) - cMonOnze(x.poste), w = x.doute || 0, a = c - w, b = c + w;
+  if (x.cle === 'ancien') return "Celui-là, tu le connais mieux que moi.";
+  return a >= 3 ? "Prends-le. Il est titulaire chez nous demain matin." : a >= -.5 ? "Il joue. Je suis sûr de moi."
+    : b <= -5 ? "Il ne jouera pas chez nous." : b <= .5 ? "Un remplaçant, rien de plus."
+    : w >= 6 ? "Je l'ai vu deux fois. Titulaire ou remplaçant, je ne jure de rien."
+    : c >= 1 ? "Plutôt un titulaire. Plutôt." : c <= -2 ? "Plutôt un remplaçant, mais il peut surprendre." : "Il se battra pour une place.";
+}
+/* La vérité se voit en jouant : au bout de cinq matchs, tout le monde sait. */
+function cVerdictRecrues(mot){
+  (S.equipe || []).forEach(j => {
+    if (j.vu == null || (j.nb || 0) < 5) return;
+    const d = j.vrai - j.vu; delete j.vu; delete j.vrai;
+    if (Math.abs(d) < 2) return;
+    const t = d >= 4 ? `${j.nom} : une trouvaille. Personne ne l'avait vu à ce niveau-là.` : d > 0 ? `${j.nom} est meilleur que ce qu'on t'avait dit.`
+      : d <= -4 ? `${j.nom} : tu t'es trompé, et tout le monde s'en est rendu compte.` : `${j.nom} est en dessous de ce qu'on t'avait dit.`;
+    mot('recrue', d > 0, t); jrn('mercato', t);
+  });
+}
 
 /* ---------------- la fenêtre ---------------- */
 /* CE QUE LE CLUB GARDE SUR UNE VENTE : ENTRE 5 ET 15 % (le propriétaire, 27/12/2026 :
@@ -5171,6 +5213,11 @@ function cBlocages(x){
   if (m.place) b.push(`Ton effectif est au complet : il faut vendre quelqu'un d'abord.`);
   return b;
 }
+/* Le plus gros achat et la plus grosse vente du parcours, pour le livre des records. Le prix
+   est en monnaie interne, la même à toutes les époques. */
+function cRecordArgent(cle, nom, prix){
+  if (prix > 0 && (!S[cle] || prix > S[cle].prix)) S[cle] = { nom, prix, aff:sous(prix), an:S.annee, club:S.club.nom };
+}
 function cRecruter(role){
   const m = S.marche, x = cCibleCourante();
   if (!m || !x || cBlocages(x).length) return;
@@ -5197,6 +5244,8 @@ function cRecruter(role){
   // le salaire signé est celui qu'il touche, jusqu'au bout de son contrat
   j.salV = x.sal; j.adapt = cTirerAdaptation(x);
   if (x.prix > 0) j.ancre = x.prix;
+  if (x.vu != null){ j.vu = x.vu; j.vrai = x.niv; }
+  cRecordArgent('recAchat', j.nom, x.prix);
   if (x.cle === 'pret') j.pret = x.de;
   j.arr = S.annee; j.tc = 0;
   j.paye = x.prix; j.fin = S.annee + cDuree(j) - (m.hiver ? 0 : 1);
@@ -5236,6 +5285,7 @@ function cVendre(nom){
   const titulaire = cMonOnze(j.poste) <= j.niv;
   S.equipe.splice(S.equipe.indexOf(j), 1);
   const credit = cEncaisserVente(prix);
+  cRecordArgent('recVente', j.nom, prix);
   m.out.push({ nom:j.nom, poste:j.poste, age:j.age, niv:j.niv, prix, net:credit, vers: vers ? vers.nom : null, titulaire });
   /* Vendre un titulaire casse la ligne : c'est le coût, et il est plus lourd que
      celui d'une recrue. Vendre un remplaçant ne coûte presque rien — c'est
@@ -5305,6 +5355,7 @@ function cDemandeVendre(d, t){
     cSyncEffectif();
   }
   const credit = cEncaisserVente(d.prix);
+  cRecordArgent('recVente', d.nom, d.prix);
   m.out.push({ nom:d.nom, poste:d.poste, age:d.age, niv:d.niv, prix:d.prix, net:credit, vers:d.vers, titulaire:d.tit });
   m.dit = t || `${d.nom} part ${d.vers ? `à ${d.vers}` : "à l'étranger"} pour ${sous(d.prix)} : ${sous(credit)} entrent dans ton budget.`;
   jrn('mercato', m.dit);

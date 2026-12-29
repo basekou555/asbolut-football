@@ -428,11 +428,11 @@ G_FAMILLES.forEach(f => {
 /* ---------- à l'écran ---------- */
 function gensMotHTML(){
   const l = S.gensMot || [];
-  return l.length ? `<p class="narr" style="border-left:3px solid var(--gold);padding-left:10px">${l.map(esc).join('<br>')}</p>` : '';
+  return l.length ? `<div class="dit">${l.map(t => `<div>${esc(t)}</div>`).join('')}</div>` : '';
 }
 function gensEteHTML(){
   const l = S.gensEte || [];
-  return l.length ? `<p class="narr" style="border-left:3px solid var(--gold);padding-left:10px">${l.map(esc).join('<br>')}</p>` : '';
+  return l.length ? `<div class="dit">${l.map(t => `<div>${esc(t)}</div>`).join('')}</div>` : '';
 }
 /* CEUX QUI AURONT ÉTÉ LÀ : la trace d'une carrière, en noms. Les plus longues années
    d'abord, douze au plus. */
@@ -448,3 +448,53 @@ const aideGens = () => ({ t:"Ceux qui travaillent avec toi", l:[
   gCoach() ? "Si tu leur demandes trop, ils partent en juin. Quelqu'un reprend le poste, avec moins de moyens."
     : "Si tu leur demandes trop, ils partent en juin. Quelqu'un reprend le poste, en repartant du premier niveau.",
   "Si tu en laisses un partir pour une belle place, il te présente la suite, un cran en dessous. Et il se souviendra de toi."] });
+
+/* ========== CEUX QUI T'ENTOURENT, PENDANT LA SAISON (joueur·euse) ==========
+   Le propriétaire, 29/12/2026 : « il y a peut-être un équivalent à faire côté joueur pour les
+   adjoints… on a plein de gens autour de nous, on voit leur impact, mais au cours de la saison
+   on le voit un peu moins ». Deux choses :
+   1. CHACUN SON REGARD SUR TA SEMAINE, comme le staff de l'entraîneur·euse : son icône est sur
+      la séance qu'il choisirait, sa raison derrière la puce. Ils ne regardent pas la même chose,
+      donc ils ne sont pas d'accord. L'adjoint du club et les tiens parlent à tout le monde ;
+      les autres, il faut les avoir pris.
+   2. CE QU'ILS T'ONT ÉVITÉ OU APPORTÉ SE DIT LE JOUR MÊME : la blessure que ton kiné a vue venir,
+      l'action que ton analyste avait préparée. C'est le tirage du moteur, pas une phrase : sans
+      eux, ça serait arrivé. */
+function avisProches(){
+  if (S.mode === 'coach') return [];
+  const l = [], dit = (id, ico, qui, t, n) => l.push({ id, ico, qui, t, n });
+  const fr = S.etats.fraicheur, tete = S.moi.base.ment + S.moi.boost.ment - S.moi.pic.ment, r = monRang();
+  const P = id => pers(id).prenom, w = (POSTES.find(p => p.id === S.moi.poste) || {}).w || {};
+  const marge = a => (w[a] || .2) * Math.max(0, plafondReel(a) - S.moi.base[a]), faible = ['tech', 'phys', 'spec'].sort((a, b) => marge(b) - marge(a))[0];
+  if (r.rang > r.places) dit('spec', '🧢', "L'adjoint", "Ton poste. C'est ça qui te fera entrer dans le onze.");
+  else dit(faible, '🧢', "L'adjoint", { tech:"La technique : c'est là que tu as le plus à prendre.", phys:"Le physique : c'est là que tu as le plus à prendre.", spec:"Ton poste : tu peux encore y gagner." }[faible]);
+  if (gLa('prepa')) fr < 58 ? dit('repos', '💪', P('prepa'), "Tes jambes sont vides. Cette semaine, tu ne fais rien.", gNiv('prepa')) : dit('phys', '💪', P('prepa'), "Tu es frais : c'est maintenant qu'on charge.", gNiv('prepa'));
+  if (gLa('kine') && (fr < 35 || S.etats.corps < 72 || S.reprise > 0)) dit('repos', '🩹', P('kine'), S.reprise > 0 ? "Tu reviens à peine. Doucement." : "Je n'aime pas ce que je sens sous mes doigts.", gNiv('kine'));
+  if (gLa('mental') && tete < -5) dit('ment', '🧠', P('mental'), "Tu rumines. On en parle avant samedi.", gNiv('mental'));
+  if (gLa('video')){
+    const g = S.moi.gestes || { prog:{}, acquis:[] }, a = ['tech', 'spec', 'phys', 'ment'].find(k => (g.prog[k] || 0) >= GESTE_SEUIL * .4 && gestesAxe(k).some(x => !g.acquis.includes(x.id)));
+    const x = a && gestesAxe(a).find(y => !g.acquis.includes(y.id));
+    x ? dit(a, '🎥', P('video'), `Il te manque peu pour « ${minuscule(x.nom)} ».`) : dit('tech', '🎥', P('video'), "J'ai découpé ton dernier match. On regarde, puis on refait.");
+  }
+  if (S.vie && proches() < 42) dit('repos', '🏡', "Les tiens", "On ne te voit plus. Rentre, au moins une semaine.");
+  return l;
+}
+function avisHTML(l){
+  return `<div class="staffmots">${l.map(x => `<div><span>${x.ico}</span><span class="qui">${esc(x.qui)}${x.n ? `<i>${'★'.repeat(x.n)}</i>` : ''}</span><span>${esc(x.t)}</span></div>`).join('')}</div>`;
+}
+/* `S.stats.gens` compte ce que chacun a changé depuis août. */
+function gensApport(id, n, m, t){
+  if (S.mode === 'coach' || !S.stats) return;
+  const g = S.stats.gens = S.stats.gens || {}; g[id] = (g[id] || 0) + n;
+  if (m && t) (m.gens = m.gens || []).push({ ico:gMeta(id).ico || { kine:'🩹', video:'🎥' }[id], nom:pers(id).nom, t });
+}
+function gensSaison(){
+  const g = (S.stats || {}).gens; if (!g) return '';
+  const P = id => esc(pers(id).nom), pl = n => n > 1 ? 's' : '', l = [];
+  if (g.kine) l.push(`🩹 ${P('kine')} : ${g.kine} blessure${pl(g.kine)} évitée${pl(g.kine)}.`);
+  if (g.video) l.push(`🎥 ${P('video')} : ${g.video} action${pl(g.video)} réussie${pl(g.video)} grâce à lui.`);
+  const s = Math.round((g.prepa || 0) / 8), t = Math.round((g.mental || 0) / 1.7);
+  if (s) l.push(`💪 ${P('prepa')} : l'équivalent de ${s} semaine${pl(s)} de repos.`);
+  if (t) l.push(`🧠 ${P('mental')} : ${t} mauvais soir${pl(t)} effacé${pl(t)}.`);
+  return l.length ? `<b>Tes gens cette saison.</b>${l.map(x => `<div>${x}</div>`).join('')}` : '';
+}

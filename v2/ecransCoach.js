@@ -10,18 +10,10 @@
 
 function cTopHTML(){
   const hors = { cbilan:"Le bilan", cvire:"La porte", coffres:"Les offres",
-    cmercato:"Mercato", cvie:"La vie", cprepa:"Pr\u00e9paration",
-    ccarriere:"Fin du parcours", cappel:"Un appel", journal:"Le journal" }[S.ecran];
-  const pos = hors ? 0 : cPlace();
-  return `<div class="top">
-    <div><div class="who">${esc(S.moi.nom)}</div>
-      <div class="sub">Entraîneur·euse · ${esc(S.club.nom)} · ${S.moi.age} ans</div></div>
-    <div class="meta">${S.annee}${hors ? '' : `-${S.annee + 1}`}<br>${hors
-      ? esc(hors) : `${ordinal(Math.min(S.journee + 1, JOURNEES))} journée sur ${JOURNEES}`}
-      <br>${hors ? (S.carriere ? `${S.carriere.saisons} saison${S.carriere.saisons > 1 ? 's' : ''}` : '')
-        : `${ordinal(pos)} · objectif ${cOrd(S.objectif)} · ${abrDivision()}`}
-      <br><button class="rap" onclick="ouvrirParties()" title="Mes parties">📁</button> ${boutonAide()}<button class="rap" onclick="ouvrirRapport()" title="Signaler un problème">⚠</button></div>
-  </div>`;
+    cmercato: S.marche && S.marche.hiver ? "Mercato d'hiver" : "Mercato", cvie:"La vie", cprepa:"Prépa",
+    ccarriere:"La fin", cappel:"Un appel" }[S.ecran];
+  return hautHTML({ titre: nomCourt(S.club.nom), sous: hors ? `${S.moi.age} ans` : `${placeHTML(cPlace())}, objectif ${cOrd(S.objectif)}`,
+    droite: hors ? `${hors} ${S.annee}` : `J${Math.min(S.journee + 1, JOURNEES)}` });
 }
 
 /* ---------------- ta situation ---------------- */
@@ -33,7 +25,7 @@ const CLIENS_VUS = ['president', 'direction', 'presse', 'supporters'];
 const CLIEN_ICO = { president:'🏛️', direction:'💼', presse:'📰', supporters:'📣' };
 const CLIEN_NOM = { president:"Le président", direction:"La direction",
   presse:"La presse", supporters:"Le stade" };
-function cSituationHTML(ouvert){
+function cSituation(){
   SIT_COLLECT = [];
   const gens = CLIENS_VUS.map(k => celSit(CLIEN_ICO[k], CLIEN_NOM[k], cDire(k), k, cPourquoi(k))).join('');
   const maLigne = k => `${LIGNE_NOM[k]} : ${minuscule(direLigne(k))} ${direTendance(k)}`;
@@ -93,21 +85,27 @@ function cSituationHTML(ouvert){
     tr.length ? celSit('🏗️', "Ce que tu as bâti", tr.map(x => x.nom).join(' · '), 'ch',
       "C'est la seule chose du parcours qui te survit.") : '',
   ].filter(Boolean).join('');
+  const h = SENS_JAUGE("En hausse depuis la semaine dernière.", "En baisse depuis la semaine dernière.");
+  CLIENS_VUS.forEach(k => chiffreSit(CLIEN_NOM[k], S.liens[k], 3, h, 20));
+  chiffreSit("La dynamique", dynDe(S.club.nom) * 10, 5, () => ' ', 10);
+  chiffreSit("Le groupe", S.equipe.filter(j => j.blesse > 0 || j.susp > 0).length, 1, () => ' ', 5, 'nombre');
+  LIGNES.forEach(k => chiffreSit(LIGNE_NOM[k], S.lignes[k], 4, SENS_JAUGE("L'entente a monté.", "L'entente a baissé."), 40));
   return sitCourte(`
+    <p class="sub">${esc(S.moi.nom)}, ${S.moi.age} ans · saison ${S.annee}-${S.annee + 1}</p>
     <div class="sitHead">Autour de toi</div><div class="sit">${gens}</div>
     <div class="sitHead">Ton équipe</div><div class="sit">${equipe}</div>
     <div class="sitHead">En dehors du terrain</div><div class="sit">${hors}</div>
     <div class="lineHead">Les trois lignes<span>Leur moyenne est l'entente du vestiaire, et elle entre dans la force de l'équipe.</span></div>
     <div class="sit">${LIGNES.map(k => celSit(
       { def:'🛡️', mil:'🧭', att:'🎯' }[k], LIGNE_NOM[k], maLigne(k), k,
-      ENJEU_LIGNE_COACH[k])).join('')}</div>`, ['Les jambes']);
+      ENJEU_LIGNE_COACH[k])).join('')}</div>`, ['Les jambes', "L'objectif"]);
 }
 /* TON MÉTIER SE LIT EN JUIN (28/12/2026) : les quatre axes changent de phrase moins d'une
    fois toutes les deux saisons, donc ils étaient du bruit chaque semaine. Au bilan, ils
    disent aussi ce que l'année a fait bouger (`an0`, la photo d'août). */
 function cMetierHTML(){
   const a0 = S.moi.an0 || {};
-  return `<h3>Ton métier</h3><div class="sit">${CAXES.map(a => {
+  return `<div class="sit">${CAXES.map(a => {
     const d = (S.moi.base[a] || 0) - (a0[a] == null ? S.moi.base[a] : a0[a]);
     return `<div><span class="k">${{ jeu:'🧠', groupe:'✊', banc:'🪑', reseau:'🤝' }[a]} ${CAXE_NOM[a]}</span>
       <span class="v">${d >= 1 ? '<b>Tu as progressé.</b> ' : ''}${esc(cDireAxe(a))}
@@ -132,19 +130,17 @@ function cDireInfirmerie(){
    une garantie : le plan peut être le bon et l'exécution non. Une réponse `def` se
    juge sur les buts encaissés, les autres sur les buts marqués. */
 function cPrepLigne(m){
-  const p = m.prep; if (!p || !STYLES_ADV[p.style]) return '';
+  const p = m.prep; if (!p || !STYLES_ADV[p.style]) return null;
   const r = STYLES_ADV[p.style].rep[p.k];
   const bn = m.evs.filter(e => e.type === 'but' && e.nous).length;
   const be = m.evs.filter(e => e.type === 'but' && !e.nous).length;
-  let t;
   /* Un plan défensif se juge à ce qu'on attendait d'eux, pas à un « un but au plus » fixe :
-     mesuré, un club du bas de tableau ne le tenait que 39 % des fois avec le bon plan, donc
-     l'écran disait « l'exécution, non » à presque chaque bonne lecture. */
-  const tient = Math.max(1, Math.round((m.lam && m.lam.e) || 1));
-  if (p.bon) t = (r.def ? be <= tient : bn >= 1) ? `✅ ${r.ok}` : "🤷 Le plan était le bon ; l'exécution, non.";
-  else t = `❌ ${r.ko}` + (p.pari ? " Le pari s'est retourné contre nous." : '') + (bn > be ? " Le match s'est gagné ailleurs." : '');
+     mesuré, un club du bas de tableau ne le tenait que 39 % des fois avec le bon plan. */
+  const tient = Math.max(1, Math.round((m.lam && m.lam.e) || 1)), ok = p.bon && (r.def ? be <= tient : bn >= 1);
+  const t = ok ? r.ok : p.bon ? "Le plan était le bon ; l'exécution, non."
+    : r.ko + (p.pari ? " Le pari s'est retourné contre nous." : '') + (bn > be ? " Le match s'est gagné ailleurs." : '');
   const staff = p.suivi ? (p.bon ? '' : " Ton analyste s'était trompé.") : (p.bon ? " Tu as eu raison contre ton analyste." : '');
-  return `<p class="narr" style="margin-top:6px">${esc(t + staff)}</p>`;
+  return { ico:'🎯', et: ok ? '✅' : p.bon ? '🤷' : '❌', nom:'Ta préparation', t: t + staff };
 }
 /* ---------------- la semaine ---------------- */
 /* TROIS FAMILLES DE CHOIX (21/12/2026) : préparer samedi, avancer un chantier,
@@ -152,58 +148,36 @@ function cPrepLigne(m){
    ce qu'on prépare) ; la carte de la semaine dit ce que ton staff en pense, en une
    ligne, et ce que chaque choix coûte en jambes. */
 function ecranCSemaine(){
-  const adv = adversaire(S.journee);
-  const entete = adv.dom ? `${S.club.nom} reçoit ${adv.nom}` : `${S.club.nom} se déplace à ${adv.nom}`;
-  const info = matchAnnexe(S.journee), merc = !!info;
-  const p = cPrepSem(), st = STYLES_ADV[p.style], ch = cCh();
-  const jeunes = cNouveauxChantier();
-  /* L'ÉCRAN SE LIT EN QUELQUES SECONDES (29/12/2026 : « il faut réussir à rendre ça le plus
-     digeste et le plus rapidement possible ») : un choix, ce qu'il rapporte, ce qu'il coûte.
-     Ce qui explique une règle est dans l'aide, derrière le « ? ». */
-  const jambes = c => ({ c: c >= 7 ? 'risk' : 'neutre', t:`🫁 ${cMotCout(c)}` });
+  const adv = adversaire(S.journee), info = matchAnnexe(S.journee), merc = !!info, sit = cSituation();
+  const p = cPrepSem(), st = STYLES_ADV[p.style], ch = cCh(), jeunes = cNouveauxChantier();
+  /* UN CHOIX, CE QU'IL RAPPORTE, CE QU'IL COÛTE. Ce qui explique une règle est derrière le « ? ». */
+  const pips = c => c >= 6 ? 3 : c >= 4 ? 2 : 1;
   const sam = cOnzeCompo(cCompoDe(merc).id, merc);
-  const prep = st.rep.map((r, k) => optHTML(cQuiConseille('prep' + k) || '▸', r.l, null,
-    [r.pari ? { c:'risk', t:"🎲 quitte ou double" } : { c:'foot', t:"🛡️ sûr" },
-     { c:'risk', t:`🫁 ${merc ? 'très lourd' : 'lourd'}` }],
-    `cChoisirSemaine('prep${k}')`)).join('');
-  const carteCh = c => {
-    const l = ch[c.id] || 0, vide = c.id === 'jeune' && !jeunes.length;
-    return optHTML(cQuiConseille('ch:' + c.id) || (c.id === 'style' ? STYLES_ADV[cStrat().s].ico : c.ico),
-      c.id === 'style' ? `Notre style : ${STYLES_ADV[cStrat().s].nom}` : c.nom,
-      c.id === 'jeune' && jeunes.length ? etListe(jeunes.map(j => j.nom)) : null, [chantierDit(l), jambes(cCoutCh(c.id))],
-      vide ? null : `cChoisirSemaine('ch:${c.id}')`, vide ? "Tout le monde est installé." : null);
+  const prep = st.rep.map((r, k) => tuileHTML({ nom:r.l, coin:cQuiConseille('prep' + k), ton: r.pari ? 'risk' : '',
+    bas: r.pari ? '🎲 quitte ou double' : '🛡️ sûr', pips:3, onclick:`cChoisirSemaine('prep${k}')` })).join('');
+  const carteCh = (c, i, t) => {
+    const l = ch[c.id] || 0, seul = t.length % 2 && i === t.length - 1 ? c : null, vide = c.id === 'jeune' && !jeunes.length, d = chantierDit(l);
+    return tuileHTML({ large: c === seul, nom: c.id === 'style' ? maj1(STYLES_ADV[cStrat().s].nom) : c.id === 'jeune' && jeunes.length ? `Installer ${jeunes.length > 2 ? `${jeunes[0].nom} et ${jeunes.length - 1} autres` : etListe(jeunes.map(j => j.nom))}` : c.nom,
+      coin:cQuiConseille('ch:' + c.id), ton: d.c === 'foot' ? '' : d.c, bas: vide ? 'tout le monde est installé' : d.t,
+      pips:pips(cCoutCh(c.id)), off:vide, onclick:`cChoisirSemaine('ch:${c.id}')` });
   };
   /* ON NE MONTRE QUE CE QUI DEMANDE UNE SÉANCE (28/12/2026) : les deux chantiers en cours
-     les plus avancés et ceux qui vont retomber. Le reste s'ouvre d'un clic, avec ce qui
-     tient tout seul écrit dessus. Rien de commencé : tout est là. */
+     les plus avancés, ceux qui vont retomber, et ceux que ton staff conseille. */
   const nv = c => ch[c.id] || 0;
   const enCours = CTRAVAUX.filter(c => nv(c) >= 8 && nv(c) < C_CH_PALIER).sort((a, b) => nv(b) - nv(a)).slice(0, 2);
-  const montres = CTRAVAUX.filter(c => cQuiConseille('ch:' + c.id) || enCours.includes(c) || nv(c) >= C_CH_PALIER && semainesAuDessus(nv(c)) <= 2);
-  const plies = CTRAVAUX.filter(c => !montres.includes(c)), tiennent = plies.filter(c => nv(c) >= C_CH_PALIER);
-  const travaux = !CTRAVAUX.some(c => nv(c) >= 8) ? CTRAVAUX.map(carteCh).join('')
-    : montres.map(carteCh).join('') + (plies.length ? `<details class="fold"${montres.length ? '' : ' open'}><summary>Les autres chantiers <i>${
-      tiennent.length ? `${tiennent.length} ${tiennent.length > 1 ? 'tiennent seuls' : 'tient seul'}` : plies.length + ' à lancer'}</i></summary>${
-      plies.map(carteCh).join('')}</details>` : '');
-  return `${cSituationHTML(true)}
-  <div class="card">
-    <div class="step">${merc ? "Deux matchs cette semaine" : esc(entete)}</div>
-    <h2>Ta semaine</h2>
-    ${programmeHTML(adv)}
-    ${S.tribune ? `<div class="lack"><b>Tu es suspendu de banc.</b> Tu suivras le match depuis la tribune : tes décisions passeront moins bien.</div>` : ''}
+  const neuf = !CTRAVAUX.some(c => nv(c) >= 8);
+  const montres = CTRAVAUX.filter(c => neuf || cQuiConseille('ch:' + c.id) || enCours.includes(c) || nv(c) >= C_CH_PALIER && semainesAuDessus(nv(c)) <= 2);
+  const plies = CTRAVAUX.filter(c => !montres.includes(c)), tiennent = plies.filter(c => nv(c) >= C_CH_PALIER).length;
+  const mots = cStaffMotsHTML(sam.onze);
+  return `${afficheHTML({ feu:!!feuAffiche(adv), rdv:rdvs(adv), cases:cCases(adv, merc), pied: feuAffiche(adv) ? esc(feuAffiche(adv).pied) : '' })}
+    ${S.tribune ? `<div class="lack"><b>Tu es suspendu de banc.</b> Depuis la tribune, tes choix passeront moins bien.</div>` : ''}
     ${gensMotHTML()}
-    ${cEtatHTML(adv, merc)}
-    ${cStaffMotsHTML(sam.onze)}
+    ${pucesHTML([...sit.puces, mots && { ico:'🗣️', et:'avis', nom:'Ton staff', html:mots }])}
     ${cCompoHTML(merc)}
-    <h3 style="margin-top:12px">Préparer samedi</h3>
-    ${prep}
-    <h3 style="margin-top:12px">Avancer un chantier</h3>
-    ${travaux}
-    <h3 style="margin-top:12px">Souffler</h3>
-    ${optHTML(cQuiConseille('repos') || '🧊', "Une semaine de récupération", null,
-      [{ c:'foot', t:"🫁 les jambes reviennent" }, { c:'risk', t:"rien de construit" }], `cChoisirSemaine('repos')`)}
-  </div>
-  ${ficheAdvHTML(adv, cConnaitreAdvHTML(adv.nom))}
-  ${effectifHTML()}${liensJournal()}`;
+    <div class="tuiles">${prep}${montres.map(carteCh).join('')}
+      ${plies.length ? `<details class="fold"><summary>${plies.length} autre${plies.length > 1 ? 's' : ''} chantier${plies.length > 1 ? 's' : ''}${tiennent ? ` <i>${tiennent} en place</i>` : ''}</summary><div class="tuiles">${plies.map(carteCh).join('')}</div></details>` : ''}
+      ${tuileHTML({ large:true, ico:'🧊', nom:'Récupérer', bas:'les jambes reviennent', coin:cQuiConseille('repos'), onclick:"cChoisirSemaine('repos')" })}</div>
+    ${barreHTML([voletAdv(adv, () => cConnaitreAdvHTML(adv.nom)), voletEff(), voletSit(sit.complet)])}`;
 }
 /* Ce qu'une pastille de chantier dit : où il en est, et la seule chose utile à savoir
    pour décider — combien de séances avant qu'il paie, ou combien de temps il tient seul. */
@@ -213,13 +187,12 @@ function chantierDit(l){
   return n <= 2 ? { c:'risk', t:"⏳ à entretenir" } : { c:'foot', t:`✅ tient ${n} semaines` };
 }
 /* Trois pastilles, comme celles du joueur·euse : nos jambes, le rapport de force, leur jeu. */
-function cEtatHTML(adv, merc){
-  const v = S.grp.fr, f = merc ? { ...advMer(matchAnnexe(S.journee)), dom: matchAnnexe(S.journee).dom } : adv, fav = cEcartFavori(f, merc);
-  const eux = jeuAdverse(adv, false), d = duelStyles(notreJeu().s, eux.s);
-  const et = (ico, nom, mot, ton) => `<div class="et ${ton}"><span class="k">${ico} ${esc(nom)}</span><b>${esc(mot)}</b></div>`;
-  return `<div class="etat">${et('🫁', 'Les jambes', v > 88 ? 'Fraîches' : v > 72 ? 'Bonnes' : v > 58 ? 'Un peu lourdes' : v > 40 ? 'Émoussées' : v > 22 ? 'Cuites' : 'Vides', v > 72 ? 'ok' : v > 58 ? 'moy' : 'mal')}${
-    et('⚖️', merc ? 'Mercredi' : 'Samedi', fav > 4 ? 'Vous êtes favoris' : fav < -4 ? 'Ils sont plus forts' : 'Ça se vaut', fav > 4 ? 'ok' : fav < -4 ? 'mal' : 'moy')}${
-    et(STYLES_ADV[eux.s].ico, 'Leur jeu', maj1(STYLES_ADV[eux.s].nom) + (d > 0 ? ' 👍' : d < 0 ? ' 👎' : ''), d > 0 ? 'ok' : d < 0 ? 'mal' : 'moy')}</div>`;
+function cCases(adv, merc){
+  const v = S.grp.fr, f = merc ? { ...advMer(matchAnnexe(S.journee)), dom: matchAnnexe(S.journee).dom } : adv;
+  const eux = jeuAdverse(f, merc), d = duelStyles(notreJeu().s, eux.s);
+  return [{ nom:'Jambes', v: jaugeHTML(v, v > 58 ? 'ok' : v > 40 ? 'moy' : 'mal') },
+    { nom: merc ? 'Mercredi' : 'Sur le papier', v: balanceHTML(cEcartFavori(f, merc)) },
+    { nom:'Leur jeu', v:`<b>${esc(maj1(STYLES_ADV[eux.s].nom))}${d > 0 ? ' 👍' : d < 0 ? ' 👎' : ''}</b>` }];
 }
 /* CE QU'ON SAIT D'EUX (le propriétaire, 21/12/2026 : « certains clubs ont leur ADN…
    Mais l'entraîneur, il va venir apporter sa touche »). La fiche dit leur jeu de
@@ -257,76 +230,61 @@ function cParolesHTML(sam){
   }).join('');
 }
 function cCompoHTML(mer){
-  const c = cCompoDe(mer), info = matchAnnexe(S.journee), jour = mer ? 'mercredi' : 'samedi';
-  const noms = l => etListe(l.map(x => x.nom));
-  const sam = cOnzeCompo(c.id, !!mer);
-  const cuits = cCuits(sam.onze);
+  const c = cCompoDe(mer), info = matchAnnexe(S.journee);
+  const noms = l => etListe(l.map(x => x.nom)), sam = cOnzeCompo(c.id, !!mer), cuits = cCuits(sam.onze);
   const attend = S.equipe.filter(j => j.poste !== 'G' && dispoDe(j) && cAttend(j) >= C_ATT_MIN && !sam.onze.some(x => x.nom === j.nom)).sort((x, y) => cAttend(y) - cAttend(x));
   const rien = sam.inn.length ? '' : c.id === 'attente' ? "Personne n'attend vraiment." : c.id === 'forme' ? "Les plus en forme sont déjà les plus forts."
     : c.id === 'mercredi' ? "Pas de remplaçant reposé à leurs postes." : '';
-  const conseil = (cConseil() || {}).onze;
-  return `<h3 style="margin-top:12px">Ton onze${info ? ` de ${jour}` : ''}</h3>
-  <div class="tris">${CCOMPOS.filter(x => !x.mer || info && !mer).map(x => `<button class="tri${x.id === c.id ? ' on' : ''}" onclick="cChoisirCompo('${x.id}', ${!!mer})">${x.ico} ${esc(x.nom)}${x.id === conseil ? ' 🧢' : ''}</button>`).join('')}</div>
-  <div class="sub" style="margin:-4px 0 0">
-    ${sam.inn.length ? `<div>🔄 ${esc(noms(sam.inn))} pour ${esc(noms(sam.out))}.</div>` : rien ? `<div>${rien}</div>` : ''}
-    ${sam.onze.length < 11 ? `<div>Il te manque un homme à un poste : un autre dépannera.</div>` : ''}
-    ${attend.length ? `<div>⏳ ${attend.slice(0, 3).map(j => `${esc(j.nom)} (${cAttend(j)})`).join(', ')}${attend.length > 3 ? `, +${attend.length - 3}` : ''}</div>` : ''}
-    ${cuits.length ? `<div>🪫 ${esc(cuits.slice(0, 3).map(x => x.nom).join(', '))}${cuits.length > 3 ? `, +${cuits.length - 3}` : ''}</div>` : ''}
-    ${mer ? '' : cParolesHTML(sam)}
-  </div>`;
+  const conseil = (cConseil() || {}).onze, COURT = { mieux:'Plus fort', forme:'En forme', attente:'Tourner', mercredi:'Reposer' };
+  const l = [sam.inn.length ? `🔄 ${esc(noms(sam.inn))} pour ${esc(noms(sam.out))}` : rien,
+    sam.onze.length < 11 ? "Il te manque un homme : un autre dépannera." : '',
+    [attend.length ? `⏳ ${attend.slice(0, 3).map(j => `${esc(j.nom)} (${cAttend(j)})`).join(', ')}${attend.length > 3 ? `, +${attend.length - 3}` : ''}` : '',
+      cuits.length ? `🪫 ${esc(cuits.slice(0, 3).map(x => x.nom).join(', '))}${cuits.length > 3 ? `, +${cuits.length - 3}` : ''}` : ''].filter(Boolean).join(' · ')].filter(Boolean);
+  return `${segHTML(CCOMPOS.filter(x => !x.mer || info && !mer).map(x => ({ on:x.id === c.id, onclick:`cChoisirCompo('${x.id}', ${!!mer})`, t:`${COURT[x.id] || esc(x.nom)}${x.id === conseil ? ' 🧢' : ''}` })))}
+  <div class="lignes">${l.map(x => `<div>${x}</div>`).join('')}${mer ? '' : cParolesHTML(sam)}</div>`;
 }
 /* ---------------- comment on joue ---------------- */
 /* Quatre fois par saison. Ce qui fait hésiter est écrit sur chaque carte : ce que le
    calendrier en dit, où on en est, qui dans le groupe est fait pour ça, et ce que ça coûte. */
 function ecranCStrat(){
-  const st = cStrat(), l = cProchains(), onzeDe = id => cBase(id).onze.filter(x => x.poste !== 'G');
-  const titre = S.journee === 0 ? "Comment on joue cette saison" : "On continue comme ça ?";
+  const st = cStrat(), l = cProchains(), onzeDe = id => cBase(id).onze.filter(x => x.poste !== 'G'), sit = cSituation();
   const dur = l.slice().sort((a, b) => b.force - a.force)[0];
   const carte = id => {
     const x = STYLES_ADV[id], b = cBilanStyle(id, l), v = cNivStyle(id), n = onzeDe(id).filter(j => vaDansStyle(j.nom, id)).length, ici = id === st.s;
-    const cal = b.bat - b.perd;
-    return optHTML(x.ico, maj1(x.nom) + (ici ? ' · notre style' : '') + (cAvisStyle() === id ? ' 🎥' : ''),
-      null,
-      [{ c: cal > 0 ? 'foot' : cal < 0 ? 'risk' : 'neutre', t:`📅 ${b.bat} adversaire${b.bat > 1 ? 's' : ''} à son goût, ${b.perd} qui le bat${b.perd > 1 ? 'tent' : ''}` },
-        { c: v >= C_CH_PALIER ? 'foot' : ici ? 'neutre' : 'risk', t: v >= 80 ? "✅ ça tourne tout seul" : v >= C_CH_PALIER ? "✅ le groupe le maîtrise" : v >= 42 ? "🔧 à moitié en place" : "🔧 presque tout à construire" },
-        { c: n >= 5 ? 'foot' : n <= 2 ? 'risk' : 'neutre', t:`🧩 ${n} titulaire${n > 1 ? 's' : ''} fait${n > 1 ? 's' : ''} pour ça` },
+    return optHTML(x.ico, maj1(x.nom) + (ici ? ', notre style' : '') + (cAvisStyle() === id ? ' 🎥' : ''), null,
+      [{ c: b.bat > b.perd ? 'foot' : b.bat < b.perd ? 'risk' : 'neutre', t:`📅 ${b.bat} 👍 ${b.perd} 👎` },
+        { c: v >= C_CH_PALIER ? 'foot' : ici ? 'neutre' : 'risk', t: v >= C_CH_PALIER ? "✅ maîtrisé" : v >= 42 ? "🔧 à moitié" : "🔧 à construire" },
+        { c: n >= 5 ? 'foot' : n <= 2 ? 'risk' : 'neutre', t:`🧩 ${n} titulaire${n > 1 ? 's' : ''}` },
         { c:'risk', t: STYLE_PRIX[id].t }], `cChoisirStrat('${id}')`);
   };
-  return `${cSituationHTML(true)}<div class="card">
-    <div class="step">${S.journee === 0 ? `Saison ${S.annee}` : `${ordinal(S.journee + 1)} journée`} · la stratégie</div>
-    <h2>${titre}</h2>
-    <p class="narr">Pour ${l.length} matchs. Le plus gros : ${esc(dur.nom)}, ${esc(STYLES_ADV[styleDe(cStyleClub(dur.nom).adn)].nom)}.</p>
+  return `<h2>${S.journee === 0 ? "Comment on joue cette saison" : "On continue comme ça ?"}</h2>
+    <p class="sub">Pour ${l.length} matchs. Le plus gros : ${esc(dur.nom)}, ${esc(STYLES_ADV[styleDe(cStyleClub(dur.nom).adn)].nom)}.</p>
+    ${pucesHTML(sit.puces)}
     ${[st.s, ...STYLES_JEU.filter(x => x !== st.s)].map(carte).join('')}
-  </div>${effectifHTML()}${liensJournal()}`;
+    ${barreHTML([voletEff(), voletClas(), voletSit(sit.complet)])}`;
 }
 /* ---------------- entre les deux matchs de la semaine ---------------- */
 function ecranCSamedi(){
-  const adv = adversaire(S.journee), t = classementTrie().findIndex(e => e.nom === adv.nom) + 1;
-  const absents = groupe().filter(x => !x.dispo).map(x => x.nom);
-  return `<div class="card">
-    <div class="step">Mercredi est joué · place à samedi</div>
-    <h2>${esc(adv.dom ? `${adv.nom} vient chez vous` : `Vous allez chez ${adv.nom}`)}</h2>
-    <p class="sub" style="margin:-4px 0 8px">Championnat${t ? ` · ${rangOrd(t)}` : ''}${S.seance ? ` · ta semaine : ${esc(minuscule(S.seance.nom))}` : ''}</p>
-    ${cEtatHTML(adv, false)}
-    ${absents.length ? `<p class="sub" style="margin:0 0 4px">🩼 ${esc(etListe(absents))}</p>` : ''}
-    ${cStaffMotsHTML(cOnzeCompo(cCompoDe().id, false).onze)}
+  const adv = adversaire(S.journee), f = feuAffiche(adv);
+  const absents = groupe().filter(x => !x.dispo).map(x => x.nom), mots = cStaffMotsHTML(cOnzeCompo(cCompoDe().id, false).onze);
+  return `${afficheHTML({ feu:!!f, rdv:[rdvSamedi(adv)], cases:cCases(adv, false), pied: f ? esc(f.pied) : '' })}
+    ${pucesHTML([S.seance && { ico:'🏋️', et:'✔', nom:'Ta semaine', t:S.seance.nom }, absents.length && { ico:'🩹', et:absents.length, nom:'Absents', t:etListe(absents) + '.' },
+      mots && { ico:'🗣️', et:'avis', nom:'Ton staff', html:mots }])}
     ${cCompoHTML(false)}
     <div class="btn-row"><button class="btn" onclick="cPartirSamedi()">En route pour samedi</button></div>
-  </div>${effectifHTML()}${liensJournal()}`;
+    <div style="height:10px"></div>${barreHTML([voletAdv(adv, () => cConnaitreAdvHTML(adv.nom)), voletEff()])}`;
 }
 
 /* ---------------- un arrêt ---------------- */
 function ecranCArret(){
   const a = S.arret;
   return `<div class="card">
-    <div class="step">${ordinal(S.journee + 1)} journée · la semaine</div>
     <div class="big-ico">💬</div>
     <h2>${esc(a.titre)}</h2>
     <p class="narr">${esc(a.texte)}</p>
-    ${a.ici ? `<p class="narr plan">${esc(a.ici)}</p>` : ''}
-    ${a.options.map((o, i) => optHTML('▸', o.l, null, o.dits, `cChoisirArret(${i})`,
-      cDireLasse(`${a.id}/${i}`))).join('')}
-  </div>${liensJournal()}`;
+    ${a.ici ? `<p class="dit">${esc(a.ici)}</p>` : ''}
+    ${a.options.map((o, i) => optHTML('▸', o.l, null, o.dits, `cChoisirArret(${i})`)).join('')}
+  </div>${barreHTML([voletAdv(adversaire(S.journee), () => cConnaitreAdvHTML(adversaire(S.journee).nom)), voletEff(), voletClas()])}`;
 }
 
 /* ---------------- une décision en cours de match ---------------- */
@@ -335,17 +293,13 @@ function ecranCArret(){
    la table de dispatch ne le connaît pas — les quatre `HALFTIME_CHOICES` sont
    injouables »). Il revient, et il n'est plus seul. */
 function ecranCMoment(){
-  const m = S.match, f = m.moments[S.momentIdx];
-  const sc = `${f.cx.nous} – ${f.cx.eux}`;
-  return `<div class="card">
-    <div class="step">${m.mer ? COMP_NOM[m.mer.c] + ' · ' : ''}${f.min}ᵉ minute · ${esc(S.club.nom)} ${sc} ${esc(m.adv.nom)}</div>
+  const m = S.match, f = m.moments[S.momentIdx], face = cDireFace(m, f);
+  return `${minuteHTML(m, f.min, f.cx.nous, f.cx.eux)}
     <div class="big-ico">${f.ico}</div>
     <h2>${esc(f.titre)}</h2>
     <p class="narr">${esc(f.texte)}</p>
-    ${cDireFace(m, f) ? `<p class="narr plan"><b>🔎 En face.</b> ${esc(cDireFace(m, f))}</p>` : ''}
-    ${f.opts.map((o, i) => optHTML(o.plus != null ? '✨' : '⚡', o.l, null, o.dits, `cChoisirMoment(${i})`,
-      cDireLasse(`${f.id}/${i}`))).join('')}
-  </div>`;
+    ${face ? `<p class="dit">🔎 ${esc(face)}</p>` : ''}
+    ${f.opts.map((o, i) => optHTML(o.plus != null ? '✨' : '▸', o.l, null, o.dits, `cChoisirMoment(${i})`)).join('')}`;
 }
 
 /* ---------------- une consigne : la mi-temps, les changements ---------------- */
@@ -355,14 +309,10 @@ function ecranCConsigne(){
   // une partie arrêtée sur l'écran d'avant n'a pas les mêmes options : on les refait
   if (!(co.opts || []).length || co.opts.some(id => !cOptConsigne(co, id))){ cPreparerConsigne(m, co); if (!co.opts.length) co.opts = ['rien']; }
   const def = CCONSIGNES[co.k], sc = cScoreA(m, co.min), avis = cAvisMatch(m, co);
-  const nb = ['', 'un but', 'deux buts', 'trois buts', 'quatre buts'][Math.abs(sc.d)] || 'une montagne';
-  const ctx = sc.d < 0 ? `Vous êtes menés de ${nb}.`.replace('de un', "d'un").replace('de une', "d'une") : sc.d === 0 ? "C'est à égalité."
-    : `Vous menez de ${nb}.`.replace('de un', "d'un").replace('de une', "d'une");
-  return `<div class="card">
-    <div class="step">${m.mer ? COMP_NOM[m.mer.c] + ' · ' : ''}${co.min}ᵉ minute · ${esc(S.club.nom)} ${sc.n} – ${sc.e} ${esc(m.adv.nom)}</div>
-    <div class="big-ico">${def.ico}</div>
+  return `${minuteHTML(m, co.min, sc.n, sc.e, co.min === 45 ? 'Mi-temps' : null)}
+    <div class="card"><div class="big-ico">${def.ico}</div>
     <h2>${esc(def.titre)}</h2>
-    <p class="narr">${esc(ctx + ' ' + def.texte(co, m))}</p>
+    <p class="narr">${esc(def.texte(co, m))}</p>
     ${(co.opts || []).map(id => { const o = cOptConsigne(co, id); if (!o) return '';
       return optHTML(o.ico, o.l + (avis === id ? ' 🧢' : ''), cSousConsigne(co, id), o.dits, `cChoisirConsigne('${id}')`); }).join('')}
   </div>`;
@@ -405,41 +355,25 @@ function cAnnexeHTML(a){
     : `Tu as fait tourner : ${a.cadres} cadres seulement. `;
   /* Joué : le score est en tête de l'écran, donc pas de cadre ni de titre en double
      (le propriétaire, 24/12/2026). On garde le texte. */
-  if (a.joue) return `<p class="narr">${suiteAnnexeHTML(a)}${esc(rot)}${esc(cMotMercredi(fr))}</p>`;
+  if (a.joue) return `${suiteAnnexeHTML(a)}${esc(rot)}${esc(cMotMercredi(fr))}`;
   return `<h3>Mercredi — ${COMP_NOM[a.comp]}</h3>
     <div class="bloc ${ton}"><span class="i">${ico}</span><div>
       <h4>${enTeteAnnexe(a, tours)}</h4>
       <p class="narr" style="margin:0">${suiteAnnexeHTML(a)}${esc(rot)}${esc(cMotMercredi(fr))}</p></div></div>`;
 }
 function ecranCResultat(){
-  const m = S.dernier;
-  const gauche = m.adv.dom ? S.club.nom : m.adv.nom, droite = m.adv.dom ? m.adv.nom : S.club.nom;
-  const score = m.adv.dom ? `${m.bn} – ${m.be}` : `${m.be} – ${m.bn}`;
-  const fin = S.journee + 1 >= JOURNEES;
-  /* Le mercredi joué (le propriétaire, 23/12/2026 : « il faut qu'on puisse jouer le
-     match à part entière aussi, comme les matchs du week-end ») : le même écran, sans
-     ce qui n'appartient qu'au samedi — la semaine, le classement, ce que ça change. */
-  const mer = !!m.mer;
-  const toursM = mer ? (m.mer.c === 'coupe' ? TOURS_COUPE : TOURS_EURO) : null;
-  const ligne = mer ? `${motScore(m)}${m.tab ? ' · tirs au but' : m.prolong ? ' · après prolongation' : ''}`
-    : `${m.res === 'V' ? 'Victoire' : m.res === 'N' ? 'Match nul' : 'Défaite'} · ${cPlace()}ᵉ au classement`;
-  return `<div class="card">
-    <div class="step">${mer ? `Mercredi — ${COMP_NOM[m.mer.c]} · ${esc(toursM[m.mer.t])}` : `${ordinal(S.journee + 1)} journée · terminé`}</div>
-    <div class="score"><span class="big">${score}</span><div><b>${esc(gauche)}</b> – ${esc(droite)}<br><span class="sub">${esc(ligne)}</span>${occMotHTML(m)}</div></div>
-    ${mer ? cAnnexeHTML(m.slim ? { ...m.slim, joue: true } : null) : cAnnexeHTML(m.annexe)}
-    ${mer ? '' : cPrepLigne(m)}
-    ${!mer && m.arret ? `<p class="narr"><b>${esc(m.arret.titre)}</b> « ${esc(m.arret.choix)} ».${m.arret.suite ? ` ${esc(m.arret.suite)}` : ''}</p>` : ''}
-    <h3>Le film du match</h3>
-    <div class="tl">${filmHTML(m)}</div>
-    ${m.notes && m.notes.length ? `<h3>Les notes du match</h3>
-      ${notesHTML(m)}` : ''}
-    ${reserveHTML(m)}
-    ${!mer && m.mvt && m.mvt.length ? `<h3>Ce que ça change</h3><div class="mvt">${m.mvt.map(x =>
-      `<div><span class="${x.up ? 'up' : 'dn'}">${CLIEN_ICO[x.k] || LIEN_ICO[x.k] || '•'}</span><span>${esc(x.mot)}</span></div>`).join('')}</div>` : ''}
-    <div class="btn-row">${mer ? `<button class="btn" onclick="cFinirMercredi()">Composer pour samedi</button>`
-      : `<button class="btn" onclick="cApresMatch()">${fin ? "Le bilan de la saison" : "La semaine suivante"}</button>`}</div>
-  </div>
-  ${mer ? '' : classementHTML()}${liensJournal()}`;
+  const m = S.dernier, fin = S.journee + 1 >= JOURNEES, mer = !!m.mer;
+  const tours = mer ? (m.mer.c === 'coupe' ? TOURS_COUPE : TOURS_EURO) : null, f = !mer && feuResultat(m);
+  const mot = `${motScore(m)}${m.tab ? ', tirs au but' : m.prolong ? ', prolongation' : ''}`;
+  return `${scoreHTML(m, { feu:!!f, quand: mer ? `${COMP_NOM[m.mer.c]}, ${esc(tours[m.mer.t])}` : f ? esc(f) : '', droite: mot,
+      pied: mer ? cAnnexeHTML(m.slim ? { ...m.slim, joue: true } : null) : '' })}
+    ${mer ? '' : cAnnexeHTML(m.annexe)}
+    ${axeHTML(m)}
+    ${notesCourtesHTML(m)}
+    ${filmEtNotesHTML(m)}
+    ${mer ? '' : pucesHTML([cPrepLigne(m), m.arret && { ico:'💬', mot:'ton choix', nom:m.arret.titre, t:`« ${m.arret.choix} ».${m.arret.suite ? ` ${m.arret.suite}` : ''}` }, occPuce(m), ...pucesMvt(m.mvt, CLIEN_ICO)])}
+    <div class="card"><div class="btn-row" style="margin-top:2px">${mer ? `<button class="btn" onclick="cFinirMercredi()">Composer pour samedi</button>`
+      : `<button class="btn" onclick="cApresMatch()">${fin ? "Le bilan de la saison" : "La semaine suivante"}</button>`}</div></div>`;
 }
 
 /* ---------------- le bilan : le temps où l'on souffle ---------------- */
@@ -447,81 +381,37 @@ function ecranCResultat(){
    veut rester, le club, le président, les supporters — pas une liste de plus »
    (le propriétaire, 21/09/2026). C'était la meilleure page de la 1.0. */
 function ecranCBilan(){
-  const b = S.bilan, ves = b.vestiaire;
-  const ton = b.descente ? 'perdu' : b.montee || b.pos === 1 || b.atteint ? 'gagne' : '';
-  return `<div class="card no-sticky">
-    <div class="step">${S.annee}-${S.annee + 1} · ${esc(S.club.nom)} · c'est fini</div>
-    <div class="big-ico">${b.pos === 1 ? '🏆' : b.descente ? '🪜' : b.atteint ? '✅' : '📉'}</div>
-    <h2>${b.pos}ᵉ de ${esc(nomDivision(b.division))}</h2>
-    <p class="narr">${b.atteint ? `L'objectif était ${cOrd(b.objectif)}. Il est tenu.`
-      : `L'objectif était ${cOrd(b.objectif)}. Il ne l'est pas.`}${b.plus
-      ? (b.plus.ok ? ` Et ${b.plus.quoi === 'coupe' ? 'la coupe' : "l'Europe"}, qu'il voulait en plus, est dans l'armoire.`
-        : ` Il voulait ${b.plus.quoi === 'coupe' ? 'la coupe' : "l'Europe"} en plus. Elle n'est pas venue.`) : ''}${
-      b.descente ? ` <b>Vous descendez.</b>` : b.montee ? ` <b>Vous montez.</b>` : ''}</p>
-    <div class="stats">
-      <div><div class="v">${b.v}</div><div class="k">victoires</div></div>
-      <div><div class="v">${b.n}</div><div class="k">nuls</div></div>
-      <div><div class="v">${b.dd}</div><div class="k">défaites</div></div>
-      <div><div class="v">${b.bp}–${b.bc}</div><div class="k">buts</div></div>
-      <div><div class="v">${b.decisions}</div><div class="k">décisions</div></div>
-    </div>
-    <div class="bloc ${ton}"><span class="i">🏛️</span><div><h4>Le président</h4>
-      <p class="narr" style="margin:0">${esc(b.phrase)} <i>${esc(cDire('president'))}</i></p></div></div>
-    ${b.ambition ? `<div class="bloc ${b.ambition.ok === true ? 'gagne' : b.ambition.ok === false ? 'perdu' : ''}">
-      <span class="i">🎯</span><div><h4>Ce que tu étais venu chercher</h4>
-      <p class="narr" style="margin:0">${esc(b.ambition.t)}</p></div></div>` : ''}
-    ${(S.coupe.gagnee || S.euro.gagnee || (S.coupe.hist || []).length) ? `
-      <div class="bloc ${S.coupe.gagnee || S.euro.gagnee ? 'gagne' : ''}"><span class="i">🏅</span><div><h4>Les coupes</h4>
-        <p class="narr" style="margin:0">${[
-          S.coupe.gagnee ? `<b>Vous gagnez la Coupe.</b>`
-            : S.coupe.hist.length ? `Coupe : éliminés ${TOURS_COUPE[S.coupe.hist[S.coupe.hist.length - 1].t]}.` : '',
-          S.euro.gagnee ? `<b>Et l'Europe.</b>`
-            : S.euro.engage ? (S.euro.hist.length > 6
-                ? `Europe : éliminés ${TOURS_EURO[S.euro.hist[S.euro.hist.length - 1].t]}.`
-                : `Europe : sortis en phase de groupes.`) : ''
-        ].filter(Boolean).join(' ')}</p></div></div>` : ''}
-    ${cFinancesBilanHTML(b.fin)}
-    <h3>Le film de l'année</h3>
-    ${b.grand ? `<div class="bloc"><span class="i">⭐</span><div><h4>Le dernier soir</h4>
-      <p class="narr" style="margin:0">${esc(b.grand)}</p></div></div>` : ''}
-    ${b.oubli ? `<div class="bloc perdu"><span class="i">🌧️</span><div><h4>Le soir qu'on oublie</h4>
-      <p class="narr" style="margin:0">${esc(b.oubli)}</p></div></div>` : ''}
-    <h3>Le vestiaire</h3>
-    ${ves.grandi ? `<div class="bloc gagne"><span class="i">🌱</span><div><h4>Il a grandi</h4>
-      <p class="narr" style="margin:0">${esc(ves.grandi.nom)}, ${ves.grandi.age} ans, ${ves.grandi.nb} matchs${
-        ves.grandi.moy == null ? '' : ` à ${virg(ves.grandi.moy)} de moyenne`}.</p></div></div>` : ''}
-    ${ves.reste ? `<div class="bloc"><span class="i">⚓</span><div><h4>Celui sur qui tu as construit</h4>
-      <p class="narr" style="margin:0">${esc(ves.reste.nom)} : ${ves.reste.nb} matchs${
-        ves.reste.moy == null ? '' : `, ${virg(ves.reste.moy)} de moyenne`}.</p></div></div>` : ''}
-    ${ves.part ? `<div class="bloc perdu"><span class="i">🚪</span><div><h4>Celui qui veut partir</h4>
-      <p class="narr" style="margin:0">${esc(ves.part.nom)}, ${ves.part.age} ans, ${ves.part.nb} match${ves.part.nb > 1 ? 's' : ''}. Il n'attendra pas une saison de plus.</p></div></div>` : ''}
-    ${(l => l.length ? `<div class="bloc perdu"><span class="i">🚪</span><div><h4>Ils s'en vont en juin</h4>
-      <p class="narr" style="margin:0">${esc(etListe(l.map(j => `${j.nom} (${cReste(j) <= 1 ? 'libre' : 'sous contrat, à moitié prix'})`)))}.</p></div></div>` : '')((S.equipe || []).filter(j => j.partJuin))}
-    ${(S.vie && (S.vie.chantiers || []).length) ? `<div class="bloc"><span class="i">🏡</span><div>
-      <h4>En dehors du terrain</h4><p class="narr" style="margin:0">${(S.vie.chantiers || []).map(x =>
-        esc(x.nom) + (x.coule ? ' (a coulé)' : '')).join(' · ')}. <i>${esc(direProches())}</i></p></div></div>` : ''}
-    ${cMetierHTML()}
-    ${parcoursHTML()}
-    <div class="btn-row"><button class="btn ghost" onclick="ouvrirJournal()">📓 Le journal</button>
-      <button class="btn" onclick="cOuvrirEte()">L'été →</button></div>
-  </div>
-  ${effectifHTML()}${classementHTML()}`;
+  const b = S.bilan, v = b.vestiaire, f = b.fin, partent = (S.equipe || []).filter(j => j.partJuin);
+  const cp = S.coupe.gagnee ? '🏆 gagnée' : (S.coupe.hist || []).length ? TOURS_COUPE[S.coupe.hist[S.coupe.hist.length - 1].t] : '—';
+  const eu = S.euro.gagnee ? '🏆 gagnée' : S.euro.engage ? (S.euro.hist.length > 6 ? TOURS_EURO[S.euro.hist[S.euro.hist.length - 1].t] : 'poules') : '';
+  const joueur = x => `${x.nom}, ${x.age ? `${x.age} ans, ` : ''}${x.nb} match${x.nb > 1 ? 's' : ''}${x.moy == null ? '' : `, ${virg(x.moy)} de moyenne`}.`;
+  const cas = (k, x) => `<div><span class="k">${k}</span><b>${esc(maj1(x))}</b></div>`;
+  return `<div class="aff${b.pos === 1 ? ' feu' : ''}"><div class="l" style="align-items:center"><span class="gr" style="color:var(--cream)">${cOrd(b.pos)} de ${esc(nomDivision(b.division))}</span>
+      <span class="d ${b.atteint ? 'up' : 'dn'}">${b.atteint ? '✅' : '❌'} objectif ${cOrd(b.objectif)}</span></div>
+      <div class="cases">${cas('Bilan', `${b.v} V, ${b.n} N, ${b.dd} D`)}${cas('Buts', `${b.bp} – ${b.bc}`)}${cas(eu ? 'Coupe · Europe' : 'Coupe', eu ? `${cp} · ${eu}` : cp)}</div>
+      ${b.descente || b.montee || b.plus ? `<div class="pied"><b>${b.descente ? 'Vous descendez.' : b.montee ? 'Vous montez.' : ''}</b> ${b.plus ? `Il voulait aussi ${b.plus.quoi === 'coupe' ? 'la coupe' : "l'Europe"} : ${b.plus.ok ? 'elle est dans l\'armoire.' : 'elle n\'est pas venue.'}` : ''}</div>` : ''}</div>
+    ${recordsBilanHTML()}
+    ${pucesHTML([{ ico:'🏛️', et: b.atteint ? '<i class="up">▲</i>' : '<i class="dn">▼</i>', nom:'Le président', t:`${b.phrase} ${cDire('president')}` },
+      b.ambition && { ico:'🎯', et: b.ambition.ok === true ? '✅' : b.ambition.ok === false ? '❌' : '➖', nom:'Ce que tu étais venu chercher', t:b.ambition.t },
+      f && f.lignes && { ico:'💼', et: f.budF >= 1.02 ? '<i class="up">▲</i>' : f.budF <= .98 ? '<i class="dn">▼</i>' : '', nom:"L'argent de l'an prochain", html:cFinancesBilanHTML(f) },
+      b.grand && { ico:'⭐', mot:'le grand soir', nom:'Le grand soir', t:b.grand }, b.oubli && { ico:'🌧️', mot:'le pire soir', nom:"Le soir qu'on oublie", t:b.oubli },
+      v.grandi && { ico:'🌱', mot:'grandi', nom:'Il a grandi', t:joueur(v.grandi) }, v.reste && { ico:'⚓', mot:'pilier', nom:'Celui sur qui tu as construit', t:joueur(v.reste) },
+      v.part && { ico:'🚪', mot:'départ', nom:'Celui qui veut partir', t:joueur(v.part) },
+      partent.length && { ico:'👋', et:partent.length, nom:"Ils s'en vont en juin", t:etListe(partent.map(j => `${j.nom} (${cReste(j) <= 1 ? 'libre' : 'à moitié prix'})`)) + '.' },
+      { ico:'🏡', mot:'chez toi', nom:'En dehors du terrain', t:`${((S.vie || {}).chantiers || []).map(x => x.nom + (x.coule ? ' (a coulé)' : '')).join(', ')}${((S.vie || {}).chantiers || []).length ? '. ' : ''}${direProches()}` }])}
+    <details class="fold"><summary>Ton métier</summary>${cMetierHTML()}</details>
+    ${parcoursHTML()}${livreHTML()}
+    ${barreHTML([voletEff(), voletClas()])}
+    <div class="card"><div class="btn-row" style="margin-top:2px"><button class="btn" onclick="cOuvrirEte()">L'été →</button></div></div>`;
 }
 /* CE QUE LA SAISON RAPPORTE AU CLUB (le propriétaire, 22/12/2026) : chaque objectif,
    tenu ou non, et ce que ça fait à la masse salariale et au budget de l'été prochain.
    Sans cet écran, la règle existerait sans qu'on la voie. */
 function cFinancesBilanHTML(f){
   if (!f || !f.lignes) return '';
-  const tenus = f.lignes.filter(x => x.d >= 0).length, n = f.lignes.length;
-  const ton = tenus === n ? 'gagne' : tenus === 0 ? 'perdu' : '';
   const nom = { championnat:'Championnat', coupe:'Coupe', Europe:'Europe' };
-  return `<div class="bloc ${ton}"><span class="i">💼</span><div><h4>Ce que la saison rapporte au club</h4>
-    <div class="notes" style="margin:4px 0">${f.lignes.map(x => `<div><span class="p">${x.d >= 0 ? '✅' : '❌'}</span>
-      <span class="n">${esc(nom[x.quoi] || x.quoi)} : ${esc(x.fait)}</span>
-      <span class="r">objectif : ${esc(x.obj)}</span></div>`).join('')}</div>
-    <p class="narr" style="margin:0">${tenus === n ? 'Tout est tenu' : tenus === 0 ? 'Rien n\'est tenu' : `${tenus} sur ${n}`} : ${
-      esc(cMotFinances(f.capR, f.capAvant, f.budF))} l'été prochain.${f.staffF && f.staffAvant
-      ? ` ${esc(cMotStaffF(f.staffF / f.staffAvant - 1))}` : ''}</p></div></div>`;
+  return `${f.lignes.map(x => `<div>${x.d >= 0 ? '✅' : '❌'} <b>${esc(nom[x.quoi] || x.quoi)} : ${esc(x.fait)}</b> <span class="sub">objectif ${esc(x.obj)}</span></div>`).join('')}
+    <div style="margin-top:5px">${esc(maj1(cMotFinances(f.capR, f.capAvant, f.budF)))} l'été prochain.${f.staffF && f.staffAvant ? ` ${esc(cMotStaffF(f.staffF / f.staffAvant - 1))}` : ''}</div>`;
 }
 function cMotStaffF(d){
   const p = Math.round(Math.abs(d) * 100);
@@ -588,7 +478,7 @@ function ecranCOffres(){
     const prec = ((S.carriere && S.carriere.annees) || []).slice(-1)[0];
     const r = S.salaire ? o.salaire / S.salaire : 1;
     return `<div class="card">
-    <div class="step">L'été · ${etape}</div>
+    <div class="step">${maj1(etape)}</div>
     ${onglets}
     <div class="big-ico">✍️</div>
     <h2>Ton club · ${esc(o.nom)}</h2>
@@ -599,16 +489,7 @@ function ecranCOffres(){
       : o.mode === 'fin' ? `Il te reste une saison de contrat, et le président ne propose pas de prolonger. Si tu restes, c'est ta dernière année ici — l'été prochain, tu seras libre.`
       : o.mode === 'prolonge' ? `Il te reste une saison de contrat : ${esc(o.nom)} te propose de prolonger. Le montant suit ce que le président pense de toi.`
       : `Ton contrat arrive à son terme, et ${esc(o.nom)} te propose d'en signer un nouveau. Le montant suit ce que le président pense de toi.`}</p>
-    <div class="sit">
-      ${celSit('🪜', "La division", nomDivision(o.division), 'd', null)}
-      ${celSit('📋', "L'an dernier", prec && prec.club === o.nom
-        ? `On te demandait ${cOrd(prec.objectif || S.objectif)}, tu as fini ${cOrd(prec.pos)}.` : `On te demandait ${cOrd(S.objectif)}.`, 'o', null)}
-      ${celSit('💰', "Le contrat", o.mode === 'cours' || o.mode === 'fin'
-        ? `${sous(o.salaire)} par an, encore ${o.ans} saison${o.ans > 1 ? 's' : ''}.`
-        : `Aujourd'hui ${sous(S.salaire || 0)} par an. Pour rester : ${sous(o.salaire)}${r >= 1.06 ? ', une hausse' : r <= .94 ? ', une baisse' : ', à peu près pareil'}, ${o.ans} ans.`, 's', null)}
-      ${celSit('🧱', "L'effectif", "Ton groupe : tu le connais, et il te connaît.", 'e', null)}
-      ${cMoyensCel(o)}
-    </div>
+    ${cOffreQuat(o, null, prec)}
     ${o.mode === 'fin' ? '' : negoHTML(o)}
     <p class="sub">${autres ? "Les autres clubs sont dans les onglets : signer ici, c'est les laisser." : "Si tu restes, c'est à ce prix-là."}</p>
     <div class="btn-row"><button class="btn" onclick="cSignerOffre()">Rester à ${esc(o.nom)}</button></div>
@@ -616,27 +497,15 @@ function ecranCOffres(){
   </div>${parcoursHTML(true)}${liensJournal()}`;
   }
   return `<div class="card">
-    <div class="step">L'été · ${S.libre ? 'une proposition' : etape}</div>
+    <div class="step">${S.libre ? 'Une proposition' : maj1(etape)}</div>
     ${onglets}
     <div class="big-ico">📞</div>
     <h2>${o.pays ? (PAYS[o.pays] || {}).dr + ' ' : ''}${esc(o.nom)}</h2>
     ${negoDitHTML()}${agentEchecHTML()}
-    <p class="narr">${esc(cMotClub(o))} ${esc(cMotObjectif(o))}</p>
     ${cibleHTML(o)}
-    ${o.promesse ? `<p class="narr" style="border-left:3px solid var(--gold);padding-left:10px">
-      <b>${esc(cPromesse(o.promesse).ico)} ${esc(cPromesse(o.promesse).t)}.</b>
-      ${esc(cPromesse(o.promesse).d)} <i>— ${esc(cPromesse(o.promesse).sub)}.</i></p>` : ''}
-    ${o.pays ? `<p class="narr" style="border-left:3px solid var(--gold-dim);padding-left:10px">
-      <b>Changer de pays.</b> Tu entraînerais ${esc(nomChampionnat(o.pays, S.annee))} ·
-      le vestiaire, la direction et la presse sont à refaire · les tiens restent ici.</p>` : ''}
-    <div class="sit">
-      ${celSit('🪜', "La division", o.pays ? nomChampionnat(o.pays, S.annee) : nomDivision(o.division), 'd', null)}
-      ${celSit('📋', "Ce qu'on te demande", cObjectifsOffreTexte(o), 'o', null)}
-      ${celSit('💰', "Le contrat", `${sous(o.salaire)} par an, ${o.ans} an${o.ans > 1 ? 's' : ''}. ${cMotSalaire(o)}${actuel ? ` Ton club te propose ${sous(actuel.salaire)} pour rester.` : ''}${!S.libre && cContratReste() > 0
-        ? ` Tu es sous contrat : ${esc(o.nom)} paierait ${sous(cRachat())} pour te faire venir.` : ''}`, 's', null)}
-      ${celSit('🧱', "L'effectif", cMotEffectif(o), 'e', null)}
-      ${cMoyensCel(o, actuel)}
-    </div>
+    ${o.promesse || o.pays ? `<div class="dit">${o.promesse ? `<div>${esc(cPromesse(o.promesse).ico)} <b>${esc(cPromesse(o.promesse).t)}.</b> ${esc(maj1(cPromesse(o.promesse).sub))}.</div>` : ''}
+      ${o.pays ? `<div>🧳 <b>Un autre pays.</b> Tout est à refaire, et les tiens restent ici.</div>` : ''}</div>` : ''}
+    ${cOffreQuat(o, actuel)}
     ${negoHTML(o)}
     <p class="sub">${S.libre ? `Tu es libre${S.contratFini ? ` : ton contrat à ${esc(S.club.nom)} est arrivé à son terme et le président ne l'a pas renouvelé` : ''}. ${reste > 0 ? `Il reste quelque chose derrière, tu ne sais pas quoi.` : `C'est peut-être la dernière.`}`
       : `Tu as encore un banc : pour y rester, c'est l'onglet « Ton club ».`}</p>
@@ -664,23 +533,18 @@ function ecranCAppel(){
   if (!a) return `<div class="card"><h2>L'appel est passé</h2>
     <div class="btn-row"><button class="btn" onclick="S.ecran='csemaine';rendre()">Revenir à la semaine</button></div></div>`;
   const reste = JOURNEES - a.journee;
-  const obj = [`finir ${cOrd(a.objectif)} — ils sont ${a.place}ᵉ`];
-  obj.push(a.coupe ? `aller au moins jusqu'à ${C_MOT_COUPE[a.coupe.obj]} de la coupe, où ils sont encore` : `plus rien en coupe, ils en sont sortis`);
   const titre = a.libre ? `Un club t'appelle` : `On veut te débaucher`;
   return `<div class="card">
-    <div class="step">${S.annee}-${S.annee + 1} · ${a.journee}ᵉ journée · il en reste ${reste}</div>
+    <div class="step">${a.journee}ᵉ journée, il en reste ${reste}</div>
     <div class="big-ico">📞</div>
     <h2>${esc(titre)}</h2>
     <p class="narr">${esc(a.nom)} vient de se séparer de son entraîneur. ${a.libre
       ? `Le président a ton numéro depuis lundi.`
       : `Le président a appelé ton agent, pas ton club. Partir maintenant, c'est laisser ${esc(S.club.nom)} en pleine saison.`}</p>
-    <div class="sit">
-      ${celSit('📉', "Où ils en sont", `${a.place}ᵉ, avec ${a.rang ? `le ${a.rang === 1 ? '1er' : a.rang + 'ᵉ'} effectif du championnat` : 'un effectif qui vaut bien mieux'}. ${cMotClub(a)}`, 'p', null)}
-      ${celSit('📋', "Ce qu'on te demande", obj.join(' ; ') + ". Pas d'Europe.", 'o', null)}
-      ${celSit('💰', "Le contrat", `${sous(a.salaire)} par an, jusqu'à la fin de la saison et ${a.ans} an${a.ans > 1 ? 's' : ''} de plus.`, 's', null)}
-    </div>
+    ${quatHTML([{ k:'Où ils en sont', v:`${cOrd(a.place)}`, s: a.rang ? `${cOrd(a.rang)} effectif du championnat` : 'ils valent bien mieux' }, { k:'Salaire', v:`${esc(sous(a.salaire))}/an`, s:`cette fin de saison, et ${a.ans} an${a.ans > 1 ? 's' : ''} de plus` },
+      { k:'On te demande', v:`Finir ${cOrd(a.objectif)}` }, { k:'La coupe', v: a.coupe ? maj1(esc(C_MOT_COUPE[a.coupe.obj])) : 'Déjà sortis', s: a.coupe ? 'au moins' : '' }])}
     <p class="sub">${a.libre ? `Si tu dis non, tu attends l'été — ou un autre appel.`
-      : `Lâcher un club en pleine saison se paie : la presse parlera d'un entraîneur qui part quand ça l'arrange. Si tu restes, rien ne change.`}</p>
+      : `Lâcher un club en pleine saison se paie dans la presse. Si tu restes, rien ne change.`}</p>
     <div class="btn-row"><button class="btn ghost" onclick="cRefuserAppel()">Refuser</button>
       <button class="btn" onclick="cAccepterAppel()">Prendre le banc de ${esc(a.nom)}</button></div>
   </div>${liensJournal()}`;
@@ -689,35 +553,27 @@ function ecranCAppel(){
 /* Les moyens du club, à côté du contrat : ce que tu aurais pour recruter, ce qu'il paie
    déjà, ce qu'il met sur ton staff. Face à une autre offre, le budget de ton club en
    rappel, pour comparer. */
-function cMoyensCel(o, actuel){
-  const m = cFinancesOffre(o); if (!m) return '';
-  const a = actuel ? cFinancesOffre(actuel) : null;
-  const marge = m.plafond - m.masse, env = m.estime ? 'environ ' : '';
-  return celSit('🏦', o.actuel ? "Les moyens l'an prochain" : "Les moyens",
-    `Transferts : ${env}${sous(m.budget)}${a ? ` (chez toi : ${sous(a.budget)})` : ''}. `
-    + `Salaires : ${env}${sous(m.masse)} engagés, plafond ${sous(m.plafond)}${marge > m.plafond * .02 ? ` — ${sous(marge)} de marge` : ' — rien de libre'}. `
-    + `Staff : ${env}${sous(m.staff)} par an, ${cMotEnvStaff(m.staff)}${a ? ` (chez toi : ${sous(a.staff)})` : ''}.`, 'm', null);
+/* Une offre en six cases : ce qu'on gagne, ce qu'on doit, ce qu'on aurait. */
+function cOffreQuat(o, actuel, prec){
+  const m = cFinancesOffre(o), env = m && m.estime ? 'environ ' : '', marge = m ? m.plafond - m.masse : 0, d = o.force - S.club.force;
+  const r = S.salaire ? o.salaire / S.salaire : 1, fl = r >= 1.06 ? ' <i class="up" style="font-style:normal">▲</i>' : r <= .94 ? ' <i class="dn" style="font-style:normal">▼</i>' : '';
+  const autres = [o.objCoupe != null ? `coupe : ${C_MOT_COUPE[o.objCoupe]}` : '', o.objEuro != null ? `Europe : ${o.objEuro === 1 ? 'sortir des poules' : C_MOT_EURO[o.objEuro]}` : ''].filter(Boolean).join(', ');
+  return quatHTML([{ k:'Salaire', v:`${esc(sous(o.salaire))}/an${fl}`, s:`${o.ans} an${o.ans > 1 ? 's' : ''}${fl ? `, tu touches ${esc(sous(S.salaire || 0))}` : ''}` },
+    { k: o.actuel ? "L'an dernier" : 'On te demande', v: o.actuel && prec && prec.club === o.nom ? `${cOrd(prec.pos)}` : `${cOrd(o.actuel ? S.objectif : o.objectif)} en championnat`, s: o.actuel ? (prec && prec.club === o.nom ? `on te demandait ${cOrd(prec.objectif || S.objectif)}` : '') : esc(autres) },
+    { k:'Le groupe', v: o.actuel ? 'Le tien' : d > 6 ? 'Bien plus fort' : d > 2 ? 'Un peu plus fort' : d > -3 ? 'Comme le tien' : 'Moins fort', s: o.actuel ? '' : esc(cMotEffectif(o)) },
+    { k:'La division', v: esc(o.pays ? nomChampionnat(o.pays, S.annee) : nomDivision(o.division)), s: !o.actuel && !S.libre && cContratReste() > 0 ? `ils te rachèteraient ${esc(sous(cRachat()))}` : '' },
+    m && { k:'Pour recruter', v:`${env}${esc(sous(m.budget))}`, s: actuel ? `chez toi : ${esc(sous(cFinancesOffre(actuel).budget))}` : '' },
+    m && { k:'Salaires libres', v: marge > m.plafond * .02 ? `${env}${esc(sous(marge))}` : 'Rien', s:`staff : ${esc(cMotEnvStaff(m.staff).replace('de quoi payer les cinq à ', ''))}` }]);
 }
 function cMotClub(o){
   const d = o.force - S.club.force;
-  return d > 6 ? `Un cran au-dessus de ce que tu as entre les mains aujourd'hui.`
-    : d > 2 ? `Un peu mieux armé que ton groupe actuel.`
-    : d > -3 ? `À peu près le même niveau de groupe que chez toi.`
-    : `Moins bien armé. Ce serait un chantier.`;
+  return d > 6 ? `Un cran au-dessus de ce que tu as entre les mains.` : d > 2 ? `Un peu mieux armé que ton groupe.` : d > -3 ? `À peu près ton niveau.` : `Moins bien armé.`;
 }
-function cMotObjectif(o){
-  return o.objectif <= 1 ? `Et on te demandera le titre.`
-    : o.objectif <= 3 ? `On te demandera le podium.`
-    : o.objectif <= 8 ? `On te demandera la première moitié de tableau.`
-    : `On te demandera surtout de ne pas descendre.`;
-}
+
 function cMotEffectif(o){
   const e = toutesLesEquipes().find(x => x.nom === o.nom);
-  if (!e || !e.sq) return "Un groupe que tu ne connais pas encore : tu le découvriras en juillet.";
-  const jeunes = e.sq.filter(j => j.a <= 22).length, vieux = e.sq.filter(j => j.a >= 32).length;
-  return jeunes >= 7 ? `Un groupe très jeune : tout est à construire.`
-    : vieux >= 6 ? `Un groupe vieillissant : ça va falloir reconstruire vite.`
-    : `Un groupe équilibré, ni jeune ni vieux.`;
+  if (!e || !e.sq) return "tu le découvriras en juillet";
+  return e.sq.filter(j => j.a <= 22).length >= 7 ? "très jeune" : e.sq.filter(j => j.a >= 32).length >= 6 ? "vieillissant" : "ni jeune ni vieux";
 }
 
 /* ---------------- le mercato, vu du banc ---------------- */
@@ -764,78 +620,46 @@ function cSaisonCible(x){
   const rouges = r() < nb * ({ A:.006, M:.008, D:.012, G:.004 })[x.poste] ? 1 : 0;
   return { nb, moy, buts, passes, reserve, tit, min, jaunes, rouges };
 }
-function cSaisonCibleHTML(x){
-  const s = cSaisonCible(x);
-  const l = [`${s.nb} matchs${s.reserve ? ' en réserve' : s.tit ? '' : ', souvent remplaçant'}`, `${virg(s.moy)} de moyenne`];
-  if (x.poste !== 'G'){ if (s.buts) l.push(`⚽ ${s.buts}`); if (s.passes) l.push(`👟 ${s.passes}`); }
-  if (s.jaunes) l.push(`🟨 ${s.jaunes}`);
-  if (s.rouges) l.push(`🟥 ${s.rouges}`);
-  l.push(`${s.min}′`);
-  return `<div><span class="l">La saison passée</span><span class="v">${esc(l.join(' · '))}</span></div>`;
-}
-function cSousTitreDossier(x){
-  const po = POSTES.find(p => p.id === x.poste);
-  const d = [po ? po.nom : x.poste, `${x.age} ans`];
-  if (x.de) d.push(`${x.de}${x.div && x.div !== (S.division || 1) ? ` (${abrDivision(x.div)})` : ''}`);
-  if (x.cle === 'pret') d.push("en prêt");
-  else if (x.cle === 'ancien') d.push(`il a joué pour toi à ${x.ancien}`);
-  else if (x.cle === 'centre') d.push("ton centre de formation");
-  else if (x.cle === 'libre') d.push(x.age >= 29 ? "libre, son club ne l'a pas prolongé" : "libre, on l'a laissé partir");
-  else if (x.cle === 'ds') d.push(x.profil === 'retour' ? "celui qui avait gardé ton numéro" : "le dossier du directeur sportif");
-  else if (!x.de) d.push("de l'étranger");   // un dossier de club nomme déjà son club
-  return d.join(' · ');
-}
+
+
 function cDossierHTML(){
   const m = S.marche, x = cCibleCourante();
-  const dit = m.dit ? `<p class="narr" style="border-left:3px solid var(--gold-dim);padding-left:10px;margin-top:14px">🤝 ${esc(m.dit)}</p>` : '';
+  const dit = m.dit ? `<div class="dit">🤝 ${esc(m.dit)}</div>` : '';
   if (!x) return dit + `<p class="narr">Plus un dossier sur la table. Ce que tu as, tu le gardes.</p>`;
-  const blo = cBlocages(x);
-  const ventes = cVentesQuiSuffisent(x);
-  const miens = (S.equipe || []).filter(j => j.poste === x.poste).sort((a, b) => b.niv - a.niv)
-    .slice(0, 3).map(j => esc(j.nom)).join(' · ');
-  /* LES DOSSIERS RANGÉS PAR POSTE, AVEC LEUR PRIX : on choisit d'un coup d'œil, sans
-     ouvrir chaque fiche. Les onglets remplacent « précédent » et « passer ». */
-  const groupes = ['G', 'D', 'M', 'A'].map(po => {
-    const l = m.deck.map((y, i) => ({ y, i })).filter(z => z.y.poste === po);
-    if (!l.length) return '';
-    return `<div class="mgroupe"><span class="mpos">${esc(po)}</span>${l.map(({ y, i }) =>
-      `<button class="tri cran${cCranNiveau(y)}${i === m.idx ? ' on' : ''}" onclick="cVoirDossier(${i})">${esc(y.nom)} · ${y.prix ? esc(sous(y.prix)) : y.cle === 'pret' ? 'en prêt' : 'libre'}${cBlocages(y).length ? ' ⛔' : ''}</button>`).join('')}</div>`;
-  }).join('');
-  const legende = `<div class="mlegende"><span class="cran0">● change ton onze</span><span class="cran1">● au-dessus</span><span class="cran2">● au niveau</span><span class="cran3">● un cran sous</span><span class="cran4">● bien en dessous</span></div>`;
-  return `${dit}<div class="mgroupes">${groupes}</div>${legende}
-    <div class="hdr" style="margin-top:14px"><div class="t">${esc(x.nom)}</div>
-      <div class="m">${esc(cSousTitreDossier(x))}</div></div>
-    <div class="pills"><i class="pill foot">${esc(cMotNiveau(x))}</i><i class="pill neutre">${cTend(x).ico} ${esc(cTend(x).long)}</i>${!x.de && ['etranger', 'ds'].includes(x.cle) ? '<i class="pill vie">🧭 Autre pays : il lui faudra peut-être du temps</i>' : ''}${x.cle === 'centre'
-      ? `<i class="pill vie">Il sort de chez toi, et il est libre</i>` : ''}${x.cle === 'pret'
-      ? `<i class="pill vie">🔄 En prêt : tu ne paies que son salaire</i>` : ''}${x.cle === 'libre'
-      ? `<i class="pill vie">Aucune indemnité \u2014 mais il se paie sur le salaire</i>` : ''}${x.cle === 'ancien'
-      ? `<i class="pill vie">Il veut te suivre</i><i class="pill vie">un cinquième moins cher</i>` : ''}${x.cle === 'ds'
-      ? `<i class="pill vie">${x.profil === 'retour' ? "Il vient pour toi" : "Le profil que tu as demandé au directeur sportif"}</i>` : ''}</div>
-    <div class="sheet">
-      ${cSaisonCibleHTML(x)}
-      ${x.poste !== 'G' ? `<div><span class="l">Sa qualité</span><span class="v">${qualiteDe(x.nom).ico} ${qualiteDe(x.nom).nom}${vaDansStyle(x.nom, cStrat().s) ? ' · <b class="up">fait pour notre style</b>' : ''}</span></div>` : ''}
-      ${cContratDossierHTML(x)}
-      ${x.prix ? cValeurDossierHTML(x) : ''}
-      <div><span class="l">Ce qu'il coûte</span><span class="v money">${x.prix ? esc(sous(x.prix)) : x.cle === 'pret' ? "rien à l'achat" : 'libre'} · ${esc(sous(x.sal))} par an${x.demande ? ` <i class="sub">(au lieu de ${esc(sous(x.salAvant))})</i>` : ''}</span></div>
-      ${miens ? `<div><span class="l">À son poste, tu as</span><span class="v">${miens}</span></div>` : ''}
-    </div>
-    ${blo.length ? `<div class="lack">⛔ <b>${esc(blo[0])}</b>${blo.slice(1).map(b => ` ${esc(b)}`).join('')}
-      ${ventes.length ? `<span class="sub">Une de ces ventes suffit :</span>
-        <span class="mventes">${ventes.map(v => `<button class="mini" onclick="cVendre('${v.j.nom.replace(/'/g, "\\'")}')">Vendre ${esc(v.j.nom)} · + ${esc(sous(v.prix))}</button>`).join('')}</span>`
-        : `<span class="sub">Aucune vente ne suffirait : ce dossier n'est pas pour cet été.</span>`}
-      <span class="sub"><button class="lien" onclick="cAllerVendre('${x.poste}')">Voir ton effectif à ce poste →</button></span></div>` : ''}
-    ${x.nego ? `<p class="narr" style="border-left:3px solid var(--gold);padding-left:10px">🤝 ${esc(x.nego.t)}</p>` : ''}
-    ${x.demande ? `<p class="narr" style="border-left:3px solid var(--gold-dim);padding-left:10px">💬 <b>Il réclame ${esc(sous(x.sal))} par an</b> au lieu de ${esc(sous(x.salAvant))} avant de signer. À toi de voir.</p>` : ''}
-    ${x.negoSal ? `<p class="narr" style="border-left:3px solid var(--gold);padding-left:10px">🤝 ${esc(x.negoSal.t)}</p>` : ''}
-    ${x.demande ? `<div class="row" style="margin-top:10px">
-      <button class="opt" style="flex:1" onclick="cRepondreSalaire('moitie')"><span class="ico">✂️</span><span><b>Couper la poire en deux</b><span class="sub">${esc(sous(Math.round((x.sal + x.salAvant) / 2 * 1000) / 1000))} · il dit oui le plus souvent</span></span></button>
-      <button class="opt" style="flex:1" onclick="cRepondreSalaire('non')"><span class="ico">✋</span><span><b>Refuser la hausse</b><span class="sub">${esc(sous(x.salAvant))} · il peut partir</span></span></button>
-    </div>` : ''}
-    <div class="row" style="margin-top:10px">
-      ${!x.demande && !x.negoSal && x.cle !== 'centre' && x.cle !== 'pret' && x.sal > cSalMinDe(x) * 1.03 ? `<button class="opt" style="flex:1" onclick="cRepondreSalaire('baisse')"><span class="ico">📉</span><span><b>Proposer moins de salaire</b><span class="sub">${esc(sous(Math.max(cSalMinDe(x), Math.round(x.sal * .85 * 1000) / 1000)))} par an · il peut partir</span></span></button>` : ''}
-      ${x.prix && !x.nego ? `<button class="opt" style="flex:1" onclick="cProposerMoins()"><span class="ico">🤝</span><span><b>Négocier</b><span class="sub">${esc(sous(Math.round(x.prix * .8 * 1000) / 1000))} · il peut raccrocher</span></span></button>` : ''}
-      ${cSignerHTML(x, blo.length > 0)}
-    </div>${cJuinHTML(x) ? `<div class="row" style="margin-top:10px">${cJuinHTML(x)}</div>` : ''}`;
+  const blo = cBlocages(x), ventes = cVentesQuiSuffisent(x), po = POSTES.find(p => p.id === x.poste);
+  const miens = (S.equipe || []).filter(j => j.poste === x.poste).sort((a, b) => b.niv - a.niv).slice(0, FORMATION[x.poste] > 2 ? 2 : FORMATION[x.poste]).map(j => esc(j.nom)).join(', ');
+  const PO = ['G', 'D', 'M', 'A'], l = m.deck.map((y, i) => ({ y, i })).sort((a, b) => PO.indexOf(a.y.poste) - PO.indexOf(b.y.poste));
+  const gens = `<div class="gens">${l.map(({ y, i }) => `<button class="${i === m.idx ? 'on' : ''}" onclick="cVoirDossier(${i})">${esc(y.nom)}<small>${y.poste} · ${y.prix ? esc(sous(y.prix)) : y.cle === 'pret' ? 'prêt' : 'libre'}${cBlocages(y).length ? ' ⛔' : ''}</small></button>`).join('')}</div>`;
+  /* LA BANDE DORÉE : où ton recruteur situe le joueur, entre remplaçant et titulaire. Le trait
+     blanc est le dernier homme de ton onze à ce poste. Plus il est bon, plus elle est courte. */
+  const pos = v => clamp(50 + v * 4, 1, 99), c = cVu(x) - cMonOnze(x.poste), w = Math.max(.7, x.doute || 0), a = pos(c - w), b = pos(c + w);
+  const q = x.poste === 'G' ? null : qualiteDe(x.nom), s = cSaisonCible(x), prov = cProvenance(x), k = cContratDossier(x), jn = cJuinHTML(x);
+  const nego = [x.nego, x.demande && { t:`Il réclame ${sous(x.sal)} par an avant de signer, au lieu de ${sous(x.salAvant)}.` }, x.negoSal].filter(Boolean);
+  const baisse = !x.demande && !x.negoSal && x.cle !== 'centre' && x.cle !== 'pret' && x.sal > cSalMinDe(x) * 1.03;
+  const bt = [cPeutRevoir(x) ? `<button onclick="cRevoir()">Envoyer le recruteur<small>${C_VOYAGES - (m.voyages || 0)} voyage${C_VOYAGES - (m.voyages || 0) > 1 ? 's' : ''}, un autre peut signer</small></button>` : '',
+    x.prix && !x.nego ? `<button onclick="cProposerMoins()">Négocier le prix<small>${esc(sous(Math.round(x.prix * .8 * 1000) / 1000))}, il peut raccrocher</small></button>` : '',
+    baisse ? `<button onclick="cRepondreSalaire('baisse')">Baisser le salaire<small>${esc(sous(Math.max(cSalMinDe(x), Math.round(x.sal * .85 * 1000) / 1000)))}/an, il peut partir</small></button>` : '',
+    x.demande ? `<button onclick="cRepondreSalaire('moitie')">Couper en deux<small>${esc(sous(Math.round((x.sal + x.salAvant) / 2 * 1000) / 1000))}/an</small></button><button onclick="cRepondreSalaire('non')">Refuser la hausse<small>il peut partir</small></button>` : '', jn].filter(Boolean).join('');
+  return `${dit}${gens}
+    <div class="qui"><span class="nom">${esc(x.nom)}</span><span class="sub">${esc(po ? po.nom : x.poste)}, ${x.age} ans ${cTend(x).ico}<br>${esc(prov)}</span></div>
+    <div class="dou"><span class="z" style="left:${a}%;width:${Math.max(3, b - a)}%"></span><span class="m" style="left:50%"></span></div>
+    <div class="repdou"><span>remplaçant</span><span class="m" style="left:50%">ton onze</span><span class="f">titulaire</span></div>
+    <div class="dit">🔎 « ${esc(cMotRecruteur(x))} »${pers('recruteur').absent ? '' : ` <span class="sub">${esc(pers('recruteur').prenom)} ${'★'.repeat(cNivStaff('recruteur'))}</span>`}</div>
+    ${quatHTML([{ k:'Prix', v: x.prix ? esc(sous(x.prix)) : x.cle === 'pret' ? 'Un prêt' : 'Libre', s: x.prix ? cEcartPrix(x) : x.cle === 'libre' ? 'mais son salaire est haut' : '' },
+      { k:'Salaire', v:`${esc(sous(x.sal))}/an`, s: cTend(x).long }, k,
+      { k:"L'an passé", v:`${s.nb} matchs, ${virg(s.moy)}`, s:[s.buts && x.poste !== 'G' ? `⚽ ${s.buts}` : '', s.passes && x.poste !== 'G' ? `👟 ${s.passes}` : '', s.reserve ? 'en réserve' : s.tit ? '' : 'souvent remplaçant'].filter(Boolean).join(' · ') },
+      miens && { k:'À son poste', v:miens }, q && { k:'Sa qualité', v:`${q.ico} ${esc(maj1(q.nom))}`, s: vaDansStyle(x.nom, cStrat().s) ? '<span class="up">fait pour notre style</span>' : '' }])}
+    ${blo.length ? `<div class="lack">⛔ <b style="display:inline">${esc(blo.join(' '))}</b>${ventes.length ? `<span class="mventes">${ventes.map(v => `<button class="mini" onclick="cVendre('${v.j.nom.replace(/'/g, "\\'")}')">Vendre ${esc(v.j.nom)} · + ${esc(sous(v.prix))}</button>`).join('')}</span>`
+        : `<span class="sub">Aucune vente ne suffirait.</span>`}<button class="lien" onclick="cAllerVendre('${x.poste}')">Ton effectif à ce poste →</button></div>` : ''}
+    ${nego.length ? `<div class="dit">${nego.map(n => `<div>🤝 ${esc(n.t)}</div>`).join('')}</div>` : ''}
+    ${bt ? `<div class="deux">${bt}</div>` : ''}
+    ${cSignerHTML(x, blo.length > 0)}`;
+}
+/* D'où il vient, en quelques mots. */
+function cProvenance(x){
+  return x.cle === 'pret' ? `en prêt, ${x.de}` : x.cle === 'ancien' ? `${x.de}, il veut te suivre` : x.cle === 'centre' ? 'ton centre de formation'
+    : x.cle === 'libre' ? 'sans club' : x.cle === 'ds' ? (x.profil === 'retour' ? 'il avait gardé ton numéro' : 'le profil que tu as demandé')
+    : x.de ? `${x.de}${x.div && x.div !== (S.division || 1) ? ` (${abrDivision(x.div)})` : ''}` : "à l'étranger";
 }
 /* L'effectif complet, pour vendre. C'est là qu'il choisit qui part (demande du
    propriétaire sur la 1.0 : « c'est là que je choisis qui vendre »). On ne propose le
@@ -875,10 +699,9 @@ function cTrierVendre(cle){
 }
 /* La valeur marchande d'un dossier, et l'écart avec ce que son club demande : c'est ce
    que tu paies en plus (ou en moins) du marché, et c'est dit avant le clic. */
-function cValeurDossierHTML(x){
-  const v = cValeur(x.niv, x.age) * (x.fin == null ? 1 : cFacteurContrat(x.fin - S.annee + 1)), e = Math.round((x.prix / v - 1) * 100);
-  const mot = e >= 3 ? `on t'en demande ${e} % de plus` : e <= -3 ? `${-e} % en dessous du marché` : 'au prix du marché';
-  return `<div><span class="l">Valeur marchande</span><span class="v money">${esc(sous(v))} <i class="sub">— ${esc(mot)}</i></span></div>`;
+function cEcartPrix(x){
+  const v = cValeur(cVu(x), x.age) * (x.fin == null ? 1 : cFacteurContrat(x.fin - S.annee + 1)), e = Math.round((x.prix / v - 1) * 100);
+  return x.revu ? '' : e >= 3 ? `${e} % au-dessus du marché` : e <= -3 ? `${-e} % sous le marché` : 'au prix du marché';
 }
 /* L'aide du mercato : ce que la page affichait pour s'expliquer. */
 function cAideMercato(){
@@ -888,7 +711,10 @@ function cAideMercato(){
       "Sur un dossier, son club demande souvent plus que la valeur : c'est écrit sous la valeur.",
       `Vendu par toi, un joueur part à sa valeur, et le club garde un pourcentage : ${Math.round(cGardeVente() * 100)} % aujourd'hui, entre 5 et 15 % selon le club, le président et la direction. Tout le reste va dans ton budget de transferts.`,
       "Vendre un titulaire casse sa ligne — pas un remplaçant."] },
-    { t:"Les couleurs des dossiers", l:["Elles comparent le joueur à ton onze au même poste : vert, il change ton onze ; puis au-dessus, au niveau, un cran sous, bien en dessous."] },
+    { t:"La bande dorée", l:["Ce que ton recruteur croit : le joueur est quelque part dans la bande. À droite du trait blanc, il est meilleur que le dernier titulaire de ton onze à ce poste ; à gauche, il ne l'est pas.",
+      "Un bon recruteur se trompe moins, donc la bande est plus courte. Tu connais tes anciens joueurs, et presque tout de ceux du centre.",
+      "L'envoyer revoir un joueur raccourcit la bande. Trois voyages par mercato, et pendant ce temps un autre club peut signer.",
+      "Le prix suit ce que tout le monde croit, pas la vérité. Au bout de cinq matchs, tu sauras ce que tu as acheté."] },
     ...cAideContrats(),
     { t:"Les demandes des autres clubs", l:["Tu réponds avant de fermer le mercato. Sans réponse, c'est non."] },
     { t:"Ne rien faire", l:["C'est une décision aussi — mais on te la reprochera si le groupe ne tient pas."] },
@@ -906,17 +732,21 @@ function cVendreHTML(){
   const tuile = x => {
     const j = x.j;
     const peut = (S.equipe || []).filter(y => y.poste === j.poste).length > FORMATION[j.poste];
-    return tuileEffHTML(x, { poste: plat,
+    /* Une ligne par joueur : son nom, où il va, sa note, ce qu'il vaut. On touche pour le
+       vendre, le prolonger, le prêter. */
+    const der = !j.pret && (j.retraite || cReste(j) <= 1), ex = sansSaison(x);
+    return `<details class="jo" data-n="${esc(j.nom)}"><summary><span><b>${esc(j.nom)}</b> <i>${plat ? `${j.poste} · ` : ''}${j.age} ans ${cTend(j).ico}${j.retraite ? ' 🏁' : der ? ' ⏳' : ''}${x.blesse ? ' 🩼' : ''}${j.pret ? ' en prêt' : ''}</i></span>
+      <span class="no${ex ? ' ex' : ''}">${ex ? virg(x.prev.moy) : x.moy == null ? '' : virg(x.moy)}</span><strong>${t.cle === 'sal' ? esc(sous(x.sal)) : j.pret ? '' : esc(sous(x.val || 0))}</strong></summary><div class="lineup rangs">${tuileEffHTML(x, { ouvert:true, poste: plat,
       bas: j.pret ? `<span class="money">${esc(sous(x.sal))}/an</span><span class="sub">pas à vendre</span>` : `<span class="money"><b>${esc(sous(x.val || 0))}</b> · ${esc(sous(x.vente))} si tu le vends · ${esc(sous(x.sal))}/an</span>${peut
         ? `<button class="mini" onclick="cVendre('${j.nom.replace(/'/g, "\\'")}')">Vendre</button>`
-        : `<span class="sub">le onze</span>`}`, pied: cProlongerHTML(j) + cPreterHTML(j) });
+        : `<span class="sub">le onze</span>`}`, pied: cProlongerHTML(j) + cPreterHTML(j) })}</div></details>`;
   };
   const corps = plat
-    ? `<div class="lineup rangs">${l.slice().sort((a, b) => (t.v(b) - t.v(a)) * -triVendre.sens).map(tuile).join('')}</div>`
+    ? l.slice().sort((a, b) => (t.v(b) - t.v(a)) * -triVendre.sens).map(tuile).join('')
     : GROUPES.map(([po, nom, ico, k]) => {
         const j = l.filter(x => x.poste === po);
         return j.length ? `<div class="lineHead">${ico} ${esc(nom)}<span>${k ? esc(direLigne(k)) : ''}</span></div>
-          <div class="lineup rangs">${j.map(tuile).join('')}</div>` : '';
+          ${j.map(tuile).join('')}` : '';
       }).join('');
   const filtres = [null, 'G', 'D', 'M', 'A'].map(po => `<button class="tri${filtreVendre === po ? ' on' : ''}" onclick="cFiltrerVendre(${po ? `'${po}'` : 'null'})">${po ? ({ G:'Gardiens', D:'Défenseurs', M:'Milieux', A:'Attaquants' })[po] : 'Tous'}</button>`).join('');
   const tris = TRIS_VENDRE.map(c => `<button class="tri${triVendre.cle === c.cle ? ' on' : ''}" onclick="cTrierVendre('${c.cle}')">${
@@ -984,15 +814,10 @@ function ecranCMercato(){
   const libres = C_CAP_EFFECTIF - (S.equipe || []).length;
   const nDem = (m.demandes || []).length;
   const autres = (S.mercatoVu || []).filter(x => !x.centre && x.de !== S.club.nom && x.vers !== S.club.nom);
-  const bandeau = `<div class="mbandeau">
-      <span class="mcase"><i class="ml">Transferts</i><span>💰 <b class="money">${esc(sous(m.budget))}</b></span></span>
-      <span class="mcase mmasse"><i class="ml">Salaires</i><span>🧾 ${reste >= 0
-        ? `<b class="money">${esc(sous(reste))}</b><i class="sub"> dispo</i><i class="sub mtol">+ ${esc(sous(tolere))} en dépassant</i>`
-        : marge >= 0
-        ? `<b class="money" style="color:var(--amber)">${esc(sous(-reste))}</b><i class="sub"> au-dessus</i><i class="sub mtol">encore ${esc(sous(marge))} toléré</i>`
-        : `<b class="money" style="color:var(--red)">${esc(sous(-marge))}</b><i class="sub"> de trop</i><i class="sub mtol">au-delà de la limite</i>`}</span></span>
-      <span class="mcase"><i class="ml">Effectif</i><span>👥 <b>${(S.equipe || []).length}</b><i class="sub">/${C_CAP_EFFECTIF}</i></span></span>
-    </div>
+  const cs = (k, v, s, c) => `<span class="mcase"><i class="ml">${k}</i><span${c ? ` style="color:var(--${c})"` : ''}>${v}</span>${s ? `<i class="ml">${s}</i>` : ''}</span>`;
+  const bandeau = `<div class="mbandeau">${cs('Transferts', esc(sous(m.budget)))}${reste >= 0 ? cs('Salaires libres', esc(sous(reste)))
+      : marge >= 0 ? cs('Salaires', `+${esc(sous(-reste))}`, `encore ${esc(sous(marge))} toléré`, 'amber') : cs('Salaires', `+${esc(sous(-marge))}`, 'au-delà de la limite', 'red')}${cs('Effectif', `${(S.equipe || []).length}/${C_CAP_EFFECTIF}`)}</div>`;
+  const detail = `
     <details class="fold mdetail"><summary>Le détail du budget</summary>
       <div class="sheet" style="margin-top:6px">
         <div><span class="l">Budget de transfert</span><span class="v money">${esc(sous(m.budget))}${
@@ -1012,7 +837,7 @@ ${(() => { const f = S.finances; if (!f || f.club !== S.club.nom || !f.vu) retur
       </div></details>`;
   const ong = (id, t) => `<button class="${vue === id ? 'on' : ''}" onclick="cMercVue('${id}')">${t}</button>`;
   const onglets = `<div class="mvues">${ong('recruter', `Recruter <i>${m.deck.length}</i>`)}${
-    ong('vendre', `Vendre${nDem ? ` <i class="alerte">${nDem}</i>` : ''}`)}${ong('bouge', "Ce qui a bougé")}</div>`;
+    ong('vendre', `Vendre${nDem ? ` <i class="alerte">${nDem}</i>` : ''}`)}${ong('bouge', "Mouvements")}</div>`;
   let corps;
   if (vue === 'vendre') corps = `${nDem ? `<h3>On vient te les demander</h3>
       ${m.demandes.map((d, i) => d.pre ? cPreHTML(d, i) : cDemandeHTML(d, i)).join('')}` : ''}
@@ -1049,14 +874,13 @@ ${(() => { const f = S.finances; if (!f || f.club !== S.club.nom || !f.vu) retur
   const resume = [nIn ? `${nIn} recrue${nIn > 1 ? 's' : ''}` : '', nOut ? `${nOut} départ${nOut > 1 ? 's' : ''}` : '',
     `il te reste ${sous(m.budget)}`, nDem ? `${nDem} demande${nDem > 1 ? 's' : ''} sans réponse` : ''].filter(Boolean).join(' · ');
   return `<div class="card no-sticky">
-    <div class="step">Mercato ${m.hiver ? "d'hiver" : "d'été"} · ${esc(S.club.nom)}</div>
     ${bandeau}
     ${onglets}
     ${corps}
+    ${vue === 'bouge' ? detail : ''}
     <div class="mfin"><span class="sub">${esc(resume)}</span>
-      <button class="btn" onclick="cFermerMercato()">Fermer le mercato →</button></div>
-  </div>
-  ${classementHTML()}`;
+      <button class="btn ghost" onclick="cFermerMercato()">Fermer le mercato →</button></div>
+  </div>`;
 }
 
 /* ---------------- la fin du parcours ---------------- */
@@ -1074,19 +898,15 @@ ${(() => { const f = S.finances; if (!f || f.club !== S.club.nom || !f.vu) retur
 function ecranCPrepa(){
   const f = !!S.prepa;
   return `<div class="card">
-    <div class="step">Pr\u00e9paration \u00b7 \u00e9t\u00e9 ${S.annee} \u00b7 ${esc(S.club.nom)}</div>
     <div class="big-ico">${f ? esc((CPREPA.find(x => x.id === S.prepa.id) || {}).ico || '\u2705') : '\ud83c\udfd5\ufe0f'}</div>
     <h2>${f ? esc(S.prepa.nom) : "Six semaines avant la premi\u00e8re journ\u00e9e"}</h2>
-    <p class="narr">${f ? esc(S.prepaSuite || '')
-      : `Le groupe est au complet, le calendrier est tomb\u00e9, et personne n'a encore jou\u00e9. Ce que tu
-         fais de ces six semaines, tu le porteras jusqu'en mai.`}</p>
-    <div class="sit">${celSit('\ud83e\udec1', "Les jambes du groupe", cDireJambes(), 'jambes', null)}
-      ${celSit('\ud83c\udfcb\ufe0f', "La condition", cDireCondition(), 'condition', null)}</div>
+    ${f && S.prepaSuite ? `<p class="narr">${esc(S.prepaSuite)}</p>` : ''}
+    ${pucesHTML([{ ico:'🫁', mot:'les jambes', nom:'Les jambes', t:cDireJambes() }, { ico:'🏋️', mot:'la condition', nom:'La condition', t:cDireCondition() }])}
     ${cStaffHTML()}
     ${f ? `<div class="btn-row"><button class="btn ghost" onclick="ouvrirJournal()">\ud83d\udcd3 Le journal</button>
         <button class="btn" onclick="cFinirPrepa()">La premi\u00e8re journ\u00e9e \u2192</button></div>`
       : `<h3>Ce que tu fais de l'\u00e9t\u00e9</h3>
-        ${CPREPA.map(x => optHTML(x.ico, x.nom, x.sous, x.dits, `cChoisirPrepa('${x.id}')`)).join('')}`}
+        ${CPREPA.map(x => optHTML(x.ico, x.nom, null, x.dits, `cChoisirPrepa('${x.id}')`)).join('')}`}
   </div>`;
 }
 
@@ -1096,22 +916,16 @@ function ecranCPrepa(){
 function cStaffHTML(){
   const env = cEnveloppeStaff(), libre = Math.round((env - cMasseStaff()) * 100) / 100;
   const manque = (id, k) => Math.round((cSalStaff(id, k) - cSalStaff(id) - libre) * 100) / 100;
-  return `<h3>Ton staff</h3>
-    <p class="sub">${esc(sous(env))} par an, payés par le club. ${libre > .004 ? `<b>Il reste ${esc(sous(libre))}.</b>` : 'Tout est engagé.'}</p>
-    ${S.staffNote ? `<p class="narr" style="border-left:3px solid var(--gold);padding-left:10px">${esc(S.staffNote)}</p>` : ''}
-    ${C_STAFF.map(c => { const n = cNivStaff(c.id), p = pers(c.id), haut = n < C_STAFF_MAX && !cAGrandi(c.id), ok = haut && cPeutStaff(c.id, n + 1);
-      return `<div class="mvts staff"><div class="in"><span class="i">${esc(c.ico)}</span>
-      <span><b>${esc(p.nom)}</b> <span class="etoiles">${cEtoiles(n)}</span><br>
-        <i>${esc(maj1(c.role))} : ${esc(cQuoiStaff(c, n))}${p.absent || p.lien < G_SUIT ? ` · ${esc(p.absent ? 'absent' : gMotLien(p))}` : ''}</i></span>
-      <span style="grid-column:2">${ok ? `<button class="btn mini" style="margin:0" onclick="cMonterStaff('${c.id}')">⬆️ ${esc(sous(cSalStaff(c.id, n + 1)))} · ${esc(cQuoiStaff(c, n + 1))}</button>`
-        : n >= C_STAFF_MAX || cAGrandi(c.id) ? '' : `<i>⬆️ il manque ${esc(sous(manque(c.id, n + 1)))}</i>`}
-        <details class="fold"><summary>Quelqu'un d'autre</summary>
+  return `<h3>Ton staff, payé par le club ${libre > .004 ? `<b class="up">· il reste ${esc(sous(libre))}</b>` : '· tout est engagé'}</h3>
+    ${S.staffNote ? `<div class="dit">${esc(S.staffNote)}</div>` : ''}
+    <div class="lgs">${C_STAFF.map(c => { const n = cNivStaff(c.id), p = pers(c.id), haut = n < C_STAFF_MAX && !cAGrandi(c.id), ok = haut && cPeutStaff(c.id, n + 1);
+      return `<div class="lg staff"><details><summary><span>${esc(c.ico)} <b>${esc(p.nom)}</b> <span class="etoiles">${cEtoiles(n)}</span><br><i>${esc(maj1(c.role))} : ${esc(cQuoiStaff(c, n))}${p.absent || p.lien < G_SUIT ? ` · ${esc(p.absent ? 'absent' : gMotLien(p))}` : ''}</i></span></summary>
           <p class="sub">${esc(p.prenom)} s'en irait, là ${esc(gAns(p))}, et les autres s'en souviendraient.</p>
           ${c.niv.map((nom, i) => { const k = i + 1; if (k === n) return '';
             return `<div class="rang-staff"><span><span class="etoiles">${cEtoiles(k)}</span> ${esc(nom)}<br><i>${esc(sous(cSalStaff(c.id, k)))} par an</i></span>${
-              cPeutStaff(c.id, k) ? `<button class="btn ghost mini" style="margin:0" onclick="cRemplacerStaff('${c.id}',${k})">Le prendre</button>`
-                : `<i class="non">il manque<br>${esc(sous(manque(c.id, k)))}</i>`}</div>`; }).join('')}
-        </details></span></div></div>`; }).join('')}`;
+              cPeutStaff(c.id, k) ? `<button class="btn ghost mini" onclick="cRemplacerStaff('${c.id}',${k})">Le prendre</button>`
+                : `<i class="non">il manque<br>${esc(sous(manque(c.id, k)))}</i>`}</div>`; }).join('')}</details>
+        ${ok ? `<button class="btn mini" title="${esc(cQuoiStaff(c, n + 1))}" onclick="cMonterStaff('${c.id}')">⬆️ ${esc(sous(cSalStaff(c.id, n + 1)))}</button>` : haut ? `<i class="non">⬆️ il manque<br>${esc(sous(manque(c.id, n + 1)))}</i>` : ''}</div>`; }).join('')}</div>`;
 }
 /* ========== LA BOUTIQUE, À L'ÉCRAN ==========
    Un seul bloc, deux endroits : la trêve d'hiver et l'écran de la vie en juin. Il
@@ -1148,22 +962,18 @@ function ecranCTreve(){
   const cl = classementTrie();
   const pos = cl.findIndex(e => e.nom === S.club.nom) + 1;
   return `<div class="card no-sticky">
-    <div class="step">Trêve d'hiver · ${S.journee}ᵉ journée sur ${JOURNEES} · ${esc(S.club.nom)}</div>
     ${cVieBandeau(S.avance || 0, "Versé à la trêve")}
     <div class="big-ico">${fait ? '📋' : '❄️'}</div>
     <h2>${fait ? esc(t.fait.nom) : "Quinze jours"}</h2>
-    <p class="narr">${fait ? esc(t.suite)
-      : `Le championnat s'arrête. ${pos}ᵉ à la mi-saison, et quinze jours devant toi que
-         personne ne te prendra.`}</p>
+    ${fait ? `<p class="narr">${esc(t.suite)}</p>` : ''}
     <div class="stats">
       <div><div class="v">${pos}ᵉ</div><div class="k">à la trêve</div></div>
       <div><div class="v">${S.stats.v}-${S.stats.n}-${S.stats.d}</div><div class="k">v-n-d</div></div>
       <div><div class="v">${S.stats.bp}:${S.stats.bc}</div><div class="k">buts</div></div>
     </div>
-    <div class="sit">${celSit('🫁', "Les jambes du groupe", cDireJambes(), 'fit', null)}
-      ${celSit('🏋️', "La condition", cDireCondition(), 'cond', null)}</div>
+    ${pucesHTML([{ ico:'🫁', mot:'les jambes', nom:'Les jambes', t:cDireJambes() }, { ico:'🏋️', mot:'la condition', nom:'La condition', t:cDireCondition() }])}
     ${fait ? '' : `<h3>Ce que tu fais de la trêve</h3>
-      ${CTREVE.map(x => optHTML(x.ico, x.nom, x.sub, x.dit, `cChoisirTreve('${x.id}')`, cDireLasse(`treve/${x.id}`))).join('')}`}
+      ${CTREVE.map(x => optHTML(x.ico, x.nom, null, x.dit, `cChoisirTreve('${x.id}')`)).join('')}`}
     ${t.suiteAchat ? `<p class="narr" style="border-left:3px solid var(--gold);padding-left:10px">${esc(t.suiteAchat)}</p>` : ''}
     ${cBoutiqueHTML()}
     ${fait ? `<div class="btn-row"><button class="btn ghost" onclick="ouvrirJournal()">📓 Le journal</button>
@@ -1175,22 +985,18 @@ function ecranCVie(){
   const fait = !!v.fait;
   const primes = v.primes || [];
   return `<div class="card no-sticky">
-    <div class="step">Été ${S.annee} · ${S.moi.age} ans · en dehors du terrain</div>
     ${cVieBandeau(v.gagne || 0, "Cette saison")}
     <div class="big-ico">${fait ? '🤝' : '🏡'}</div>
     <h2>${fait ? esc(v.fait.nom) : "Ce que tu fais de tout ça"}</h2>
-    <p class="narr">${fait ? esc(v.suite)
-      : "Six semaines sans match, un compte qui a grossi, et des gens qui ont déménagé pour toi sans rien demander."}</p>
-    ${primes.length ? `<p class="sub">Dont les primes : ${esc(primes.join(', '))}.</p>` : ''}
-    <div class="sit">${celSit('🏡', "Les tiens", direProches(), 'proches',
-      "C'est ce qu'un vestiaire te coûte, et ce que personne ne te rend à ta place.")}</div>
+    ${fait ? `<p class="narr">${esc(v.suite)}</p>` : ''}
+    <div class="dit">🏡 ${esc(direProches())}${primes.length ? `<br>💶 Tes primes : ${esc(primes.join(', '))}.` : ''}</div>
     ${gensEteHTML()}
     ${v.suiteAchat ? `<p class="narr" style="border-left:3px solid var(--gold);padding-left:10px">${esc(v.suiteAchat)}</p>` : ''}
     ${fait ? `${cBoutiqueHTML()}
         <div class="btn-row"><button class="btn ghost" onclick="ouvrirJournal()">📓 Le journal</button>
         <button class="btn" onclick="cFinirVie()">La saison qui vient →</button></div>`
       : `<h3>Et cette année</h3>
-        ${CVIE_CHOIX.map(c => optHTML(c.ico, c.nom, c.sub,
+        ${CVIE_CHOIX.map(c => optHTML(c.ico, c.nom, null,
           CPART_VIE[c.id] ? ditAvecPrix(c.dit, prixVie(CPART_VIE[c.id], S.salaire).q) : c.dit,
           `cChoisirVie('${c.id}')`,
           cDireLasse(`vie/${c.id}`))).join('')}

@@ -259,13 +259,11 @@ function cSeBattre(x){
 }
 /* Les boutons pour le faire signer : un seul d'ordinaire, deux quand il demande sa place. */
 function cSignerHTML(x, bloque){
-  if (bloque || x.demande || !cVeutPlace(x)) return `<button class="opt" style="flex:1" onclick="cRecruter()" ${bloque ? 'disabled' : ''}><span class="ico">✍️</span><span><b>${x.demande ? 'Accepter et signer' : x.cle === 'pret' ? 'Le prendre en prêt' : 'Recruter'}</b>${bloque ? `<span class="sub">bloqué : voir ci-dessus</span>` : ''}</span></button>`;
+  if (bloque || x.demande || !cVeutPlace(x)) return `<button class="btn" onclick="cRecruter()" ${bloque ? 'disabled style="opacity:.45"' : ''}>${x.demande ? 'Accepter et signer' : x.cle === 'pret' ? 'Le prendre en prêt' : 'Recruter'}</button>`;
   const non = cPourquoiPasTitulaire(), qui = cPlacePrise(x.poste), cher = ct3(x.sal * CT_BATTRE), trop = cMasse() + cher > cPlafondDur();
-  return `</div><p class="narr" style="margin:12px 0 0">« Je viens pour jouer, ou pour m'asseoir ? »</p><div class="row" style="margin-top:8px">
-    <button class="opt" style="flex:1" onclick="cRecruter('titulaire')" ${non ? 'disabled' : ''}><span class="ico">🤝</span><span><b>« Tu seras titulaire »</b><span class="sub">${
-      non ? esc(non) : `${esc(sous(x.sal))} par an · c'est ta parole${qui ? `, et ${esc(qui)} l'apprendra` : ''}`}</span></span></button>
-    <button class="opt" style="flex:1" onclick="cRecruter('place')" ${trop ? 'disabled' : ''}><span class="ico">⚔️</span><span><b>« Tu te battras pour ta place »</b><span class="sub">${
-      trop ? 'la masse salariale ne le permet pas' : `${esc(sous(cher))} par an · ${x.cle === 'ancien' ? 'il te suit quand même' : 'il peut dire non'}`}</span></span></button>`;
+  return `<h3>« Je viens pour jouer, ou pour m'asseoir ? »</h3><div class="deux">
+    <button onclick="cRecruter('titulaire')" ${non ? 'disabled' : ''}>« Tu seras titulaire »<small>${non ? esc(non) : `${esc(sous(x.sal))}/an${qui ? `, et ${esc(qui)} l'apprendra` : ''}`}</small></button>
+    <button onclick="cRecruter('place')" ${trop ? 'disabled' : ''}>« Gagne ta place »<small>${trop ? 'trop de salaires' : `${esc(sous(cher))}/an, ${x.cle === 'ancien' ? 'il te suit quand même' : 'il peut dire non'}`}</small></button></div>`;
 }
 
 /* ---------------- ses marques ---------------- */
@@ -332,19 +330,16 @@ function cFinsHTML(){
   return `${fin}<div class="sub" style="margin:0 0 8px">⏳ <b>${l.length > 1 ? `${l.length} contrats finissent` : 'Un contrat finit'} en ${cMotFinContrat(S.annee)}</b>, et ${l.length > 1 ? 'ils peuvent' : 'il peut'} partir libre${l.length > 1 ? 's' : ''} :${g}</div>`;
 }
 /* Sur un dossier : le contrat qu'il a, et celui qu'il signerait. */
-function cContratDossierHTML(x){
-  if (x.cle === 'pret') return `<div><span class="l">Le prêt</span><span class="v">jusqu'en juin, puis il rentre à ${esc(x.de)}</span></div>`;
-  const ans = cDuree(x) + (S.marche && S.marche.hiver ? .5 : 0), toi = `${Math.floor(ans)} an${ans >= 2 ? 's' : ''}${ans % 1 ? ' et demi' : ''}`;
-  const r = x.fin == null ? null : x.fin - S.annee + 1, f = r == null ? 1 : cFacteurContrat(r);
-  return `${r == null ? '' : `<div><span class="l">Son contrat</span><span class="v">${esc(cMotReste(r))} (${cMotFinContrat(x.fin)})${
-    f < 1 ? ` <i class="sub">— ${Math.round((1 - f) * 100)} % de moins sur sa valeur</i>` : ''}</span></div>`}
-    <div><span class="l">Avec toi</span><span class="v">il signerait pour ${toi}, jusqu'en ${cMotFinContrat(S.annee + cDuree(x) - (S.marche && S.marche.hiver ? 0 : 1))}</span></div>`;
+/* « 3 ans, juin 2021 » : ce qu'il signerait, et ce qu'il lui reste ailleurs. */
+function cContratDossier(x){
+  if (x.cle === 'pret') return { k:'Le prêt', v:"Jusqu'en juin", s:`puis il rentre à ${esc(x.de)}` };
+  const h = S.marche && S.marche.hiver, ans = cDuree(x) + (h ? .5 : 0), r = x.fin == null ? null : x.fin - S.annee + 1;
+  return { k:'Avec toi', v:`${Math.floor(ans)} an${ans >= 2 ? 's' : ''}${ans % 1 ? ' et demi' : ''}`, s: r == null ? '' : `chez lui, ${esc(cMotReste(r))}` };
 }
 function cJuinHTML(x){
   if (!x.finit || x.demande) return '';
   const non = cPourquoiPasPre(x);
-  return `<button class="opt" style="flex:1" onclick="cSignerJuin()" ${non ? 'disabled' : ''}><span class="ico">📆</span><span><b>Le faire signer pour juin</b><span class="sub">${
-    non ? esc(non) : `aucune indemnité · ${esc(sous(ct3(x.sal * CT_PRE_SAL)))} par an · il peut dire non`}</span></span></button>`;
+  return `<button onclick="cSignerJuin()" ${non ? 'disabled' : ''}>Le faire signer pour juin<small>${non ? esc(non) : `gratuit, ${esc(sous(ct3(x.sal * CT_PRE_SAL)))}/an, il peut dire non`}</small></button>`;
 }
 function cPreHTML(d, i){
   const j = cJoueur(d.nom); if (!j) return '';

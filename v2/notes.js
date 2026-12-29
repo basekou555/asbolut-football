@@ -297,6 +297,5 @@ function saisonActHTML(){
   const l = Object.keys(a).filter(k => (ACT[k] || DIT[k]) && a[k][1] >= 5)
     .sort((x, y) => poids(y) - poids(x)).slice(0, 5)
     .map(k => (DIT[k] || ACT[k].t)(a[k][0], a[k][1]));
-  return l.length ? `<div class="bloc"><span class="i">📊</span><div><h4>Ta saison sur le terrain</h4>
-    <p class="narr" style="margin:0">${l.map(esc).join(' · ')}.</p></div></div>` : '';
+  return l.length ? `<b>Ta saison sur le terrain.</b> ${l.map(esc).join(', ')}.` : '';
 }

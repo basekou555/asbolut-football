@@ -142,6 +142,7 @@ function partiesHTML(){
     ${l.map(carte).join('')}
     <div class="btn-row">${place ? '<button class="btn" onclick="nouvellePartieACote()">Nouvelle partie</button>' : ''}
       ${S ? `<button class="btn ghost" onclick="fermerParties()">Revenir</button>` : ''}</div>
+    ${['coach', 'joueur'].map(m => livreHTML(m).replace('Le livre des records', `Records ${m === 'coach' ? 'entraîneur·euse' : 'joueur·euse'}`)).join('')}
     ${place || PARTIES_MSG ? '' : `<p class="sub">Six parties au plus : efface-en une pour en commencer une autre.</p>`}
   </div>`;
 }

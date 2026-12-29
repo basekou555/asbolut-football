@@ -5436,6 +5436,44 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     n'a pas bougé. Blessés du coach en vraie partie : 2,3 contre 1,9, parce qu'un petit club a un petit kiné.
   - Vérifié : score = film, notes et onze annoncés justes, 0 texte cassé, sauvegardes reprises. Aucune migration.
   - **Limite** : l'analyste conseille de préparer samedi neuf semaines sur dix ; le suivre toujours épuise l'équipe.
+- **ON VOIT D'ABORD, ON LIT SEULEMENT SI ON TOUCHE** (le propriétaire, 29/12/2026, sur les maquettes : « j'aime
+  trop la nouvelle DA… franchement, je vois aucun retour sur les pages »). Les composants sont dans **`v2/da.js`**,
+  communs aux deux modes : l'affiche du match, les jauges à cinq crans, le curseur du rapport de force, les puces
+  (une icône et une flèche ; on touche pour lire), les tuiles à deux colonnes, les cases, la ligne du match (nos
+  moments au-dessus, les leurs en dessous), la barre du bas qui ouvre l'adversaire, l'effectif, la situation.
+  - **La règle pour tout écran nouveau** : une seule chose en grand, les choix visibles sans défiler, chaque choix dit
+    ce qu'il rapporte (bleu) et ce qu'il coûte (rouge). Le reste est une puce, un volet, ou va dans le « ? ».
+    Une icône seule ne se devine pas : une puce sans flèche ni nombre porte un mot (`motPuce()`).
+  - **Mesuré** à 390 px, avant puis après : semaine du coach 1 649 px et 197 mots → **870 et 89** ; résultat 1 329 et 205 →
+    **moins d'un écran et 60** ; bilan 2 187 et 297 → 895 et 83 ; mercato 1 863 et 250 → 1 120 et 190 ; semaine du
+    joueur·euse 1 653 et 229 → **moins d'un écran et 77**. L'onglet Vendre est à une ligne par joueur (on touche pour vendre,
+    prolonger, prêter).
+- **LE DOUTE SUR LES RECRUES** (même jour : « le doute sur les recrues, je suis d'accord »). Mode entraîneur·euse, dans
+  `coach.js` (« LE DOUTE »). Un dossier porte `vu` et `doute` : une bande dorée entre **remplaçant** et **titulaire** (ses
+  mots), avec un trait au niveau de ton onze. Le joueur est toujours dans la bande. Elle est courte avec un bon
+  recruteur (± 8 points à ★, ± 5 à ★★★), nulle pour un ancien joueur à toi, petite pour un gamin du centre. Prix et salaire
+  suivent `vu` : une bonne affaire existe, un flop aussi. « Envoyer le recruteur » (trois voyages) raccourcit la bande des deux tiers ;
+  pendant ce temps, un autre signe (25 fois sur 159). Au bout de cinq matchs, le verdict tombe si l'écart est d'au moins deux points.
+  Mesuré : 816 dossiers, **0 hors de la bande**, écart médian 2,2 points.
+- **LES DERBYS ET LES RIVAUX** (« ça j'aime bien ») : **`v2/rivaux.js`**. Le vrai derby (`DERBYS`) compte double pour le stade et le
+  club ou le président ; un club sans derby a **un rival**, le club de sa taille, toujours le même, et on tient les comptes
+  (`S.duels`) ; l'homme qui a pris ta place, ou ton ancien adjoint ; ton ancien club. L'affiche devient rouge avant le choix. Trois
+  arrêts : les supporters aux grilles, la question au joueur·euse, « tu fêteras, si tu marques ? ». Mesuré avant d'ajouter le rival :
+  6 matchs spéciaux en 1 025 semaines ; après, **3 par saison**.
+- **LE LIVRE DES RECORDS, SUR TOUTES SES PARTIES** (« basé sur toutes les expériences de jeu qu'on a eues ») :
+  **`v2/records.js`**, clé `ac2-records`, hors sauvegarde. Il relit une fois le journal des parties existantes, puis juge chaque saison
+  au bilan : un bandeau pour le premier record battu, une ligne pour les suivants, et ceux ratés de peu. Effacer une partie
+  n'efface pas ses records. Le livre entier est dans 📁 et sous le bilan.
+- **LES GENS AUTOUR DU JOUEUR·EUSE DONNENT LEUR AVIS** (« au cours de la saison, on le voit un peu moins ») : `avisProches()` dans
+  `gens.js`. L'adjoint du club, puis ceux qu'on paie (préparateur, kiné, mental, analyste) et les tiens : chacun a sa raison,
+  son icône est sur la séance qu'il choisirait, et ils se contredisent. Ce qu'ils ont évité ou rendu s'écrit après le match
+  (`gensApport()`) et au bilan.
+- **Mesuré sur l'ensemble**, contre la version en ligne : coach autour de **1,0 point par match des deux côtés** (130 parcours chacun, écart de 0,03 au plus pour une marge de ± 0,03),
+  joueur·euse 26 matchs par saison contre 24, notes 6,25 contre 6,23 : l'équilibre ne bouge pas. Score = film, 0 texte cassé, 0 page
+  qui déborde sur dix saisons ; sauvegardes de la version en ligne reprises, y compris en plein match. Aucune migration.
+- **Refusés, à ne pas reproposer** : devenir sélectionneur, le jour des jeunes. **Les idées de Football Manager deviennent des arrêts**, pas
+  des réglages permanents (« prendre les quatre points et regarder comment on peut s'en inspirer pour créer des arrêts ») : la
+  liste lui est proposée, rien n'est codé.
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).

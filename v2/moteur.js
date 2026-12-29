@@ -1349,17 +1349,17 @@ function niveauCoach(){
    c'est que ce qu'on gagne avec soit un peu moins important que pour le reste. » */
 const SEMAINES = [
   { id:'tech', ico:'⚽', nom:"Rester après l'entraînement", sub:"Frappes, centres, gestes répétés.",
-    axe:'tech', fit:-8, rende:1, dit:[{c:'risk',t:"🫁 samedi : lourd"},{c:'foot',t:"⚡ technique : les faits de match"},{c:'vie',t:"🏡 tu rentres tard"}] },
+    axe:'tech', fit:-8, rende:1, court:"La technique", bas:"⚡ mieux jouer les actions", pips:2 },
   { id:'phys', ico:'💪', nom:"La salle et les sprints", sub:"Le programme du préparateur. Violent.",
-    axe:'phys', fit:-11, rende:1.15, dit:[{c:'risk',t:"🫁 samedi : fatigué"},{c:'foot',t:"💪 récupérer vite, se blesser moins"}] },
+    axe:'phys', fit:-11, rende:1.15, court:"La salle", bas:"💪 récupérer, moins casser", pips:3 },
   { id:'ment', ico:'🧠', nom:"La vidéo et le calme", sub:"Tes matchs revus, et du silence.",
-    axe:'ment', fit:-7, rende:.85, dit:[{c:'foot',t:"🛡️ mental : encaisser"},{c:'vie',t:"🏡 du temps chez toi"}] },
+    axe:'ment', fit:-7, rende:.85, court:"Vidéo et calme", bas:"🛡️ encaisser", pips:2 },
   { id:'spec', ico:'🎯', nom:"Le travail de ton poste", sub:"Une heure seul avec l'adjoint.",
-    axe:'spec', fit:-8, rende:1, dit:[{c:'foot',t:"🎽 ta place dans le onze"},{c:'risk',t:"🫁 une heure de plus"}] },
+    axe:'spec', fit:-8, rende:1, court:"Ton poste", bas:"🎽 ta place dans le onze", pips:2 },
   { id:'normale', ico:'🔁', nom:"La semaine normale", sub:"Ce que le coach demande, pas plus.",
-    axe:null, fit:-2, dit:[{c:'neutre',t:"↔️ un peu de tout"}] },
+    axe:null, fit:-2, court:"Semaine normale", bas:"un peu de tout", pips:1 },
   { id:'repos', ico:'🛌', nom:"Lever le pied", sub:"Le corps tire. Tu écoutes.",
-    axe:null, fit:8, dit:[{c:'foot',t:"🫁 samedi : frais"},{c:'vie',t:"🏡 deux jours avec les tiens"}] },
+    axe:null, fit:8, court:"Lever le pied", bas:"frais samedi", pips:0 },
 ];
 /* CE QUE LE PHYSIQUE FAIT, ET IL FAIT TROIS CHOSES (le propriétaire, 30/09/2026 :
    « le physique joue sur la capacité à se blesser, et sur la **vitesse de
@@ -2099,6 +2099,7 @@ function appliquer(o){
     else bougerAxe(k, v);
   });
   if (o.fit) S.etats.fraicheur = clampFr(S.etats.fraicheur + o.fit);
+  if (o.celebre) S.celebre = o.celebre;
   if (o.corps) S.etats.corps = clamp(S.etats.corps + o.corps, 0, 100);
   /* ---- ce que les douze familles nouvelles ont demandé en plus (30/09/2026) ----
      Chaque clé est une porte, comme `liens` ou `axes` : l'option est une donnée,
@@ -4044,7 +4045,8 @@ function choisirMoment(i){
     + poidsFace(f, o, idx)
     /* Suivre le plan : ce que tu en as compris, puis s'il était juste. */
     + (o.plan && m.plan ? (PLAN_CLARTE[m.plan.clarte] || 0) + (m.plan.bon ? .08 : -.08) : 0);
-  const reussi = Math.random() < clamp(o.p + bonus, .05, .95);
+  const tireF = Math.random(), reussi = tireF < clamp(o.p + bonus, .05, .95);
+  if (reussi && gLa('video') && tireF >= clamp(o.p + bonus - .06, .05, .95)) gensApport('video', 1, m, `« ${o.l} » : vous l'aviez regardé ensemble cette semaine.`);
   const r = reussi ? o.ok : o.ko;
   /* « Tu sors à l'heure de jeu » et « tu joues les quatre-vingt-dix » étaient des
      phrases : le compteur de minutes du mercredi, tiré avant le fait, disait souvent
@@ -4270,7 +4272,10 @@ function finirMatch(){
        soin de la trêve d'hiver tient jusqu'en juin. Les deux se multiplient au tirage
        entier, pas à un seul de ses termes : ce qu'on achète, c'est le risque. */
     const soin = [1, .66, .55, .46][nivActif('kine')] * (S.treveSoin ? .85 : 1);
-    if (Math.random() < (risqueBase + risqueIschios + risqueVide + risqueDette + (S.avis && !mer ? .16 : 0)) * soin){
+    const risque = risqueBase + risqueIschios + risqueVide + risqueDette + (S.avis && !mer ? .16 : 0), tirage = Math.random();
+    // sans ton kiné, c'était pour ce soir : on le dit
+    if (tirage >= risque * soin && tirage < risque && nivActif('kine')) gensApport('kine', 1, m, "Ta cuisse allait lâcher. Il l'avait vue venir dès lundi.");
+    if (tirage < risque * soin){
       m.blessure = ri(1, 5);
       S.etats.corps = clamp(S.etats.corps - 1.5, 0, 100);
       m.pourquoi = risqueDette >= Math.max(risqueBase, risqueIschios, risqueVide)
@@ -4373,7 +4378,7 @@ function finirMatch(){
      d'abord : `m.mvt` est ce que l'écran de résultat affiche, or `apresMatch()`
      tourne **après** cet écran. Le joueur n'aurait donc jamais vu une promesse se
      tenir ou se retourner contre lui — une conséquence invisible n'existe pas. */
-  if (!mer){ reglerPromesses(m); gensMatch(m, (up, mot) => m.mvt.push({ k:'gens', up, mot })); }
+  if (!mer){ reglerPromesses(m); reglerFeu(m, res, (k, up, mot) => m.mvt.push({ k, up, mot })); gensMatch(m, (up, mot) => m.mvt.push({ k:'gens', up, mot })); }
   if (m.blessure) m.mvt.push({ k:'blessure', up:false,
     mot:`${m.pourquoi || ''} ${m.blessure} journée${m.blessure > 1 ? 's' : ''} d'absence.`.trim() });
   if (m.suspendu) m.mvt.push({ k:'suspension', up:false, mot:`Suspendu ${m.suspendu} match${m.suspendu > 1 ? 's' : ''}.` });
@@ -4756,7 +4761,8 @@ function apresMatch(){
     * [1, 1.5, 1.9, 2.3][nivActif('mental')];
   const plafondTete = S.moi.pic.ment - BORNE_TETE;
   if (repare > 0 && S.moi.base.ment < plafondTete - .2)
-    bougerAxe('ment', Math.min(repare, plafondTete - S.moi.base.ment));
+  { const n = [1, 1.5, 1.9, 2.3][nivActif('mental')], v = Math.min(repare, plafondTete - S.moi.base.ment);
+    if (n > 1) gensApport('mental', v * (1 - 1 / n)); bougerAxe('ment', v); }
   // le corps revient vers ce que l'âge permet : c'est ça qui empêche la spirale
   // la piqûre a un prix, et c'est celui-là : le corps ne remonte plus cette saison
   if (!S.piqure) S.etats.corps = clamp(S.etats.corps + (cibleCorpsSoigne() - S.etats.corps) * .05, 0, 100);
@@ -4769,6 +4775,8 @@ function apresMatch(){
      récupère une fois et demie plus vite qu'à 50, et deux tiers moins vite à 30.
      C'est la seule contrepartie de la séance la plus chère du jeu, et elle est
      neutre à 50 : qui ne travaille jamais le physique ne voit aucune différence. */
+  { const n = [1, 1.14, 1.22, 1.3][nivActif('prepa')];
+    if (n > 1) gensApport('prepa', 9.6 * recupPhys() * (1 - 1 / n)); }
   S.etats.fraicheur = clampFr(S.etats.fraicheur
     + (S.etats.blessure ? 14 : 9.6) * recupPhys()
       * (1 - Math.max(0, 88 - S.etats.corps) * .002));
@@ -5681,7 +5689,7 @@ function vieillir(){
   c.pays = c.pays || [];
   if (!c.pays.includes(S.pays || 'FR')) c.pays.push(S.pays || 'FR');
   c.annees.push({ annee:S.annee, club:S.club.nom, pays:S.pays || 'FR', pos, matchs:S.stats.matchs,
-    buts:S.stats.buts, note: S.bilan ? S.bilan.note : null, niveau: Math.round(niveau()),
+    buts:S.stats.buts, passes:S.stats.passes, note: S.bilan ? S.bilan.note : null, niveau: Math.round(niveau()),
     div: S.bilan ? S.bilan.division : 1, montee: !!(S.bilan && S.bilan.montee),
     descente: !!(S.bilan && S.bilan.descente),
     coupe: !!(S.coupe && S.coupe.gagnee), euro: !!(S.euro && S.euro.gagnee) });
