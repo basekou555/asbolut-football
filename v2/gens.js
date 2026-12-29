@@ -40,12 +40,15 @@ const G_META = {
     agentPro: { m:"agent", seul:true },
   },
   coach: {
-    adjoint:   { m:"adjoint", perd:"🧢 ses conseils sur le onze et les chantiers", ou:"un autre banc",
+    adjoint:   { m:"adjoint", perd:"🧢 tes choix en match passent moins bien", ou:"un autre banc",
       veut:["du ballon tous les jours, pour tout le monde", "qu'on parle davantage et qu'on coure moins"], do:{ ligne:2.6 }, dit:"✊ les trois lignes se rapprochent" },
     prepaPhys: { m:"préparateur physique", perd:"🫁 le groupe récupère moins vite", ou:"la fédération",
       appel:"La fédération lui propose de préparer la sélection. On n'y pense pas à deux fois.",
       veut:["couper deux séances par semaine", "que personne ne s'entraîne le lundi ni le mardi"], do:{ fit:9 }, dit:"🫁 des jambes pour tout le groupe" },
-    analyste:  { m:"analyste vidéo", perd:"🎯 tes choix en match réussissent moins", ou:"un grand club",
+    kine:      { m:"kiné", perd:"🩹 plus de blessés, et plus longtemps", ou:"un club de rugby",
+      appel:"Un club de rugby lui confie toute son infirmerie. Là-bas, au moins, on ne s'ennuie pas.",
+      veut:["que personne ne joue deux matchs dans la semaine", "que l'infirmerie passe avant l'entraînement"], do:{ fit:5 }, dit:"🫁 des corps reposés" },
+    analyste:  { m:"analyste vidéo", perd:"🎥 l'adversaire se lit moins bien", ou:"un grand club",
       appel:"Un grand club d'Europe lui ouvre une salle avec douze écrans et quatre personnes.",
       veut:["une heure de vidéo de plus par jour", "qu'on répète les situations de match, encore et encore"], do:{ axes:{ banc:1.3 } }, dit:"🎯 ton banc progresse" },
     recruteur: { m:"recruteur", perd:"📋 moins de dossiers au mercato", ou:"un grand club",
@@ -379,18 +382,18 @@ const G_FAMILLES = [
     ] },
   /* ---------- l'entraîneur·euse ---------- */
   { id:'gLeverC', qui:'coach', ans: () => 2, ctx(){
-      if (!gLa('prepaPhys')) return null;
+      if (!gLa('kine')) return null;
       const l = (S.compoSem || {}).sam || [];
       const j = S.equipe.filter(x => l.includes(x.nom) && x.poste !== 'G' && (x.charge || 0) >= 2.6 && dispoDe(x) && gRemplacantDe(x.nom))
         .sort((a, b) => b.niv - a.niv)[0];
-      return j ? { ...gQui('prepaPhys'), sujet:j.nom, contre: gRemplacantDe(j.nom) } : null; },
+      return j ? { ...gQui('kine'), sujet:j.nom, contre: gRemplacantDe(j.nom) } : null; },
     titre: c => `${c.prenom} veut arrêter ${c.sujet}`,
     texte: c => `« ${c.sujet} casse samedi. Je mets ma place dessus. » ${c.nom} a posé ses relevés sur ton bureau. ${c.sujet}, lui, a déjà demandé à jouer. Sans lui, ce sera ${c.contre}.`,
     opts: c => [
-      { l:`Mettre ${c.sujet} au repos`, onze:false, gens:{ lien:{ prepaPhys:7 }, rival:{ nom:c.sujet, forme:-1 }, mot:`${c.contre} jouera à la place de ${c.sujet}.` },
-        dit:[{ c:'foot', t:`🩼 ${c.sujet} reste entier` }, { c:'risk', t:`🎽 ${c.contre} commence samedi` }, gDit('prepaPhys', 7)] },
-      { l:"Le faire jouer", gens:{ avis:{ id:'prepaPhys', nom:c.sujet }, lien:{ prepaPhys:-7 }, rival:{ nom:c.sujet, forme:1 } },
-        dit:[{ c:'foot', t:"⚽ ton onze ne bouge pas" }, { c:'risk', t:`🩼 plus d'une chance sur trois que ${c.sujet} casse` }, gDit('prepaPhys', -7)] },
+      { l:`Mettre ${c.sujet} au repos`, onze:false, gens:{ lien:{ [c.id]:7 }, rival:{ nom:c.sujet, forme:-1 }, mot:`${c.contre} jouera à la place de ${c.sujet}.` },
+        dit:[{ c:'foot', t:`🩼 ${c.sujet} reste entier` }, { c:'risk', t:`🎽 ${c.contre} commence samedi` }, gDit(c.id, 7)] },
+      { l:"Le faire jouer", gens:{ avis:{ id:c.id, nom:c.sujet }, lien:{ [c.id]:-7 }, rival:{ nom:c.sujet, forme:1 } },
+        dit:[{ c:'foot', t:"⚽ ton onze ne bouge pas" }, { c:'risk', t:`🩼 plus d'une chance sur trois que ${c.sujet} casse` }, gDit(c.id, -7)] },
     ] },
   { id:'gTete', qui:'coach', ans: () => 3, ctx(){
       const id = gUn(cStaff().filter(gLa));

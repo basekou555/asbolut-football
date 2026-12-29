@@ -239,11 +239,11 @@ function cStyleClub(nom){
 const C_PREP = { sur: { bon: 2.2, faux: .9 }, pari: { bon: 3.6, faux: -.6 } };
 const C_PREP_FR = 8, C_PREP_COUPE = 1.7;
 const C_PREP_EX = .55;   // ce que vaut une préparation contre ton ancien adjoint
-/* UN RÔLE PAR PERSONNE (29/12/2026) : l'analyste lit l'adversaire, et ton propre jeu l'aide.
-   L'adjoint, lui, conseille le onze et le chantier (`adjoint.js`). */
+/* UN RÔLE PAR PERSONNE (29/12/2026) : l'analyste lit l'adversaire, l'adjoint connaît ton
+   équipe et le match, le préparateur les jambes, le kiné les corps (`adjoint.js`). Aucun ne
+   dépasse huit fois sur dix (« faut qu'on ait une part d'instinct aussi »). */
 function cJusteStaff(){
-  return clamp(.6 + cStaffVal('analyste', [.05, .13, .21, .29, .36], 0)
-    + (cAxe('jeu') - 50) * .004, .52, .93);
+  return clamp(cStaffVal('analyste', [.55, .62, .68, .74, .79], .5) + (cAxe('jeu') - 50) * .002, .5, .8);
 }
 function cPrepSem(){
   const adv = adversaire(S.journee);
@@ -258,21 +258,14 @@ function cPrepSem(){
   }
   return S.prepSem;
 }
-function cDireStaffFiable(){
-  const p = cJusteStaff();
-  return p >= .8 ? "Il se trompe rarement."
-    : p >= .68 ? "Il voit juste, la plupart du temps."
-    : "Il devine plus qu'il ne sait.";
-}
-
 /* LES CHANTIERS : ce qui se construit pour tous les samedis d'après. Un chantier
    monte vite au début et presque plus une fois installé (`C_CH_GAIN × (1 − niveau)`),
    et il s'oublie de 3 % par journée si on le laisse. */
 const CTRAVAUX = [
   { id:'style', ico:'🧭', nom:"Notre style", quoi:"mieux on le maîtrise, plus il pèse, à chaque match" },
-  { id:'arretes', ico:'🚩', nom:"Les coups de pied arrêtés", quoi:"des buts sur corner et coup franc" },
+  { id:'arretes', ico:'🚩', nom:"Les coups de pied arrêtés", quoi:"des buts sur corner et coup franc, surtout contre un bloc bas" },
   { id:'jeune', ico:'🌱', nom:"Intégrer les nouveaux", quoi:"trois joueurs pas encore installés prennent confiance" },
-  { id:'condition', ico:'💪', nom:"La condition", quoi:"on récupère plus vite, on se blesse moins" },
+  { id:'condition', ico:'🏃', nom:"La condition", quoi:"on récupère plus vite, on se blesse moins" },
   { id:'cohesion', ico:'🤝', nom:"La cohésion", quoi:"les trois lignes montent plus vite et tombent moins" },
 ];
 /* LA COHÉSION (le propriétaire, 21/12/2026 : « on peut plus entraîner les lignes vu
@@ -304,7 +297,13 @@ function cNouveauxChantier(){
 /* Un joueur ne dépasse pas ce qu'il peut devenir. */
 function cGrandir(j, v){ j.niv = Math.max(j.niv, Math.min(j.niv + v, j.pot == null ? j.niv + v : j.pot)); }
 const C_CH_ETE = .75;
-const C_CH_GAIN = 22, C_CH_OUBLI = .97, C_CH_FR = 5;
+/* CE QU'UNE SÉANCE COÛTE EN JAMBES (29/12/2026) : elles coûtaient toutes pareil, donc le
+   préparateur n'avait rien à dire. Le style coûte selon ce qu'il demande de courir. */
+const C_CH_GAIN = 22, C_CH_OUBLI = .97;
+const C_CH_COUT = { arretes:2, cohesion:3, jeune:4, condition:8 };
+const C_STYLE_COUT = { bloc:4, possession:5, direct:5, contre:6, pressing:8 };
+const cCoutCh = id => id === 'style' ? C_STYLE_COUT[cStrat().s] || 5 : C_CH_COUT[id];
+const cMotCout = c => c >= 7 ? "lourd" : c >= 4 ? "moyen" : "léger";
 function cCh(){
   const g = S.grp;
   /* Un chantier appartient à un club : on en change, on repart de rien. */
@@ -338,7 +337,9 @@ function semainesAuDessus(l){
   let n = 0; while (l * C_CH_OUBLI >= C_CH_PALIER && n < 40){ l *= C_CH_OUBLI; n++; } return n;
 }
 const C_ARRETES = 1.4;
-function cChForce(){ return chEff(cCh().arretes) * C_ARRETES; }
+/* Contre un bloc bas, c'est sur un corner que ça se débloque ; contre les autres, un peu moins. */
+const cArretesFace = s => s === 'bloc' ? 1.7 : s ? .83 : 1;
+function cChForce(face){ return chEff(cCh().arretes) * C_ARRETES * cArretesFace(face); }
 
 /* ================== LA STRATÉGIE : COMMENT ON JOUE ==================
    (le propriétaire, 29/12/2026 : « il y a les chantiers, il y a la stratégie et il y a la
@@ -714,11 +715,11 @@ function cFormeOnze(onze){
   const f = onze.map(x => ((x.ref || x).forme) || 0);
   return (f.reduce((a, b) => a + b, 0) / f.length - C_FORME_REF) * C_FORME_ONZE;
 }
-function cForce(ecart, fo, af){
+function cForce(ecart, fo, af, face){
   return S.club.force + (ecart || 0) + (fo || 0) + (af || 0)
     + (vestiaire() - 50) * .04
     + (cAxe('jeu') - 50) * C_JEU
-    + (S.grp.plan || 0) + cChForce()
+    + (S.grp.plan || 0) + cChForce(face)
     + cJambes();
 }
 /* DES JAMBES VIDES COÛTENT PLUS QUE LA PRÉPARATION NE RAPPORTE : sous 40, chaque point
@@ -734,13 +735,13 @@ function cForce(ecart, fo, af){
    niveau de fatigue ; la pente sous 60 fait que ce niveau compte samedi. */
 const C_JAMBES_RAPPEL = .2, C_JAMBES_PENTE = .055;
 function cJambes(){ return (S.grp.fr - 80) * .022 - Math.max(0, 60 - S.grp.fr) * C_JAMBES_PENTE; }
-function cDetailForce(ecart, fo, af, duel){
+function cDetailForce(ecart, fo, af, duel, face){
   return [
     { k:'effectif', t:"L'effectif", v: S.club.force },
     { k:'groupe', t:"Le vestiaire", v: (vestiaire() - 50) * .04 },
     { k:'jeu', t:"Ton jeu", v: (cAxe('jeu') - 50) * C_JEU },
     { k:'plan', t:"La préparation de samedi", v: S.grp.plan || 0 },
-    { k:'chantiers', t:"Les chantiers", v: cChForce() },
+    { k:'chantiers', t:"Les coups de pied arrêtés", v: cChForce(face) },
     { k:'jambes', t:"Les jambes du groupe", v: cJambes() },
     { k:'infirmerie', t:"Qui joue, qui manque", v: ecart || 0 },
     { k:'forme', t:"La forme du onze", v: fo || 0 },
@@ -769,7 +770,7 @@ function cChoisirSemaine(id){
     const c = CTRAVAUX.find(x => 'ch:' + x.id === id) || CTRAVAUX[0];
     const ch = cCh(), avant = ch[c.id];
     ch[c.id] = clamp(avant + C_CH_GAIN * (1 - avant / 100), 0, 100);
-    S.grp.fr = clamp(S.grp.fr - C_CH_FR, 0, 100);
+    S.grp.fr = clamp(S.grp.fr - cCoutCh(c.id), 0, 100);
     nom = c.nom;
     txt = avant >= 80 ? `Encore une semaine dessus. Ça tournait déjà tout seul : ça ne bouge presque plus.`
       : avant < C_CH_PALIER && ch[c.id] * C_CH_OUBLI >= C_CH_PALIER ? `${nom} est opérationnel : ça paiera à chaque match. Une séance de temps en temps suffira à le garder.`
@@ -816,18 +817,11 @@ const CCOMPOS = [
      ne jamais jouer »). Mesuré : avec les options d'avant, trois joueurs sur dix-neuf ne
      commençaient presque jamais. « Le plus fort » tient compte du style, « Le plus en forme »
      de la fatigue, et la troisième est la porte de ceux qui restent derrière. */
-  { id:'mieux', ico:'⭐', nom:"Le plus fort",
-    dit:"Les meilleurs pour notre jeu. Ils enchaînent, et le banc s'impatiente.",
-    ditMer:"Les meilleurs pour notre jeu. Ils auront ce match dans les jambes samedi." },
-  { id:'forme', ico:'🔥', nom:"Le plus en forme",
-    dit:"Ceux qui sont bien en ce moment, et frais. Un grand nom fatigué s'assoit.",
-    ditMer:"Ceux qui sont bien en ce moment, et frais. Un grand nom fatigué s'assoit." },
-  { id:'attente', ico:'🔄', nom:"Faire tourner",
-    dit:"Jusqu'à quatre joueurs qui attendent leur tour commencent. Moins fort samedi, mais personne n'est oublié.",
-    ditMer:"Jusqu'à sept joueurs qui attendent leur tour commencent, tes titulaires gardent leurs jambes pour samedi." },
+  { id:'mieux', ico:'⭐', nom:"Le plus fort" },
+  { id:'forme', ico:'🔥', nom:"Le plus en forme" },
+  { id:'attente', ico:'🔄', nom:"Faire tourner" },
   // le samedi d'une semaine à deux matchs, et lui seul
-  { id:'mercredi', ico:'🛌', nom:"Reposer ceux de mercredi", mer:true,
-    dit:"Jusqu'à sept de ceux qui ont joué mercredi laissent leur place." },
+  { id:'mercredi', ico:'🛌', nom:"Reposer ceux de mercredi", mer:true },
 ];
 const COMPO_AVANT = { style:'mieux', tourner:'forme', jeunes:'attente' };   // une sauvegarde d'avant
 /* DEUX MATCHS, DEUX ONZE (le propriétaire, 28/12/2026 : « les matchs s'enchaînent entre la
@@ -1075,9 +1069,18 @@ function cNoterCompo(m){
   (m.chg || []).forEach(c => { const j = c.entrant && c.entrant.ref;
     if (j && j.poste !== 'G') j.charge = Math.min(C_CHARGE_MAX, (j.charge || 0) + (90 - c.min) / 90); });
 }
+/* POURQUOI ON SE BLESSE (29/12/2026, avec le kiné) : une part de malchance, celui qui
+   enchaîne, et un groupe vidé. Avant, enchaîner ne coûtait presque rien (2 % de plus à cinq
+   matchs de suite) alors que l'écran prévenait. Le kiné réduit le tout, et fait revenir plus vite. */
+const C_BOBO = .019, C_BOBO_CHARGE = .034, C_BOBO_VIDE = .0007;
+function cRisque(j){
+  return (C_BOBO + (j.poste === 'G' ? 0 : cUsure(j) * C_BOBO_CHARGE) + Math.max(0, 48 - S.grp.fr) * C_BOBO_VIDE)
+    * (1 - cCondition() * .05) * cStaffVal('kine', [1.15, 1, .86, .72, .6], 1.3);
+}
+function cSoigne(){ return Math.random() < cStaffVal('kine', [0, .07, .15, .25, .36], 0); }
 /* À la fin de la semaine : on récupère, et celui qui ne commence jamais s'impatiente. */
 function cVivreCompo(repos){
-  const r = C_CHARGE_REPOS * (1 + cCondition() * .04) + (repos ? .35 : 0);
+  const r = C_CHARGE_REPOS * (1 + cCondition() * .04) * cStaffVal('prepaPhys', [.95, 1, 1.08, 1.16, 1.25], .9) + (repos ? .35 : 0);
   let bons = 0;
   const seuil = S.club.force - 3;
   S.equipe.forEach(j => {
@@ -1087,8 +1090,6 @@ function cVivreCompo(repos){
     if (!dispoDe(j)) return;
     j.attente = (j.attente || 0) + 1;
     if (j.attente > 5 && j.poste !== 'G' && j.niv >= seuil){ bons++; bougerForme(j, -.35); }
-    const u = cUsure(j);
-    if (u > 0 && Math.random() < u * .012) j.blesse = ri(1, 4);
   });
   if (bons) cBougerVestiaire(-.06 * Math.min(4, bons));
 }
@@ -1131,7 +1132,7 @@ const liste = l => l.length <= 1 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' 
 function cJouerAnnexe(info){
   const adv = advMer(info);
   const eq = equipeDuJour(1, cForcesCompo(true));
-  const nous = cForce(eq.ecart, cFormeOnze(eq.onze), affinite(eq.onze, cStrat().s)) + 1.2;
+  const nous = cForce(eq.ecart, cFormeOnze(eq.onze), affinite(eq.onze, cStrat().s), jeuAdverse({ ...adv, dom: info.dom }, true).s) + 1.2;
   const diff = nous - adv.force;
   let bn = poisson(tameXG(1.35 * Math.exp(diff / 19)));
   let be = poisson(tameXG(1.35 * Math.exp(-diff / 19)));
@@ -1532,7 +1533,7 @@ function cLancerMatch(info){
   const adv = info ? { ...advMer(info), dom: !!info.dom } : adversaire(S.journee);
   const eq = info ? equipeDuJour(1, cForcesCompo(true)) : cEquipeDuJourLue();
   const fo = cFormeOnze(eq.onze), af = affinite(eq.onze, cStrat().s);
-  const nous = cForce(eq.ecart, fo, af) - (info ? (S.grp.plan || 0) : 0);
+  const nous = cForce(eq.ecart, fo, af, jeuAdverse(adv, !!info).s) - (info ? (S.grp.plan || 0) : 0);
   const porte = adv.dom && !info ? clamp((S.liens.supporters - 50) * .034, -1.2, 1.2) : 0;
   const dyn = info ? 0 : dynMatch(S.club.nom, adv.nom);
   const jeuN = notreJeu(), jeuE = jeuAdverse(adv, !!info), duel = effetStyles(jeuN, jeuE);
@@ -1550,7 +1551,7 @@ function cLancerMatch(info){
     ecartOnze: eq.ecart, porte, force: nous, dyn, esp: espResultat(diff - dyn),
     lam: { n: lamN, e: lamE }, fac: { n:1, e:1 },
     consignes: [{ k:'mt', min:45 }, { k:'chg', min:65 }],
-    detail: cDetailForce(eq.ecart, fo, af, duel), formeOnze: fo, affin: af,
+    detail: cDetailForce(eq.ecart, fo, af, duel, jeuE.s), formeOnze: fo, affin: af,
     ecartForce: (S.club.force + eq.ecart) - adv.force };
   if (info){
     m.mer = { c: info.c, t: info.t, dom: !!info.dom, finale: !!info.finale };
@@ -1802,7 +1803,7 @@ function cSuiteMatch(){
    les comptent comme les autres. */
 const CCONSIGNES = {
   mt: { titre:"La mi-temps", ico:'🗣️',
-    texte: () => "Dans le vestiaire, ils te regardent. Qu'est-ce que tu leur demandes pour la deuxième mi-temps ?",
+    texte: () => "Dans le vestiaire, ils te regardent.",
     opts:[
       { id:'attaquer', ico:'⚔️', l:"Monter d'un cran", n:1.4, e:1.32, cout:{ fr:-2.5 },
         dits:[{c:'foot', t:"⚽ plus d'occasions pour vous"}, {c:'risk', t:"🚪 plus d'espaces dans votre dos"}, {c:'risk', t:"🫁 des jambes en moins samedi"}],
@@ -1812,7 +1813,7 @@ const CCONSIGNES = {
         ok:"Tu as resserré les lignes." },
     ] },
   chg: { titre:"Les changements", ico:'🔄',
-    texte: () => "Le quatrième arbitre attend ton papier. Il reste vingt-cinq minutes.",
+    texte: () => "Il reste vingt-cinq minutes.",
     opts:[
       { id:'att', ico:'⚔️', l:"Un attaquant de plus", n:1.55, e:1.45, tact:'A', rancune:2,
         dits:[{c:'foot', t:"⚽ trois devant pour aller la chercher"}, {c:'risk', t:"🚪 un homme de moins derrière"}, {c:'risk', t:"😤 celui qui sort le prend mal"}],
@@ -1859,7 +1860,7 @@ function cEntrants(m, t){
 }
 /* Ce que l'entrée coûte, écrit avant le clic : celui qui sort, et l'équipe s'il y perd. */
 function cDitsEntrant(q){
-  return [{ c:'foot', t:`⏱️ ses minutes comptent : forme, progrès, valeur` },
+  return [{ c:'foot', t:`⏱️ il prend du temps de jeu` },
     { c:'risk', t: q.buts >= 2 ? `😤 ${q.s} a ${q.buts} buts, il voulait le suivant` : q.buts ? `😤 ${q.s} vient de marquer` : `😶 ${q.s} sort plus tôt que prévu` },
     ...(q.d >= 4 ? [{ c:'risk', t:`📉 ${q.s} est ${cMotEcart(q.d)}` }] : [])];
 }
@@ -1882,7 +1883,7 @@ function cFaireEntrer(m, t, q){
 /* Une option de consigne : écrite d'avance, ou fabriquée avec les noms du moment. */
 function cOptConsigne(co, id){
   if (id === 'rien') return { id, ico:'🪑', l:"Laisser l'équipe comme ça", ok:"Tu n'as touché à rien.", rien:true,
-    dits:[{ c:'foot', t:"🤝 ils finissent ensemble" }, { c:'neutre', t:"🔄 les changements prévus se feront à leur heure" }] };
+    dits:[{ c:'neutre', t:"🔄 les changements prévus suffiront" }] };
   if (/^q\d$/.test(id)){ const q = (co.qui || [])[+id.slice(1)]; if (!q) return null;
     return { id, ico:'🔄', l:`Faire entrer ${q.e}`, q, dits:cDitsEntrant(q), ok:"" }; }
   return CCONSIGNES[co.k].opts.find(x => x.id === id) || null;
@@ -1944,7 +1945,12 @@ function cPreparerConsigne(m, co){
   // le tactique ne se propose que si le match se joue encore, et que quelque chose a bougé
   const joue = cSeJoue(m, co.min) && cRevient(m, co);
   co.paires = joue ? { att: cPaire(m, co.min, 'A'), def: cPaire(m, co.min, 'D') } : {};
-  co.qui = cEntrants(m, co.min);
+  /* LA 65ᵉ NE S'ARRÊTE QUE SI ELLE A UNE RAISON (29/12/2026 : « on perd en fluidité »).
+     Mesuré : 1,8 arrêt par match entre la pause et la 65ᵉ. Le score a bougé, ou le match est
+     plié devant et quelqu'un attend, ou tu as donné ta parole ; sinon les changements prévus
+     se font tout seuls. */
+  const promis = cParoles().some(p => (m.banc || []).some(x => x.nom === p.nom));
+  co.qui = joue || promis || cScoreA(m, co.min).d >= 2 ? cEntrants(m, co.min) : [];
   const l = [co.paires.att ? 'att' : null, co.paires.def ? 'def' : null, ...co.qui.map((_, i) => 'q' + i)].filter(Boolean);
   co.opts = l.length ? l.concat('rien') : [];
 }
@@ -2067,6 +2073,12 @@ function cRejouerApres(m, t){
   m.be = m.evs.filter(e => e.type === 'but' && !e.nous).length;
   cRevaliderMoments(m, t);
 }
+function cFacConsigne(o){
+  if (o.q){ const g = clamp(o.q.d * .011, -.08, .14); return [1 - g, 1 + g]; }
+  if (o.n == null) return [1, 1];
+  const k = clamp(1 + (cAxe('banc') - 50) * .012, .7, 1.35) * (S.tribune ? cStaffVal('adjoint', [.84, .89, .93, .97, 1], .8) : 1);
+  return [o.n > 1 ? 1 + (o.n - 1) * k : 1 - (1 - o.n) / k, o.e < 1 ? 1 - (1 - o.e) * k : 1 + (o.e - 1) / k];
+}
 function cChoisirConsigne(id){
   const m = S.match, co = (m.consignes || []).find(c => !c.fait);
   if (!co) return cSuiteMatch();
@@ -2078,7 +2090,7 @@ function cChoisirConsigne(id){
     if (cFaireEntrer(m, co.min, o.q)){
       txt = `${o.q.e} entre, ${o.q.s} sort.`;
       m.fac = m.fac || { n:1, e:1 };
-      const g = clamp(o.q.d * .011, -.08, .14); m.fac.n *= 1 - g; m.fac.e *= 1 + g;
+      const [fn, fe] = cFacConsigne(o); m.fac.n *= fn; m.fac.e *= fe;
       cRejouerApres(m, co.min);
     } else txt = "Le quatrième arbitre n'a pas eu ton papier à temps.";
   } else if (o.id !== 'rien'){
@@ -2086,9 +2098,7 @@ function cChoisirConsigne(id){
     if (o.tact) faits = cFaireTactique(m, co.min, co.paires && co.paires[o.id]);
     /* TON BANC DÉCIDE DE CE QUE LA CONSIGNE RAPPORTE : il grossit l'effet voulu et
        amortit le prix. Depuis la tribune, tu passes moins bien. */
-    const k = clamp(1 + (cAxe('banc') - 50) * .012, .7, 1.35) * (S.tribune ? cStaffVal('adjoint', [.84, .89, .93, .97, 1], .8) : 1);
-    const fn = o.n > 1 ? 1 + (o.n - 1) * k : 1 - (1 - o.n) / k;
-    const fe = o.e < 1 ? 1 - (1 - o.e) * k : 1 + (o.e - 1) / k;
+    const [fn, fe] = cFacConsigne(o);
     m.fac = m.fac || { n:1, e:1 };
     if (o.cout){
       if (o.cout.fr) S.grp.fr = clamp(S.grp.fr + o.cout.fr, 0, 100);
@@ -2109,12 +2119,10 @@ function cChoisirConsigne(id){
 }
 
 // sur le papier, sans un chiffre : qui vaut plus, samedi (ou mercredi : les mêmes termes que `cLancerMatch`)
-function cDireFavori(adv, mer){
+function cEcartFavori(adv, mer){
   const onze = cOnzeCompo(cCompoDe(mer).id, !!mer).onze;
-  const ecart = cForce(cEcartCompo(mer), cFormeOnze(onze), affinite(onze, cStrat().s)) - adv.force + (adv.dom ? 2.4 : -2.4)
+  return cForce(cEcartCompo(mer), cFormeOnze(onze), affinite(onze, cStrat().s), jeuAdverse(adv, !!mer).s) - adv.force + (adv.dom ? 2.4 : -2.4)
     + (mer ? 1.2 : dynMatch(S.club.nom, adv.nom)) + effetStyles(notreJeu(), jeuAdverse(adv, !!mer));
-  return ecart > 4 ? "Sur le papier, vous êtes favoris." : ecart < -4 ? "Sur le papier, ils sont plus forts que vous."
-    : "Sur le papier, ça se vaut.";
 }
 /* L'ISSUE N'ÉCRIT JAMAIS LE SCORE : elle crée un événement, et le score se recompte
    depuis les événements. C'est la seule façon d'avoir un film qui ne mente pas, et
@@ -2166,7 +2174,7 @@ function cReussite(m, vue, i){
   const nomO = o.qui || def.qui, tir = o.tireur ? cJoueur((nomO && nomO(vue.cx || {})) || '') : null;
   return o.tireur ? clamp(o.p + (tir ? clamp((tir.niv - S.club.force) * .01, -.06, .06) + (tir.forme || 0) * .015 : 0), .4, .92)
     : clamp(o.p + (cAxe('banc') - 50) * C_BANC * (o.duel ? .5 : 1) + (o.duel ? clamp((m.ecartForce || 0) * .012, -.15, .15) : 0) + ent + (S.tribune ? cStaffVal('adjoint', [-.065, -.045, -.03, -.015, 0], -.08) : 0) - usee
-    + cStaffVal('analyste', [.015, .035, .06, .085, .105], 0)
+    + cStaffVal('adjoint', [.015, .035, .06, .085, .105], 0)
     /* Leur façon de jouer et ce qu'ils valent (enjeux.js) : sans ça, la réussite ne lisait
        que toi, et la même option finissait toujours par passer. */
     + cPoidsFace(m, def.id, i, o), .1, .88);
@@ -2342,7 +2350,7 @@ function cFinirMatch(){
     mot('vestiaire', S.lignes[k] > l0[k], `${LIGNE_NOM[k]} : ${minuscule(direLigne(k))}`); });
   gensMatch(m, (up, t) => mot('gens', up, t));
   if (S.tribune) mot('presse', false, "Tu regarderas le prochain match depuis la tribune.");
-  m.detailFin = cDetailForce(m.ecartOnze, m.formeOnze, m.affin, m.duel);
+  m.detailFin = cDetailForce(m.ecartOnze, m.formeOnze, m.affin, m.duel, (m.jeuE || {}).s);
   S.dernier = m; S.ecran = 'cresultat';
   jrn('match', `${m.adv.dom ? '' : '(ext.) '}${S.club.nom} ${m.bn}-${m.be} ${m.adv.nom}.`);
   sauver(); rendre();
@@ -2428,15 +2436,6 @@ function cApresMatch(){
      ferme tous les deux : il relève le bas et il empêche le haut de se figer. C'est le
      même correctif qu'on a dû faire au stade le 29/09 et aux proches du joueur·euse. */
   if (S.vie) bougerProches((cibleProches() - S.vie.proches) * RAPPEL_PROCHES);
-  /* UN GROUPE VIDÉ SE BLESSE, et c'est la seule conséquence mécanique de la
-     fraîcheur collective en dehors de la force du samedi. C'est la même règle que
-     celle validée pour le joueur·euse le 30/09 (« la fraîcheur ne se régénère pas
-     assez vite, il se blesse ») : ici elle vaut pour vingt-deux personnes. */
-  if (S.grp.fr < 48){
-    const r = (48 - S.grp.fr) * .0007 * (1 - cCondition() * .085)
-      * cStaffVal('prepaPhys', [.93, .82, .7, .58, .48], 1);
-    S.equipe.forEach(j => { if (dispoDe(j) && Math.random() < r) j.blesse = ri(1, 4); });
-  }
   // les jambes reviennent, et c'est la condition du groupe qui dit à quelle vitesse
   S.grp.fr = clamp(S.grp.fr - C_MATCH_FR + cRecup() + Math.max(0, 70 - S.grp.fr) * C_JAMBES_RAPPEL, 0, 100);
   S.grp.athle = (S.grp.athle || 0) * C_ATHLE_OUBLI;
@@ -3442,31 +3441,31 @@ const CPETITES = [
    N'EN MANQUE (28/12/2026 : « chaque club devrait avoir au moins un staff complet…
    plutôt que de ne pas en avoir, c'est de pas avoir la même qualité… plutôt que d'en
    mettre 3, peut-être monter à 5 niveaux, et comme ça tu peux avoir de tous les prix »).
-   Les quatre postes sont donc toujours occupés, et l'enveloppe du club décide de la
+   Les postes sont donc toujours occupés, et l'enveloppe du club décide de la
    qualité : on choisit qui monter, jamais qui ne pas avoir. Les niveaux 3, 4 et 5 sont
    les trois niveaux d'avant, au même prix et avec le même effet ; les niveaux 1 et 2
    sont ce qu'un petit club peut payer. `quoi` dit ce que chaque niveau change. */
 const C_STAFF = [
-  { id:'adjoint', ico:'🧢', sal:0.25,
+  { id:'adjoint', ico:'🧢', sal:0.25, role:"ton équipe et le match",
     niv:["Un éducateur du club", "Un adjoint à mi-temps", "Un adjoint de confiance", "Un adjoint qui pourrait diriger", "Un adjoint que tout le monde s'arrache"],
-    quoi:["il donne son avis sur le onze et les chantiers, et il se trompe souvent", "ses conseils tombent juste une fois sur deux",
-      "il conseille le onze et le chantier, et il dit pourquoi", "ses conseils sont souvent les bons, et il te remplace bien quand tu es suspendu",
-      "il a raison le plus souvent, pas toujours ; suspendu, tu ne perds rien du match"] },
-  { id:'prepaPhys', ico:'💪', sal:0.3,
-    niv:["Un prof de sport du coin", "Un préparateur à mi-temps", "Un préparateur physique", "Un préparateur et son équipe", "Une cellule de performance"],
-    quoi:["il compte les tours de terrain, et c'est à peu près tout", "le groupe récupère un peu mieux",
-      "le groupe récupère vite", "le groupe récupère très vite, et la fatigue casse moins de monde",
-      "les matchs s'enchaînent sans que les jambes se vident"] },
-  { id:'analyste', ico:'🎥', sal:0.2,
+    quoi:["il se trompe souvent", "juste une fois sur deux", "il dit pourquoi, et tes choix en match passent mieux",
+      "souvent juste, et tes choix en match passent bien mieux", "juste huit fois sur dix, et il voit le match avec toi"] },
+  { id:'analyste', ico:'🎥', sal:0.2, role:"l'adversaire",
     niv:["Un stagiaire et une caméra", "Un analyste à mi-temps", "Un analyste vidéo", "Une cellule vidéo à deux", "Une cellule vidéo et données"],
-    quoi:["il filme, et il se trompe souvent sur l'adversaire", "il aide un peu à lire l'adversaire",
-      "tes décisions en match réussissent plus, et l'adversaire se lit mieux", "tes décisions réussissent nettement plus, et il se trompe peu",
-      "il voit presque tout avant toi, l'adversaire comme le match"] },
-  { id:'recruteur', ico:'🔍', sal:0.2,
+    quoi:["il devine plus qu'il ne sait", "un peu mieux que le hasard", "il voit juste deux fois sur trois",
+      "il voit juste trois fois sur quatre", "il voit juste huit fois sur dix"] },
+  { id:'prepaPhys', ico:'💪', sal:0.3, role:"les jambes",
+    niv:["Un prof de sport du coin", "Un préparateur à mi-temps", "Un préparateur physique", "Un préparateur et son équipe", "Une cellule de performance"],
+    quoi:["il compte les tours de terrain", "le groupe récupère un peu mieux", "le groupe récupère vite",
+      "le groupe récupère très vite", "les matchs s'enchaînent sans vider les jambes"] },
+  { id:'kine', ico:'🩹', sal:0.2, role:"les blessures",
+    niv:["Un kiné à la demande", "Un kiné à mi-temps", "Un kiné du sport", "Deux kinés et un médecin", "Un centre médical"],
+    quoi:["les bobos traînent", "il soigne ce qu'il peut", "moins de blessés, et il voit venir ceux qui vont casser",
+      "un quart de blessés en moins, de retour plus tôt", "presque moitié moins de blessés, vite revenus"] },
+  { id:'recruteur', ico:'🔍', sal:0.2, role:"le mercato",
     niv:["Un bénévole et son carnet", "Un recruteur à mi-temps", "Un recruteur", "Une cellule de recrutement", "Un réseau de recruteurs jusqu'à l'étranger"],
-    quoi:["il connaît surtout les joueurs du coin", "quelques bons dossiers de plus au mercato",
-      "nettement plus de dossiers au mercato", "beaucoup de dossiers, et des clubs plus forts qui lâchent leurs joueurs",
-      "le mercato entier passe par son téléphone"] },
+    quoi:["les joueurs du coin", "quelques dossiers de plus", "nettement plus de dossiers",
+      "beaucoup de dossiers, et de plus gros clubs vendent", "le mercato passe par son téléphone"] },
 ];
 const C_STAFF_IDS = C_STAFF.map(c => c.id);
 /* Le prix d'un niveau, en parts du salaire de référence (celui du niveau 3). */
@@ -3506,6 +3505,13 @@ function cStaff(){
     S.cstaffNiv = cStaffMaison(niv);
     if (S.club) S.staffClub = S.staffClub || S.club.nom;
   }
+  /* Le kiné (29/12/2026) : une partie d'avant en a un aussi, au mieux de ce que l'enveloppe
+     peut payer, sans passer devant les autres. */
+  if (S.cstaffNiv && S.cstaffNiv.kine == null && S.club){
+    const n = S.cstaffNiv, autres = C_STAFF_IDS.filter(x => x !== 'kine').map(x => n[x] || 1).sort((a, b) => a - b);
+    n.kine = 1;
+    while (n.kine < autres[1] && cSommeStaff({ ...n, kine: n.kine + 1 }) <= cEnveloppeStaff() + 1e-9) n.kine++;
+  }
   return C_STAFF_IDS;
 }
 function cNivStaff(id){
@@ -3531,10 +3537,11 @@ const cEtoiles = n => '★'.repeat(n) + '☆'.repeat(C_STAFF_MAX - n);
 const C_STAFF_CLAUSE = 1.3;
 /* Au-dessus de 60, l'enveloppe grandit plus vite : c'est là qu'un club peut payer un staff
    de renom. Elle couvre toujours au moins les quatre postes au premier niveau. */
+const C_ENV_CINQ = 1.21;   // la cinquième paie s'ajoute, elle ne se prend pas sur les quatre autres
 function cBaseStaff(force, div){
-  return clamp(.2 + (force - 42) * .035 + Math.max(0, force - 60) * .03, .2, 2) * (div > 1 ? .75 : 1);
+  return clamp(.2 + (force - 42) * .035 + Math.max(0, force - 60) * .03, .2, 2) * (div > 1 ? .75 : 1) * C_ENV_CINQ;
 }
-const cPlafStaff = v => Math.max(cSommeStaff({}), Math.min(3.2, v));
+const cPlafStaff = v => Math.max(cSommeStaff({}), Math.min(3.9, v));
 function cEnveloppeStaff(){
   const base = cBaseStaff((S.club && S.club.force) || 50, S.division || 1);
   return Math.round((cPlafStaff(base * cStaffF() * cStaffClauseF()) + (S.envBonus || 0)) * 100) / 100;
@@ -3542,7 +3549,7 @@ function cEnveloppeStaff(){
 /* Ce qu'une enveloppe veut dire : le niveau que les quatre peuvent avoir en même temps. */
 function cMotEnvStaff(v){
   let n = 1; while (n < C_STAFF_MAX && C_STAFF_IDS.reduce((a, id) => a + cSalStaff(id, n + 1), 0) <= v + 1e-9) n++;
-  return `de quoi payer les quatre à ${cEtoiles(n)}`;
+  return `de quoi payer les cinq à ${cEtoiles(n)}`;
 }
 function cStaffF(){ return (S.finances && S.club && S.finances.club === S.club.nom && S.finances.staffF) || 1; }
 function cStaffClauseF(){ return S.staffClause && S.club && S.staffClause === S.club.nom ? C_STAFF_CLAUSE : 1; }

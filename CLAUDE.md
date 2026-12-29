@@ -5401,6 +5401,42 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   - Vérifié : onze annoncé = onze joué sur 594 matchs, score = film, 0 erreur, 0 texte cassé ; sauvegardes de la version
     en ligne et anciens choix de onze repris. Aucune migration.
 
+- **QUATRE REGARDS DIFFÉRENTS, UN KINÉ, ET DES ÉCRANS DEUX FOIS PLUS COURTS** (le propriétaire,
+  29/12/2026 : « la limite entre l'analyste, l'adjoint et le préparateur, elle est un peu floue… que ce
+  que chacun conseille, ce soit pas la même chose » ; « le kiné, c'est celui qui soigne les bobos » ;
+  « j'aime pas que le jeu il soit autant explicatif tout le temps… il faut réussir à rendre ça le plus
+  digeste et le plus rapidement possible »). Mode entraîneur·euse pour le staff, les deux pour les écrans.
+  - **Chacun son regard** (`adjoint.js`, `cConseil()`) : 🎥 l'analyste, ce qui gênera l'adversaire (samedi ou
+    les suivants, et le style quatre fois par saison) ; 🧢 l'adjoint, le onze et ce qui fera progresser
+    l'équipe, plus un avis à la mi-temps et à la 65ᵉ (`cAvisMatch()`) ; 💪 le préparateur, ce qui fatigue le
+    moins ; 🩹 le kiné, qui va casser, jamais de football. Aucun ne dépasse 80 %. Une ligne par personne, et
+    son icône sur le choix qu'il ferait. Ils sont d'accord (à deux au moins) une semaine sur cinq.
+  - **La réussite des choix en match passe de l'analyste à l'adjoint.** Les chantiers ne fatiguent plus tous
+    pareil (`C_CH_COUT`, `C_STYLE_COUT`) : arrêtés 2, cohésion 3, nouveaux 4, condition 8, le style de 4 (bloc
+    bas) à 8 (pressing). Les coups de pied arrêtés valent deux fois plus contre un bloc bas (`cArretesFace()`).
+  - **Le kiné est un cinquième poste**, enveloppe augmentée d'autant (`C_ENV_CINQ`). **Une seule porte pour les
+    blessures** (`cRisque()`) : la malchance, celui qui enchaîne, un groupe vidé. Enchaîner ne coûtait presque
+    rien avant, alors que l'écran prévenait. Il fait aussi revenir plus vite (`cSoigne()`). La scène « il veut
+    arrêter untel » est la sienne. Une partie d'avant reçoit un kiné au mieux de l'enveloppe.
+  - **La 65ᵉ ne s'arrête que si elle a une raison** : le score a bougé, tu mènes de deux buts et quelqu'un
+    attend, ou une parole est en jeu. Arrêts mi-temps + 65ᵉ : 1,75 par match avant, 1,3 après.
+  - **LA RÈGLE DES ÉCRANS : un choix, ce qu'il rapporte, ce qu'il coûte.** Pas de phrase qui explique une
+    règle : elle va dans le « ? ». Trois pastilles en tête de la semaine, la fiche adversaire repliée, les
+    notes à deux par rangée, les changements sur une ligne, les consignes dans le film, la boutique en trois
+    rayons repliés, « ce qui a bougé » à quatre cases. Mots affichés par saison : entraîneur·euse
+    **41 700 → 27 600**, joueur·euse 35 300 → 25 400 ; la semaine du coach 467 → 260 mots, 2 531 → 1 716 px.
+  - **Mesuré.** Du premier au dernier niveau : kiné **2,08 → 1,04** blessé en moyenne, préparateur jambes 60 → 73,
+    adjoint 57 → 64 % de choix réussis, analyste 54 → 77 % de lectures justes. Tout le staff à ★ ou à ★★★★★, en
+    les écoutant à tour de rôle : **0,87 contre 1,13** point par match (± 0,03), quand l'écart d'avant était dans
+    le hasard. À ★★★, n'écouter que l'analyste vide les jambes (0,85), que le préparateur ne construit pas assez
+    (0,91), que l'adjoint 0,97 ; analyste et adjoint avec une récupération sur deux semaines, 1,09.
+  - **Ce que tous les ajouts des 28 et 29/12 ont fait au jeu**, contre la version en ligne : entraîneur·euse 0,91
+    point par match contre 0,90 (± 0,05), même place (12,6ᵉ), 1,28 but marqué contre 1,29 ; joueur·euse 26 à 27
+    matchs par saison contre 28 à 29, 8,7 buts contre 9,4, notes 6,8 contre 7,35 (voulu : on part de 5). L'équilibre
+    n'a pas bougé. Blessés du coach en vraie partie : 2,3 contre 1,9, parce qu'un petit club a un petit kiné.
+  - Vérifié : score = film, notes et onze annoncés justes, 0 texte cassé, sauvegardes reprises. Aucune migration.
+  - **Limite** : l'analyste conseille de préparer samedi neuf semaines sur dix ; le suivre toujours épuise l'équipe.
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.

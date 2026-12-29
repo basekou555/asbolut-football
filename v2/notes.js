@@ -272,14 +272,17 @@ function noterReserve(j){
    ligne avec son signe, du plus fort au plus faible. */
 function detailNoteHTML(d, note){
   if (!d || !d.length) return '';
-  const l = d.slice().sort((a, b) => b[1] - a[1]);
+  /* Les petites lignes (un dixième) se regroupent : l'addition tombe toujours juste. */
+  const p = d.filter(x => Math.abs(x[1]) < .15), l = (p.length > 2 ? d.filter(x => Math.abs(x[1]) >= .15) : d.slice());
+  if (p.length > 2){ const r = Math.round(p.reduce((a, x) => a + x[1], 0) * 10) / 10; if (r) l.push(["le reste", r]); }
+  l.sort((a, b) => b[1] - a[1]);
   return `<div class="add"><div><span>Au départ</span><b>5,0</b></div>${l.map(([t, v]) =>
     `<div><span>${esc(t.charAt(0).toUpperCase() + t.slice(1))}</span><b class="${v > 0 ? 'up' : 'dn'}">${signeNote(v)}</b></div>`).join('')}
     <div class="tot"><span>Ta note</span><b>${virg1(note)}</b></div></div>`;
 }
 function notesHTML(m){
-  return `<div class="notes">${m.notes.map(j => {
-    const tete = `<span class="p">${j.poste}</span><span>${esc(j.nom)}${j.rival ? ' <i>(ton poste)</i>' : ''}${faitsHTML(j.f)}${j.min && j.min < 90 ? ` <i>${j.min} min</i>` : ''}</span>
+  return `<div class="notes duo">${m.notes.map(j => {
+    const tete = `<span class="p">${j.poste}</span><span>${esc(j.nom)}${j.rival ? ' <i>rival</i>' : ''}${faitsHTML(j.f)}${j.min && j.min < 90 ? ` <i>${j.min}'</i>` : ''}</span>
       <span class="n">${virg(j.note)}</span>`;
     return j.d && j.d.length
       ? `<details${j.moi ? ' class="me" open' : ''}><summary>${tete}</summary>${detailNoteHTML(j.d, j.note).replace('Ta note', j.moi ? 'Ta note' : 'Sa note')}</details>`

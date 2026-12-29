@@ -99,9 +99,9 @@ function ecranMiTemps(){
   return `<div class="card">
     <div class="step">${esc(gauche)} – ${esc(droite)} · la mi-temps · ${score}</div>
     <h2>Quinze minutes dans le vestiaire</h2>
-    <p class="narr">${esc(etat)} ${m.entree ? `Tu es entré à la ${ordinal(m.entree)}.` : "Tu as joué la première période."} Ce que tu fais de la deuxième, c'est maintenant.</p>
+    <p class="narr">${esc(etat)} ${m.entree ? `Tu es entré à la ${ordinal(m.entree)}.` : ''}</p>
     ${d ? `<p class="narr plan"><b>📋 Le plan.</b> ${esc(d)}</p>` : ''}
-    ${MITEMPS.map(o => optHTML(o.ico, o.l, o.sub, null, `choisirMiTemps('${o.id}')`)).join('')}
+    ${MITEMPS.map(o => optHTML(o.ico, o.l, null, o.dit, `choisirMiTemps('${o.id}')`)).join('')}
   </div>`;
 }
 
@@ -411,20 +411,26 @@ function aideEcran(){
     { t:"Ton onze", l:["Une semaine à deux matchs, tu composes deux fois : mercredi d'abord, puis samedi une fois ce match joué.",
       "Ton choix reste jusqu'à ce que tu le changes. Les noms affichés sont ceux qui joueront, sauf blessure.",
       "🪫 : un joueur qui enchaîne les matchs. Il perd un peu de son niveau et se blesse plus. Un match sans jouer, une semaine de récupération ou la trêve le reposent.",
+      "⏳ : ceux qui n'ont pas commencé depuis trois matchs ou plus, et depuis combien de matchs.",
       "Le plus fort tient compte de ton style : un joueur fait pour lui passe devant à niveau proche. Le plus en forme regarde aussi la fatigue. Faire tourner fait commencer ceux qui attendent depuis trois matchs ou plus.",
       "Un bon joueur qui ne commence jamais perd sa forme, et le vestiaire s'en ressent.",
       "Un nouveau n'est pas encore installé : une recrue de la saison, ou un joueur de vingt-deux ans ou moins hors de ton meilleur onze, tant qu'il n'a pas commencé dix matchs pour toi. Le lancer lui donne confiance, et le fait progresser s'il a encore de la marge."] },
-    { t:"Qui te conseille", l:["🧢 Ton adjoint connaît ton groupe : il dit quel onze il mettrait et ce qu'il travaillerait, d'après les matchs qui viennent. À partir de ★★★, il explique pourquoi.",
-      "🎥 Ton analyste lit l'adversaire : c'est lui qui dit comment préparer samedi.",
-      "Plus ils sont bons, plus ils ont raison. Aucun des deux ne décide à ta place."] },
+    { t:"Ton staff", l:["Chacun conseille d'après ce qu'il regarde. Son icône est sur le choix qu'il ferait.",
+      "🎥 L'analyste : ce qui gênera le plus l'adversaire, samedi ou les suivants.",
+      "🧢 L'adjoint : ton onze, et la séance qui fera le plus progresser l'équipe. Pendant le match, il te souffle un avis, et tes choix passent mieux.",
+      "💪 Le préparateur : ce qui fatigue le moins, ou quand souffler. Il fait récupérer tout le monde plus vite.",
+      "🩹 Le kiné : qui risque de casser. Avec lui, moins de blessés, et de retour plus tôt.",
+      "Plus il a d'étoiles, plus il voit juste, jamais plus de huit fois sur dix."] },
+    { t:"Préparer samedi", l:["Sûr : ça rapporte un peu, même si ce n'était pas la bonne réponse. Quitte ou double : beaucoup, ou ça se retourne contre vous.",
+      "👍 ou 👎 : votre style contre le leur."] },
     { t:"Ta parole", l:["Un joueur à qui tu as promis de jouer entre tout seul dans ton onze de samedi, à la place de celui que l'écran nomme. Tu peux dire « pas samedi », tant qu'il reste assez de matchs.",
       "Seul le championnat compte, et un match où il est blessé ou suspendu ne compte pas.",
       "Tenue, il prolonge et le vestiaire te croit plus. Trahie, il s'en va en juin et le prochain demandera davantage."] },
     { t:"Les jambes", l:["Elles reviennent d'autant plus vite qu'elles sont vides : travailler toutes les semaines laisse un groupe émoussé, pas vidé. Préparer sans arrêt, ou enchaîner les mercredis, peut le vider.",
       "Sous « un peu la langue », chaque cran se paie samedi."] },
-    { t:"Les chantiers", l:["Un chantier coûte un peu de fatigue et ne rapporte rien samedi.",
-      "Tant qu'il est en construction, il ne rend presque rien ; une fois opérationnel, il paie à chaque match, et une séance de temps en temps suffit à le garder.",
-      "Sans entretien, il s'oublie un peu chaque semaine."] },
+    { t:"Les chantiers", l:["Rien pour samedi. Une fois en place (✅), un chantier paie à chaque match ; sans entretien, il s'oublie.",
+      ...CTRAVAUX.map(c => `${c.ico} ${c.nom} : ${c.quoi}.`),
+      "🫁 dit ce que la séance coûte en jambes. Le style coûte plus cher quand il fait courir."] },
     aideStyles(),
     aideEffectif()];
   if (e === 'bilan' || e === 'cbilan') return [aideEffectif()];
@@ -449,7 +455,7 @@ function aideEcran(){
   if (e === 'coffres') return [{ t:"Les moyens d'un club", l:[
     "Transferts : l'argent qu'il te donnerait pour recruter cet été, avec le président et la direction que tu trouverais en arrivant.",
     "Salaires : ce qu'il paie déjà son effectif, et le plafond qu'on te fixerait. En arrivant dans un club, il n'y a souvent rien de libre : pour recruter, il faudra vendre.",
-    "Staff : l'enveloppe qu'il met sur ton adjoint, ton préparateur, ton analyste et ton recruteur.",
+    "Staff : l'enveloppe qu'il met sur ton adjoint, ton analyste, ton préparateur, ton kiné et ton recruteur.",
     "Ce sont les chiffres d'avant le marché d'été, qui peut les déplacer un peu. « Environ » : un club étranger que tu ne connais pas encore."] },
     { t:"Les offres", l:["Sous contrat, tu passes d'un club à l'autre par les onglets. Libre, elles arrivent une à la fois : refuser la fait disparaître.",
       "Négocier : une seule tentative par offre.",
@@ -457,11 +463,11 @@ function aideEcran(){
   if (e === 'treve' || e === 'vie') return [aideGens()];
   if (e === 'cprepa') return [aideGens(), { t:"Ton staff", l:[
     "Il est payé par le club, sur une enveloppe qui suit tes résultats, comme la masse salariale.",
-    "Les quatre postes sont toujours occupés. Ce que l'argent change, c'est la qualité, de ★ à ★★★★★. Ceux qui sont là restent si tu ne dis rien.",
+    "Les cinq postes sont toujours occupés. Ce que l'argent change, c'est la qualité, de ★ à ★★★★★. Ceux qui sont là restent si tu ne dis rien.",
     "Quelqu'un monte d'un cran par été. Pour aller plus vite, il faut prendre quelqu'un d'autre, et celui qui était là s'en va.",
     "Tu peux faire relever l'enveloppe de 30 % en négociant ton contrat."] }];
   if (e === 'cvie' || e === 'ctreve') return [{ t:"La boutique", l:[
-    "Ton adjoint, ton préparateur, ton analyste et ton recruteur sont payés par le club : tu les choisis à la préparation de l'été.",
+    "Ton adjoint, ton analyste, ton préparateur, ton kiné et ton recruteur sont payés par le club : tu les choisis à la préparation de l'été.",
     "Ici, tu ne paies que ce qui travaille pour toi, chaque année, et ce qui restera après."] }, aideGens()];
   return null;
 }
@@ -807,12 +813,12 @@ function sitCourte(complet, exclure){
     : cases.filter(c => !c.cache).slice(0, 4).map(c => ({ ...c, sens: '' }));
   /* `exclure` : ce que le bandeau d'état dit déjà en tête de l'écran ne remonte pas une
      deuxième fois ici (le détail reste dans « Toute ta situation »). */
-  const vus = bouge.filter(c => !(exclure || []).includes(c.nom)).slice(0, 8);
-  const tete = !prec ? "Où tu en es" : vus.length ? "Ce qui a bougé depuis la semaine dernière"
-    : "Rien n'a bougé depuis la semaine dernière.";
+  const vus = bouge.filter(c => !(exclure || []).includes(c.nom)).slice(0, 4);
+  const tete = !prec ? "Où tu en es" : vus.length ? ''
+    : "Rien n'a bougé cette semaine.";
   return `<div class="card sit-court">
-    <div class="step">Ta situation</div>
-    <p class="sub" style="margin:0 0 8px">${esc(tete)}</p>
+    <div class="step">${vus.length && prec ? "Ce qui a bougé" : "Ta situation"}</div>
+    ${tete ? `<p class="sub" style="margin:0 0 8px">${esc(tete)}</p>` : ''}
     ${vus.length ? `<div class="sit">${vus.map(c => `<div${c.cle ? ' class="cle"' : ''}><span class="k">${c.ico} ${esc(c.nom)}</span>
       <span class="v">${c.sens ? `<b>${esc(c.sens)}</b> ` : ''}${esc(c.txt)}</span></div>`).join('')}</div>` : ''}
     <details class="fold sit-tout"><summary>Toute ta situation</summary>${complet}</details>
@@ -1099,16 +1105,14 @@ function ficheAdvHTML(adv, extra){
   let bout = '', prec = -1;
   idx.forEach(k => { if (prec >= 0 && k > prec + 1) bout += `<div class="saut">…</div>`; bout += ligne(t[k], k); prec = k; });
   const ent = t[i] || {}, elan = direElanAdv(adv.nom);
-  return `<div class="card fiche">
-    <div class="step">${matchAnnexe(S.journee) ? 'Samedi · ' : ''}${adv.dom ? "Ils viennent chez vous" : "Vous allez chez eux"}</div>
-    <h2>${esc(adv.nom)}</h2>
-    <p class="sub" style="margin:-4px 0 8px">${i >= 0 && ent.j ? `${ordinal(i + 1)} · ${ent.pts} pts en ${ent.j} journée${ent.j > 1 ? 's' : ''}` : "La saison n'a pas commencé."}</p>
+  /* Repliée (29/12/2026) : le rang, les points et la forme se lisent sans l'ouvrir. */
+  return `<details class="card fiche"><summary><b>${esc(adv.nom)}</b><span class="sub">${i >= 0 && ent.j ? `${ordinal(i + 1)} · ${ent.pts} pts` : ''}${formeHTML(ent.f)}</span></summary>
     ${elan ? `<p class="narr" style="margin:0 0 8px">${esc(elan)}</p>` : ''}
     ${duelHTML(adv, false)}${extra || ''}
     ${forts.length ? `<h3>Leurs hommes forts</h3><p class="sub" style="margin:-2px 0 10px">${forts.map(j => `<b>${esc(j.n)}</b>, ${POSTE_MOT[j.p] || ''}`).join(' · ')}</p>` : ''}
     <div class="rank mini">${bout}</div>
     ${classementHTML()}
-  </div>`;
+  </details>`;
 }
 function liensJournal(){
   return `<div class="btn-row"><button class="btn ghost" onclick="ouvrirJournal()">📓 Le journal</button></div>`;
@@ -1138,11 +1142,10 @@ function ecranSemaine(){
     ${programmeHTML(adv)}
     ${gensMotHTML()}
     ${planHTML()}
-    ${direMercredi() ? `<p class="narr" style="margin:0 0 8px">Ce que tu travailles se paiera deux fois cette semaine.</p>` : ''}
     ${empeche === 'blessure' ? `<div class="lack"><b>Tu es à l'infirmerie.</b> Encore ${S.etats.blessure} journée${S.etats.blessure > 1 ? 's' : ''}. Ce que tu fais de la semaine compte quand même.</div>` : ''}
     ${empeche === 'suspension' ? `<div class="lack"><b>Tu es suspendu.</b> Encore ${S.etats.suspension} match${S.etats.suspension > 1 ? 's' : ''}. Tu t'entraînes sans jouer.</div>` : ''}
     <h3 style="margin-top:14px">Ce que tu travailles</h3>
-    ${SEMAINES.map(s => optHTML(s.ico, s.nom, s.sub, s.dit, `choisirSemaine('${s.id}')`)).join('')}
+    ${SEMAINES.map(s => optHTML(s.ico, s.nom, null, s.dit, `choisirSemaine('${s.id}')`)).join('')}
   </div>
   ${ficheAdvHTML(adv)}${effectifHTML()}${liensJournal()}`;
 }
@@ -1298,22 +1301,19 @@ function ecranResultat(){
     <div class="step">${mer ? `Mercredi — ${COMP_NOM[m.mer.c]} · ${esc(toursM[m.mer.t])}` : `${ordinal(S.journee + 1)} journée · terminé`}</div>
     <div class="score"><span class="big">${score}</span><div><b>${esc(gauche)}</b> – ${esc(droite)}<br><span class="sub">${maLigne}</span>${occMotHTML(m)}</div></div>
     ${mer ? merBlocHTML(m) : annexeHTML(m.annexe) + selecHTML(m.selec)}
-    ${!mer && (m.arret || m.seance) ? `<h3>Ta semaine</h3>
-      ${m.arret ? `<p class="narr" style="margin-bottom:6px"><b>${esc(m.arret.titre)}</b> \u2014 tu as choisi : \u00ab ${esc(m.arret.choix)} \u00bb.${
+    ${!mer && (m.arret || m.seance) ? `
+      ${m.arret ? `<p class="narr" style="margin-bottom:6px"><b>${esc(m.arret.titre)}</b> « ${esc(m.arret.choix)} ».${
         /* Ce que la décision a produit tout de suite, quand il y a quelque chose à
            dire : une prime tombée, un salaire renégocié, un poste qui change. */
         m.arret.suite ? ` ${esc(m.arret.suite)}` : ''}</p>` : ''}
-      ${m.seance ? `<p class="narr">${esc(m.seance.texte)}</p>` : ''}` : ''}
+      ${m.seance ? `<p class="narr" style="margin-top:8px">${esc(m.seance.texte)}</p>` : ''}` : ''}
     ${mer ? '' : planResHTML(m)}
     <h3>Le film du match</h3>
     <div class="tl">${filmHTML(m)}</div>
     ${m.notes && m.notes.length > 1 ? `<h3>Les notes du match</h3>
       ${m.jugement ? `<p class="narr">${esc(m.jugement)}</p>` : ''}
       ${notesHTML(m)}` : ''}
-    ${m.reserveVue && m.reserveVue.length ? `<h3>Avec la réserve</h3>
-      <div class="notes">${m.reserveVue.map(j => `<div>
-        <span class="p">${j.poste}</span><span>${esc(j.nom)}</span>
-        <span class="n">${virg(j.note)}</span></div>`).join('')}</div>` : ''}
+    ${reserveHTML(m)}
     ${m.mvt && m.mvt.length ? `<h3>Ce que ça change</h3><div class="mvt">${m.mvt.map(x =>
       `<div><span class="${x.up ? 'up' : 'dn'}">${LIEN_ICO[x.k] || '•'}</span><span>${esc(x.mot)}</span></div>`).join('')}</div>` : ''}
     <div class="btn-row">${mer
@@ -1375,9 +1375,9 @@ function filmHTML(m){
   m.evs.forEach((e, i) => {
     const n0 = lignes.length;
     const eux = !e.nous, qui = e.qui || (eux ? `un joueur de ${m.adv.nom}` : "un coéquipier");
-    if (e.type === 'but') lignes.push({ min:e.min, moi:!!(e.moi || e.passeMoi), ico:'⚽',
+    if (e.type === 'but') lignes.push({ min:e.min, moi:!!(e.moi || e.passeMoi), eux, ico:'⚽',
       t: (e.moi ? `<b>Ton but</b>` : e.passeMoi ? `But de ${esc(qui)}, <b>sur ta passe</b>`
-        : eux ? (qui === m.adv.nom ? `But de ${esc(qui)}` : `But de ${esc(qui)} <i>(${esc(m.adv.nom)})</i>`)
+        : eux ? `But de ${esc(qui)}`
         : e.passe ? `But de ${esc(qui)}, servi par ${esc(e.passe)}` : `But de ${esc(qui)}`)
         + (e.pen ? ` <i>sur penalty</i>` : '') + (e.prolong ? ` <i>en prolongation</i>` : '') + (e.note && !e.pen ? ` — <i>${esc(e.note)}</i>` : '') });
     if (e.type === 'jaune') lignes.push({ min:e.min, moi:!!e.moi, ico:'🟨', t: `${esc(e.moi ? S.moi.nom : qui)} averti` });
@@ -1392,10 +1392,12 @@ function filmHTML(m){
     if (e.type === 'blessure') lignes.push({ min:e.min, moi:false, ico:'🩼', t: `Sortie sur blessure — ${esc(qui)}` });
     if (lignes.length > n0) avecLegende(i, lignes[n0]);
   });
-  // le coach change : ça fait vivre le groupe, et ça te concerne quand c'est toi
+  // les changements ordinaires tiennent sur une ligne, à la fin ; les tiens et les tactiques sont dans le film
+  const chgs = [];
   (m.chgVus || []).forEach(c => {
     // un changement de poste à poste ne se commente pas ; un changement tactique si
     const tact = c.tact ? ` <i>— ${c.pe === 'A' ? 'trois devant' : c.pe === 'D' ? 'on referme' : 'il change de plan'}</i>` : '';
+    if (!c.moiE && !c.moiS && !c.tact) return void chgs.push(`${ordinal(c.min)} ${esc(c.e)} pour ${esc(c.s)}`);
     lignes.push({ min:c.min, moi: c.moiE || c.moiS, ico:'🔄',
       t: (c.moiE ? `<b>Tu entres</b>, ${esc(c.s)} sort`
         : c.moiS ? `<b>Tu sors</b>, ${esc(c.e)} entre`
@@ -1403,11 +1405,13 @@ function filmHTML(m){
   });
   m.moments.filter(f => !fusionnes.has(f)).forEach(f => lignes.push({ min:f.min, moi:true, ico: f.reussi ? '🎯' : '💨',
     t: `${f.chaud ? '<b>' + (f.reussi ? 'Sous pression' : 'Sous pression') + '</b> · ' : ''}${esc(f.choix)} — ${esc(f.txt || '')}` }));
+  (m.faits || []).filter(f => f.consigne).forEach(f => lignes.push({ min:f.min, moi:true, ico:'📋', t: esc(f.choix) }));
   if (m.perduLeFil) lignes.push({ min:m.perduLeFil + 1, moi:true, ico:'🌫️',
     t: `<b>Tu as perdu le fil</b> — ${90 - m.perduLeFil >= 20 ? "vingt minutes à côté de la partie" : "la fin du match à côté de la partie"}` });
   lignes.sort((a, b) => a.min - b.min);
-  if (!lignes.length) return `<div><span class="min">—</span><span>😐</span><span>Rien à raconter. Ça arrive.</span></div>`;
-  return lignes.map(l => `<div${l.moi ? ' class="me"' : ''}><span class="min">${ordinal(l.min)}</span><span>${l.ico}</span><span>${l.t}</span></div>`).join('');
+  if (!lignes.length && !chgs.length) return `<div><span class="min">—</span><span>😐</span><span>Rien à raconter. Ça arrive.</span></div>`;
+  return lignes.map(l => `<div${l.moi ? ' class="me"' : l.eux ? ' class="eux"' : ''}><span class="min">${ordinal(l.min)}</span><span>${l.ico}</span><span>${l.t}</span></div>`).join('')
+    + (chgs.length ? `<div class="chgs"><span class="min"></span><span>🔄</span><span>${chgs.join(' · ')}</span></div>` : '');
 }
 
 /* ---------------- le bilan ---------------- */
@@ -1750,35 +1754,44 @@ function vieBandeauJoueur(saison, label){
     construit: (v.chantiers || []).filter(x => !x.coule)
       .map(x => ({ ico:(CHANTIERS.find(c => c.id === x.id) || {}).ico || '✅', nom:x.nom })) });
 }
+/* LA BOUTIQUE EN RAYONS (29/12/2026) : mille mots à l'écran, deux fois par saison. Trois
+   blocs repliés, avec ce qui est à ta portée écrit dessus ; un article dit son prix et ce
+   qu'il change. */
+function articleHTML(c, q, prise, onclick, suffixe){
+  const peut = q <= (S.argent || 0);
+  return prise ? `<div class="mvts"><div class="in"><span class="i">${esc(c.ico)}</span>
+      <span><b>${esc(c.nom)}</b> <i>${esc(suffixe || c.quoi || '')}</i></span></div></div>`
+    : optHTML(c.ico, c.nom, sous(q), c.dit, peut ? onclick : null,
+        peut ? '' : `Il te manque ${sous(Math.round((q - (S.argent || 0)) * 1000) / 1000)}.`);
+}
+function rayonHTML(titre, l){
+  const n = l.filter(x => x.ok).length, p = l.filter(x => x.pris).length;
+  return `<details class="fold"><summary>${esc(titre)} <i>${[p ? `${p} à toi` : '', n ? `${n} à ta portée` : 'rien à ta portée'].filter(Boolean).join(' · ')}</i></summary>${l.map(x => x.html).join('')}</details>`;
+}
 function boutiqueHTML(){
   const ch = (S.vie && S.vie.chantiers) || [];
-  const peut = q => q <= (S.argent || 0);
-  const ligne = (c, q, prise, onclick, suffixe) => prise
-    ? `<div class="mvts"><div class="in"><span class="i">${esc(c.ico)}</span>
-        <span><b>${esc(c.nom)}</b> <i>${esc(suffixe || c.quoi || '')}</i></span></div></div>`
-    : optHTML(c.ico, c.nom, `${c.sub} — ${sous(q)}`, c.dit,
-        peut(q) ? onclick : null,
-        peut(q) ? '' : `Il te manque ${sous(Math.round((q - (S.argent || 0)) * 1000) / 1000)}.`);
+  const art = (c, q, prise, onclick, suffixe) => ({ html: articleHTML(c, q, prise, onclick, suffixe), pris: prise, ok: !prise && q <= (S.argent || 0) });
   return `<h3>La boutique</h3>
-    <h4 class="sub" style="margin:10px 0 4px">Les petites choses — six mois de championnat</h4>
-    ${PETITES.map(c => ligne(c, coutPetite(c), aPetite(c.id), `acheterPetite('${c.id}')`,
-      aPetite(c.id) ? `${c.quoi} — ${motReste(c.id)}` : null)).join('')}
-    <h4 class="sub" style="margin:12px 0 4px">Pour le football — ça dure toute la carrière</h4>
-    ${BOUTIQUE.map(c => {
+    ${rayonHTML("Pour six mois", PETITES.map(c => art(c, coutPetite(c), aPetite(c.id), `acheterPetite('${c.id}')`,
+      aPetite(c.id) ? `${c.quoi} — ${motReste(c.id)}` : null)))}
+    ${rayonHTML("Tes gens, payés chaque année", BOUTIQUE.map(c => {
       /* Un métier à niveaux qu'on a déjà : ce qu'on a, puis le cran suivant. */
       const n = nivStaff(c.id), x = c.niv ? niveauDe(c, n + 1) : null;
-      if (!n) return ligne(c, coutAchat(c), false, `acheter('${c.id}')`);
+      if (!n) return art(c, coutAchat(c), false, `acheter('${c.id}')`);
       const tenu = `<div class="mvts"><div class="in"><span class="i">${esc(c.ico)}</span>
-        <span><b>${esc(pers(c.id).nom)}</b> ${c.niv ? `${'★'.repeat(n)}${'☆'.repeat(c.niv.length - n)}` : ''} <i>${esc(gFiche(c.id))}</i><br><i>${esc(nomStaff(c))} : ${esc(quoiStaff(c))}</i></span></div></div>`;
-      return tenu + (x ? optHTML('⬆️', x.nom, `${x.sub || ''} — ${sous(x.prix)}`,
-        [{c:'foot',t:`✨ ${x.quoi}`},{c:'vie',t:`🤝 avec ${pers(c.id).prenom} à sa tête`},{c:'risk',t:"💰 un entretien plus lourd"}],
-        peut(x.prix) ? `monterStaffBoutique('${c.id}')` : null,
-        peut(x.prix) ? '' : `Il te manque ${sous(Math.round((x.prix - (S.argent || 0)) * 1000) / 1000)}.`) : '');
-    }).join('')}
-    <h4 class="sub" style="margin:12px 0 4px">Ce qui restera après — la seule chose qui survit à la carrière</h4>
-    ${CHANTIERS.map(c => { const d = ch.find(x => x.id === c.id);
-      return ligne(c, coutChantier(c), !!d, `choisirVie('${c.id}')`,
-        d ? `depuis ${d.annee}${d.coule ? ' — a coulé' : ''}` : null); }).join('')}`;
+        <span><b>${esc(pers(c.id).nom)}</b> ${c.niv ? `${'★'.repeat(n)}${'☆'.repeat(c.niv.length - n)}` : ''} <i>${esc(gFiche(c.id))}</i><br><i>${esc(quoiStaff(c))}</i></span></div></div>`;
+      return { pris:true, ok: !!x && x.prix <= (S.argent || 0), html: tenu + (x ? articleHTML({ ico:'⬆️', nom:x.nom,
+        dit:[{c:'foot',t:`✨ ${x.quoi}`},{c:'risk',t:"💰 un entretien plus lourd"}] }, x.prix, false, `monterStaffBoutique('${c.id}')`) : '') };
+    }))}
+    ${rayonHTML("Ce qui restera après", CHANTIERS.map(c => { const d = ch.find(x => x.id === c.id);
+      return art(c, coutChantier(c), !!d, `choisirVie('${c.id}')`,
+        d ? `depuis ${d.annee}${d.coule ? ' — a coulé' : ''}` : null); }))}`;
+}
+/* La réserve, derrière un clic : trois ou quatre noms qu'on ne lit pas chaque semaine. */
+function reserveHTML(m){
+  const l = m.reserveVue || []; if (!l.length) return '';
+  return `<details class="fold"><summary>Avec la réserve <i>${l.length}</i></summary><div class="notes">${l.map(j => `<div>
+    <span class="p">${j.poste}</span><span>${esc(j.nom)}</span><span class="n">${virg(j.note)}</span></div>`).join('')}</div></details>`;
 }
 
 /* ========== LA TRÊVE D'HIVER ==========

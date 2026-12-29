@@ -2259,8 +2259,9 @@ function vivreConcurrents(){
    noms et onze titulaires immuables. Une blessure ou une suspension fait entrer
    le suivant, et c'est là que la profondeur se paie ou rapporte. */
 function vivreEquipe(){
+  const coach = S.mode === 'coach';
   S.equipe.forEach(j => {
-    if (j.blesse > 0) j.blesse--;
+    if (j.blesse > 0){ j.blesse--; if (coach && j.blesse > 0 && cSoigne()) j.blesse--; }
     if (j.susp > 0) j.susp--;
     /* La forme persiste davantage (.82 au lieu de .75) et le bruit est réduit :
        depuis que les notes la nourrissent, c'est elle qui raconte la série en
@@ -2270,7 +2271,7 @@ function vivreEquipe(){
     /* Un joueur qu'on a empêché de partir ne s'en remet pas en deux journées : tant que
        ça dure, il boude, et le coach le choisit moins. */
     if (j.frustre > 0){ j.frustre--; j.rancune = Math.max(j.rancune, 2); }
-    if (j.blesse <= 0 && Math.random() < .028) j.blesse = ri(1, 5);
+    if (j.blesse <= 0 && Math.random() < (coach ? cRisque(j) : .028)) j.blesse = ri(1, 5);
     else if (j.susp <= 0 && Math.random() < .013) j.susp = ri(1, 2);
   });
   S.concurrents.forEach(c => { c.rancune = (c.rancune || 0) * .55; });
@@ -3088,11 +3089,11 @@ function miTempsDue(m){
 }
 const MITEMPS = [
   { id:'consigne', ico:'📋', l:"Appliquer ce qu'il demande",
-    sub:"Tu fais ton travail dans son plan. Lui le verra ; le stade, non." },
+    dit:[{c:'foot',t:"🎽 le coach le verra"},{c:'risk',t:"📣 le stade, non"}] },
   { id:'ballon', ico:'⭐', l:"Réclamer le ballon",
-    sub:"Tu veux peser sur la deuxième période. Le stade aime ça ; lui, pas forcément." },
+    dit:[{c:'vie',t:"📣 le stade aime ça"},{c:'risk',t:"🎽 le coach, moins"}] },
   { id:'service', ico:'🤝', l:"Jouer pour les autres",
-    sub:"Tu cherches tes coéquipiers plutôt que le but. Ta ligne le sentira ; ton nom, lui, ne circulera pas." },
+    dit:[{c:'foot',t:"🤝 ta ligne se rapproche"},{c:'risk',t:"📞 ton nom circule moins"}] },
 ];
 function choisirMiTemps(id){
   const m = S.match, o = MITEMPS.find(x => x.id === id); if (!m || !o) return;
@@ -4346,7 +4347,7 @@ function finirMatch(){
   Object.keys(g0).forEach(k => { const d = S.liens[k] - g0[k];
     if (Math.abs(d) >= .8) m.mvt.push({ k, up: d > 0, mot: dire(k) }); });
   LIGNES.forEach(k => { const d = S.lignes[k] - l0[k];
-    if (Math.abs(d) >= .8) m.mvt.push({ k, up: d > 0, mot: `${LIGNE_NOM[k]} \u2014 ${direLigne(k)}` }); });
+    if (Math.abs(d) >= .8 && k === LIGNE_CLE[S.moi.poste]) m.mvt.push({ k, up: d > 0, mot: `${LIGNE_NOM[k]} \u2014 ${direLigne(k)}` }); });
   if (S.etats.fraicheur - av.fraicheur <= -8) m.mvt.push({ k:'fraicheur', up:false, mot:direJambes() });
   /* Les axes et le corps, enfin dits. Le seuil est plus bas que celui des jauges
      parce qu'un fait de match donne volontairement peu sur un axe, et il peut l'être
