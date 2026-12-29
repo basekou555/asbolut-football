@@ -5285,6 +5285,25 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     dans **85 à 89 %** des cas quand la saison est vraiment jouée, et non 74 %. Et dans `gens.js` et `fils.js`, une
     situation jugée possible était retirée au sort avant d'être racontée : elle pouvait être vide et bloquer la
     semaine (un cas sur 1 500 saisons environ, déjà en ligne). On raconte celle qu'on a jugée.
+- **APRÈS UNE GRANDE SAISON, LA SUIVANTE ÉTAIT MAL NOTÉE** (le propriétaire, 29/12/2026 : « c'est bizarre
+  que mon joueur soit aussi mal noté alors qu'il a des stats aussi bonnes. J'imagine que son âge a un
+  impact »). Ce n'était pas l'âge : son niveau est à un point de son sommet. La forme repartait à 60 en
+  août, mais **sa référence** (`S.formeRef`) gardait celle de mai. Recalculé sur sa sauvegarde : 97 contre
+  60, donc **−0,75 à chaque match pendant huit journées**, puis encore −0,5 à la onzième ; et ces notes
+  faisaient baisser la forme pour de vrai.
+  - **La référence repart avec la forme** (`demarrerSaison()`). Une partie en cours est remise d'aplomb
+    une fois au chargement (`S.formeRefV`), sans changer `VERSION` ; les notes déjà jouées restent.
+  - **Une forme en hausse rapporte moins** (`FORME_HAUT` = .2, contre .75) : l'erreur d'août cachait que
+    tout le reste de la saison était gonflé. Sans ce réglage la moyenne montait à 7,65.
+  - **Un match décisif ne s'efface plus** : la méforme, la tête et le hasard coûtent moins cher avec un but
+    ou une passe (`malus()`, la règle du 22/12 sur les actions ratées).
+  - **« Ta note : ▲ … ▼ … »** sous le jugement du match, deux raisons de chaque côté au plus. Le calcul et la
+    phrase lisent la même liste (`termesNote()`), donc elle ne peut pas raconter autre chose.
+  - **Mesuré**, 277 saisons avant, 144 après : notes des six premières journées **6,78 → 7,39** (7,53 le
+    reste de l'année), sous 6,5 avec deux buts ou passes 2,8 → **2,2 %**, avec une seule 14,9 → 11,3 % ;
+    l'ensemble ne bouge presque pas (7,32 → 7,42, sous 5,0 5,6 → 5,1 %, 9,5 et plus 4,3 → 4,4 %).
+  - **Les pastilles s'arrêtaient à trois** (même jour, capture : cinq passes décisives, trois 👟). Au-delà on
+    écrit le nombre (`👟×5`, `⚽×4`). Et « Un des rares à surnager » ne sort plus après une victoire.
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).

@@ -1273,6 +1273,7 @@ function ecranResultat(){
     <div class="tl">${filmHTML(m)}</div>
     ${m.notes && m.notes.length > 1 ? `<h3>Les notes du match</h3>
       ${m.jugement ? `<p class="narr">${esc(m.jugement)}</p>` : ''}
+      ${pourNoteHTML(m.pourNote)}
       <div class="notes">${m.notes.map(j => `<div${j.moi ? ' class="me"' : ''}>
         <span class="p">${j.poste}</span><span>${esc(j.nom)}${j.rival ? ' <i>(ton poste)</i>' : ''}${faitsHTML(j.f)}${j.min && j.min < 90 ? ` <i>${j.min} min</i>` : ''}</span>
         <span class="n">${virg(j.note)}</span></div>`).join('')}</div>` : ''}
@@ -1306,16 +1307,27 @@ function merBlocHTML(m){
    une bonne idée » (le propriétaire, 27/09/2026) — donc ces pastilles sont la
    seule chose qui explique un joueur sorti sans remplaçant : l'expulsé.
    Le vocabulaire est celui de la 1.0 (⚽ 🅰️ 🟨 🟥 🩼) : « comme on avait fait avant ». */
+/* CE QUI A FAIT TA NOTE, en mots (le propriétaire, 29/12/2026, devant une bonne ligne de
+   statistiques et une mauvaise note : « j'imagine que son âge a un impact »). Ce n'était
+   pas l'âge, et rien ne le disait. */
+function pourNoteHTML(p){
+  if (!p || !(p.p.length + p.m.length)) return '';
+  return `<p class="sub" style="margin:0 0 10px">Ta note : ${[p.p.length ? `▲ ${esc(p.p.join(', '))}` : '',
+    p.m.length ? `▼ ${esc(p.m.join(', '))}` : ''].filter(Boolean).join(' · ')}</p>`;
+}
 function faitsHTML(f){
   if (!f) return '';
   const l = [];
-  if (f.b) l.push('⚽'.repeat(Math.min(f.b, 3)) + (f.b > 3 ? `×${f.b}` : ''));
+  /* Au-delà de trois, on écrit le nombre (le propriétaire, 29/12/2026 : cinq passes
+     décisives, trois 👟 à l'écran). */
+  const fois = (i, n) => n > 3 ? `${i}×${n}` : i.repeat(n);
+  if (f.b) l.push(fois('⚽', f.b));
   // le 🅰️ se lit comme un carton sur un téléphone : on prend le crampon
-  if (f.p) l.push('👟'.repeat(Math.min(f.p, 3)));
+  if (f.p) l.push(fois('👟', f.p));
   // le penalty arrêté, le but sauvé et le penalty manqué : un fait de match qui
   // produit quelque chose doit se voir ici, pas seulement dans le film
-  if (f.ar) l.push('🧤'.repeat(Math.min(f.ar, 3)));
-  if (f.sv) l.push('🛡️'.repeat(Math.min(f.sv, 3)));
+  if (f.ar) l.push(fois('🧤', f.ar));
+  if (f.sv) l.push(fois('🛡️', f.sv));
   if (f.pm) l.push('❌');
   if (f.j) l.push('🟨');
   if (f.r) l.push('🟥');

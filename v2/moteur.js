@@ -2714,7 +2714,7 @@ function finirAnnexe(info, m){
     m.note = Math.round(plafonnerNote(6.1 + poidsResultat(m.res, m.bn, m.be, derriere, m.ecartForce)
       + cumul(m.buts, POIDS_BUT) + m.passes * PASSE_NOTE
       + (derriere ? (be === 0 ? .8 * duel : be >= 4 ? -.7 : 0) : 0)
-      + (niveauJour() - S.club.force) * .05 + poidsEtat() + poidsFaits(m) + poidsCartons(m) + aleaNote()) * 10) / 10;
+      + (niveauJour() - S.club.force) * .05 + malus(m, poidsEtat()) + poidsFaits(m) + poidsCartons(m) + malus(m, aleaNote())) * 10) / 10;
     S.stats.matchs++; S.stats.buts += m.buts; S.stats.passes += m.passes;
     S.stats.minutes += m.minutes; S.stats.notes.push(m.note);
     if (m.statut === 'titulaire') S.stats.titus++;
@@ -2911,7 +2911,7 @@ function jouerSelection(){
       m.note = Math.round(plafonnerNote(6.1 + poidsResultat(res, bn, be, derriere, nous - force)
         + cumul(m.buts, POIDS_BUT) + m.passes * PASSE_NOTE
         + (derriere ? (be === 0 ? .8 : be >= 4 ? -.7 : 0) : 0)
-        + (niveauJour() - nous) * .05 + poidsEtat() + aleaNote()) * 10) / 10;
+        + (niveauJour() - nous) * .05 + malus(m, poidsEtat()) + malus(m, aleaNote())) * 10) / 10;
       f.notes.push(m.note); f.buts += m.buts; f.passes += m.passes;
     }
     f.matchs.push(m);
@@ -4248,7 +4248,9 @@ const ECHELLE_FAIT = 1.8;
    - **la tête** : « quand ça se tend, tu joues petit » n'était qu'une phrase.
      L'écart à ton pic coûte jusqu'à 0,8, et une réserve pleine rend 0,15. C'est ce
      qui donne enfin à la séance mentale un effet qu'on lit dans la note. */
-function poidsEtat(){
+const FORME_HAUT = .2;
+function poidsEtat(){ const e = etatNote(); return e.forme + e.tete; }
+function etatNote(){
   /* L'ÉCART À TA PROPRE NORMALE, PAS UNE BARRE ABSOLUE. Première version centrée sur
      une valeur fixe (78) : elle punissait deux fois ceux qui n'y peuvent rien — un
      débutant a une forme basse **en permanence** et une tête chroniquement entamée.
@@ -4258,10 +4260,12 @@ function poidsEtat(){
      `S.ligneRef` l'est pour ton entente : un jeune régulièrement moyen vaut zéro,
      et c'est **le creux** qui se paie, à tout âge. */
   const ref = S.formeRef == null ? S.etats.forme : S.formeRef;
-  const forme = clamp((S.etats.forme - ref) * .048, -.75, .75);
+  /* Une montée rapporte peu, un creux coûte : sans la pénalité d'août qui masquait tout,
+     la forme en hausse gonflait les notes toute la saison, but ou pas (29/12/2026). */
+  const forme = clamp((S.etats.forme - ref) * .048, -.75, FORME_HAUT);
   const manque = Math.max(0, S.moi.pic.ment - S.moi.base.ment);
   const tete = manque <= 3 ? .1 : -Math.min(.35, (manque - 3) * .025);
-  return forme + tete;
+  return { forme, tete };
 }
 function duelResultat(ecart){ return clamp(1 - (ecart || 0) * .045, .55, 1.3); }
 function poidsResultat(res, bn, be, derriere, ecart){
@@ -4276,12 +4280,13 @@ function poidsCartons(m){
   const r = (m.evs || []).some(e => e.type === 'rouge' && e.moi);
   return -j * .25 - (r ? 1.3 : 0);
 }
-function poidsFaits(m){
+function poidsFaits(m){ const f = poidsFaitsDe(m); return f.p + f.n; }
+function poidsFaitsDe(m){
   const l = (m.noteFaits || []);
   const p = l.filter(x => x > 0).sort((a, b) => b - a);
   const n = l.filter(x => x < 0).sort((a, b) => a - b);
   const somme = t => t.reduce((a, v, k) => a + v * (POIDS_FAIT[k] == null ? .25 : POIDS_FAIT[k]), 0);
-  return (somme(p) + somme(n) * amortiDecisif(m)) * ECHELLE_FAIT;
+  return { p: somme(p) * ECHELLE_FAIT, n: somme(n) * amortiDecisif(m) * ECHELLE_FAIT, nP: p.length, nN: n.length };
 }
 /* CE QUE TU AS FAIT AMORTIT CE QUE TU AS RATÉ (le propriétaire, 22/12/2026 : « je peux
    être le joueur le plus décisif du match et avoir la moins bonne note… on a gagné 2-1,
@@ -4307,6 +4312,40 @@ function amortiDecisif(m){
    (±0,95 chez eux, ±0,85 chez toi, qui as déjà tes faits de match pour faire
    l'écart). */
 function aleaNote(){ return rnd(-.85, .85); }
+/* CE QUI TE TIRE VERS LE BAS NE PEUT PLUS EFFACER CE QUE TU AS FAIT (le propriétaire,
+   29/12/2026 : « c'est bizarre que mon joueur soit aussi mal noté alors qu'il a des stats
+   aussi bonnes »). La méforme, la tête et le hasard d'un soir coûtent moins cher quand
+   tu as été décisif, comme les actions ratées depuis le 22/12 (`amortiDecisif()`). */
+function malus(m, v){ return v < 0 ? v * amortiDecisif(m) : v; }
+/* CE QUI FAIT TA NOTE, terme par terme : une seule liste pour le calcul et pour la
+   phrase de l'écran, donc elle ne peut pas raconter autre chose que la note. */
+function termesNote(m, res){
+  const derriere = S.moi.poste === 'G' || S.moi.poste === 'D', duel = duelResultat(m.ecartForce);
+  const s = (n, un, pl) => n > 1 ? `tes ${n} ${pl}` : `ton ${un}`;
+  const faits = poidsFaitsDe(m), etat = etatNote(), hasard = malus(m, aleaNote());
+  return [
+    { t: s(m.buts, 'but', 'buts'), v: cumul(m.buts, POIDS_BUT) },
+    { t: m.passes > 1 ? `tes ${m.passes} passes décisives` : 'ta passe décisive', v: m.passes * PASSE_NOTE },
+    { t: res === 'V' ? 'la victoire' : res === 'D' ? 'la défaite' : 'le score',
+      v: poidsResultat(res, m.bn, m.be, derriere, m.ecartForce) },
+    { t: m.be === 0 ? 'aucun but encaissé' : m.be === 1 ? 'un seul but encaissé' : 'les buts encaissés',
+      v: derriere ? (m.be === 0 ? duel : m.be === 1 ? .35 * duel : m.be >= 4 ? -.7 : 0) : 0 },
+    { t: faits.nP > 1 ? 'tes bonnes décisions' : 'ta bonne décision', v: faits.p },
+    { t: faits.nN > 1 ? 'tes actions ratées' : 'ton action ratée', v: faits.n },
+    { t: 'le carton', v: poidsCartons(m) },
+    { t: 'le fil perdu', v: m.perduLeFil ? -.7 : 0 },
+    { t: 'ton sang-froid', v: m.moments.some(f => f.tenu) ? .35 : 0 },
+    { t: etat.forme > 0 ? 'ta forme du moment' : 'ta méforme du moment', v: malus(m, etat.forme) },
+    { t: etat.tete > 0 ? 'ta tête' : 'ta tête, entamée', v: malus(m, etat.tete) },
+    { t: 'ton niveau face au groupe', v: (niveauJour() - S.club.force) * .035 },
+    { t: hasard > 0 ? 'un soir où tout réussit' : 'un soir sans', v: hasard }
+  ];
+}
+/* Deux raisons de chaque côté au plus, les plus lourdes, et jamais un chiffre. */
+function pourNote(l){
+  const tri = sens => l.filter(x => x.v * sens >= .25).sort((a, b) => (b.v - a.v) * sens).slice(0, 2).map(x => x.t);
+  return { p: tri(1), m: tri(-1) };
+}
 /* LE HAUT D'UNE NOTE SE COMPRIME, ET C'EST L'ENTRE-DEUX QU'IL DEMANDAIT (le
    propriétaire, 02/10/2026, après le lot des quatre buts : « il faut trouver un
    [milieu] entre 2 » — entre un quadruplé à 8,7 avec 1,9 % de notes à 9,5 et plus,
@@ -4403,20 +4442,12 @@ function finirMatch(){
   const g0 = av.liens, l0 = av.lignes;
   m.semaine = S.semaine; m.seance = S.seance;
   if (m.minutes){
-    const derriere = S.moi.poste === 'G' || S.moi.poste === 'D';
-    const duel = duelResultat(m.ecartForce);
-    m.note = plafonnerNote(6.1 + poidsResultat(res, m.bn, m.be, derriere, m.ecartForce)
-      + cumul(m.buts, POIDS_BUT) + m.passes * PASSE_NOTE
-      + (derriere ? (m.be === 0 ? 1 * duel : m.be === 1 ? .35 * duel : m.be >= 4 ? -.7 : 0) : 0)
-      /* Un fait de match pèse **un point de note**, pas trois dixièmes (demande du
-         propriétaire, 27/09/2026 : « on fait quasiment que des matchs corrects, il
-         n'y a pas de très bons ni de très mauvais matchs ; on peut appuyer un peu
-         plus sur l'impact des faits de match sur la note, avec un point en plus ou
-         en moins »). C'est ce qui fait qu'une saison a des soirs de gala et des
-         soirs qu'on veut oublier. */
-      + (niveauJour() - S.club.force) * .035 + poidsEtat()
-      + poidsFaits(m) + poidsCartons(m)
-      - (m.perduLeFil ? .7 : 0) + (m.moments.some(f => f.tenu) ? .35 : 0) + aleaNote());
+    /* Un fait de match pèse **un point de note**, pas trois dixièmes (le propriétaire,
+       27/09/2026). Le calcul est dans `termesNote()`, que l'écran lit aussi pour dire
+       ce qui a fait la note. */
+    const termes = termesNote(m, res);
+    m.note = plafonnerNote(6.1 + termes.reduce((a, t) => a + t.v, 0));
+    m.pourNote = pourNote(termes);
     m.note = Math.round(m.note * 10) / 10;
     if (!mer) S.sansJouer = 0;
     S.stats.matchs++; S.stats.minutes += m.minutes; S.stats.buts += m.buts; S.stats.passes += m.passes;
@@ -4791,7 +4822,7 @@ function notesEquipe(m){
     const rang = joueurs.findIndex(x => x.moi) + 1;
     m.placeNote = rang;
     m.jugement = rang === 1 ? "Le meilleur des tiens ce soir."
-      : m.note >= moy + .8 ? "Un des rares à surnager."
+      : m.note >= moy + .8 ? (m.res === 'V' ? "Un des meilleurs des tiens ce soir." : "Un des rares à surnager.")
       : m.note >= moy - .3 ? "Dans la moyenne du groupe."
       : "Sous le niveau de tes coéquipiers.";
   }
@@ -6693,6 +6724,11 @@ function demarrerSaison(club, reste){
   S.etats = { fraicheur: S.ete ? S.ete.fraicheur : 100, forme:60, blessure:0, suspension:0,
     corps: clamp((S.etats.corps || 88) + (S.ete ? S.ete.corps : 0), 0, cibleCorpsSoigne()),
   };
+  /* TA FORME REPART À ZÉRO EN AOÛT, SA RÉFÉRENCE AUSSI (rapport du 29/12/2026). Elle gardait
+     celle de l'an dernier : après une grande saison, on te comparait à un joueur au sommet
+     de sa forme, et tu perdais trois quarts de point **à chaque match** jusqu'en novembre.
+     Plus ta saison avait été belle, plus la suivante commençait mal notée. */
+  S.formeRef = S.etats.forme; S.formeRefV = 1;
   S.stats = { matchs:0, titus:0, buts:0, passes:0, notes:[], minutes:0, faits:0, faitsOk:0,
     ch: { b:0, p:0, ja:0, ro:0, min:0 } };
   S.promesses = []; S.brassard = 0; S.piqure = false; S.prolonge = false; S.reprise = 0;
@@ -7184,6 +7220,10 @@ function charger(){
     if (d.v !== VERSION) return null;
     relierMatch(d);
     remplacerGestes(d);
+    /* Une saison commencée avant le 29/12/2026 traîne la forme de référence de l'été
+       d'avant, et la forme que ces mauvaises notes ont usée : les deux repartent. */
+    if (d.mode !== 'coach' && !d.formeRefV && d.etats){
+      d.etats.forme = Math.max(d.etats.forme || 60, 60); d.formeRef = d.etats.forme; d.formeRefV = 1; }
     /* Une partie où l'on avait changé de poste avant le 28/12/2026 peut porter des
        coéquipiers sans poste : on leur donne celui où il manque le plus de monde. */
     if (d.mode !== 'coach') (d.equipe || []).filter(j => !j.poste).forEach(j => {
