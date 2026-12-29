@@ -1140,7 +1140,7 @@ function relireClubSq(){
     }
   });
   joueurs.forEach(j => { garderSaisonPassee(j); j.forme = 0; j.blesse = 0; j.susp = 0; j.rancune = 0;
-    j.note = null; j.noteR = null; j.sum = 0; j.nb = 0; j.sumR = 0; j.nbR = 0;
+    j.note = null; j.noteR = null; j.sum = 0; j.nb = 0; j.sW = 0; j.sumR = 0; j.nbR = 0;
     j.sB = 0; j.sP = 0; j.sJ = 0; j.sRC = 0; j.sMin = 0;
     delete j.monte; });
   /* Le partage : à ton poste, les meilleurs sont tes rivaux, les autres des
@@ -1631,7 +1631,7 @@ const ARRETS = [
      poli et vague », club +2 sur une jauge alors morte) et deux options gratuites.
      « Promettre un résultat » est la seule option du jeu dont le coût tombe **la
      semaine suivante** — une phrase qu'on peut avoir à tenir. */
-  { id:'presse', quand: () => S.stats.notes.length >= 3 && moyenneNotes() >= 6.8,
+  { id:'presse', quand: () => S.stats.notes.length >= 3 && moyenneNotes() >= 6.5,
     titre:"Un journaliste t'attend à la sortie",
     texte:"« Trois bons matchs de suite. On commence à parler de vous ailleurs. Vous vous sentez à l'étroit ici ? »",
     options:[
@@ -1738,7 +1738,7 @@ const ARRETS = [
      dernières journées n'explique la série**. Un coach ne reproche pas à un joueur
      d'être revenu d'infirmerie. Et « le problème vient de l'équipe » était la
      triple perte sèche : supprimée. */
-  { id:'serie', quand: () => S.stats.notes.length >= 4 && moyenneNotes() < 5.9
+  { id:'serie', quand: () => S.stats.notes.length >= 4 && moyenneNotes() < 5.6
       && !S.etats.blessure && !(S.reprise || 0),
     titre:"Le coach ferme la porte du bureau",
     texte:"« Quatre matchs que je ne te reconnais pas. Je te laisse encore un peu, mais tu as compris. »",
@@ -2010,7 +2010,7 @@ const ARRETS = [
     ] },
   { id:'rumeur',
     quand: () => S.journee >= 6 && (S.liens.agent >= 60
-      || (S.stats.notes.length >= 3 && moyenneNotes() >= 6.8)),
+      || (S.stats.notes.length >= 3 && moyenneNotes() >= 6.5)),
     titre:"La rumeur",
     texte:"Un journal écrit que tu as déjà signé ailleurs. C'est faux. Le vestiaire l'a lu avant toi.",
     options:[
@@ -2149,7 +2149,7 @@ function appliquer(o){
   /* Renégocier est un pari, et c'est le seul de la semaine : ce que le club lâche
      dépend de ce qu'il pense de toi et de la saison que tu fais. */
   if (o.renego){
-    const chance = clamp(.34 + (S.liens.club - 50) * .006 + (moyenneNotes() - 6.2) * .12, .08, .8);
+    const chance = clamp(.34 + (S.liens.club - 50) * .006 + (moyenneNotes() - 6) * .12, .08, .8);
     if (Math.random() < chance){ const f = rnd(1.15, 1.30); poserSalaire(S.salaire * f);
       jrn('argent', `Il a cédé : ${sous(S.salaire)} par an.`);
       suite = `Il a pris un stylo et il a barré le chiffre. ${sous(S.salaire)} par an.`; }
@@ -2303,84 +2303,6 @@ const ROTATION = 3.5;
    réserve** : ils ont du temps de jeu et une note, qui ne pèse pas autant que
    celle d'un match avec le onze. C'est ce qui permet à un jeune d'exister. */
 const TAILLE_GROUPE = 18;
-/* RENDEMENT DÉCROISSANT SUR LA NOTE (le propriétaire, 27/09/2026 : « s'il y a
-   deux ou trois faits de match, il arrive parfois qu'on ait une note de 10, et
-   le 10 ça doit quand même rester rare… le premier fait vaut un point, le
-   deuxième 0,75, le troisième 0,5. Ça évite d'avoir une note de 10 si on met un
-   doublé dans un match »). Sa proposition, appliquée telle quelle aux faits, et
-   la même logique aux buts puisque c'est le doublé qu'il nomme. Symétrique : un
-   deuxième fait raté ne coûte pas autant que le premier non plus. */
-const POIDS_FAIT = [1, .75, .5, .35];
-/* UN BUT VAUT UN BUT, POUR TOI COMME POUR LES AUTRES (le propriétaire, 01/10/2026).
-   Il y avait deux tables pour le même événement : **ton** but payait 0,70 et celui
-   d'un coéquipier 1,50**. L'écart était justifié par « ta note a des faits de match
-   pour la porter » — sauf qu'un fait qui marque porte `n:0`, précisément pour ne pas
-   payer deux fois : le but était donc payé **une seule fois, à 0,70**. Deux
-   conséquences mesurées, et la même cause : un but te rapportait +0,79 de note là
-   où il rapportait le double à Garnier, et sur une même décision de fait de match,
-   réussir valait +0,70 quand rater coûtait **−1,71** (0,95 × `ECHELLE_FAIT`) — un
-   rapport de 2,4 sur le même geste. Une seule table pour tout le monde ferme les
-   deux d'un coup, et garde le rendement décroissant qui rend le 10 rare. */
-/* CE QU'UN BUT VAUT DANS UNE NOTE. Mesuré sur 14 387 notes : à 1,2,
-   un but rapportait +1,5 quand le tirage de la note en valait 2,6 d'amplitude — donc
-   un buteur pouvait finir sous un défenseur qui n'avait rien fait, et c'est ce que le
-   propriétaire a vu (« certaines notes un peu trop justes »). Le fait pèse plus, la
-   chance pèse moins. */
-/* QUATRE BUTS DOIVENT FAIRE UN SOIR DE GALA (le propriétaire, 02/10/2026, rapport à
-   l'appui : « c'est assez rare de mettre 4 buts et d'avoir 8 » — 7,9, derrière deux
-   défenseurs qui n'avaient pas marqué et un remplaçant entré dix minutes). Mesuré
-   avant d'y toucher, 26 624 de tes notes contre 491 229 notes de coéquipiers : ta
-   soirée à quatre buts payait **8,74** quand le doublé d'un coéquipier payait
-   **9,21** — un coéquipier qui en met deux passait devant toi qui en mets quatre.
-   La cause n'est pas la forme de la table (le rendement décroissant est sa propre
-   règle du 27/09, et elle reste) mais son **échelle** : le premier but valait .7 là
-   où le premier fait de match vaut 1, donc la somme plafonnait à +1,8 quelle que
-   soit la soirée. C'est désormais la même table que les faits — un but est un fait
-   de match, le rendement décroît comme il l'a dit, et rien de plus. Mesuré après :
-   un but 7,52 · un doublé 8,41 · un triplé 8,94 · quatre buts **9,37**, et tu es le
-   meilleur des tiens 53 % des soirs où tu marques au moins deux fois (contre 37 %).
-   Ce qui reste écarté, et c'est la mesure du 01/10 qui le dit : prendre la table des
-   coéquipiers (1,5 / 1 / 0,7 / 0,45) mettrait **10 % de tes notes à 9,5 et plus** et
-   39 % au-dessus de 7,5 — le 10 cesserait d'être rare. */
-const POIDS_BUT = [1, .75, .5, .35];
-/* DEUX TABLES, ET C'EST JUSTE : MESURÉ, PUIS REMIS EN PLACE (01/10/2026). Ton but
-   paie 0,70 et celui d'un coéquipier 1,50, ce qui se lit comme une incohérence sur
-   la liste des notes. Essayé : une table commune. Mesuré, 28 carrières entières —
-   un doublé te mettait à **9,09** et un triplé à **9,60**, les notes à 9,5 et plus
-   passaient de **3,2 % à 8,6 %** et les matchs au-dessus de 7,5 de **32,6 % à
-   42,5 %**. C'est-à-dire le défaut que le propriétaire avait fait corriger le 27/09
-   (« le 10 doit rester rare ») et celui du 29/09 (« les grands soirs étaient devenus
-   ordinaires »). La raison est structurelle : **les deux notes ne portent pas la même
-   chose** — la tienne additionne tes faits de match, ta forme, ta tête, tes cartons
-   et la difficulté du duel, celle d'un coéquipier ne porte que ce que le film raconte
-   de lui. Un but y pèse donc plus parce qu'il y est presque seul.
-   Et l'écart réussir / rater d'un fait de match n'est pas celui que la formule
-   suggère : mesuré par la note réelle, un fait **réussi paie +0,95** et un fait
-   **raté coûte −1,40** — un rapport de 1,5 et non de 2,4, parce qu'un fait réussi
-   gagne aussi le match et que le résultat se paie à part. Rien à corriger. */
-/* ET FINALEMENT : UN BUT VAUT UN BUT, POUR TOI COMME POUR EUX (02/10/2026). La
-   deuxième table existait pour une seule raison — la tienne était trop petite, donc
-   il fallait payer leurs buts plus cher pour qu'un but se voie dans la liste. Cette
-   raison a disparu avec l'échelle ci-dessus. La garder serait un privilège sans
-   explication, et c'est lui qui se voyait à l'écran : mesuré, un **triplé de toi à
-   8,2 derrière trois coéquipiers à un but** (8,8 · 8,6 · 8,3) dans un 6-0. Mesuré sur
-   18 000 de tes matchs, le nombre de coéquipiers qui te dépassent en ayant marqué
-   **moins** de buts que toi : 0,98 avec leur table, **0,80** avec la tienne, et
-   personne au-dessus de toi 68 % → **77 %** des soirs où tu marques deux fois ou
-   plus. Leurs notes ne bougent que de 6,41 à 6,35 en moyenne : c'est le haut de la
-   liste qui se range, pas le niveau général.
-   Ce qui n'est **pas** aligné, et volontairement : leur part de chance reste à ±0,95
-   contre ±0,85 chez toi. C'est la décision du 29/09 — ta note a tes faits de match,
-   ta forme, ta tête et tes cartons pour faire l'écart, la leur n'a que le film, donc
-   sans un tirage un peu plus large elle n'aurait aucun relief. */
-const POIDS_BUT_AUTRE = POIDS_BUT.slice();
-/* Et une passe décisive, de même : la même valeur pour tout le monde. */
-const PASSE_NOTE = .4, PASSE_NOTE_AUTRE = PASSE_NOTE;
-function cumul(n, table){
-  let t = 0;
-  for (let i = 0; i < n; i++) t += table[i] != null ? table[i] : table[table.length - 1];
-  return t;
-}
 /* LE GROUPE, LE ONZE, LE BANC ET LA RÉSERVE — et ce que l'infirmerie coûte.
    On compare le onze réellement alignable au meilleur onze possible si tout le
    monde était valide : l'écart, étalé sur onze joueurs, est ce que le match
@@ -2703,23 +2625,18 @@ function jouerAnnexe(info){
 function finirAnnexe(info, m){
   const { bn, be } = m;
   if (m.minutes){
-    const derriere = S.moi.poste === 'G' || S.moi.poste === 'D';
     const chance = { G:0, D:.055, M:.155, A:.28 }[S.moi.poste]
       * clamp(1 + (S.moi.base.spec - 50) * .006, .7, 1.3) * (m.minutes / 90);
     for (let k = 0; k < bn; k++){
       if (Math.random() < chance) m.buts++;
       else if (Math.random() < { G:0, D:.10, M:.24, A:.18 }[S.moi.poste] * (m.minutes / 90)) m.passes++;
     }
-    const duel = duelResultat(m.ecartForce);
-    m.note = Math.round(plafonnerNote(6.1 + poidsResultat(m.res, m.bn, m.be, derriere, m.ecartForce)
-      + cumul(m.buts, POIDS_BUT) + m.passes * PASSE_NOTE
-      + (derriere ? (be === 0 ? .8 * duel : be >= 4 ? -.7 : 0) : 0)
-      + (niveauJour() - S.club.force) * .05 + malus(m, poidsEtat()) + poidsFaits(m) + poidsCartons(m) + malus(m, aleaNote())) * 10) / 10;
+    noterMoiLu(m, S.club.force - (m.ecartForce || 0), m.noteFaits);
     S.stats.matchs++; S.stats.buts += m.buts; S.stats.passes += m.passes;
-    S.stats.minutes += m.minutes; S.stats.notes.push(m.note);
+    S.stats.minutes += m.minutes; noterSaison(m.note, m.minutes);
     if (m.statut === 'titulaire') S.stats.titus++;
-    bougerLigne(LIGNE_CLE[S.moi.poste], (m.note - 6.1) * .9);
-    if (m.note < 5.6) coutMental(1.2, `ce mercredi à ${m.adv}`);
+    bougerLigne(LIGNE_CLE[S.moi.poste], (m.noteV - 5.95) * .9);
+    if (m.noteV < 5.2) coutMental(1.2, `ce mercredi à ${m.adv}`);
   }
   // mercredi coûte samedi : c'est tout l'intérêt
   S.etats.fraicheur = clampFr(S.etats.fraicheur - (m.minutes ? 7 + m.minutes * .14 : 4));
@@ -2904,14 +2821,9 @@ function jouerSelection(){
         if (Math.random() < chance) m.buts++;
         else if (Math.random() < { G:0, D:.10, M:.24, A:.18 }[S.moi.poste] * (mins / 90)) m.passes++;
       }
-      const derriere = S.moi.poste === 'G' || S.moi.poste === 'D';
-      /* Une sélection se joue au-dessus de ton niveau de club : `niveauJour()` se
-         compare au niveau de la nation, pas à celui de ton club — c'est pour ça
-         qu'une première sélection est dure. */
-      m.note = Math.round(plafonnerNote(6.1 + poidsResultat(res, bn, be, derriere, nous - force)
-        + cumul(m.buts, POIDS_BUT) + m.passes * PASSE_NOTE
-        + (derriere ? (be === 0 ? .8 : be >= 4 ? -.7 : 0) : 0)
-        + (niveauJour() - nous) * .05 + malus(m, poidsEtat()) + malus(m, aleaNote())) * 10) / 10;
+      /* Une sélection se joue au-dessus de ton club : tes actions se mesurent à la nation
+         d'en face — c'est pour ça qu'une première sélection est dure. */
+      m.ecartForce = nous - force; noterMoiLu(m, force);
       f.notes.push(m.note); f.buts += m.buts; f.passes += m.passes;
     }
     f.matchs.push(m);
@@ -3383,11 +3295,11 @@ function lancerMatch(info){
   const chance = { G:0, D:.055, M:.155, A:.28 }[S.moi.poste]
     * (S.moi.poste === 'A' ? 1 + ent * .012 : 1)
     * clamp(1 + (S.moi.base.spec - 50) * .006, .7, 1.3) * partButs(m);
-  const chancePasse = { G:0, D:.10, M:.24, A:.18 }[S.moi.poste]
+  const chancePasse = { G:.008, D:.10, M:.24, A:.18 }[S.moi.poste]
     * (S.moi.poste === 'M' ? 1 + ent * .012 : 1);
   evs.filter(e => e.type === 'but' && e.nous).forEach(e => {
     const surLeTerrain = m.minutes && e.min >= entree && e.min <= sortie;
-    if (surLeTerrain && Math.random() < chance){ e.moi = true; m.buts++; }
+    if (surLeTerrain && Math.random() < (S.moi.poste === 'G' && e.min >= 88 ? .03 : chance)){ e.moi = true; m.buts++; }
     else if (surLeTerrain && Math.random() < chancePasse){ e.passeMoi = true; m.passes++; }
     e.qui = e.moi ? S.moi.nom : surLeBanc(m, e.min, 'but');
     /* Un but a souvent un passeur, et jusqu'ici seul le tien existait : les
@@ -3509,8 +3421,8 @@ const INITIALES = "ABCDEFGHJKLMNOPRSTVY".split("");
    y avoir une deuxième conséquence : un impact sur un des axes ou sur la situation
    du joueur »). D'où la forme : `t` ce qui se passe, `n` ce que ça vaut sur ta note,
    `ev` l'événement que ça écrit dans le match, `e` le deuxième effet.
-   `n:0` veut dire que la note est déjà payée par l'événement (le but marqué passe par
-   POIDS_BUT, le but encaissé par le clean sheet) : jamais deux fois pour la même chose. */
+   `n:0` veut dire que la note est déjà payée par l'événement (le but marqué, le but
+   encaissé : voir notes.js) : jamais deux fois pour la même chose. */
 const MOMENTS = {
 G: [
   { id:'pen', q:"Penalty contre toi. Il pose le ballon et te regarde.", axe:'spec',
@@ -3913,12 +3825,15 @@ function ecrireFaitQuoi(m, f, quoi, min, tri){
            n'a jamais de changement à annuler ; ici si — et un expulsé ne se remplace
            pas. Sans ça le film montrait « tu sors à la 57ᵉ » pour un match arrêté à
            la 49ᵉ (vu par la sonde des invariants, 1 match sur 850). */
-        m.evs.push({ type:'rouge', min, moi:true }); tri();
+        m.evs.push({ type:'rouge', min, nous:true, moi:true, qui:S.moi.nom }); tri();
         const ic = (m.chg || []).findIndex(c => c.sortant && c.sortant.moi);
         if (ic >= 0) m.chg.splice(ic, 1);
         (m.expulses = m.expulses || []).push({ nom:S.moi.nom, min });
         finirTonMatch(m, min);
-      } else { m.jaune++; m.evs.push({ type:'jaune', min, moi:true }); tri(); }
+      /* Un seul compteur : le fait poussait l'événement **et** `m.jaune`, et tout le reste
+         additionnait les deux. Un jaune pris sur un choix comptait donc double, dans la
+         note, dans les statistiques et vers la suspension (trouvé le 29/12/2026). */
+      } else { m.evs.push({ type:'jaune', min, nous:true, moi:true, qui:S.moi.nom }); tri(); }
     } else if (k === 'manque'){
       m.evs.push({ type:'penratee', nous:true, min, moi:f.choixMoi !== false }); tri();
     } else if (k === 'bless'){
@@ -4008,7 +3923,7 @@ function tirerMoments(m, entree, sortie){
   const gard = S.moi.poste === 'G';
   const sac = MOMENTS[S.moi.poste].concat(MOMENTS_TOUS.filter(f => !(f.pasG && gard)));
   /* JUSQU'À TROIS FAITS DANS UN MATCH (le propriétaire, 29/09/2026 : « c'est ok
-     pour les faits à 3 »). Le rendement décroissant de `POIDS_FAIT` empêche le
+     pour les faits à 3 »). Le rendement décroissant des choix (notes.js) empêche le
      triplé de faits de faire un 10 ; ce qu'il rend, c'est le relief. */
   const t = Math.random();
   let n = t < .35 ? 0 : t < .77 ? 1 : t < .94 ? 2 : 3;
@@ -4169,7 +4084,7 @@ function choisirMoment(i){
   else if (o.toi) effetFait(reussi ? { supporters:2, agent:1.5, coach:-.6 } : { coach:-1.5 }, `« ${o.l} », à la ${f.min}ᵉ`);
   reglerDette(f, o);
   // ce qu'elle vaut sur ta note : zéro quand l'événement la paie déjà
-  if (r.n) (m.noteFaits = m.noteFaits || []).push(r.n);
+  if (r.n) (m.noteFaits = m.noteFaits || []).push({ v:r.n, t:`« ${o.l} », ${f.min}ᵉ${reussi ? '' : ' : raté'}` });
   // et le deuxième effet, fusionné avec la variante gardien quand il y en a une
   const eff = { ...(r.e || {}), ...((gk && (reussi ? gk.ok : gk.ko)) || {}) };
   effetFait(eff, `« ${o.l} », à la ${f.min}ᵉ`);
@@ -4188,190 +4103,9 @@ function choisirMoment(i){
   }
   suiteMatch();
 }
-/* CE QUE LES FAITS PÈSENT SUR LA NOTE. Le forfait de ±0,95 par fait est remplacé par
-   la valeur propre de chaque issue — arrêter un penalty ne vaut pas la même chose que
-   pousser un ailier vers l'extérieur. Le rendement décroissant du propriétaire reste :
-   « le premier fait vaut un point, le deuxième 0,75, le troisième 0,5 ». */
-/* TON PROPRE CARTON NE TE COÛTAIT RIEN (asymétrie trouvée le 29/09/2026 en
-   relisant les deux formules) : `notesEquipe()` retire .25 par jaune et 1.3 sur
-   un rouge à un coéquipier, et ta note ne regardait pas les tiens. Le propriétaire
-   avait pourtant nommé exactement ce canal : « chaque fait de match doit avoir un
-   impact sur la note, que ce soit à travers la conséquence — exemple un but, un
-   carton jaune, une suspension ». Même barème que pour les autres. */
-/* L'ÉCHELLE DES FAITS. Chaque issue porte sa propre valeur de note, posée cas par
-   cas avec le propriétaire (« la note paie ce que l'action a évité ») : un penalty
-   sauvé vaut 1,2, une action mineure évitée 0,4. Ces valeurs disent le **rapport**
-   entre deux actions, pas des points de note absolus — et à l'échelle 1, mesuré sur
-   13 600 notes de trente carrières entières, elles rendaient un tiers de ce que
-   rendait l'ancien forfait de 0,95 par fait : les matchs sous 5,0 tombaient de
-   5,8 % à 3,0 % et les 9,0 et plus de 7,4 % à 2,9 %, c'est-à-dire exactement le
-   relief qu'il avait demandé le 27/09 (« des soirs de gala et des soirs qu'on veut
-   oublier »). Un seul coefficient commun préserve tous ses arbitrages relatifs et
-   rend le relief. Un seul nombre à bouger. */
-const ECHELLE_FAIT = 1.8;
-/* UNE DÉFAITE LOURDE EST UN SOIR QU'ON VEUT OUBLIER, POUR TOUT LE MONDE (le
-   propriétaire, 29/09/2026 : « les matchs en dessous de 5,0 c'est très peu, trop
-   peu »). Mesuré sur 8 700 de tes notes avant d'y toucher : tu **gagnes 61 % de tes
-   matchs** (un joueur de carrière finit dans un bon club), et le seul terme négatif
-   du barème était un forfait de −0,4 sur une défaite, quel que soit le score. Une
-   défaite **4-0** te laissait donc une médiane de 6,1 et seulement 18 % de notes
-   sous 5,0 — et pour un milieu ou un attaquant, les buts encaissés ne comptaient
-   pas du tout. Désormais l'écart au score pèse (−0,38 par but au-delà du premier,
-   borné à −1,1), et une équipe qui prend quatre buts le paie **à tous les postes**.
-   C'est le contrepoids qui manquait aux buts, aux passes et au clean sheet. */
-/* ET IL VAUT CE QU'IL A COÛTÉ. Mesuré par tranche de carrière, 9 000 de tes notes :
-   en saisons 1 à 3 tu gagnes **41 %** de tes matchs et 15 % de tes notes sont sous
-   5,0 — exactement le relief validé le 27/09 ; au sommet (saisons 4 à 14) tu gagnes
-   **69 %**, et alors **42 % de tes matchs passent au-dessus de 7,5** pour 4 % sous
-   5,0. Ce n'est pas que les mauvais soirs manquent, c'est que les grands soirs sont
-   devenus ordinaires — le même argument qu'il faisait lui-même sur le 10. La cause
-   est que gagner et garder sa cage inviolée payaient **le même prix contre n'importe
-   qui**. Un clean sheet dans une équipe qui domine son championnat est un dimanche
-   de travail ; le même contre plus fort que soi est une performance. `duelResultat()`
-   fait donc suivre la récompense à la difficulté (0,55 quand on écrase, 1,3 quand on
-   va chez plus fort), et **seulement la récompense** : une défaite lourde coûte son
-   prix plein quel que soit l'adversaire. */
-/* ON PEUT ÊTRE MAUVAIS UN SOIR OÙ L'ÉQUIPE GAGNE (le propriétaire, 29/09/2026,
-   en montrant la ligne du milieu de carrière : « 3 % »). Mesuré au sommet d'une
-   carrière : tes notes sous 5,0 venaient **presque uniquement des défaites**
-   (18,8 % d'entre elles) — et comme on gagne alors 65 % de ses matchs, une victoire
-   n'en donnait que **2,0 %**. Autrement dit, quand l'équipe gagnait, tu ne pouvais
-   pas passer à côté de ton match.
-   La cause : **ton état n'entrait quasiment pas dans ta note**. Ta forme se promène
-   entre 59 et 100 et ta réserve mentale entre 24 et 76, et les deux ne passaient que
-   par `(niveauJour − force) × .035`, soit **moins d'un dixième de note d'un extrême
-   à l'autre**. Contre la règle du projet : un chiffre affiché doit avoir une
-   conséquence visible.
-   Deux termes, tous deux personnels, tous deux liés à une décision — et aucun des
-   deux ne récompense le repos, pour ne pas renforcer « lever le pied » :
-   - **la forme** : une mauvaise série se paie le samedi suivant (±0,5) ;
-   - **la tête** : « quand ça se tend, tu joues petit » n'était qu'une phrase.
-     L'écart à ton pic coûte jusqu'à 0,8, et une réserve pleine rend 0,15. C'est ce
-     qui donne enfin à la séance mentale un effet qu'on lit dans la note. */
-const FORME_HAUT = .2;
-function poidsEtat(){ const e = etatNote(); return e.forme + e.tete; }
-function etatNote(){
-  /* L'ÉCART À TA PROPRE NORMALE, PAS UNE BARRE ABSOLUE. Première version centrée sur
-     une valeur fixe (78) : elle punissait deux fois ceux qui n'y peuvent rien — un
-     débutant a une forme basse **en permanence** et une tête chroniquement entamée.
-     Mesuré, il tombait à **5,0 de moyenne et perdait cinq matchs** par saison, la
-     spirale exacte que le propriétaire avait déjà fait fermer (« ne pas jouer était
-     une impasse »). `S.formeRef` est une moyenne lissée de ta propre forme, comme
-     `S.ligneRef` l'est pour ton entente : un jeune régulièrement moyen vaut zéro,
-     et c'est **le creux** qui se paie, à tout âge. */
-  const ref = S.formeRef == null ? S.etats.forme : S.formeRef;
-  /* Une montée rapporte peu, un creux coûte : sans la pénalité d'août qui masquait tout,
-     la forme en hausse gonflait les notes toute la saison, but ou pas (29/12/2026). */
-  const forme = clamp((S.etats.forme - ref) * .048, -.75, FORME_HAUT);
-  const manque = Math.max(0, S.moi.pic.ment - S.moi.base.ment);
-  const tete = manque <= 3 ? .1 : -Math.min(.35, (manque - 3) * .025);
-  return { forme, tete };
-}
+/* Un résultat vaut ce qu'il a coûté : battre plus fort que soi compte davantage. Lu par
+   le président (mode entraîneur·euse). */
 function duelResultat(ecart){ return clamp(1 - (ecart || 0) * .045, .55, 1.3); }
-function poidsResultat(res, bn, be, derriere, ecart){
-  const d = duelResultat(ecart);
-  let v = res === 'V' ? .5 * d : res === 'D' ? -.4 - Math.min(1.1, Math.max(0, be - bn - 1) * .38) : 0;
-  // les buts encaissés étaient l'affaire des seuls postes de derrière
-  if (!derriere && be >= 4) v -= .45;
-  return v;
-}
-function poidsCartons(m){
-  const j = (m.evs || []).filter(e => e.type === 'jaune' && e.moi).length + (m.jaune || 0);
-  const r = (m.evs || []).some(e => e.type === 'rouge' && e.moi);
-  return -j * .25 - (r ? 1.3 : 0);
-}
-function poidsFaits(m){ const f = poidsFaitsDe(m); return f.p + f.n; }
-function poidsFaitsDe(m){
-  const l = (m.noteFaits || []);
-  const p = l.filter(x => x > 0).sort((a, b) => b - a);
-  const n = l.filter(x => x < 0).sort((a, b) => a - b);
-  const somme = t => t.reduce((a, v, k) => a + v * (POIDS_FAIT[k] == null ? .25 : POIDS_FAIT[k]), 0);
-  return { p: somme(p) * ECHELLE_FAIT, n: somme(n) * amortiDecisif(m) * ECHELLE_FAIT, nP: p.length, nN: n.length };
-}
-/* CE QUE TU AS FAIT AMORTIT CE QUE TU AS RATÉ (le propriétaire, 22/12/2026 : « je peux
-   être le joueur le plus décisif du match et avoir la moins bonne note… on a gagné 2-1,
-   j'ai mis un but et une passe D, et j'ai 5,6, la note la plus basse de l'équipe »).
-   Mesuré, 2 047 matchs : avec deux contributions ou plus et **un** fait raté, la note
-   médiane tombait de 8,5 à 7,1, et tu finissais dans la moitié basse des tiens 31 % du
-   temps (3 % sans fait raté). Un centre raté coûtait plus que le but et la passe réunis.
-   Le fait raté coûte toujours, mais chaque but ou passe décisive en retire un tiers. */
-function amortiDecisif(m){
-  const c = (m.buts || 0) + (m.passes || 0);
-  return 1 / (1 + .5 * c);
-}
-
-/* LA PART DE CHANCE D'UNE NOTE, ET POURQUOI ELLE N'EST PLUS AMORTIE (29/09/2026).
-   Elle l'était par le mental — la malchance seule, jamais la chance — ce qui donnait
-   à un joueur au mental entraîné un **biais vers le haut d'environ deux dixièmes
-   que rien à l'écran ne nommait**. Le propriétaire avait déjà tranché le principe le
-   27/09 en redéfinissant le mental : « ma définition amortissait un aléa
-   (`aleaNote()`) que le joueur ne voit jamais » — le mental se paie depuis par
-   `coutMental()`, sur des événements qui ont un nom. L'amorti restait en place :
-   c'était compter le mental deux fois, et par le bout invisible. Le tirage est
-   désormais symétrique, et de la même amplitude que celui de tes coéquipiers
-   (±0,95 chez eux, ±0,85 chez toi, qui as déjà tes faits de match pour faire
-   l'écart). */
-function aleaNote(){ return rnd(-.85, .85); }
-/* CE QUI TE TIRE VERS LE BAS NE PEUT PLUS EFFACER CE QUE TU AS FAIT (le propriétaire,
-   29/12/2026 : « c'est bizarre que mon joueur soit aussi mal noté alors qu'il a des stats
-   aussi bonnes »). La méforme, la tête et le hasard d'un soir coûtent moins cher quand
-   tu as été décisif, comme les actions ratées depuis le 22/12 (`amortiDecisif()`). */
-function malus(m, v){ return v < 0 ? v * amortiDecisif(m) : v; }
-/* CE QUI FAIT TA NOTE, terme par terme : une seule liste pour le calcul et pour la
-   phrase de l'écran, donc elle ne peut pas raconter autre chose que la note. */
-function termesNote(m, res){
-  const derriere = S.moi.poste === 'G' || S.moi.poste === 'D', duel = duelResultat(m.ecartForce);
-  const s = (n, un, pl) => n > 1 ? `tes ${n} ${pl}` : `ton ${un}`;
-  const faits = poidsFaitsDe(m), etat = etatNote(), hasard = malus(m, aleaNote());
-  return [
-    { t: s(m.buts, 'but', 'buts'), v: cumul(m.buts, POIDS_BUT) },
-    { t: m.passes > 1 ? `tes ${m.passes} passes décisives` : 'ta passe décisive', v: m.passes * PASSE_NOTE },
-    { t: res === 'V' ? 'la victoire' : res === 'D' ? 'la défaite' : 'le score',
-      v: poidsResultat(res, m.bn, m.be, derriere, m.ecartForce) },
-    { t: m.be === 0 ? 'aucun but encaissé' : m.be === 1 ? 'un seul but encaissé' : 'les buts encaissés',
-      v: derriere ? (m.be === 0 ? duel : m.be === 1 ? .35 * duel : m.be >= 4 ? -.7 : 0) : 0 },
-    { t: faits.nP > 1 ? 'tes bonnes décisions' : 'ta bonne décision', v: faits.p },
-    { t: faits.nN > 1 ? 'tes actions ratées' : 'ton action ratée', v: faits.n },
-    { t: 'le carton', v: poidsCartons(m) },
-    { t: 'le fil perdu', v: m.perduLeFil ? -.7 : 0 },
-    { t: 'ton sang-froid', v: m.moments.some(f => f.tenu) ? .35 : 0 },
-    { t: etat.forme > 0 ? 'ta forme du moment' : 'ta méforme du moment', v: malus(m, etat.forme) },
-    { t: etat.tete > 0 ? 'ta tête' : 'ta tête, entamée', v: malus(m, etat.tete) },
-    { t: 'ton niveau face au groupe', v: (niveauJour() - S.club.force) * .035 },
-    { t: hasard > 0 ? 'un soir où tout réussit' : 'un soir sans', v: hasard }
-  ];
-}
-/* Deux raisons de chaque côté au plus, les plus lourdes, et jamais un chiffre. */
-function pourNote(l){
-  const tri = sens => l.filter(x => x.v * sens >= .25).sort((a, b) => (b.v - a.v) * sens).slice(0, 2).map(x => x.t);
-  return { p: tri(1), m: tri(-1) };
-}
-/* LE HAUT D'UNE NOTE SE COMPRIME, ET C'EST L'ENTRE-DEUX QU'IL DEMANDAIT (le
-   propriétaire, 02/10/2026, après le lot des quatre buts : « il faut trouver un
-   [milieu] entre 2 » — entre un quadruplé à 8,7 avec 1,9 % de notes à 9,5 et plus,
-   et un quadruplé à 9,4 avec 4,8 %).
-   **Le levier n'est pas celui que j'avais annoncé.** J'avais dit que c'était la
-   queue de `POIDS_BUT` (le troisième et le quatrième but) ; mesuré sur 45 carrières
-   entières par ligne, c'est faux : resserrer la queue à `[1,.6,.4,.25]` reprend le
-   quadruplé (9,36 → 9,18) et **ne descend les 9,5+ que de 4,2 % à 3,3 %**. Normal :
-   une soirée à trois ou quatre buts est rare, donc sa queue ne pèse presque rien
-   dans la distribution — les 9,5 se fabriquent sur des soirées à **un ou deux**
-   buts, quand tous les termes positifs tombent du même côté.
-   Donc on ne touche pas à ce qu'un but vaut : on comprime **le haut de la somme**,
-   ce qui est son propre principe du 27/09 (le rendement décroissant) appliqué au
-   total au lieu de chaque table. Au-dessus de `SEUIL_HAUT`, un dixième de plus n'en
-   vaut plus que `PENTE_HAUT`. Mesuré : le quadruplé garde **9,21**, les 9,5+
-   retombent à **1,7 %** (le niveau d'avant le lot) et **un 10 passe de 2,1 % à
-   0,3 %** — plus rare qu'il ne l'a jamais été.
-   **Elle s'applique à toute la liste des notes, la tienne et les leurs.** Ne
-   comprimer que la tienne rouvrirait exactement l'asymétrie fermée le matin même :
-   un coéquipier pourrait monter à 10 là où tu plafonnes à 9,8. Mesuré après : zéro
-   coéquipier à 9,5 et plus, et tu restes le meilleur des tiens 73 % des soirs où tu
-   marques deux fois (contre 75 % sans compression, 63 % avant le lot). */
-const SEUIL_HAUT = 8.6, PENTE_HAUT = .65;
-function plafonnerNote(x){
-  return clamp(x <= SEUIL_HAUT ? x : SEUIL_HAUT + (x - SEUIL_HAUT) * PENTE_HAUT, 3, 10);
-}
 /* CE QU'ON COMPARE APRÈS LE MATCH. Les liens, les lignes et la fraîcheur y étaient
    déjà ; les **axes** et le **corps** n'avaient aucun canal vers l'écran, donc un fait
    qui donnait un demi-point de poste ou qui réparait la cuisse ne se voyait nulle
@@ -4384,7 +4118,6 @@ function photoAvantMatch(){
   return { liens: { ...S.liens }, lignes: { ...S.lignes },
     fraicheur: S.etats.fraicheur, corps: S.etats.corps, axes: { ...S.moi.base } };
 }
-function moyenneNotes(){ const n = S.stats.notes; return n.length ? n.reduce((a, b) => a + b, 0) / n.length : 6; }
 /* UN MATCH DE COUPE OU D'EUROPE SE DÉCIDE (le propriétaire, 23/12/2026 : « la Coupe et
    l'Europe, c'est devenu un objectif à part entière, il faut qu'on puisse jouer le match
    à part entière aussi »). Le match du mercredi passe par le moteur du samedi ; seul le
@@ -4442,16 +4175,10 @@ function finirMatch(){
   const g0 = av.liens, l0 = av.lignes;
   m.semaine = S.semaine; m.seance = S.seance;
   if (m.minutes){
-    /* Un fait de match pèse **un point de note**, pas trois dixièmes (le propriétaire,
-       27/09/2026). Le calcul est dans `termesNote()`, que l'écran lit aussi pour dire
-       ce qui a fait la note. */
-    const termes = termesNote(m, res);
-    m.note = plafonnerNote(6.1 + termes.reduce((a, t) => a + t.v, 0));
-    m.pourNote = pourNote(termes);
-    m.note = Math.round(m.note * 10) / 10;
+    noterMoi(m, res);     // l'addition est dans notes.js
     if (!mer) S.sansJouer = 0;
     S.stats.matchs++; S.stats.minutes += m.minutes; S.stats.buts += m.buts; S.stats.passes += m.passes;
-    S.stats.notes.push(m.note); if (m.statut === 'titulaire') S.stats.titus++;
+    if (m.statut === 'titulaire') S.stats.titus++;
     /* LA MÊME PORTÉE QUE TES COÉQUIPIERS, sinon la colonne de l'effectif ne veut
        rien dire. `S.stats.buts` compte toutes les compétitions ; un coéquipier n'a
        aucune statistique le mercredi (`finirAnnexe` n'appelle pas `notesEquipe` —
@@ -4462,10 +4189,8 @@ function finirMatch(){
     S.stats.ch = S.stats.ch || { b:0, p:0, ja:0, ro:0, min:0 };
     if (!mer){
     S.stats.ch.b += m.buts; S.stats.ch.p += m.passes; S.stats.ch.min += m.minutes;
-    /* Les cartons se comptent comme `poidsCartons()` les compte — un fait de match
-       incrémente `m.jaune`, le moteur pousse un événement : il faut les deux, et
-       `m.rouge` n'est posé que plus bas, donc on ne peut pas le lire ici. */
-    S.stats.ch.ja += (m.evs || []).filter(e => e.type === 'jaune' && e.moi).length + (m.jaune || 0);
+    // `m.rouge` n'est posé que plus bas, donc on lit les événements
+    S.stats.ch.ja += (m.evs || []).filter(e => e.type === 'jaune' && e.moi).length;
     S.stats.ch.ro += (m.evs || []).some(e => e.type === 'rouge' && e.moi) ? 1 : 0;
     }
     /* Entrer en jeu coûte moins que commencer : on arrive frais, sur une demi-heure.
@@ -4477,7 +4202,9 @@ function finirMatch(){
       : (m.minutes / 90) * ri(10, 16) * (m.entree ? .7 : 1) * chargePhys()));
     /* L'USURE S'ACCUMULE, ET ELLE COÛTE PLUS CHER QUAND ON FINIT SUR LES JAMBES. */
     S.etats.corps = clamp(S.etats.corps - (m.minutes / 90) * .4 * (S.etats.fraicheur < 55 ? 1.6 : 1), 0, 100);
-    let dCoach = clamp((m.note - 6.2) * 2.4, -4, 4);
+    /* Les seuils sont ceux d'un départ à 5 : une première saison tourne autour de 6,2.
+       Posés pour que le temps de jeu, la forme et les offres restent où ils étaient. */
+    let dCoach = clamp((m.noteV - 6.1) * 2.4, -4, 4);
     if (dCoach < 0){
       const amorti = encaisse() * .5;
       if (amorti > .15) m.amortiCoach = true;              // à dire, sinon ça n'existe pas
@@ -4485,7 +4212,7 @@ function finirMatch(){
     }
     S.liens.coach = clamp(S.liens.coach + dCoach * (mer ? .5 : 1));
     // ta ligne te juge sur ta note : c'est avec eux que tu viens de jouer
-    bougerLigne(LIGNE_DU_POSTE[S.moi.poste], m.note >= 7 ? 1.4 : m.note < 5.5 ? -1.2 : 0);
+    bougerLigne(LIGNE_DU_POSTE[S.moi.poste], m.noteV >= 6.85 ? 1.4 : m.noteV < 5.1 ? -1.2 : 0);
     /* LE STADE OUBLIE (29/09/2026). Cette ligne n'a jamais fait que monter — pas de
        rappel, pas d'oubli — et personne ne s'en apercevait puisque rien ne lisait la
        jauge. Mesuré avant de la brancher, 20 carrières entières : **médiane 100**,
@@ -4494,8 +4221,8 @@ function finirMatch(){
        de 2 % par journée vers ce qu'il donne à n'importe qui, et ce que tu fais
        samedi l'en écarte. */
     S.liens.supporters = clamp((mer ? S.liens.supporters : S.liens.supporters * .95 + 46 * .05)
-      + ((m.buts ? 1.5 : 0) + (m.passes ? .7 : 0) + (m.note >= 7.5 ? 1.2 : 0) - (m.note < 5.4 ? 1.4 : 0)) * (mer ? .5 : 1));
-    S.etats.forme = clamp(S.etats.forme + (m.note >= 7 ? 5 : m.note >= 6 ? 1 : -4) * (mer ? .5 : 1));
+      + ((m.buts ? 1.5 : 0) + (m.passes ? .7 : 0) + (m.noteV >= 7.4 ? 1.2 : 0) - (m.noteV < 5 ? 1.4 : 0)) * (mer ? .5 : 1));
+    S.etats.forme = clamp(S.etats.forme + (m.noteV >= 6.8 ? 5 : m.noteV >= 5.75 ? 1 : -4) * (mer ? .5 : 1));
     /* Le propriétaire : « un joueur qui sort, il peut en vouloir au coach. »
        Pour toi ça se paie en tête et en confiance du coach, pas en rancune. */
     if (m.sorti && m.sorti < 62){
@@ -4505,7 +4232,7 @@ function finirMatch(){
     /* LE BRASSARD SE PAIE LES MAUVAIS SOIRS. C'est tout ce qu'il coûte, et c'est
        assez : on accepte de porter le poids du groupe, donc un match raté pèse
        double. */
-    if (m.note < 5.6) coutMental((S.brassard > 0 ? 3.4 : 1.7),
+    if (m.noteV < 5.1) coutMental((S.brassard > 0 ? 3.4 : 1.7),
       S.brassard > 0 ? "ce match raté avec le brassard" : "un match que tu voudrais oublier");
     if (m.rouge) coutMental(2.2, "ce carton rouge");
     /* UNE BLESSURE A UNE CAUSE, ET ELLE SE DIT (le propriétaire, 27/09/2026 :
@@ -4545,7 +4272,7 @@ function finirMatch(){
           ? "Tu n'as pas le corps pour encaisser ces rythmes-là. Ça finit par se payer."
         : "Un appui qui part de travers, personne autour. Ça arrive.";
     }
-    m.jaunes = m.evs.filter(e => e.type === 'jaune' && e.moi).length + m.jaune;
+    m.jaunes = m.evs.filter(e => e.type === 'jaune' && e.moi).length;
     m.rouge = m.evs.some(e => e.type === 'rouge' && e.moi);
     // les cartons du championnat ne se comptent qu'en championnat
     if (!mer){
@@ -4685,7 +4412,8 @@ function surLeTerrainA(m, min){
    les cartons restent uniformes, parce que la mesure les donnait déjà justes
    (D 40 % · M 38 % · A 12 % · G 9 %). */
 const POIDS_BUTEUR = { A:7, M:2.4, D:1.1, G:0 };
-const POIDS_PASSEUR = { M:3.4, A:2.2, D:.9, G:0 };
+/* Une longue relance de gardien qui finit au fond, ça existe : rare, mais ça existe. */
+const POIDS_PASSEUR = { M:3.4, A:2.2, D:.9, G:.09 };
 function surLeBanc(m, min, genre){
   const l = surLeTerrainA(m, min).filter(x => !x.moi
     && ((genre !== 'but' && genre !== 'passe') || x.poste !== 'G'));
@@ -4699,19 +4427,6 @@ function surLeBanc(m, min, genre){
   return l[l.length - 1].nom;
 }
 function notesEquipe(m){
-  /* LA MÊME SOIRÉE SE JUGE SUR UNE SEULE ÉCHELLE. `duelResultat()` fait suivre la
-     récompense à la difficulté depuis le 29/09 — mais il n'était appliqué qu'à
-     **ta** note. Dans une victoire 5-0 chez plus faible, ton résultat payait donc
-     0,28 et le leur 0,55, et le clean sheet d'un défenseur 0,55 pour toi contre
-     0,70 pour lui : la liste des notes comparait deux barèmes, et c'est ce qui
-     mettait deux défenseurs sans un but au-dessus d'un quadruplé (rapport du
-     02/10/2026). La récompense d'un coéquipier est amortie comme la tienne.
-     Ce qui n'est pas aligné, et volontairement : **le coût** d'une défaite lourde,
-     qui te prend jusqu'à 1,1 point quand il leur en prend 0,45. Ta note est plus
-     exposée que la leur, c'est la demande du 29/09 (« on peut être mauvais un soir
-     où l'équipe gagne ») et ça ne se touche pas. */
-  const duelE = duelResultat(m.ecartForce);
-  const bonus = m.res === 'V' ? .55 * duelE : m.res === 'D' ? -.45 : 0;
   const joueurs = [];
   S.equipe.forEach(j => { j.note = null; j.noteR = null; });
   S.concurrents.forEach(c => { c.note = null; c.noteR = null; });
@@ -4738,20 +4453,14 @@ function notesEquipe(m){
     // un penalty manqué par un des tiens se lit à côté de sa note, comme le tien
     if (e.type === 'penratee' && !e.moi) compte(e.qui, 'pm');
   });
-  const noter = (x, minutes) => {
+  const vus = [];
+  const noter = (x, minutes, de) => {
     if (x.moi || !x.ref) return;
-    const derriere = x.poste === 'G' || x.poste === 'D';
-    /* Moins de minutes, moins d'écart : un joueur entré à la 80ᵉ ne fait ni un 10
-       ni un 3, sa note colle à la moyenne. C'est aussi ce qui fait que la note
-       d'un remplaçant ne pèse pas comme celle d'un titulaire. */
-    const a = minutes >= 70 ? 1 : minutes >= 30 ? .72 : .45;
     const f = faits[x.nom] || { b:0, p:0, j:0, r:0, pm:0 };
-    const n = 6.1 + (bonus + (x.niv - S.club.force) * .05 - (x.ref.adapt || 0) * .15 + rnd(-.95, .95)
-      + (derriere ? (m.be === 0 ? .7 * duelE : m.be >= 4 ? -.7 : 0) : 0)) * a
-      + cumul(f.b, POIDS_BUT_AUTRE) + f.p * PASSE_NOTE_AUTRE - f.j * .25 - f.r * 1.3 - (f.pm || 0) * 1.1;
-    x.ref.note = Math.round(plafonnerNote(n) * 10) / 10;
+    const r = noterCoequipier(x, minutes, de || 0, m, f);     // le même calcul que le tien
+    x.ref.note = r.note;
     // le mercredi ne compte pas dans la saison de championnat qu'affiche l'effectif
-    if (!m.mer){ x.ref.sum = (x.ref.sum || 0) + x.ref.note; x.ref.nb = (x.ref.nb || 0) + 1; }
+    if (!m.mer) ajouterNote(x.ref, r.note, minutes);
     /* CE QU'ILS FONT SUR LA SAISON, PAS SEULEMENT CE SOIR (le propriétaire,
        04/10/2026 : « j'aimerais bien savoir les stats des joueurs, qui fait des
        passes décisives, etc. »). Les faits du match existaient déjà, nommés, pour
@@ -4762,19 +4471,23 @@ function notesEquipe(m){
     x.ref.sJ = (x.ref.sJ || 0) + f.j; x.ref.sRC = (x.ref.sRC || 0) + f.r;
     x.ref.sMin = (x.ref.sMin || 0) + minutes;
     }
-    // une bonne note, c'est une place la semaine prochaine
-    bougerForme(x.ref, (x.ref.note - 6.1) * .9 * a);
+    vus.push([x.ref, noteV(r.note, minutes), minutes]);
     /* CE QU'ILS ONT FAIT SE LIT À CÔTÉ DE LEUR NOTE (le propriétaire, 27/09/2026 :
        « sur les notes des joueurs, ceux qui ont marqué un but, ceux qui ont fait
        une passe décisive, ceux qui ont pris des cartons, ceux qui se sont blessés,
        comme on avait fait avant »). Les mêmes faits que ceux qui nourrissent la
        note, donc le film et la note ne peuvent pas se contredire. */
-    joueurs.push({ nom:x.nom, poste:x.poste, note:x.ref.note, rival: !!x.rival, min: minutes,
+    joueurs.push({ nom:x.nom, poste:x.poste, note:x.ref.note, d:r.d, rival: !!x.rival, min: minutes,
       f: { b:f.b, p:f.p, j:f.j, r:f.r, pm:f.pm || 0, bl: blesses.has(x.nom) ? 1 : 0 } });
   };
   (m.onze || []).forEach(x => noter(x,
     expulse.has(x.nom) ? expulse.get(x.nom) : sorti.has(x) ? sorti.get(x) : 90));
-  (m.chg || []).forEach(c => { if (c.entrant) noter(c.entrant, 90 - c.min); });
+  (m.chg || []).forEach(c => { if (c.entrant) noter(c.entrant, 90 - c.min, c.min); });
+  /* Une bonne note, c'est une place la semaine prochaine. Elle se juge surtout contre
+     celles de ses coéquipiers : une petite équipe est notée plus bas toute l'année, et
+     sans ça tout son effectif perdait la forme d'août à mai (mesuré, −0,95 de moyenne). */
+  const repere = vus.length ? vus.reduce((a, v) => a + v[1], 0) / vus.length * .8 + 6.2 * .2 - .2 : 6.1;
+  vus.forEach(([r, v, min]) => bougerForme(r, (v - repere) * .9 * (min >= 70 ? 1 : min >= 30 ? .72 : .45)));
 
   /* LA RÉSERVE. « Ceux qui sont pas dans le groupe, s'ils sont pas blessés ou
      suspendus, ils jouent avec la réserve, donc ils ont du temps de jeu et donc
@@ -4784,12 +4497,12 @@ function notesEquipe(m){
   (m.mer ? [] : m.reserve || []).forEach(x => {
     if (x.moi){
       // hors du groupe mais valide : toi aussi, tu joues avec la réserve
-      m.noteReserve = Math.round(clamp(6.1 + (x.niv - S.club.force) * .04 + rnd(-1.5, 1.5), 3, 10) * 10) / 10;
+      m.noteReserve = noterReserve(moiPartition(90));
       return;
     }
     if (!x.ref) return;
-    const n = clamp(6.1 + (x.niv - S.club.force) * .04 + rnd(-1.5, 1.5), 3, 10);
-    x.ref.noteR = Math.round(n * 10) / 10;
+    x.ref.noteR = noterReserve({ poste:x.poste, axe: k => x.niv + styleNom(x.nom, k),
+      forme: clamp((x.ref.forme || 0) / 5, -1, 1), fr:78, sang:0 });
     x.ref.sumR = (x.ref.sumR || 0) + x.ref.noteR; x.ref.nbR = (x.ref.nbR || 0) + 1;
     bougerForme(x.ref, (x.ref.noteR - 6.1) * .3);
   });
@@ -4807,7 +4520,7 @@ function notesEquipe(m){
        d'événement** : il était donc invisible. On lit `m.buts`, qui est le vrai
        total, exactement comme la note le fait déjà. */
     const mien = faits[S.moi.nom] || { b:0, p:0, j:0, r:0 };
-    joueurs.push({ nom:S.moi.nom, poste:S.moi.poste, note:m.note, moi:true, min:m.minutes,
+    joueurs.push({ nom:S.moi.nom, poste:S.moi.poste, note:m.note, d:m.detail, moi:true, min:m.minutes,
       // ta passe décisive ne passe pas par `faits` : elle est marquée `passeMoi`
       /* « Un petit icône pour chaque, c'est sympa. » Le penalty arrêté, le but
          sauvé et le penalty manqué n'avaient aucune trace : ils en ont une. */
@@ -4818,12 +4531,13 @@ function notesEquipe(m){
   joueurs.sort((a, b) => b.note - a.note);
   m.notes = joueurs;
   if (m.note != null && joueurs.length > 1){
-    const moy = joueurs.reduce((a, x) => a + x.note, 0) / joueurs.length;
+    // un entrant se compare à temps de jeu égal
+    const moy = joueurs.reduce((a, x) => a + noteV(x.note, x.min), 0) / joueurs.length, mienne = noteV(m.note, m.minutes);
     const rang = joueurs.findIndex(x => x.moi) + 1;
     m.placeNote = rang;
     m.jugement = rang === 1 ? "Le meilleur des tiens ce soir."
-      : m.note >= moy + .8 ? (m.res === 'V' ? "Un des meilleurs des tiens ce soir." : "Un des rares à surnager.")
-      : m.note >= moy - .3 ? "Dans la moyenne du groupe."
+      : mienne >= moy + .8 ? (m.res === 'V' ? "Un des meilleurs des tiens ce soir." : "Un des rares à surnager.")
+      : mienne >= moy - .3 ? "Dans la moyenne du groupe."
       : "Sous le niveau de tes coéquipiers.";
   }
   /* Le film garde les changements, mais en noms : les objets du groupe portent
@@ -4962,7 +4676,7 @@ function reglerPromesses(m){
         m.mvt.push({ k:'promesse', up:false, mot:"Tu avais promis un résultat au micro. Le stade s'en souvient." }); }
       else m.mvt.push({ k:'promesse', up:true, mot:"Tu avais promis un résultat. Tu l'as tenu." });
     } else if (pr.k === 'pere'){
-      if (m.minutes && m.note < 5.5){ coutMental(2.5, "ce match-là, devant ton père");
+      if (m.minutes && m.noteV < 5.1){ coutMental(2.5, "ce match-là, devant ton père");
         m.mvt.push({ k:'promesse', up:false, mot:"Il était dans les tribunes pour la première fois. Tu n'as pas fait le match qu'il fallait." }); }
       else m.mvt.push({ k:'promesse', up:true, mot:"Il était là, et il t'a vu jouer." });
     } else if (pr.k === 'rechute'){
@@ -5003,7 +4717,7 @@ function apresMatch(){
   S.ligneRef = S.ligneRef || { ...S.lignes };
   LIGNES.forEach(k => S.ligneRef[k] = S.ligneRef[k] * .82 + S.lignes[k] * .18);
   // ta forme de référence : ce que tu vaux d'habitude, pour que la note lise le creux
-  S.formeRef = S.formeRef == null ? S.etats.forme : S.formeRef * .85 + S.etats.forme * .15;
+
   /* LA SORTIE D'INFIRMERIE OUVRE UNE FENÊTRE DE DEUX SEMAINES : c'est là que le
      coach peut te demander de jouer avant l'heure, et c'est là que la famille
      `retour` se déclenche. */
@@ -5209,7 +4923,7 @@ function bilanGagne(note, pos){
   const t = [];
   if (S.stats.titus >= 15) t.push(`Tu as gagné ta place : ${S.stats.titus} titularisations, et plus personne ne discute.`);
   if (S.stats.buts >= 8) t.push(`${S.stats.buts} buts, ce qui ne s'était jamais vu pour toi.`);
-  if (note != null && note >= 6.8) t.push(`Une moyenne que le staff a remarquée avant les journalistes.`);
+  if (note != null && note >= 6.5) t.push(`Une moyenne que le staff a remarquée avant les journalistes.`);
   if (vestiaire() > 62) t.push(`Le vestiaire est avec toi, et ça se sent sur le terrain.`);
   if (pos <= 5) t.push(`Le club a fini dans le haut du tableau, ce que personne n'attendait en août.`);
   return t.length ? t : [`Une saison d'apprentissage. Tu es encore là, c'est déjà quelque chose.`];
@@ -5219,7 +4933,7 @@ function bilanPerdu(note){
   if (S.stats.matchs < 12) t.push(`Une saison passée à regarder : ${S.stats.matchs} matchs seulement.`);
   if (S.etats.corps < 78) t.push(`Ton corps a payé. Tu le sentiras l'an prochain.`);
   if (S.liens.coach < 42) t.push(`Le coach ne compte plus vraiment sur toi.`);
-  if (note != null && note < 6) t.push(`Trop de matchs où tu n'as pas existé.`);
+  if (note != null && note < 5.7) t.push(`Trop de matchs où tu n'as pas existé.`);
   if (S.liens.supporters < 40) t.push(`Le stade ne connaît toujours pas ton nom.`);
   return t.length ? t : [`Rien de grave, cette fois.`];
 }
@@ -5231,7 +4945,7 @@ function bilanSuite(pos, note){
      qu'on fait de l'été les change. « Personne n'a appelé » était donc une phrase
      que le mercato démentait dix secondes plus tard — le même défaut que les
      arrêts qui annonçaient le week-end avant que le groupe soit connu. */
-  t.push(note != null && note >= 6.6 ? `Ton agent dit qu'on commence à parler de toi.`
+  t.push(note != null && note >= 6.3 ? `Ton agent dit qu'on commence à parler de toi.`
     : S.stats.matchs >= 18 ? `Tu as fait ta saison. La suite se joue cet été.`
     : `Tu as une saison à rattraper.`);
   if (S.etats.corps < 80) t.push(`Ton corps demande un été calme.`);
@@ -5773,8 +5487,8 @@ function cibleCorpsSoigne(){
 }
 function progresserAxes(){
   const part = Math.min(1, S.stats.matchs / 26);
-  const note = S.stats.notes.length ? moyenneNotes() : 5.6;   // ne pas jouer coûte
-  const perf = clamp((note - 6.1) * 1.5, -1.8, 1.8);
+  const note = S.stats.notes.length ? moyenneNotes() : 5.2;   // ne pas jouer coûte
+  const perf = clamp((note - 5.9) * 1.5, -1.8, 1.8);
   const u = usureAge(S.moi.age);
   const gain = {};
   // l'été de travail vise l'axe le plus loin de son plafond : ce qui te manque
@@ -5872,7 +5586,8 @@ function vieillir(){
   c.buts += S.stats.buts; c.passes += S.stats.passes;
   c.faits = (c.faits || 0) + (S.stats.faits || 0);
   c.faitsOk = (c.faitsOk || 0) + (S.stats.faitsOk || 0);
-  S.stats.notes.forEach(n => { c.sum += n; c.nbNotes++; });
+  // la moyenne d'une saison est déjà pesée par les minutes
+  c.sum += moyenneNotes() * S.stats.notes.length; c.nbNotes += S.stats.notes.length;
   /* Un titre est un titre de l'élite. Gagner l'échelon inférieur est une **montée**,
      et ça se compte ailleurs : sans ça le bilan de carrière annonçait des titres qui
      n'en étaient pas (mesuré : 13 sur 80 premières places). */
@@ -6117,7 +5832,7 @@ function motCible(o){
 
 function genererOffres(){
   const n = niveau();
-  const joue = S.stats.matchs >= 12, bonne = S.stats.notes.length && moyenneNotes() >= 6.4;
+  const joue = S.stats.matchs >= 12, bonne = S.stats.notes.length && moyenneNotes() >= 6.2;
   // ta cote : ce que tu vaux, ce que tu as montré, et ce que ton agent a fait de l'été
   /* TA COTE : ce que tu vaux, ce que tu as montré, ce que ton agent a fait de l'été
      — et, depuis le 29/09/2026, **le stade et la sélection**. Un joueur que son
@@ -6728,7 +6443,7 @@ function demarrerSaison(club, reste){
      celle de l'an dernier : après une grande saison, on te comparait à un joueur au sommet
      de sa forme, et tu perdais trois quarts de point **à chaque match** jusqu'en novembre.
      Plus ta saison avait été belle, plus la suivante commençait mal notée. */
-  S.formeRef = S.etats.forme; S.formeRefV = 1;
+
   S.stats = { matchs:0, titus:0, buts:0, passes:0, notes:[], minutes:0, faits:0, faitsOk:0,
     ch: { b:0, p:0, ja:0, ro:0, min:0 } };
   S.promesses = []; S.brassard = 0; S.piqure = false; S.prolonge = false; S.reprise = 0;
@@ -7222,8 +6937,7 @@ function charger(){
     remplacerGestes(d);
     /* Une saison commencée avant le 29/12/2026 traîne la forme de référence de l'été
        d'avant, et la forme que ces mauvaises notes ont usée : les deux repartent. */
-    if (d.mode !== 'coach' && !d.formeRefV && d.etats){
-      d.etats.forme = Math.max(d.etats.forme || 60, 60); d.formeRef = d.etats.forme; d.formeRefV = 1; }
+    delete d.formeRef;
     /* Une partie où l'on avait changé de poste avant le 28/12/2026 peut porter des
        coéquipiers sans poste : on leur donne celui où il manque le plus de monde. */
     if (d.mode !== 'coach') (d.equipe || []).filter(j => !j.poste).forEach(j => {

@@ -5305,6 +5305,42 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   - **Les pastilles s'arrêtaient à trois** (même jour, capture : cinq passes décisives, trois 👟). Au-delà on
     écrit le nombre (`👟×5`, `⚽×4`). Et « Un des rares à surnager » ne sort plus après une victoire.
 
+- **LA NOTE EST UNE ADDITION DE CE QU'ON A FAIT** (le propriétaire, 29/12/2026 : « je vois pas comment
+  le système de notes est pensé, je suis même pas sûr qu'il ait été bien pensé depuis le début », puis
+  « comment tu arbitres tout ça ? » et « je trouve que c'est mieux de partir de 5 »). Tout est dans
+  **`v2/notes.js`**, commun aux deux modes ; les treize termes d'avant ont disparu (`termesNote()`,
+  `POIDS_BUT`, `poidsEtat()`, `aleaNote()`, `formeRef`…). Mesuré avant, 7 600 matchs : 22 % des notes ne
+  devaient rien au joueur (le score et le hasard), et un coéquipier était noté par un autre calcul.
+  - **On part de 5**, chaque ligne est arrondie au dixième et affichée : l'addition tombe juste (0 écart
+    sur toutes les notes mesurées). On touche une note pour la lire, la tienne est ouverte.
+  - **Le poste dit combien** (`VOL`) : gardien arrêts, sorties, relances courtes et longues ; défenseur
+    duels, interceptions, hors-jeu provoqués ; milieu ballons récupérés, passes vers l'avant, occasions
+    créées ; attaquant appels, tirs, occasions manquées. Tout le monde peut tout faire, buts et passes
+    compris ; un gardien passe décisif une fois de temps en temps, et marque presque jamais.
+  - **L'état dit ce qu'on réussit** (`noterJoueur()`), il ne touche plus la note : le niveau de l'axe face à
+    l'adversaire (physique : duels, ballons ; technique : passes, occasions, relances ; poste : tirs,
+    arrêts, interceptions ; mental : appels, hors-jeu, et moins d'erreurs), la forme (la réussite), la
+    fraîcheur (le nombre d'actions). Calculé pour un milieu, à match égal : douze points de niveau en plus
+    ou en moins 6,9 / 6,1 ; forme au plus haut ou au plus bas 6,8 / 6,2 ; vidé 6,1 au lieu de 6,5 ; le
+    mental seul ne pèse qu'un dixième ou deux (il joue surtout dans les faits de match).
+  - **Une action vaut ce qu'elle change** (`ACT`, `valeurButs()`) : but de la victoire 1,5, ouverture ou
+    égalisation 1,3, break 1, but de plus ,7 ; une passe décisive 55 % du but. Un choix en match a sa ligne
+    et son nom. Au-dessus de 8,5, tout compte moitié (une ligne aussi).
+  - **Un entrant reste près de 5** ; `noteV()` ramène sa note à 90 minutes pour le coach, la forme et le
+    mental, et les moyennes pèsent les minutes (`moyenneNotes()`, `ajouterNote()`).
+  - **Les seuils qui lisent une note ont suivi le départ à 5** (coach, forme, stade, offres, progression,
+    « Faire éclore » à 6,3). La forme d'un coéquipier se juge surtout contre la moyenne de son équipe ce soir-là :
+    sans ça une petite équipe perdait la forme toute l'année (−0,95 contre +0,47 avant ; +0,51 après).
+  - **Mesuré**, plusieurs passages de 80 à 110 saisons : tes notes 7,0 à 7,2 de moyenne (7,3 avant), sous 5 7 à
+    8 % (6 % avant), 9,5 et plus 1,4 à 2,2 % (3,7 à 4 % avant), un 10 0,2 à 0,7 % ; un but 7,6, trois
+    contributions ou plus 9,0 ; coéquipiers 90 minutes G 6,6 · D 6,6 · M 6,9 · A 7,0. Matchs par saison 28
+    à 31 et titres 0,27 à 0,36, comme avant. Entraîneur·euse 1,30 et 1,40 point par match (± 0,09) contre 1,20
+    (± 0,06) : dans le hasard. Sauvegardes de la version en ligne reprises, y compris en plein match. Aucune migration.
+  - **Trouvé au passage** : un carton jaune né d'un choix en match comptait double, dans la note et vers la
+    suspension.
+  - **Limite** : les actions sont tirées pour chaque joueur à partir du score et des forces, elles ne
+    décident pas du score ; l'adversaire n'a pas de statistiques.
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.

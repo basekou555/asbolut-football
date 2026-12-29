@@ -452,7 +452,7 @@ function cLireEffectif(neuf){
      joueur, pas de la saison. Trouvé en branchant les stats de l'effectif
      (04/10/2026) : sans cette ligne, « 23 buts » ne voulait rien dire. */
   if (neuf) S.equipe.forEach(j => { garderSaisonPassee(j); j.forme = 0; j.blesse = 0; j.susp = 0; j.rancune = 0;
-    j.charge = 0; j.attente = 0; j.sec = 0; delete j.casse; j.note = null; j.noteR = null; j.sum = 0; j.nb = 0; j.sumR = 0; j.nbR = 0;
+    j.charge = 0; j.attente = 0; j.sec = 0; delete j.casse; j.note = null; j.noteR = null; j.sum = 0; j.nb = 0; j.sW = 0; j.sumR = 0; j.nbR = 0;
     j.sB = 0; j.sP = 0; j.sJ = 0; j.sRC = 0; j.sMin = 0; });
   delete S.equipe.monte;
   /* Le gamin qui monte : le plus prometteur de ceux qui ne sont pas encore du onze. Il reste
@@ -2084,9 +2084,10 @@ function cReglerEssai(m){
   const e = S.essai; S.essai = null;
   const j = e && cJoueur(e.nom), n = j && (m.notes || []).find(x => x.nom === e.nom);
   if (!n) return [];
-  if (n.note >= 6.2){ j.niv = Math.max(j.niv, Math.min(j.niv + 1.3, j.pot || j.niv + 1.3)); bougerForme(j, 1.5);
+  const v = noteV(n.note, n.min);
+  if (v >= 5.9){ j.niv = Math.max(j.niv, Math.min(j.niv + 1.3, j.pot || j.niv + 1.3)); bougerForme(j, 1.5);
     return [{ up:true, t:`${e.nom} a tenu sa place. Il ne reviendra pas en arrière.` }]; }
-  if (n.note < 5.7){ bougerForme(j, -1.5); cBougerLigne(LIGNE_DU_POSTE[j.poste], -1.2);
+  if (v < 5.3){ bougerForme(j, -1.5); cBougerLigne(LIGNE_DU_POSTE[j.poste], -1.2);
     return [{ up:false, t:`C'était trop tôt pour ${e.nom}${e.contre ? `, et ${e.contre} l'a regardé depuis le banc` : ''}.` }]; }
   return [{ up:true, t:`${e.nom} a fait son match, ni plus ni moins. Il en redemandera.` }];
 }
@@ -3079,11 +3080,11 @@ function cJugerAmbition(pos, desc, mont){
      compte **neuf** de médiane. Elle ne mesurait donc pas une décision mais la pyramide
      des âges du club, qu'on ne choisit pas. Un jeune qui éclôt, c'est un jeune que tu
      as **titularisé** et qui a **répondu** : moins de 23 ans, la moitié de la saison
-     jouée, et une moyenne d'au moins 6,5 (6,6 jusqu'au 28/12/2026, quand les jeunes progressaient
+     jouée, et une moyenne d'au moins 6,3 (un départ à 5 depuis le 29/12/2026 ; 6,5 avant, quand les jeunes progressaient
      à coup sûr). Mesuré sur 197 saisons : deux et plus dans
      33 % des saisons, un dans 30 %, aucun dans 37 % — un arbitrage, enfin. */
   const moy = x => (x.nb || 0) ? (x.sum || 0) / x.nb : 0;
-  const ecl = S.equipe.filter(x => x.age <= 22 && !x.pret && (x.nb || 0) >= 17 && moy(x) >= 6.5);
+  const ecl = S.equipe.filter(x => x.age <= 22 && !x.pret && (x.nb || 0) >= 17 && moy(x) >= 6.3);
   const j = ecl.length;
   const noms = liste(ecl.slice(0, 2).map(x => x.nom));
   return j >= 2 ? { ok:true, t:`${noms} ${j > 2 ? `et ${j - 2} autre${j > 3 ? 's' : ''} ` : ''}ont tenu une saison pleine à ton poste de confiance. C'est ça, ton métier.` }
@@ -4850,7 +4851,7 @@ function cFormeVente(j){
   if (j.nb) { nb = j.nb; moy = j.sum / j.nb; }
   else if (j.prev && j.prev.nb) { nb = j.prev.nb; moy = j.prev.moy; }
   if (!nb || moy == null) return 1;
-  return 1 + clamp((moy - 6.3) * .3, -.25, .35) * Math.min(1, nb / 12);
+  return 1 + clamp((moy - 6.1) * .3, -.25, .35) * Math.min(1, nb / 12);
 }
 /* Une recrue ne se revend pas plus cher qu'on ne l'a payée dans la même fenêtre. */
 function cPrixVente(j){ const v = cValeurMarche(j); return j.recrue && j.paye != null ? Math.min(v, j.paye) : v; }

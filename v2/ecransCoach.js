@@ -403,9 +403,7 @@ function ecranCResultat(){
     <h3>Le film du match</h3>
     <div class="tl">${filmHTML(m)}</div>
     ${m.notes && m.notes.length ? `<h3>Les notes du match</h3>
-      <div class="notes">${m.notes.map(j => `<div>
-        <span class="p">${j.poste}</span><span>${esc(j.nom)}${faitsHTML(j.f)}${j.min && j.min < 90 ? ` <i>${j.min} min</i>` : ''}</span>
-        <span class="n">${virg(j.note)}</span></div>`).join('')}</div>` : ''}
+      ${notesHTML(m)}` : ''}
     ${m.reserveVue && m.reserveVue.length ? `<h3>Avec la réserve</h3>
       <div class="notes">${m.reserveVue.map(j => `<div>
         <span class="p">${j.poste}</span><span>${esc(j.nom)}</span>

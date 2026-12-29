@@ -444,7 +444,7 @@ function debutEte(){
   const u = d.unAn; if (!u) return;
   d.unAn = null;
   if (S.club.nom !== u.club || S.moi.poste === u.o) return;
-  const bon = ((d.note1 || 6) >= 6.7), tient = Math.random() < (bon ? .4 : .85);
+  const bon = ((d.note1 || 6) >= 6.35), tient = Math.random() < (bon ? .4 : .85);
   let t;
   if (tient){
     changerPoste(u.o);
@@ -464,7 +464,7 @@ function debutDehors(){
   /* Un an pour convaincre : avoir joué correctement, ou peu mais très bien, ou s'être fait
      aimer. Mesuré : le club te laisse partir environ trois fois sur dix. */
   const n = S.stats.matchs, k = moyenneNotes();
-  return !((n >= 14 && k >= 5.6) || (n >= 8 && k >= 6.5) || S.liens.club >= 62);
+  return !((n >= 14 && k >= 5.2) || (n >= 8 && k >= 6.1) || S.liens.club >= 62);
 }
 const debutProtege = () => !!(S.debut && S.debut.long && S.annee < S.debut.long && S.club.nom === S.debut.club);
 /* Ce que ton premier contrat fait au salaire que ton club te propose pour rester. */

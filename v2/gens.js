@@ -208,7 +208,7 @@ function gensMatch(m, mot){
     }
   }
   const z = S.mensonge; S.mensonge = null;
-  if (z && !gCoach() && m.minutes && m.note < 5.8){
+  if (z && !gCoach() && m.minutes && m.noteV < 5.5){
     S.liens.coach = clamp(S.liens.coach - 8);
     mot(false, "Le coach a compris qu'on lui avait menti sur ton état.");
   }

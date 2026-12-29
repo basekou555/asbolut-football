@@ -380,6 +380,15 @@ function aideEffectif(){
     "Appuie sur un bouton de tri, une deuxième fois pour renverser le sens.",
     "L'entente du vestiaire, c'est la moyenne des trois lignes (défense, milieu, attaque)."] };
 }
+function aideNotes(){
+  return { t:"D'où vient une note", l:[
+    "On part de 5, puis on ajoute ce que le joueur a fait. Touche une note pour lire l'addition. Le calcul est le même pour tout le monde.",
+    "Un but vaut selon ce qu'il change : l'égalisation ou le but de la victoire plus que le cinquième d'un 5-0. Le reste vient du travail du poste, des choix, des erreurs et, en petit, du résultat.",
+    S.mode === 'coach'
+      ? "Le niveau d'un joueur et sa forme décident de ce qu'il réussit. Des jambes vides, c'est moins d'actions."
+      : "Ton entraînement ne touche pas la note, il touche tes actions : le physique gagne les duels et les ballons, la technique fait les passes et les occasions, le poste fait les tirs, les arrêts et les interceptions, le mental fait les appels et évite les erreurs. La forme joue sur ce que tu réussis, la fraîcheur sur le nombre d'actions.",
+    "Un joueur entré en fin de match reste près de 5 : il n'a pas eu le temps. Le coach en tient compte, et la moyenne de la saison pèse les minutes."] };
+}
 function aidePastilles(){
   return { t:"Les notes du match", l:[
     "⚽ but · 👟 passe décisive · 🟨 🟥 cartons · 🩼 sorti blessé · 🧤 penalty arrêté · 🛡️ but sauvé · ❌ penalty manqué.",
@@ -414,7 +423,7 @@ function aideEcran(){
     "🔎 En face : leur façon de jouer rend une option meilleure que l'autre. Ce n'est pas la même d'un club à l'autre.",
     "✨ Une option de plus vient d'un chantier que tu as mené jusqu'au bout.",
     "Le même choix n'a pas le même prix dans un petit club et dans un grand."] }];
-  if (e === 'resultat' || e === 'cresultat') return [aidePastilles()];
+  if (e === 'resultat' || e === 'cresultat') return [aideNotes(), aidePastilles()];
   if (e === 'offres') return [{ t:"Les offres", l:[
     "Elles arrivent une à la fois. Refuser la fait disparaître : la suivante peut être pire, ou ne pas venir.",
     "Négocier : une seule tentative par offre.",
@@ -605,6 +614,7 @@ function rapportDetail(){
       `${e.min}' ${e.type}${e.nous === false ? '(eux)' : ''}${e.qui ? ' ' + e.qui : ''}${e.moi ? ' [MOI]' : ''}`).join(' · ')}`);
     if (m.notes && m.notes.length) l.push(`  notes : ${m.notes.map(n =>
       `${n.nom} ${n.note}${n.min != null ? '/' + n.min + "'" : ''}`).join(' · ')}`);
+    if (m.detail) l.push(`  ta note : 5 ${m.detail.map(([t, v]) => `${v > 0 ? '+' : ''}${v} ${t}`).join(' · ')}`);
   };
   if (S.ecran === 'debut' && S.debut && S.debut.vue){
     const v = S.debut.vue, s = dScene(v.id);
@@ -1273,10 +1283,7 @@ function ecranResultat(){
     <div class="tl">${filmHTML(m)}</div>
     ${m.notes && m.notes.length > 1 ? `<h3>Les notes du match</h3>
       ${m.jugement ? `<p class="narr">${esc(m.jugement)}</p>` : ''}
-      ${pourNoteHTML(m.pourNote)}
-      <div class="notes">${m.notes.map(j => `<div${j.moi ? ' class="me"' : ''}>
-        <span class="p">${j.poste}</span><span>${esc(j.nom)}${j.rival ? ' <i>(ton poste)</i>' : ''}${faitsHTML(j.f)}${j.min && j.min < 90 ? ` <i>${j.min} min</i>` : ''}</span>
-        <span class="n">${virg(j.note)}</span></div>`).join('')}</div>` : ''}
+      ${notesHTML(m)}` : ''}
     ${m.reserveVue && m.reserveVue.length ? `<h3>Avec la réserve</h3>
       <div class="notes">${m.reserveVue.map(j => `<div>
         <span class="p">${j.poste}</span><span>${esc(j.nom)}</span>
@@ -1307,14 +1314,6 @@ function merBlocHTML(m){
    une bonne idée » (le propriétaire, 27/09/2026) — donc ces pastilles sont la
    seule chose qui explique un joueur sorti sans remplaçant : l'expulsé.
    Le vocabulaire est celui de la 1.0 (⚽ 🅰️ 🟨 🟥 🩼) : « comme on avait fait avant ». */
-/* CE QUI A FAIT TA NOTE, en mots (le propriétaire, 29/12/2026, devant une bonne ligne de
-   statistiques et une mauvaise note : « j'imagine que son âge a un impact »). Ce n'était
-   pas l'âge, et rien ne le disait. */
-function pourNoteHTML(p){
-  if (!p || !(p.p.length + p.m.length)) return '';
-  return `<p class="sub" style="margin:0 0 10px">Ta note : ${[p.p.length ? `▲ ${esc(p.p.join(', '))}` : '',
-    p.m.length ? `▼ ${esc(p.m.join(', '))}` : ''].filter(Boolean).join(' · ')}</p>`;
-}
 function faitsHTML(f){
   if (!f) return '';
   const l = [];
@@ -1402,6 +1401,7 @@ function ecranBilan(){
         <div class="k">faits de match</div></div>` : ''}
       <div><div class="v">${b.pos}<sup>${b.pos === 1 ? 're' : 'e'}</sup></div><div class="k">${esc(S.club.nom)}</div></div>
     </div>
+    ${saisonActHTML()}
     <div class="bloc gagne"><span class="i">✅</span><div><h4>Ce que tu as gagné</h4>
       ${b.gagne.map(t => `<p class="narr" style="margin:0 0 5px">${esc(t)}</p>`).join('')}</div></div>
     <div class="bloc perdu"><span class="i">⚠️</span><div><h4>Ce que ça t'a coûté</h4>
