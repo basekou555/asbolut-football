@@ -239,10 +239,10 @@ function cStyleClub(nom){
 const C_PREP = { sur: { bon: 2.2, faux: .9 }, pari: { bon: 3.6, faux: -.6 } };
 const C_PREP_FR = 8, C_PREP_COUPE = 1.7;
 const C_PREP_EX = .55;   // ce que vaut une préparation contre ton ancien adjoint
-/* Ton staff a raison plus ou moins souvent : l'analyste vidéo et l'adjoint sont là
-   pour ça, et ton propre jeu aussi. */
+/* UN RÔLE PAR PERSONNE (29/12/2026) : l'analyste lit l'adversaire, et ton propre jeu l'aide.
+   L'adjoint, lui, conseille le onze et le chantier (`adjoint.js`). */
 function cJusteStaff(){
-  return clamp(.6 + cStaffVal('analyste', [.04, .1, .16, .22, .27], 0) + cStaffVal('adjoint', [.01, .03, .05, .07, .09], 0)
+  return clamp(.6 + cStaffVal('analyste', [.05, .13, .21, .29, .36], 0)
     + (cAxe('jeu') - 50) * .004, .52, .93);
 }
 function cPrepSem(){
@@ -260,9 +260,9 @@ function cPrepSem(){
 }
 function cDireStaffFiable(){
   const p = cJusteStaff();
-  return p >= .8 ? "Ton analyste se trompe rarement."
-    : p >= .68 ? "Ton staff voit juste, la plupart du temps."
-    : "Il devine plus qu'il ne sait : un meilleur analyste se tromperait moins.";
+  return p >= .8 ? "Il se trompe rarement."
+    : p >= .68 ? "Il voit juste, la plupart du temps."
+    : "Il devine plus qu'il ne sait.";
 }
 
 /* LES CHANTIERS : ce qui se construit pour tous les samedis d'après. Un chantier
@@ -337,7 +337,8 @@ function seancesPourPalier(l){
 function semainesAuDessus(l){
   let n = 0; while (l * C_CH_OUBLI >= C_CH_PALIER && n < 40){ l *= C_CH_OUBLI; n++; } return n;
 }
-function cChForce(){ return chEff(cCh().arretes) * .5; }
+const C_ARRETES = 1.4;
+function cChForce(){ return chEff(cCh().arretes) * C_ARRETES; }
 
 /* ================== LA STRATÉGIE : COMMENT ON JOUE ==================
    (le propriétaire, 29/12/2026 : « il y a les chantiers, il y a la stratégie et il y a la
@@ -402,8 +403,7 @@ function cVersSemaine(){
 }
 function cVivreStrat(){
   const st = cStrat(), ch = cCh(), p = STYLE_PRIX[st.s];
-  const taille = S.compoSem && S.compoSem.id === 'style' ? 1.5 : 1;
-  ch.style = Math.min(100, ch.style + C_STYLE_MATCH * p.vite * taille * (1 - ch.style / 100));
+  ch.style = Math.min(100, ch.style + C_STYLE_MATCH * p.vite * (1 - ch.style / 100));
   Object.keys(st.niv).forEach(k => st.niv[k] *= .985);
   if (p.fr) S.grp.fr = clamp(S.grp.fr + p.fr, 0, 100);
   if (p.stade) S.liens.supporters = clamp(S.liens.supporters + p.stade);
@@ -442,7 +442,7 @@ const C_ATHLE_MAX = 6, C_ATHLE_OUBLI = .82;
 /* La condition se construit de deux façons : un coup de fouet (la préparation d'été,
    un stage à la trêve) qui s'en va vite, et le chantier, qui tient. */
 function cCondition(){ return clamp((S.grp.athle || 0) + chEff(cCh().condition) * C_ATHLE_MAX, 0, C_ATHLE_MAX); }
-function cRecup(){ return C_RECUP_FR * (1 + cCondition() * .05)
+function cRecup(){ return C_RECUP_FR * (1 + cCondition() * .08)
   * cStaffVal('prepaPhys', [1.03, 1.08, 1.14, 1.21, 1.27], 1); }
 
 function cNouvellePartie(c){
@@ -811,34 +811,33 @@ function cApresSemaine(){ cPoserEquipeDuJour(); cOuvrirArrets(); }
    jamais perd sa forme. Le meilleur onze est donc le meilleur samedi, et l'est de moins
    en moins si on ne touche à rien. */
 const CCOMPOS = [
-  { id:'mieux', ico:'⭐', nom:"Le meilleur onze",
-    dit:"Le plus fort sur le papier. Les titulaires enchaînent, le banc s'impatiente.",
-    ditMer:"Le plus fort sur le papier. Ils auront ce match dans les jambes samedi." },
-  { id:'tourner', ico:'🔄', nom:"Faire tourner",
-    dit:"Tous ceux qui sont fatigués (🪫) soufflent, les autres gardent leur place.",
-    ditMer:"Jusqu'à sept remplaçants jouent, tes titulaires gardent leurs jambes pour samedi." },
-  { id:'jeunes', ico:'🌱', nom:"Lancer les nouveaux",
-    dit:"Les recrues et ceux qui n'ont pas encore leur place : ils s'installent en jouant. Moins fort samedi.",
-    ditMer:"Les recrues et ceux qui n'ont pas encore leur place : ils s'installent en jouant. Moins fort mercredi." },
-  /* DEUX IDÉES DE PLUS (le propriétaire, 29/12/2026 : « on a trois options… c'est un peu
-     limitant encore, et le cas par cas, c'est pas l'idéal non plus »). */
-  { id:'style', ico:'🧩', nom:"Taillé pour notre style",
-    dit:"À niveau proche, on prend celui dont les qualités vont à notre jeu, et le jeu s'installe plus vite.",
-    ditMer:"À niveau proche, on prend celui dont les qualités vont à notre jeu." },
-  { id:'forme', ico:'🔥', nom:"Ceux qui sont en forme",
-    dit:"La place se gagne sur les derniers matchs. Un grand nom peut finir sur le banc.",
-    ditMer:"La place se gagne sur les derniers matchs. Un grand nom peut finir sur le banc." },
+  /* TROIS IDÉES, PLUS SIX (le propriétaire, 29/12/2026 : « j'ai peur que ça crée la
+     catégorie de ceux qui rentrent ni dans l'un ni dans l'autre, et que eux se retrouvent à
+     ne jamais jouer »). Mesuré : avec les options d'avant, trois joueurs sur dix-neuf ne
+     commençaient presque jamais. « Le plus fort » tient compte du style, « Le plus en forme »
+     de la fatigue, et la troisième est la porte de ceux qui restent derrière. */
+  { id:'mieux', ico:'⭐', nom:"Le plus fort",
+    dit:"Les meilleurs pour notre jeu. Ils enchaînent, et le banc s'impatiente.",
+    ditMer:"Les meilleurs pour notre jeu. Ils auront ce match dans les jambes samedi." },
+  { id:'forme', ico:'🔥', nom:"Le plus en forme",
+    dit:"Ceux qui sont bien en ce moment, et frais. Un grand nom fatigué s'assoit.",
+    ditMer:"Ceux qui sont bien en ce moment, et frais. Un grand nom fatigué s'assoit." },
+  { id:'attente', ico:'🚪', nom:"Place au banc",
+    dit:"Jusqu'à quatre joueurs qui attendent leur tour commencent. Moins fort samedi, mais personne n'est oublié.",
+    ditMer:"Jusqu'à sept joueurs qui attendent leur tour commencent, tes titulaires gardent leurs jambes pour samedi." },
   // le samedi d'une semaine à deux matchs, et lui seul
   { id:'mercredi', ico:'🛌', nom:"Reposer ceux de mercredi", mer:true,
     dit:"Jusqu'à sept de ceux qui ont joué mercredi laissent leur place." },
 ];
+const COMPO_AVANT = { style:'mieux', tourner:'forme', jeunes:'attente' };   // une sauvegarde d'avant
 /* DEUX MATCHS, DEUX ONZE (le propriétaire, 28/12/2026 : « les matchs s'enchaînent entre la
    journée de coupe ou d'Europe, et du coup je peux pas changer de onze entre le premier et
    le deuxième »). Un seul choix, fait le lundi, décidait des deux. Celui de mercredi
    (`S.compoMer`) se prend sur l'écran de la semaine, celui de samedi (`S.compo`) après le
    match, quand on sait qui est fatigué et qui s'est blessé (écran `csamedi`). */
 function cCompoDe(mer){
-  const id = mer ? S.compoMer || (S.compo === 'mercredi' ? 'mieux' : S.compo) : S.compo;
+  let id = mer ? S.compoMer || (S.compo === 'mercredi' ? 'mieux' : S.compo) : S.compo;
+  id = COMPO_AVANT[id] || id;
   const c = CCOMPOS.find(x => x.id === id) || CCOMPOS[0];
   return c.mer && (mer || !matchAnnexe(S.journee)) ? CCOMPOS[0] : c;
 }
@@ -849,10 +848,15 @@ const C_CHARGE_REPOS = .5, C_CHARGE_PAUSE = 1, C_CHARGE_MAX = 9, C_CHARGE_SEUIL 
 function cUsure(j){ return Math.max(0, ((j && j.charge) || 0) - C_CHARGE_SEUIL) * C_CHARGE_POIDS; }
 /* Ceux d'en face enchaînent aussi : on compare ta fatigue à celle d'une équipe normale
    (`C_USURE_REF`), sinon la fatigue coûtait 0,1 point par match à tout le monde (mesuré). */
-const C_TOURNER_MER = 7, C_JEUNES_N = 4, C_JEUNE_AGE = 22, C_JEUNE_MATCH = .3;
-/* Le meilleur onze disponible, sans tirage : ce que l'écran montre est ce qui joue. */
-function cBase(){
-  const g = groupe().filter(x => x.dispo), v = x => x.niv - (x.ref.rancune || 0);
+const C_TOURNER_MER = 7, C_ATT_N = 4, C_ATT_MIN = 3, C_JEUNE_AGE = 22, C_JEUNE_MATCH = .3;
+// depuis combien de matchs il n'a pas commencé (`attente` vaut un juste après un match commencé)
+function cAttend(j){ return Math.max(0, ((j && j.attente) || 0) - 1); }
+/* Le meilleur onze disponible, sans tirage : ce que l'écran montre est ce qui joue. Un joueur
+   fait pour le style compte pour ce qu'il apporte vraiment samedi (`C_AFFIN`, étalé sur onze).
+   Sans style (`null`), c'est le niveau seul : l'étalon de la force du club. */
+const C_COMPO_STYLE = C_AFFIN * 11;
+function cBase(st = cStrat().s){
+  const g = groupe().filter(x => x.dispo), v = x => x.niv - (x.ref.rancune || 0) + (st && x.poste !== 'G' && vaDansStyle(x.nom, st) ? C_COMPO_STYLE : 0);
   const par = {};
   Object.keys(FORMATION).forEach(po => par[po] = g.filter(x => x.poste === po).sort((a, b) => v(b) - v(a)));
   return { par, onze: Object.entries(FORMATION).flatMap(([po, n]) => par[po].slice(0, n)) };
@@ -1007,41 +1011,38 @@ function cOnzeIdee(id, mer){
   /* Qui souffle : le plus fatigué, tant que celui qui le remplace tient à peu près son
      niveau. Sortir le meilleur du groupe pour le quinzième n'est pas tourner. */
   const trou = s => { const r = b.par[s.poste].find(x => !b.onze.includes(x)); return r ? s.niv - r.niv : 99; };
-  const tournant = n => cEchanger(b, n, champ.slice().sort((x, y) => (charge(y) - trou(y) * .35) - (charge(x) - trou(x) * .35)),
-    (l, s) => l.filter(x => charge(x) <= charge(s)));
-  if (id === 'jeunes') return cEchanger(b, C_JEUNES_N,
-    champ.filter(x => !cEstNouveau(x.ref)).sort((x, y) => x.niv - y.niv),
-    l => l.filter(x => cEstNouveau(x.ref)));
-  /* ON NE SORT PAS TROIS HOMMES, ON SORT CEUX QUI SONT FATIGUÉS (le propriétaire,
-     27/12/2026 : « plutôt que de sortir les trois fatigués, faut faire sortir le nombre de
-     personnes qui sont en dessous d'un certain niveau »). Un, cinq ou personne : tous ceux
-     qui portent la 🪫, tant qu'il reste quelqu'un de plus frais à leur poste. */
-  if (id === 'tourner' && !mer){
-    const las = champ.filter(x => charge(x) >= C_CUIT).sort((x, y) => charge(y) - charge(x));
-    return cEchanger(b, las.length, las, l => l.filter(x => charge(x) < C_CUIT));
+  /* CEUX QUI ATTENDENT : les plus anciens sur le banc d'abord. Celui qui sort est le plus
+     fatigué de son poste, jamais quelqu'un qui attendait lui-même. Un nouveau passe un peu
+     devant : c'est en jouant qu'il s'installe. */
+  if (id === 'attente'){
+    const att = x => cAttend(x.ref) + (cEstNouveau(x.ref) ? 1 : 0), min = mer ? 1 : C_ATT_MIN;
+    const l = Object.values(b.par).flat().filter(x => x.poste !== 'G' && !b.onze.includes(x) && att(x) >= min)
+      .sort((x, y) => att(y) - att(x) || y.niv - x.niv);
+    const onze = b.onze.slice(), out = [], inn = [];
+    for (const e of l){
+      if (inn.length >= (mer ? C_TOURNER_MER : C_ATT_N)) break;
+      const s = onze.filter(x => x.poste === e.poste && !inn.includes(x) && att(x) < att(e)).sort((x, y) => charge(y) - charge(x) || x.niv - y.niv)[0];
+      if (!s) continue;
+      onze[onze.indexOf(s)] = e; out.push(s); inn.push(e);
+    }
+    return { onze, out, inn };
   }
-  if (id === 'tourner') return tournant(C_TOURNER_MER);
   if (id === 'mercredi' && !mer){
     const hier = (S.compoSem || {}).mer || [], joue = x => hier.includes(x.nom);
     return cEchanger(b, C_TOURNER_MER, champ.filter(joue).sort((x, y) => (charge(y) - trou(y) * .35) - (charge(x) - trou(x) * .35)),
       l => l.filter(x => !joue(x)));
   }
-  if (id === 'style' || id === 'forme'){
-    const st = cStrat().s;
-    // ce que chacun gagne à être jugé sur cette idée-là, en points de niveau
-    const prime = id === 'style' ? x => vaDansStyle(x.nom, st) ? C_COMPO_STYLE : 0 : x => (x.ref.forme || 0) * C_COMPO_FORME;
-    const v = x => x.niv - (x.ref.rancune || 0) + prime(x), onze = [];
+  if (id === 'forme'){
+    const v = x => x.niv - (x.ref.rancune || 0) + (x.ref.forme || 0) * C_COMPO_FORME - Math.max(0, charge(x) - 1.5) * C_COMPO_FRAIS, onze = [];
     Object.entries(FORMATION).forEach(([po, n]) => onze.push(...(po === 'G' ? b.par.G.slice(0, n) : b.par[po].slice().sort((x, y) => v(y) - v(x)).slice(0, n))));
     return { onze, out: b.onze.filter(x => !onze.includes(x)), inn: onze.filter(x => !b.onze.includes(x)) };
   }
   return rien;
 }
-/* « Taillé pour le style » prend l'homme du style même quand il est un peu trop faible pour
-   que ça paie samedi : ce qu'on y gagne est plus loin, le jeu s'installe plus vite. */
-const C_COMPO_STYLE = 4.5, C_COMPO_FORME = 1.6;
+const C_COMPO_FORME = 1.6, C_COMPO_FRAIS = 1.6;
 /* Ce que ta composition retire au match, face au meilleur onze reposé. */
-function cEcartCompo(mer){
-  const o = cOnzeCompo(cCompoDe(mer).id, !!mer).onze, b = cBase().onze;
+function cEcartCompo(mer, id){
+  const o = cOnzeCompo(id || cCompoDe(mer).id, !!mer).onze, b = cBase(null).onze;
   const t = l => l.reduce((a, x) => a + x.niv, 0);
   return (t(o) - t(b) - o.reduce((a, x) => a + cUsure(x.ref) + (x.ref.adapt || 0), 0)) / 11 + C_USURE_REF;
 }
@@ -1055,7 +1056,7 @@ function cFigerCompo(apres){
   const avant = S.compoSem || {}, noms = l => l.map(x => x.nom);
   const sam = cOnzeCompo(id, false), mer = info && !apres ? cOnzeCompo(idMer, true) : null;
   S.compoSem = { id, idMer, sam: noms(sam.onze), mer: mer ? noms(mer.onze) : apres ? avant.mer : null,
-    lances: mer ? (idMer === 'jeunes' ? noms(mer.inn) : []) : id === 'jeunes' ? noms(sam.inn) : [],
+    lances: mer ? (idMer === 'attente' ? noms(mer.inn) : []) : id === 'attente' ? noms(sam.inn) : [],
     paroles: sam.paroles };
 }
 function cForcesCompo(mer){
@@ -1070,7 +1071,7 @@ function cNoterCompo(m){
   (m.onze || []).forEach(x => { const j = x.ref; if (!j) return;
     if (j.poste !== 'G') j.charge = Math.min(C_CHARGE_MAX, (j.charge || 0) + (sorti.get(x.nom) || 90) / 90);
     j.attente = 0; j.tc = cTitus(j) + 1; if (j.adapt) j.adapt = Math.max(.01, j.adapt - .3);
-    if (S.compoSem && (S.compoSem.lances || []).includes(x.nom)){ if (j.age <= 26) cGrandir(j, C_JEUNE_MATCH); bougerForme(j, .4); } });
+    if (S.compoSem && (S.compoSem.lances || []).includes(x.nom)){ if (j.age <= 26 && cTitus(j) <= C_INSTALLE) cGrandir(j, C_JEUNE_MATCH); bougerForme(j, .4); } });
   (m.chg || []).forEach(c => { const j = c.entrant && c.entrant.ref;
     if (j && j.poste !== 'G') j.charge = Math.min(C_CHARGE_MAX, (j.charge || 0) + (90 - c.min) / 90); });
 }
@@ -1834,10 +1835,10 @@ function cEntrants(m, t){
   const dejaEntre = new Set(chg.filter(c => c.min <= t && c.entrant).map(c => c.entrant.nom));
   const fautes = new Set();
   const l = (m.banc || []).filter(x => x.poste !== 'G' && x.ref && !dejaEntre.has(x.nom)).map(x => {
-    const j = x.ref, w = promis.has(x.nom) ? 4 : j.monte ? 2.6 : cEstNouveau(j) ? 2.4 : (j.attente || 0) >= 3 ? 1.5 + Math.min(1.4, j.attente * .12) : 0;
+    const j = x.ref, w = promis.has(x.nom) ? 4 : j.monte ? 2.6 : cEstNouveau(j) ? 2.4 : cAttend(j) >= 2 ? 1.5 + Math.min(1.4, j.attente * .12) : 0;
     const why = promis.has(x.nom) ? "Tu lui as promis du temps de jeu." : j.adapt > 0 ? "Il cherche encore ses marques ici."
       : j.monte || j.age <= 21 && cEstNouveau(j) ? `${j.age} ans, il a encore tout à montrer.` : cEstNouveau(j) ? "Il n'est pas encore installé."
-      : `Il manque de rythme : ${j.attente >= 6 ? 'des semaines' : `${j.attente} matchs`} sans commencer.`;
+      : `Il manque de rythme : ${cAttend(j) >= 6 ? 'des semaines' : `${cAttend(j)} matchs`} sans commencer.`;
     return { x, w, why };
   }).filter(y => y.w > 0).sort((a, b) => b.w - a.w || b.x.niv - a.x.niv);
   const out = [];
@@ -3448,14 +3449,14 @@ const CPETITES = [
 const C_STAFF = [
   { id:'adjoint', ico:'🧢', sal:0.25,
     niv:["Un éducateur du club", "Un adjoint à mi-temps", "Un adjoint de confiance", "Un adjoint qui pourrait diriger", "Un adjoint que tout le monde s'arrache"],
-    quoi:["il dépanne ; suspendu, tu perds presque tout du match", "suspendu, tu perds encore beaucoup du match",
-      "la tribune coûte moins au match, et ton staff voit plus juste", "la tribune ne coûte presque rien, et il lit bien l'adversaire",
-      "suspendu, tu ne perds plus rien du match, et l'adversaire se lit d'avance"] },
+    quoi:["il donne son avis sur le onze et les chantiers, et il se trompe souvent", "ses conseils tombent juste une fois sur deux",
+      "il conseille le onze et le chantier, et il dit pourquoi", "ses conseils sont presque toujours les bons, et il te remplace bien quand tu es suspendu",
+      "il voit avant toi qui doit jouer et ce qu'il faut travailler ; suspendu, tu ne perds rien du match"] },
   { id:'prepaPhys', ico:'💪', sal:0.3,
     niv:["Un prof de sport du coin", "Un préparateur à mi-temps", "Un préparateur physique", "Un préparateur et son équipe", "Une cellule de performance"],
     quoi:["il compte les tours de terrain, et c'est à peu près tout", "le groupe récupère un peu mieux",
-      "le groupe récupère vite et se blesse moins", "le groupe récupère très vite, et se blesse beaucoup moins",
-      "les matchs s'enchaînent, et les blessures sont deux fois plus rares"] },
+      "le groupe récupère vite", "le groupe récupère très vite, et la fatigue casse moins de monde",
+      "les matchs s'enchaînent sans que les jambes se vident"] },
   { id:'analyste', ico:'🎥', sal:0.2,
     niv:["Un stagiaire et une caméra", "Un analyste à mi-temps", "Un analyste vidéo", "Une cellule vidéo à deux", "Une cellule vidéo et données"],
     quoi:["il filme, et il se trompe souvent sur l'adversaire", "il aide un peu à lire l'adversaire",

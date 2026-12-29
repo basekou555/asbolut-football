@@ -40,7 +40,7 @@ const G_META = {
     agentPro: { m:"agent", seul:true },
   },
   coach: {
-    adjoint:   { m:"adjoint", perd:"🔎 ton staff lit moins bien l'adversaire", ou:"un autre banc",
+    adjoint:   { m:"adjoint", perd:"🧢 ses conseils sur le onze et les chantiers", ou:"un autre banc",
       veut:["du ballon tous les jours, pour tout le monde", "qu'on parle davantage et qu'on coure moins"], do:{ ligne:2.6 }, dit:"✊ les trois lignes se rapprochent" },
     prepaPhys: { m:"préparateur physique", perd:"🫁 le groupe récupère moins vite", ou:"la fédération",
       appel:"La fédération lui propose de préparer la sélection. On n'y pense pas à deux fois.",

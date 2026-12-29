@@ -143,7 +143,7 @@ function cPrepLigne(m){
   const tient = Math.max(1, Math.round((m.lam && m.lam.e) || 1));
   if (p.bon) t = (r.def ? be <= tient : bn >= 1) ? `✅ ${r.ok}` : "🤷 Le plan était le bon ; l'exécution, non.";
   else t = `❌ ${r.ko}` + (p.pari ? " Le pari s'est retourné contre nous." : '') + (bn > be ? " Le match s'est gagné ailleurs." : '');
-  const staff = p.suivi ? (p.bon ? '' : " Ton staff s'était trompé.") : (p.bon ? " Tu as eu raison contre ton staff." : '');
+  const staff = p.suivi ? (p.bon ? '' : " Ton analyste s'était trompé.") : (p.bon ? " Tu as eu raison contre ton analyste." : '');
   return `<p class="narr" style="margin-top:6px">${esc(t + staff)}</p>`;
 }
 /* ---------------- la semaine ---------------- */
@@ -164,8 +164,9 @@ function ecranCSemaine(){
     `cChoisirSemaine('prep${k}')`)).join('');
   const club = cStyleClub(adv.nom);
   const origine = p.style === club.adn ? "C'est leur jeu, depuis toujours." : `C'est la touche de ${p.coach}, leur entraîneur.`;
+  const conseilCh = (cConseil() || {}).ch;
   const carteCh = c => {
-    const l = ch[c.id] || 0, nomC = c.id === 'style' ? `Notre style : ${STYLES_ADV[cStrat().s].nom}` : c.nom;
+    const l = ch[c.id] || 0, nomC = (c.id === 'style' ? `Notre style : ${STYLES_ADV[cStrat().s].nom}` : c.nom) + (c.id === conseilCh ? ' 🧢' : '');
     const quoi = c.id === 'jeune' && jeunes.length
       ? `${etListe(jeunes.map(j => j.nom))} : ${jeunes.length > 1 ? 'ils prennent' : 'il prend'} confiance, leur ligne ${jeunes.length > 1 ? 'les' : 'le'} trouve mieux, et un jeune peut progresser` : c.quoi;
     return optHTML(c.id === 'style' ? STYLES_ADV[cStrat().s].ico : c.ico, nomC, quoi, chantierDits(l),
@@ -177,7 +178,7 @@ function ecranCSemaine(){
      tient tout seul écrit dessus. Rien de commencé : tout est là. */
   const nv = c => ch[c.id] || 0;
   const enCours = CTRAVAUX.filter(c => nv(c) >= 8 && nv(c) < C_CH_PALIER).sort((a, b) => nv(b) - nv(a)).slice(0, 2);
-  const montres = CTRAVAUX.filter(c => enCours.includes(c) || nv(c) >= C_CH_PALIER && semainesAuDessus(nv(c)) <= 2);
+  const montres = CTRAVAUX.filter(c => c.id === conseilCh || enCours.includes(c) || nv(c) >= C_CH_PALIER && semainesAuDessus(nv(c)) <= 2);
   const plies = CTRAVAUX.filter(c => !montres.includes(c)), tiennent = plies.filter(c => nv(c) >= C_CH_PALIER);
   const travaux = !CTRAVAUX.some(c => nv(c) >= 8) ? CTRAVAUX.map(carteCh).join('')
     : montres.map(carteCh).join('') + (plies.length ? `<details class="fold"${montres.length ? '' : ' open'}><summary>Les autres chantiers <i>${
@@ -193,10 +194,11 @@ function ecranCSemaine(){
     <p class="sub" style="margin:0 0 4px">🫁 ${esc(cDireJambes())}<br>⚖️ ${esc(merc ? cDireFavori({ ...advMer(info), dom: info.dom }, true) + ' Les jambes de mercredi seront celles de samedi.' : cDireFavori(adv))}</p>
     ${cCompoHTML(merc)}
     <h3 style="margin-top:12px">Préparer samedi${merc ? ` contre ${esc(adv.nom)}` : ''}</h3>
-    <p class="sub" style="margin:-2px 0 6px">${st.ico} ${esc(st.t)} ${esc(origine)} <b>Ton staff : ${esc(st.rep[p.hint].staff)}</b> ${esc(cDireStaffFiable())}</p>
+    <p class="sub" style="margin:-2px 0 6px">${st.ico} ${esc(st.t)} ${esc(origine)} <br>🎥 <b>${esc(pers('analyste').nom)}, ton analyste :</b> ${esc(st.rep[p.hint].staff)} ${esc(cDireStaffFiable())}</p>
     ${duelHTML(adv, false)}
     ${prep}
     <h3 style="margin-top:12px">Avancer un chantier</h3>
+    ${cConseilChantierHTML()}
     ${travaux}
     <h3 style="margin-top:12px">Récupérer</h3>
     ${optHTML('🧊', "Une semaine de récupération", "Soins, bains froids, séances légères : tout tourne autour des jambes.",
@@ -231,7 +233,7 @@ function cConnaitreAdvHTML(nom){
     return `<div>${x.bon ? '✅' : '❌'} ${esc(String(x.an))} · contre ${esc(st.nom)} : ${esc(rep.l.toLowerCase())}${autre}</div>`;
   }).filter(Boolean).join('');
   return `<h3>Leur jeu</h3>
-  <p class="sub" style="margin:-2px 0 6px">${A.ico} <b>Leur ADN : ${esc(A.nom)}.</b> ${T.ico} Leur entraîneur, ${esc(r.coach)} (${depuis}), y ajoute ${esc(T.nom)}.${r.ex ? ' <b>C\'était ton adjoint : il connaît tes plans, préparer samedi rapporte moins. Mais ton staff connaît les siens.</b>' : ''}</p>
+  <p class="sub" style="margin:-2px 0 6px">${A.ico} <b>Leur ADN : ${esc(A.nom)}.</b> ${T.ico} Leur entraîneur, ${esc(r.coach)} (${depuis}), y ajoute ${esc(T.nom)}.${r.ex ? ' <b>C\'était ton adjoint : il connaît tes plans, préparer samedi rapporte moins. Mais ton analyste connaît les siens.</b>' : ''}</p>
   ${lignes ? `<div class="sub memAdv" style="margin:0 0 10px">${lignes}</div>`
     : `<p class="sub" style="margin:0 0 10px">Tu ne les as encore jamais préparés.</p>`}`;
 }
@@ -255,30 +257,32 @@ function cCompoHTML(mer){
   const noms = l => etListe(l.map(x => x.nom));
   const sam = cOnzeCompo(c.id, !!mer);
   const cuits = cCuits(sam.onze);
-  const rien = sam.inn.length ? '' : c.id === 'jeunes' ? "Personne de nouveau à faire entrer : tout le monde est installé, ou joue déjà."
-    : c.id === 'style' ? "Ceux que le style demande sont déjà dans ton meilleur onze." : c.id === 'forme' ? "Les plus en forme sont déjà dans ton meilleur onze."
-    : c.id === 'mercredi' ? "Aucun de tes titulaires n'a de remplaçant reposé à son poste."
-    : c.id === 'tourner' ? (cuits.length || mer ? "Personne de plus frais à leur poste." : "Personne n'est fatigué : ton meilleur onze joue.") : '';
+  const attend = S.equipe.filter(j => j.poste !== 'G' && dispoDe(j) && cAttend(j) >= C_ATT_MIN && !sam.onze.some(x => x.nom === j.nom)).sort((x, y) => cAttend(y) - cAttend(x));
+  const rien = sam.inn.length ? '' : c.id === 'attente' ? "Personne n'attend depuis assez longtemps : ton onze le plus fort joue." : c.id === 'forme' ? "Les plus en forme sont déjà les plus forts."
+    : c.id === 'mercredi' ? "Aucun de tes titulaires n'a de remplaçant reposé à son poste." : '';
+  const conseil = (cConseil() || {}).onze;
   return `<h3 style="margin-top:12px">Ton onze${info ? ` de ${jour}` : ''}</h3>
-  <div class="tris">${CCOMPOS.filter(x => (!x.mer || info && !mer) && (x.id === c.id || !['style', 'forme'].includes(x.id) || cOnzeCompo(x.id, !!mer).inn.length)).map(x => `<button class="tri${x.id === c.id ? ' on' : ''}" onclick="cChoisirCompo('${x.id}', ${!!mer})">${x.ico} ${esc(x.nom)}</button>`).join('')}</div>
+  <div class="tris">${CCOMPOS.filter(x => !x.mer || info && !mer).map(x => `<button class="tri${x.id === c.id ? ' on' : ''}" onclick="cChoisirCompo('${x.id}', ${!!mer})">${x.ico} ${esc(x.nom)}${x.id === conseil ? ' 🧢' : ''}</button>`).join('')}</div>
   <div class="sub" style="margin:-4px 0 0">${esc((mer && c.ditMer) || c.dit)}
     ${sam.inn.length ? `<div>Entre${sam.inn.length > 1 ? 'nt' : ''} ${esc(noms(sam.inn))}. Souffle${sam.out.length > 1 ? 'nt' : ''} ${esc(noms(sam.out))}.</div>` : ''}
     ${mer ? `<div><b>Celui de samedi se choisit après ce match.</b></div>` : ''}
     ${sam.onze.length < 11 ? `<div>Il te manque un homme à un poste : un autre dépannera.</div>` : ''}
     ${rien ? `<div>${rien}</div>` : ''}
+    ${attend.length ? `<div>⏳ ${attend.length > 1 ? 'Attendent' : 'Attend'} leur tour : ${attend.slice(0, 3).map(j => `${esc(j.nom)} (${cAttend(j)} matchs)`).join(', ')}${attend.length > 3 ? `, et ${attend.length - 3} autre${attend.length > 4 ? 's' : ''}` : ''}.</div>`.replace('Attend leur', 'Attend son') : ''}
     ${mer ? '' : cParolesHTML(sam)}
     ${cuits.length ? `<div>🪫 ${cuits.length > 3 ? `${cuits.length} titulaires enchaînent, dont ${esc(noms(cuits.slice(0, 3)))}` : `${esc(noms(cuits))} enchaîne${cuits.length > 1 ? 'nt' : ''}`} : moins bon${cuits.length > 1 ? 's' : ''} ${jour}, et plus près de la blessure.</div>` : ''}
+    ${cConseilOnzeHTML()}
   </div>`;
 }
 /* ---------------- comment on joue ---------------- */
 /* Quatre fois par saison. Ce qui fait hésiter est écrit sur chaque carte : ce que le
    calendrier en dit, où on en est, qui dans le groupe est fait pour ça, et ce que ça coûte. */
 function ecranCStrat(){
-  const st = cStrat(), l = cProchains(), onze = cBase().onze.filter(x => x.poste !== 'G');
+  const st = cStrat(), l = cProchains(), onzeDe = id => cBase(id).onze.filter(x => x.poste !== 'G');
   const titre = S.journee === 0 ? "Comment on joue cette saison" : "On continue comme ça ?";
   const dur = l.slice().sort((a, b) => b.force - a.force)[0];
   const carte = id => {
-    const x = STYLES_ADV[id], b = cBilanStyle(id, l), v = cNivStyle(id), n = onze.filter(j => vaDansStyle(j.nom, id)).length, ici = id === st.s;
+    const x = STYLES_ADV[id], b = cBilanStyle(id, l), v = cNivStyle(id), n = onzeDe(id).filter(j => vaDansStyle(j.nom, id)).length, ici = id === st.s;
     const cal = b.bat - b.perd;
     return optHTML(x.ico, maj1(x.nom) + (ici ? ' · notre style' : ''),
       `Bat ${STYLE_BAT[id].map(k => STYLES_ADV[k].nom).join(' et ')}.`,

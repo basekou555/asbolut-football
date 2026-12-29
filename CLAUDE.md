@@ -5374,6 +5374,32 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   - **Limites** : les idées de onze se valent (0,93 à 0,97 point par match) ; le choix de la 65ᵉ sert les joueurs,
     pas le résultat du soir.
 
+- **TROIS ONZE, ET UN ADJOINT QUI CONSEILLE** (le propriétaire, 29/12/2026 : « j'ai peur que ça crée… la
+  catégorie de ceux qui rentrent ni dans l'un ni dans l'autre, et que eux se retrouvent à ne jamais jouer »,
+  puis « le plus en forme, le plus fort, et ceux qui attendent, faudrait leur trouver un autre nom » et « le rôle
+  du coach adjoint, il était un peu invisible »). Mode entraîneur·euse seulement.
+  - **Six idées de onze deviennent trois** (`CCOMPOS`) : **Le plus fort** (le niveau, et un joueur fait pour le
+    style passe devant à niveau proche), **Le plus en forme** (forme et fatigue ensemble), **Place au banc**
+    (jusqu'à quatre joueurs qui n'ont pas commencé depuis trois matchs, sept un mercredi). « Reposer ceux de
+    mercredi » reste le samedi d'une semaine à deux matchs. L'écran nomme ceux qui attendent, avec le nombre de matchs
+    (`cAttend()`). Les anciens choix se traduisent au chargement (`COMPO_AVANT`).
+  - **L'adjoint a son rôle** (`v2/adjoint.js`, `cConseil()`) : une fois par semaine, il dit quel onze il mettrait et
+    quel chantier il avancerait (🧢 sur les deux). Il compare la force de chaque onze samedi, la fatigue, ceux
+    qui attendent, et ce qu'une séance rapporterait sur les huit prochains matchs. Il voit la meilleure réponse 40, 55,
+    70, 84 ou 95 % du temps selon son niveau ; à partir de trois étoiles il dit pourquoi, et la raison est toujours vraie.
+  - **Un rôle par personne** : l'analyste seul lit l'adversaire (`cJusteStaff()`, l'adjoint n'y compte plus, l'analyste
+    pèse un peu plus). L'écran les nomme tous les deux. Les coups de pied arrêtés passent de 0,5 à 1,4 de force
+    et la condition récupère mieux (.05 → .08) : mesuré, ces deux chantiers ne rapportaient rien.
+  - **Mesuré**. Joueurs de champ qui commencent trois matchs ou moins dans la saison : 3,4 sur 19 avec toujours « Le plus fort »,
+    1,4 avec « Le plus en forme », **0** avec « Place au banc », 0,2 à 0,7 en alternant. Points par match, 250 parcours
+    (± 0,02) : suivre un adjoint cinq étoiles **1,00**, une étoile 0,985, tout au hasard 0,94. L'écart entre une et cinq
+    étoiles est dans le hasard : ses conseils se valent en points, c'est surtout le choix du chantier qui compte.
+  - **Trouvé** : le préparateur physique promettait des blessures « deux fois plus rares ». Il n'agit que sur un groupe vidé :
+    21 blessures par saison à une comme à cinq étoiles tant que les jambes vont bien, 30 contre 25 quand elles sont vides. Le texte dit vrai maintenant. **Personne ne s'occupe des
+    blessures** : c'est la place d'un kiné, proposée au propriétaire, pas codée.
+  - Vérifié : onze annoncé = onze joué sur 594 matchs, score = film, 0 erreur, 0 texte cassé ; sauvegardes de la version
+    en ligne et anciens choix de onze repris. Aucune migration.
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.
