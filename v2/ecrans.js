@@ -411,7 +411,7 @@ function aideEcran(){
     { t:"Ton onze", l:["Une semaine à deux matchs, tu composes deux fois : mercredi d'abord, puis samedi une fois ce match joué.",
       "Ton choix reste jusqu'à ce que tu le changes. Les noms affichés sont ceux qui joueront, sauf blessure.",
       "🪫 : un joueur qui enchaîne les matchs. Il perd un peu de son niveau et se blesse plus. Un match sans jouer, une semaine de récupération ou la trêve le reposent.",
-      "Le plus fort tient compte de ton style : un joueur fait pour lui passe devant à niveau proche. Le plus en forme regarde aussi la fatigue. Place au banc fait commencer ceux qui attendent depuis trois matchs ou plus.",
+      "Le plus fort tient compte de ton style : un joueur fait pour lui passe devant à niveau proche. Le plus en forme regarde aussi la fatigue. Faire tourner fait commencer ceux qui attendent depuis trois matchs ou plus.",
       "Un bon joueur qui ne commence jamais perd sa forme, et le vestiaire s'en ressent.",
       "Un nouveau n'est pas encore installé : une recrue de la saison, ou un joueur de vingt-deux ans ou moins hors de ton meilleur onze, tant qu'il n'a pas commencé dix matchs pour toi. Le lancer lui donne confiance, et le fait progresser s'il a encore de la marge."] },
     { t:"Qui te conseille", l:["🧢 Ton adjoint connaît ton groupe : il dit quel onze il mettrait et ce qu'il travaillerait, d'après les matchs qui viennent. À partir de ★★★, il explique pourquoi.",

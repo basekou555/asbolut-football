@@ -7,7 +7,7 @@
    adversaires, l'état de chaque chantier. Un bon adjoint voit la meilleure réponse et dit
    pourquoi, avec des noms ; un faible en donne souvent une autre, sans savoir l'expliquer.
    Ce qu'il dit pour s'expliquer est toujours vrai : c'est sa conclusion qui peut être fausse. */
-const C_CONSEIL = [.4, .55, .7, .84, .95];     // il voit la meilleure réponse, selon son niveau
+const C_CONSEIL = [.4, .5, .6, .7, .8];        // il voit la meilleure réponse, selon son niveau : jamais plus de huit fois sur dix, l'instinct compte
 const C_CONSEIL_H = 8;                         // il regarde les huit prochains matchs
 
 function cTireRang(n, nb){
