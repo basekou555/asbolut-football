@@ -17,39 +17,41 @@
 const NOTE_BASE = 5;
 /* Ce qu'un match ordinaire rapporte en quatre-vingt-dix minutes. Un joueur entré à la
    80ᵉ finit près de 5 parce qu'il n'a rien eu le temps de faire : `noteV()` ramène sa
-   note à un match entier avant que le coach, la forme ou le mental la lisent. */
-const NOTE_NORMALE = 1.1;
-const noteV = (note, min) => note + NOTE_NORMALE * (1 - Math.min(90, min || 0) / 90);
+   note à un match entier avant que le coach, la forme ou le mental la lisent.
+   `NOTE_DECALE` : les seuils qui jugent une note (le coach, la forme, le stade) ont été
+   posés quand la moyenne était plus haute ; ils lisent la note remise à leur hauteur. */
+const NOTE_NORMALE = .7, NOTE_DECALE = .45;
+const noteV = (note, min) => note + NOTE_NORMALE * (1 - Math.min(90, min || 0) / 90) + NOTE_DECALE;
 
 /* `axe` : ce que l'action demande, donc la séance qui la nourrit. `p` : la réussite d'un
    joueur au niveau de l'adversaire. `ok` / `ko` : ce que valent une réussite et un échec.
-   Sans `p`, on ne compte que des réussites : on ne « rate » pas une interception. */
+   `forme` : une action où la confiance du moment se voit (une passe, un appel). */
+const pl = n => n > 1 ? 's' : '';
 const ACT = {
-  duel:   { axe:'phys', p:.55, ok:.09,  ko:-.055, t:(o, n) => `${o} duel${o > 1 ? 's' : ''} gagné${o > 1 ? 's' : ''} sur ${n}` },
-  inter:  { axe:'spec', ok:.17, t:o => `${o} interception${o > 1 ? 's' : ''}` },
-  hj:     { axe:'ment', ok:.17, t:o => `${o} hors-jeu provoqué${o > 1 ? 's' : ''}` },
-  recup:  { axe:'phys', ok:.05, t:o => `${o} ballon${o > 1 ? 's' : ''} récupéré${o > 1 ? 's' : ''}` },
-  avant:  { axe:'tech', p:.68, ok:.04, ko:-.03, t:(o, n) => `${o} passe${o > 1 ? 's' : ''} vers l'avant réussie${o > 1 ? 's' : ''} sur ${n}` },
-  occas:  { axe:'tech', ok:.26, t:(o, n, x) => `${o} ${x.passes ? `autre${o > 1 ? 's' : ''} ` : ''}occasion${o > 1 ? 's' : ''} créée${o > 1 ? 's' : ''}` },
-  tir:    { axe:'spec', p:.4,  ok:.14, ko:-.05, t:(o, n, x) => { const b = x.buts || 0;
-    return `${o + b} tir${o + b > 1 ? 's' : ''} cadré${o + b > 1 ? 's' : ''} sur ${n + b}`; } },
-  appel:  { axe:'ment', p:.5,  ok:.14, ko:-.02, t:(o, n) => `${o} appel${o > 1 ? 's' : ''} qui ouvre${o > 1 ? 'nt' : ''} un espace, sur ${n}` },
-  arret:  { axe:'spec', ok:.33, t:(o, n, x) => `${o} arrêt${o > 1 ? 's' : ''}${x.be ? ` sur ${o + x.be} tirs cadrés` : ''}` },
-  sortie: { axe:'phys', p:.86, ok:.13, ko:-.3, t:(o, n) => `${o} sortie${o > 1 ? 's' : ''} aérienne${o > 1 ? 's' : ''} réussie${o > 1 ? 's' : ''} sur ${n}` },
-  court:  { axe:'tech', p:.88, ok:.025, ko:-.08, t:(o, n) => `${o} relance${o > 1 ? 's' : ''} courte${o > 1 ? 's' : ''} réussie${o > 1 ? 's' : ''} sur ${n}` },
-  long:   { axe:'tech', p:.46, ok:.12, ko:-.04, t:(o, n) => `${o} relance${o > 1 ? 's' : ''} longue${o > 1 ? 's' : ''} réussie${o > 1 ? 's' : ''} sur ${n}` }
+  duel:   { axe:'phys', p:.52, ok:.15,  ko:-.15, t:(o, n) => `${o} duel${pl(o)} gagné${pl(o)} sur ${n}` },
+  inter:  { axe:'spec', ok:.13, t:o => `${o} interception${pl(o)}` },
+  hj:     { axe:'ment', ok:.13, t:o => `${o} hors-jeu provoqué${pl(o)}` },
+  recup:  { axe:'phys', ok:.035, t:o => `${o} ballon${pl(o)} récupéré${pl(o)}` },
+  avant:  { axe:'tech', forme:true, p:.66, ok:.05, ko:-.06, t:(o, n) => `${o} passe${pl(o)} vers l'avant réussie${pl(o)} sur ${n}` },
+  appel:  { axe:'ment', forme:true, p:.5, ok:.14, ko:-.07, t:(o, n) => `${o} appel${pl(o)} qui ouvre${o > 1 ? 'nt' : ''} un espace, sur ${n}` },
+  sortie: { axe:'phys', p:.84, ok:.13, ko:-.35, t:(o, n) => `${o} sortie${pl(o)} aérienne${pl(o)} réussie${pl(o)} sur ${n}` },
+  court:  { axe:'tech', forme:true, p:.87, ok:.03, ko:-.12, t:(o, n) => `${o} relance${pl(o)} courte${pl(o)} réussie${pl(o)} sur ${n}` },
+  long:   { axe:'tech', forme:true, p:.46, ok:.12, ko:-.06, t:(o, n) => `${o} relance${pl(o)} longue${pl(o)} réussie${pl(o)} sur ${n}` }
 };
-/* Combien de fois par match, au poste. Le football dit les proportions, la mesure a posé
-   les niveaux : les quatre postes doivent valoir la même chose un samedi ordinaire. */
+/* Combien de fois par match, au poste. Les tirs, les occasions, les arrêts et les actions
+   empêchées n'y sont plus : ce sont celles du match (jeu.js), et elles font le score. */
 const VOL = {
-  G: { arret:2.7, sortie:1.7, court:15, long:7, duel:.4, recup:1.2 },
-  D: { duel:9, inter:2.3, hj:.8, recup:4.5, avant:9, occas:.35, tir:.5, appel:.5 },
-  M: { duel:7.5, inter:1.3, recup:5.5, avant:12, occas:1.15, tir:1.3, appel:1.5, hj:.1 },
-  A: { duel:7, inter:.3, recup:1.6, avant:3.5, occas:1, tir:2.9, appel:6 }
+  G: { sortie:1.7, court:14, long:7, duel:.4, recup:1.2 },
+  D: { duel:9, inter:2.1, hj:.7, recup:4, avant:9, appel:.5 },
+  M: { duel:7.5, inter:1.2, recup:5, avant:12, appel:1.6, hj:.1 },
+  A: { duel:7, inter:.3, recup:1.4, avant:4, appel:6 }
 };
 // ce qui grossit quand on est dominé ; le reste, quand on domine
-const DEFENSIF = new Set(['duel', 'inter', 'hj', 'recup', 'arret', 'sortie', 'long']);
-const VAL_ERREUR = { G:-.6, D:-.45, M:-.4, A:-.35 };
+const DEFENSIF = new Set(['duel', 'inter', 'hj', 'recup', 'sortie', 'long']);
+/* Ce que vaut une occasion du match, selon ce qu'on y a fait. */
+const VAL = { creeG:.4, creeP:.15, manqueP:-.45, manqueF:-.3, cadre:.1, cote:-.04,
+  empecheG:.4, empecheP:.18, arret:{ pousser:.6, face:.5, tete:.3, frappe:.22, loin:.14, penalty:1 },
+  faute:-1, battu:-.32, erreur:-.35 };
 
 /* UN COÉQUIPIER A SA MANIÈRE : quelques points de plus sur un axe, de moins sur un autre,
    tirés de son nom, donc les mêmes toute sa carrière et rien à garder en sauvegarde. */
@@ -62,98 +64,120 @@ const ligneNote = (l, t, v) => { v = Math.round(v * 10) / 10; if (v) l.push([t, 
 const signeNote = v => (v > 0 ? '+' : '−') + virg1(Math.abs(v));
 const virg1 = v => (Math.round(v * 10) / 10).toFixed(1).replace('.', ',');
 
-/* CE QUE VAUT UN BUT DÉPEND DE CE QU'IL CHANGE. On rejoue le film : le but de l'ouverture
-   ou de l'égalisation vaut plus que le cinquième d'un 5-0, et celui qui fait gagner d'un
-   but plus que tous les autres. Une passe décisive vaut un peu plus de la moitié. */
+/* CE QUE VAUT UN BUT DÉPEND DE CE QU'IL CHANGE, ET IL SE PARTAGE (le propriétaire,
+   29/12/2026 : « l'occasion du 2-1 doit valoir plus cher que le cinquième but sur une passe
+   en retrait où il n'y avait plus qu'à la pousser »). On rejoue le film : chaque but a une
+   valeur selon le score, et la difficulté dit ce qui revient au buteur et au passeur. */
 function valeurButs(evs, bn, be){
   const l = (evs || []).filter(e => e.type === 'but').slice().sort((a, b) => a.min - b.min);
   const val = new Map(); let n = 0, e = 0, dernier = null;
   l.forEach(x => {
     if (!x.nous){ e++; return; }
     const d = n - e; n++;
-    val.set(x, d === 0 ? { v:1.3, t: n === 1 ? "l'ouverture du score" : 'le but qui vous fait passer devant' }
-      : d === -1 ? { v:1.3, t:"l'égalisation" } : d < 0 ? { v:.9, t:"un but pour y croire" }
-      : d === 1 ? { v:1, t:"le but du break" } : { v:.7, t:"un but de plus" });
+    val.set(x, d === 0 ? { v:1.7, t: n === 1 ? "l'ouverture du score" : 'le but qui vous fait passer devant' }
+      : d === -1 ? { v:1.7, t:"l'égalisation" } : d < 0 ? { v:1.1, t:"un but pour y croire" }
+      : d === 1 ? { v:1.3, t:"le but du break" } : { v:.8, t:"un but de plus" });
     if (d === 0) dernier = x;
   });
-  if (bn - be === 1 && dernier) val.set(dernier, { v:1.5, t:'le but de la victoire' });
+  if (bn - be === 1 && dernier) val.set(dernier, { v:2, t:'le but de la victoire' });
   return val;
 }
-const PART_PASSE = .55;
+const partBut = (e, buteur) => {
+  const p = (OCC[e.oc] || OCC.frappe).part, servi = !!(e.passe || e.passeMoi);
+  return buteur ? servi ? p : p + (1 - p) * .4 : 1 - p;
+};
 
 /* ---------- une partition ----------
-   `j` : { poste, axe(a) → 0-100, forme −1..1, fr 0-100, sang −1..1, min, de, a (minutes) }
-   `c` : { eux (leur force), ecart, bn, be, res, evs, buts, passes, choix, cartons… }
-   Rend { note, d } où `d` est la liste des lignes affichées. */
+   `j` : { poste, axe(a) → 0-100, forme −1..1, fr 0-100, sang −1..1, min, de (minutes) }
+   `c` : { eux (leur force), ecart, bn, be, res, evs, occ, estBut…, choix, cartons… }
+   Rend { note, d } où `d` est la liste des lignes affichées.
+   CHAQUE CHOSE A SON RÔLE (validé le 29/12/2026) : le physique gagne les duels, la
+   technique fait les passes, le poste lit le jeu, le mental évite les erreurs et tient
+   quand ça tourne mal ; la forme est la réussite du moment ; la fraîcheur décide de ce
+   qu'il reste après l'heure de jeu. */
 function noterJoueur(j, c){
-  const l = [], part = Math.min(90, j.min) / 90, vol = VOL[j.poste] || VOL.M;
+  const l = [], min = Math.min(90, j.min), part = min / 90, vol = VOL[j.poste] || VOL.M;
   const act = {};
   const pression = clamp(-(c.ecart || 0) * .02, -.3, .3);
-  const jambes = clamp(.8 + j.fr * .0025, .7, 1.05);
-  // un soir se tient d'un bout à l'autre : c'est lui qui fait les grands matchs et les autres
-  const soir = rnd(-.09, .09) + j.forme * .08 + clamp((c.bn - c.be) * .02, -.07, .06)
-    + Math.min(0, j.fr - 45) * .001;
-  const force = a => (j.axe(a) - (c.eux || 60)) * .008;
+  /* Après l'heure de jeu, des jambes vides font moins de choses, et moins bien. */
+  const tard = clamp((j.de || 0) + min - 60, 0, 30) / Math.max(30, min), vide = clamp((72 - j.fr) / 72, -.25, 1.3);
+  const jambes = 1 - vide * tard * .9, essouffle = -vide * tard * .3;
+  // un soir se tient d'un bout à l'autre ; le mental empêche le mauvais de s'installer
+  let soir = rnd(-.08, .08) + clamp((c.bn - c.be) * .025, -.08, .07);
+  if (soir < 0) soir *= 1 - clamp(j.sang, -1, 1) * .7;
+  const force = a => (j.axe(a) - (c.eux || 60)) * .0075, conf = j.forme * .11;
 
-  /* 1. Le décisif. Sans film (un match lu, pas joué), un but vaut son prix moyen. */
+  /* 1. Les buts. Sans film (un match lu, pas joué), un but vaut son prix moyen. */
   const val = c.evs ? valeurButs(c.evs, c.bn, c.be) : null;
-  const paie = (k, mult, quoi) => {
-    const mes = val ? [...val].filter(([e]) => k(e)).map(x => x[1]) : [];
-    return mes.map(x => ({ v: x.v * mult, t: x.t }));
-  };
-  const buts = val ? paie(c.estBut, 1) : Array.from({ length:c.buts || 0 }, () => ({ v:1.1, t:'' }));
-  const pas = val ? paie(c.estPasse, PART_PASSE) : Array.from({ length:c.passes || 0 }, () => ({ v:.6, t:'' }));
-  const dire = (x, un, pl) => {
+  const paie = (k, buteur) => [...val].filter(([e]) => k(e)).map(([e, x]) => ({ v: x.v * partBut(e, buteur), t: `${x.t}${e.oc && OCC[e.oc] && !(e.oc === 'penalty' && !buteur) ? ', ' + OCC[e.oc].t : ''}` }));
+  const buts = val ? paie(c.estBut, true) : Array.from({ length:c.buts || 0 }, () => ({ v:1, t:'' }));
+  const pas = val ? paie(c.estPasse, false) : Array.from({ length:c.passes || 0 }, () => ({ v:.7, t:'' }));
+  const dire = (x, un, plu) => {
     if (!x.length) return;
-    const fort = x.slice().sort((a, b) => b.v - a.v)[0];
-    ligneNote(l, `${x.length > 1 ? `${x.length} ${pl}` : `1 ${un}`}${fort.t ? `, dont ${fort.t}` : ''}`.replace(/^1 (.+), dont (.+)$/, '1 $1 : $2'),
-      x.reduce((a, y) => a + y.v, 0));
+    const fort = x.slice().sort((a, b) => b.v - a.v)[0], tot = x.reduce((a, y) => a + y.v, 0);
+    ligneNote(l, x.length > 1 ? `${x.length} ${plu}${fort.t ? `, dont ${fort.t}` : ''}` : `1 ${un}${fort.t ? ` : ${fort.t}` : ''}`, tot);
   };
   dire(buts, 'but', 'buts'); dire(pas, 'passe décisive', 'passes décisives');
 
-  /* 2. Le travail du poste. */
-  const x = { buts:buts.length, passes:pas.length, be:c.beTerrain == null ? c.be : c.beTerrain };
+  /* 2. Les occasions du match où il était. */
+  if (c.occ){
+    const lot = (f, un, plu, v) => { const n = c.occ.filter(f).length; if (n) ligneNote(l, `${n} ${n > 1 ? plu : un}`, n * v); return n; };
+    const G = o => OCC[o.s].grosse;
+    const cr = lot(o => c.cree(o) && G(o), 'grosse occasion créée', 'grosses occasions créées', VAL.creeG)
+      + lot(o => c.cree(o) && !G(o), 'occasion créée', 'occasions créées', VAL.creeP);
+    if (cr) act.occas = [cr, cr];
+    lot(o => c.tire(o) && o.s === 'pousser', 'but tout fait manqué', 'buts tout faits manqués', VAL.manqueP);
+    lot(o => c.tire(o) && o.s === 'face', 'face-à-face manqué', 'face-à-face manqués', VAL.manqueF);
+    const tirs = c.occ.filter(o => c.tire(o) && !G(o)), cad = tirs.filter(o => o.fin === 'cadre').length;
+    if (tirs.length) ligneNote(l, `${cad} tir${pl(cad)} cadré${pl(cad)} sur ${tirs.length} sans marquer`, cad * VAL.cadre + (tirs.length - cad) * VAL.cote);
+    const nt = c.occ.filter(o => c.tire(o)).length + buts.length;
+    if (nt) act.tir = [cad + buts.length, nt];
+    const ar = c.occ.filter(o => c.stoppe(o) && o.fin === 'arret');
+    if (ar.length){ act.arret = [ar.length, ar.length]; const g = ar.filter(G).length;
+      ligneNote(l, `${ar.length} arrêt${pl(ar.length)}${g ? `, dont ${g} sur une grosse occasion` : ''}`, ar.reduce((a, o) => a + VAL.arret[o.s], 0)); }
+    const bl = lot(o => c.stoppe(o) && o.fin === 'contre' && G(o), 'grosse occasion empêchée', 'grosses occasions empêchées', VAL.empecheG)
+      + lot(o => c.stoppe(o) && o.fin === 'contre' && !G(o), 'occasion empêchée', 'occasions empêchées', VAL.empecheP);
+    if (bl) act.empeche = [bl, bl];
+    const fa = (c.evs || []).filter(e => e.type === 'but' && !e.nous).flatMap(e => (e.fautes || []).filter(c.fautif));
+    const gros = fa.filter(x => x.gros).length, petit = fa.length - gros;
+    if (gros) ligneNote(l, gros > 1 ? `${gros} erreurs qui donnent un but` : 'une erreur qui donne un but', gros * VAL.faute);
+    if (petit) ligneNote(l, petit > 1 ? `battu sur ${petit} buts` : 'battu sur un but', petit * VAL.battu);
+  }
+
+  /* 3. Le travail du poste. */
   Object.entries(vol).forEach(([k, v]) => {
     const A = ACT[k];
-    const n0 = v * part * jambes * (1 + (DEFENSIF.has(k) ? pression : -pression));
+    const n0 = v * part * jambes * (1 + (DEFENSIF.has(k) ? pression : -pression)) * (c.vol || 1);
+    const plus = force(A.axe) + soir + essouffle + (A.forme ? conf : conf * .3);
     let ok, n;
     if (A.p){
       n = poissonN(n0); ok = 0;
-      const p = clamp(A.p + force(A.axe) + soir, .08, .97);
+      const p = clamp(A.p + plus, .08, .97);
       for (let i = 0; i < n; i++) if (Math.random() < p) ok++;
-    } else { ok = n = poissonN(n0 * clamp(1 + (force(A.axe) + soir) * 2.2, .35, 1.9)); }
+    } else { ok = n = poissonN(n0 * clamp(1 + plus * 2.2, .35, 1.9)); }
     if (!n) return;
     act[k] = [ok, n];
-    ligneNote(l, A.t(ok, n, x), ok * A.ok + (n - ok) * (A.ko || 0));
+    ligneNote(l, A.t(ok, n), ok * A.ok + (n - ok) * (A.ko || 0));
   });
-  // l'occasion franche manquée : un attaquant en vit et en meurt
-  if (j.poste !== 'G'){
-    const n = poissonN((vol.tir || 0) * .13 * part * clamp(1 - (force('spec') + soir) * 2, .4, 1.8));
-    if (n) ligneNote(l, `${n} grosse${n > 1 ? 's' : ''} occasion${n > 1 ? 's' : ''} manquée${n > 1 ? 's' : ''}`, -n * .4);
-  }
   /* Les erreurs : c'est là que le mental se voit. */
-  const err = poissonN(.3 * part * clamp(1 - j.sang * .6, .4, 1.6)) + (c.fil ? 1 : 0);
-  if (err) ligneNote(l, `${err} erreur${err > 1 ? 's' : ''} dangereuse${err > 1 ? 's' : ''}${c.fil ? ', dont celle où tu perds le fil' : ''}`.replace(/^1 (.+), dont celle où/, '1 $1 : là où'), err * VAL_ERREUR[j.poste]);
+  const err = poissonN(.75 * part * clamp(1 - j.sang * .85 - soir * 2, .1, 2.2)) + (c.fil ? 1 : 0);
+  if (err) ligneNote(l, `${err > 1 ? `${err} erreurs dangereuses` : 'une erreur dangereuse'}${c.fil ? (err > 1 ? ', dont celle où tu perds le fil' : ' : là où tu perds le fil') : ''}`, err * VAL.erreur);
 
-  /* 3. Tes choix, tes cartons. Un choix qui marque ne vaut rien ici : le but est déjà payé. */
-  /* Chacun a sa ligne et son nom. Le premier compte plein, le deuxième aux trois quarts,
+  /* 4. Tes choix, tes cartons. Un choix qui marque ne vaut rien ici : le but est déjà payé.
+     Chacun a sa ligne et son nom ; le premier compte plein, le deuxième aux trois quarts,
      le troisième à moitié (sa règle du 27/09) : un match ne se joue pas que là. */
   const lus = (c.choix || []).map(x => x.t ? x : { v:x, t: x > 0 ? 'une action réussie' : 'une action manquée' });
   [1, -1].forEach(sens => lus.filter(x => x.v * sens > 0).sort((a, b) => (b.v - a.v) * sens)
-    .forEach((x, i) => ligneNote(l, x.t, x.v * [1, .75, .5, .35][Math.min(i, 3)] * (sens > 0 ? 1.2 : 1.1))));
+    .forEach((x, i) => ligneNote(l, x.t, x.v * [1, .75, .5, .35][Math.min(i, 3)] * (sens > 0 ? 1.1 : .75))));
   if (c.penRate) ligneNote(l, 'penalty manqué', -.9 * c.penRate);
   if (c.jaune) ligneNote(l, 'carton jaune', -.3);
   if (c.rouge) ligneNote(l, 'carton rouge', -1.5);
 
-  /* 4. L'équipe, en petit : ce qui est entré pendant que tu y étais, et le résultat. */
-  if (j.poste === 'G' || j.poste === 'D'){
-    const enc = x.be;
-    if (!enc && j.min >= 60) ligneNote(l, 'aucun but encaissé', .6);
-    else if (enc) ligneNote(l, `${enc} but${enc > 1 ? 's' : ''} encaissé${enc > 1 ? 's' : ''}`, -enc * (j.poste === 'G' ? .22 : .15));
-  }
-  const lourd = c.be - c.bn >= 3;
-  if (c.res === 'V') ligneNote(l, 'la victoire', .3 * (part > .4 ? 1 : .4));
-  if (c.res === 'D') ligneNote(l, lourd ? 'la lourde défaite' : 'la défaite', (lourd ? -.7 : -.3) * (part > .4 ? 1 : .4));
+  /* 5. L'équipe, en petit : le résultat pendant que tu y étais. */
+  if ((j.poste === 'G' || j.poste === 'D') && !(c.beTerrain == null ? c.be : c.beTerrain) && min >= 60) ligneNote(l, 'aucun but encaissé', .5);
+  const lourd = c.be - c.bn >= 3, large = c.bn - c.be >= 3, k = part > .4 ? 1 : .4;
+  if (c.res === 'V') ligneNote(l, large ? 'la large victoire' : 'la victoire', (large ? NOTE_RES.VV : NOTE_RES.V) * k);
+  if (c.res === 'D') ligneNote(l, lourd ? 'la lourde défaite' : 'la défaite', (lourd ? NOTE_RES.DD : NOTE_RES.D) * k);
 
   /* Le haut se resserre : au-delà de 8,5, un dixième de plus en vaut un demi. Et c'est
      une ligne comme les autres, donc l'addition reste juste. */
@@ -163,6 +187,7 @@ function noterJoueur(j, c){
   if (note < 3) note += ligneNote(l, "3 est le minimum", 3 - note);
   return { note: Math.round(note * 10) / 10, d:l, act };
 }
+const NOTE_RES = { V:.3, VV:.5, D:-.35, DD:-.6 };
 const SEUIL_HAUT = 8.5, PENTE_HAUT = .5;
 // `poisson()` s'arrête à douze, ce qui est assez pour des buts et pas pour des passes
 function poissonN(m){
@@ -172,14 +197,18 @@ function poissonN(m){
 }
 
 /* ---------- toi ---------- */
-function moiPartition(min){
-  return { poste:S.moi.poste, min, axe: a => S.moi.base[a] + S.moi.boost[a],
+function moiPartition(min, de){
+  return { poste:S.moi.poste, min, de: de || 0, axe: a => S.moi.base[a] + S.moi.boost[a],
     forme: clamp((S.etats.forme - 72) / 28, -1, 1), fr: S.etats.fraicheur, sang: encaisse() };
 }
 const encaissesEntre = (evs, de, a) => (evs || []).filter(e => e.type === 'but' && !e.nous && e.min >= de && e.min <= a).length;
+/* Deux équipes qui attaquent, c'est plus d'actions pour tout le monde, donc des notes plus
+   écartées ; deux blocs bas, moins. */
+const volMatch = m => m.jeuN ? Math.pow(volStyles(m.jeuN.s, m.jeuE.s), .6) : 1;
 /* Un match joué, avec son film. */
 function noterMoi(m, res){
-  const de = m.entree || 0, r = noterJoueur(moiPartition(m.minutes), {
+  const de = m.entree || 0, r = noterJoueur(moiPartition(m.minutes, de), {
+    occ: m.occ || null, vol: volMatch(m), tire: o => o.moi, cree: o => o.passeMoi, stoppe: o => o.parMoi, fautif: x => x.moi,
     eux: m.adv.force, ecart: m.ecartForce, bn:m.bn, be:m.be, res, evs:m.evs,
     beTerrain: encaissesEntre(m.evs, de, m.minutes + de >= 90 ? 130 : de + m.minutes),
     estBut: e => e.moi, estPasse: e => e.passeMoi, choix: m.noteFaits, fil: m.perduLeFil,
@@ -206,7 +235,7 @@ function noterSaison(note, min, act){
 }
 function moyenneNotes(){
   const n = S.stats.notes, w = S.stats.notesMin;
-  if (!n.length) return 6;
+  if (!n.length) return 5.65;
   if (!w || w.length !== n.length) return n.reduce((a, b) => a + b, 0) / n.length;
   return n.reduce((a, b, i) => a + b * w[i], 0) / w.reduce((a, b) => a + b, 0);
 }
@@ -222,8 +251,10 @@ function noterCoequipier(x, min, de, m, f){
   const r = x.ref, coach = S.mode === 'coach';
   const fr = coach ? clamp(S.grp.fr + 22 - (r.charge || 0) * 9) : 78;
   const a = de + min >= 90 ? 130 : de + min;
-  return noterJoueur({ poste:x.poste, min, axe: k => x.niv + styleNom(x.nom, k) - (r.adapt || 0) * 2,
+  return noterJoueur({ poste:x.poste, min, de, axe: k => x.niv + styleNom(x.nom, k) - (r.adapt || 0) * 2,
     forme: clamp((r.forme || 0) / 5, -1, 1), fr, sang: styleNom(x.nom, 'tete') / 8 }, {
+    occ: m.occ || null, vol: volMatch(m), tire: o => !o.moi && o.qui === x.nom, cree: o => !o.passeMoi && o.passe === x.nom,
+    stoppe: o => !o.parMoi && o.par === x.nom, fautif: y => !y.moi && y.qui === x.nom,
     eux: m.adv.force, ecart: m.ecartForce, bn:m.bn, be:m.be, res:m.res, evs:m.evs,
     beTerrain: encaissesEntre(m.evs, de, a),
     estBut: e => !e.moi && e.qui === x.nom, estPasse: e => !e.passeMoi && e.passe === x.nom,
@@ -257,9 +288,12 @@ function notesHTML(m){
 /* Ta saison en actions, au bilan. */
 function saisonActHTML(){
   const a = S.stats.act; if (!a) return '';
-  const l = Object.keys(VOL[S.moi.poste] || {}).filter(k => a[k] && a[k][1] >= 5)
-    .sort((x, y) => Math.abs(ACT[y].ok) * a[y][0] - Math.abs(ACT[x].ok) * a[x][0]).slice(0, 5)
-    .map(k => ACT[k].t(a[k][0], a[k][1], {}));
+  const DIT = { occas: o => `${o} occasion${pl(o)} créée${pl(o)}`, tir: (o, n) => `${o} tirs cadrés sur ${n}`,
+    arret: o => `${o} arrêt${pl(o)}`, empeche: o => `${o} occasion${pl(o)} empêchée${pl(o)}` };
+  const poids = k => a[k][0] * (ACT[k] ? ACT[k].ok : .3);
+  const l = Object.keys(a).filter(k => (ACT[k] || DIT[k]) && a[k][1] >= 5)
+    .sort((x, y) => poids(y) - poids(x)).slice(0, 5)
+    .map(k => (DIT[k] || ACT[k].t)(a[k][0], a[k][1]));
   return l.length ? `<div class="bloc"><span class="i">📊</span><div><h4>Ta saison sur le terrain</h4>
     <p class="narr" style="margin:0">${l.map(esc).join(' · ')}.</p></div></div>` : '';
 }

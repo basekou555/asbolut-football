@@ -151,12 +151,14 @@ const C_FACE = {
   contre:  { monter:-.12, garder:.07, fermer:.07, long:.02 },
   direct:  { fermer:-.1, garder:.09, monter:.03, long:-.04 },
   arretes: { fermer:-.1, garder:.05, monter:.07, long:.02 },
+  possession:{ fermer:-.08, monter:.08, garder:-.02, long:.05 },
 };
 const C_FACE_T = {
   pressing:"Ils pressent encore. Garder le ballon devant eux, c'est ce qu'ils attendent.",
   bloc:"Ils sont dix derrière. Monter ne les dérange pas ; reculer ne coûte pas grand-chose.",
   contre:"Ils n'attendent qu'une chose : que vous montiez.",
   direct:"Ils jouent long. Plus vous reculez, plus ça tombe dans votre surface.",
+  possession:"Ils gardent le ballon. Reculer, c'est le leur laisser ; aller les chercher les gêne.",
   arretes:"Ils vivent des coups de pied arrêtés. Reculer, c'est leur en donner.",
 };
 function cStyleMatch(m){
@@ -193,15 +195,15 @@ const C_PLUS = {
     dits:[{ c:'foot', t:"🚩 vous l'avez répétée cent fois" }, { c:'risk', t:"👀 tout le championnat l'aura vue : il faudra en travailler une autre" }],
     ok:{ t:"Trois leurres, un appel au premier poteau, et personne sur le dernier. Au fond.", but:1, ligne:{ att:1.6 }, liens:{ supporters:4 } },
     ko:{ t:"Tout le monde était à sa place. Le ballon, non.", ligne:{ att:-.8 } } }],
-  egalise:[{ ch:'pressing', genre:'monter', l:"Les étouffer, comme à l'entraînement", p:.5, ligneCle:'mil', fitO:-5, qui: cx => cx.meilleurNom, chargeO:1.4,
+  egalise:[{ ch:'style', style:'pressing', genre:'monter', l:"Les étouffer, comme à l'entraînement", p:.5, ligneCle:'mil', fitO:-5, qui: cx => cx.meilleurNom, chargeO:1.4,
     dits: cx => [{ c:'foot', t:"🔥 ils sont sonnés, et vous savez faire ça" }, { c:'risk', t:`🪫 ${cx.meilleurNom} finira vidé` }],
     ok:{ t:"Ils n'ont pas passé le milieu du terrain. Le ballon récupéré à trente mètres, et c'est fini.", but:1, ligne:{ mil:1.4 }, liens:{ supporters:5 } },
     ko:{ t:"Tout le monde est sorti sauf un. Ils sont passés par là.", butEux:1, ligne:{ mil:-1 } } }],
-  montre:[{ ch:'pressing', genre:'monter', l:"Tous sur leur gardien, dès la relance", p:.52, ligneCle:'mil', fitO:-5, qui: cx => cx.meilleurNom, chargeO:1.4,
+  montre:[{ ch:'style', style:'pressing', genre:'monter', l:"Tous sur leur gardien, dès la relance", p:.52, ligneCle:'mil', fitO:-5, qui: cx => cx.meilleurNom, chargeO:1.4,
     dits: cx => [{ c:'foot', t:"🔥 il n'aura plus le temps d'attendre" }, { c:'risk', t:`🪫 ${cx.meilleurNom} court pour les autres, et il finira vidé` }],
     ok:{ t:"Il a voulu gagner dix secondes, il a perdu le ballon.", but:1, liens:{ supporters:5 } },
     ko:{ t:"Un long ballon par-dessus tout le monde, et plus personne derrière.", butEux:1 } }],
-  trois_devant:[{ ch:'pressing', genre:'monter', l:"Aller les chercher dans leur camp", p:.52, ligneCle:'mil', fitO:-5, qui: cx => cx.meilleurNom, chargeO:1.2,
+  trois_devant:[{ ch:'style', style:'pressing', genre:'monter', l:"Aller les chercher dans leur camp", p:.52, ligneCle:'mil', fitO:-5, qui: cx => cx.meilleurNom, chargeO:1.2,
     dits: cx => [{ c:'foot', t:"🔥 leurs trois attaquants ne verront pas le ballon" }, { c:'risk', t:`🪫 ${cx.meilleurNom} finira vidé` }],
     ok:{ t:"Trois attaquants devant, et pas un ballon pour eux. Vous avez marqué le suivant.", but:1, ligne:{ mil:1.4 } },
     ko:{ t:"Un seul a été en retard. À trois devant, ça leur a suffi.", butEux:1, ligne:{ def:-1 } } }],
@@ -226,7 +228,7 @@ const C_PLUS = {
     ok:{ t:"Ils sont venus à quatre lui taper dans la main, au milieu des sifflets. Le stade s'est arrêté.", ligne:{ def:1.6, mil:1.6, att:1.6 }, liens:{ supporters:4, presse:-4 }, joueur:3 },
     ko:{ t:"Ils y sont allés. Le stade a sifflé plus fort, sur tout le monde.", liens:{ supporters:-5, presse:-4 }, ligne:{ mil:.8 } } }],
 };
-const cPlusVus = id => (C_PLUS[id] || []).map((o, k) => ({ o, k })).filter(x => (cCh()[x.o.ch] || 0) >= C_CH_PALIER);
+const cPlusVus = id => (C_PLUS[id] || []).map((o, k) => ({ o, k })).filter(x => (!x.o.style || x.o.style === cStrat().s) && (cCh()[x.o.ch] || 0) >= C_CH_PALIER);
 
 /* ---------- la même phrase, dans une petite ville ou dans une capitale ---------- */
 /* Les arrêts qui parlent au dehors (la presse, le stade, le président) coûtent plus dans un

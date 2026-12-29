@@ -1631,7 +1631,7 @@ const ARRETS = [
      poli et vague », club +2 sur une jauge alors morte) et deux options gratuites.
      « Promettre un résultat » est la seule option du jeu dont le coût tombe **la
      semaine suivante** — une phrase qu'on peut avoir à tenir. */
-  { id:'presse', quand: () => S.stats.notes.length >= 3 && moyenneNotes() >= 6.5,
+  { id:'presse', quand: () => S.stats.notes.length >= 3 && moyenneNotes() >= 6.15,
     titre:"Un journaliste t'attend à la sortie",
     texte:"« Trois bons matchs de suite. On commence à parler de vous ailleurs. Vous vous sentez à l'étroit ici ? »",
     options:[
@@ -1738,7 +1738,7 @@ const ARRETS = [
      dernières journées n'explique la série**. Un coach ne reproche pas à un joueur
      d'être revenu d'infirmerie. Et « le problème vient de l'équipe » était la
      triple perte sèche : supprimée. */
-  { id:'serie', quand: () => S.stats.notes.length >= 4 && moyenneNotes() < 5.6
+  { id:'serie', quand: () => S.stats.notes.length >= 4 && moyenneNotes() < 5.25
       && !S.etats.blessure && !(S.reprise || 0),
     titre:"Le coach ferme la porte du bureau",
     texte:"« Quatre matchs que je ne te reconnais pas. Je te laisse encore un peu, mais tu as compris. »",
@@ -2010,7 +2010,7 @@ const ARRETS = [
     ] },
   { id:'rumeur',
     quand: () => S.journee >= 6 && (S.liens.agent >= 60
-      || (S.stats.notes.length >= 3 && moyenneNotes() >= 6.5)),
+      || (S.stats.notes.length >= 3 && moyenneNotes() >= 6.15)),
     titre:"La rumeur",
     texte:"Un journal écrit que tu as déjà signé ailleurs. C'est faux. Le vestiaire l'a lu avant toi.",
     options:[
@@ -2149,7 +2149,7 @@ function appliquer(o){
   /* Renégocier est un pari, et c'est le seul de la semaine : ce que le club lâche
      dépend de ce qu'il pense de toi et de la saison que tu fais. */
   if (o.renego){
-    const chance = clamp(.34 + (S.liens.club - 50) * .006 + (moyenneNotes() - 6) * .12, .08, .8);
+    const chance = clamp(.34 + (S.liens.club - 50) * .006 + (moyenneNotes() - 5.65) * .12, .08, .8);
     if (Math.random() < chance){ const f = rnd(1.15, 1.30); poserSalaire(S.salaire * f);
       jrn('argent', `Il a cédé : ${sous(S.salaire)} par an.`);
       suite = `Il a pris un stylo et il a barré le chiffre. ${sous(S.salaire)} par an.`; }
@@ -2852,10 +2852,10 @@ function jouerSelection(){
   // ce que tu y as fait décide si on te rappelle, et ce que le pays retient de toi
   const moy = f.notes.length ? f.notes.reduce((a, b) => a + b, 0) / f.notes.length : null;
   if (moy != null){
-    S.liens.selection = clamp((S.liens.selection || 0) + (moy - 6.2) * 7);
-    S.liens.supporters = clamp(S.liens.supporters + (moy >= 6.5 ? 4 : moy < 5.6 ? -2 : 1));
-    S.liens.agent = clamp(S.liens.agent + (moy >= 6.5 ? 5 : 1));
-    if (moy < 5.6) coutMental(1.4, "ces deux matchs en sélection");
+    S.liens.selection = clamp((S.liens.selection || 0) + (moy - 5.8) * 7);
+    S.liens.supporters = clamp(S.liens.supporters + (moy >= 6.1 ? 4 : moy < 5.2 ? -2 : 1));
+    S.liens.agent = clamp(S.liens.agent + (moy >= 6.1 ? 5 : 1));
+    if (moy < 5.2) coutMental(1.4, "ces deux matchs en sélection");
   } else S.liens.selection = clamp((S.liens.selection || 0) - 6);  // rester sur le banc se paie
   S.selec.caps += f.caps; S.selec.buts += f.buts; S.selec.passes += f.passes;
   f.notes.forEach(n => S.selec.notes.push(n));
@@ -3170,7 +3170,8 @@ function lancerMatch(info){
   const dyn = info ? 0 : dynMatch(S.club.nom, adv.nom);
   /* Le mercredi garde le +1,2 de l'ancien chemin : c'est sur lui que les tours de
      coupe et d'Europe avaient été calibrés (une coupe une saison sur sept). */
-  const diff = nous - eux + (adv.dom ? 2.4 : -2.4) + porte + dyn + (info ? 1.2 : 0);
+  const jeuN = notreJeu(), jeuE = jeuAdverse(adv, !!info);     // style contre style (jeu.js)
+  const diff = nous - eux + (adv.dom ? 2.4 : -2.4) + porte + dyn + (info ? 1.2 : 0) + effetStyles(jeuN, jeuE);
   /* L'ENTENTE DE TA LIGNE CHANGE TON FOOTBALL, pas seulement une jauge — c'est la
      condition que posait le propriétaire, et sans elle la ligne ne serait qu'un
      nombre de plus. Derrière (gardien, défenseur) : on encaisse moins quand on se
@@ -3179,8 +3180,8 @@ function lancerMatch(info){
   const ent = S.lignes[LIGNE_CLE[S.moi.poste]] - 50;
   const monDerriere = S.moi.poste === 'G' || S.moi.poste === 'D';
   const aide = monDerriere && statut === 'titulaire' ? ent * .08 : 0;
-  const bn = poisson(tameXG(1.35 * Math.exp(diff / 19)));
-  const be = poisson(tameXG(1.35 * Math.exp(-(diff + aide) / 19)));
+  const vol = volStyles(jeuN.s, jeuE.s);
+  const lamN = tameXG(1.35 * Math.exp(diff / 19)) * vol, lamE = tameXG(1.35 * Math.exp(-(diff + aide) / 19)) * vol;
 
   /* LA PHOTO D'AVANT-MATCH SE PREND AU COUP D'ENVOI. Elle était prise dans
      `finirMatch()`, c'est-à-dire **après** que les faits de match ont appliqué leurs
@@ -3189,7 +3190,7 @@ function lancerMatch(info){
      449 faits joués, 490 effets appliqués : **52 % n'arrivaient jamais à l'écran**.
      Elle est posée sur `m` et non dans une variable locale, pour qu'une sauvegarde
      prise **en plein match** la retrouve au rechargement. */
-  const m = { adv, statut, bn, be, faits: [], minutes: 0, buts:0, passes:0, note:null, moments:[], jaune:0, blessure:0,
+  const m = { adv, statut, bn:0, be:0, evs:[], jeuN, jeuE, faits: [], minutes: 0, buts:0, passes:0, note:null, moments:[], jaune:0, blessure:0,
     av: photoAvantMatch(),
     onze: eq.onze, banc: eq.banc, reserve: eq.reserve,
     absents: eq.absents.map(x => ({ nom:x.nom, poste:x.poste,
@@ -3204,10 +3205,9 @@ function lancerMatch(info){
     ecartForce: (S.club.force + eq.ecart) - eux };
 
   // les buts, répartis dans le temps
-  const mins = shuffle([...Array(90).keys()].map(i => i + 1));
-  let evs = [];
-  for (let i = 0; i < bn; i++) evs.push({ min: mins.pop(), type:'but', nous:true });
-  for (let i = 0; i < be; i++) evs.push({ min: mins.pop(), type:'but', nous:false });
+  poserOccasions(m, [{ de:0, a:90, n:lamN, e:lamE }]);
+  let evs = m.evs;
+  const mins = shuffle([...Array(90).keys()].map(i => i + 1).filter(x => !evs.some(e => e.min === x)));
   if (Math.random() < .5) evs.push({ min: mins.pop(), type:'jaune', nous: Math.random() < .5 });
   if (Math.random() < .09) evs.push({ min: mins.pop(), type:'rouge', nous: Math.random() < .5 });
   if (Math.random() < .12) evs.push({ min: mins.pop(), type:'blessure', nous: Math.random() < .5 });
@@ -3341,7 +3341,7 @@ function lancerMatch(info){
        bout et ce sont les tirs au but, sinon la prolongation. Décidé dès le coup
        d'envoi pour que le fait des tirs au but puisse se tirer ; réglé dans
        `finirMatch()`, parce qu'un fait de match peut encore changer le score. */
-    if (!(info.c === 'euro' && info.t <= 5) && bn === be && Math.random() < .5) m.tab = true;
+    if (!(info.c === 'euro' && info.t <= 5) && m.bn === m.be && Math.random() < .5) m.tab = true;
   }
   m.plan = info ? null : planDuCoach();
   // faits de match : zéro à deux, seulement si je suis sur le terrain
@@ -3783,10 +3783,10 @@ function ecrireFaitQuoi(m, f, quoi, min, tri){
   quoi.forEach(k => {
     if (k === 'but'){
       m.bn++; m.buts++;
-      m.evs.push({ type:'but', nous:true, min, qui:S.moi.nom, moi:true }); tri();
+      m.evs.push({ type:'but', nous:true, min, qui:S.moi.nom, moi:true, oc: OCC_FAIT[f.id] || 'frappe' }); tri();
     } else if (k === 'passe'){
       m.bn++; m.passes++;
-      m.evs.push({ type:'but', nous:true, min, qui: surLeBanc(m, min, 'but'), passeMoi:true }); tri();
+      m.evs.push({ type:'but', nous:true, min, qui: surLeBanc(m, min, 'but'), passeMoi:true, oc:'pousser' }); tri();
     } else if (k === 'equipe'){
       m.bn++;
       m.evs.push({ type:'but', nous:true, min, qui: surLeBanc(m, min, 'but') }); tri();
@@ -4048,7 +4048,16 @@ function choisirMoment(i){
   /* « Tu sors à l'heure de jeu » et « tu joues les quatre-vingt-dix » étaient des
      phrases : le compteur de minutes du mercredi, tiré avant le fait, disait souvent
      l'inverse. L'issue l'écrit maintenant, donc la note et la fraîcheur suivent. */
-  if (r.mins != null && m.comp && m.minutes) m.minutes = Math.max(f.min, Math.min(90, r.mins));
+  if (r.mins != null && m.comp && m.minutes){
+    if (!m.onze) m.minutes = Math.max(f.min, Math.min(90, r.mins));
+    /* Un vrai match (29/12/2026) : une vraie sortie. Avant, seules tes minutes étaient
+       coupées, et tu pouvais encore marquer à la 80ᵉ. */
+    else if (r.mins < 90) sortirDuMatch(m, Math.max(f.min, r.mins));
+    else {
+      const i = (m.chg || []).findIndex(c => c.sortant && c.sortant.moi);
+      if (i >= 0){ m.chg.splice(i, 1); m.sorti = 0; m.minutes = 90 - (m.entree || 0); }
+    }
+  }
   f.choix = o.l; f.reussi = reussi; f.txt = r.t;
   f.choixMoi = idx === 0;
   f.plan = !!o.plan; f.toi = !!o.toi; f.geste = o.geste || null;
@@ -4167,6 +4176,7 @@ function finirMercredi(){
 function finirMatch(){
   const m = S.match;
   if (m.mer) trancherMer(m);
+  finirOccasions(m);
   const res = m.mer && m.tab ? (m.tabNous ? 'V' : 'D') : m.bn > m.be ? 'V' : m.bn < m.be ? 'D' : 'N';
   const mer = !!m.mer;
   /* Une sauvegarde v15 prise en plein match n'a pas de photo : on retombe alors sur
@@ -4323,11 +4333,11 @@ function finirMatch(){
      route du retour, celle qui manquait à un jeune écarté du groupe. */
   if (m.noteReserve != null && !mer){
     S.reserveMatchs = (S.reserveMatchs || 0) + 1;
-    S.liens.coach = clamp(S.liens.coach + (m.noteReserve - 6.1) * .5);
+    S.liens.coach = clamp(S.liens.coach + (m.noteReserve - 5.5) * .5);
     S.etats.fraicheur = clamp(S.etats.fraicheur - ri(4, 8));
-    S.etats.forme = clamp(S.etats.forme + (m.noteReserve >= 7 ? 3 : m.noteReserve >= 6 ? 1 : -2));
-    m.mvtReserve = m.noteReserve >= 7 ? "Le coach a eu un retour sur ton match."
-      : m.noteReserve >= 6 ? "Une sortie correcte, rien de plus." : "Même là, tu n'as pas existé.";
+    S.etats.forme = clamp(S.etats.forme + (m.noteReserve >= 6.4 ? 3 : m.noteReserve >= 5.4 ? 1 : -2));
+    m.mvtReserve = m.noteReserve >= 6.4 ? "Le coach a eu un retour sur ton match."
+      : m.noteReserve >= 5.4 ? "Une sortie correcte, rien de plus." : "Même là, tu n'as pas existé.";
   }
   if (!mer) autresMatchs();
   S.dernier = m;
@@ -4376,7 +4386,7 @@ function finirMatch(){
     m.coupsTete = S.coupsTete.slice();
   }
   S.coupsTete = [];
-  if (m.noteReserve != null && !mer) m.mvt.push({ k:'reserve', up: m.noteReserve >= 6.1, mot: m.mvtReserve });
+  if (m.noteReserve != null && !mer) m.mvt.push({ k:'reserve', up: m.noteReserve >= 5.5, mot: m.mvtReserve });
   if (mer) return finMercredi(m, res);
   jrn('match', `J${S.journee + 1} · ${m.adv.dom ? S.club.nom + ' – ' + m.adv.nom : m.adv.nom + ' – ' + S.club.nom} ${m.adv.dom ? m.bn + '-' + m.be : m.be + '-' + m.bn}`
     + (m.minutes ? ` · toi : ${m.minutes} min, note ${nb(m.note)}${m.buts ? `, ${m.buts} but${m.buts > 1 ? 's' : ''}` : ''}${m.passes ? `, ${m.passes} passe${m.passes > 1 ? 's' : ''}` : ''}` : ` · ${m.statut === 'banc' ? 'resté sur le banc' : m.statut === 'blesse' ? "à l'infirmerie" : m.statut === 'suspendu' ? 'suspendu' : 'hors du groupe'}`)
@@ -4504,7 +4514,7 @@ function notesEquipe(m){
     x.ref.noteR = noterReserve({ poste:x.poste, axe: k => x.niv + styleNom(x.nom, k),
       forme: clamp((x.ref.forme || 0) / 5, -1, 1), fr:78, sang:0 });
     x.ref.sumR = (x.ref.sumR || 0) + x.ref.noteR; x.ref.nbR = (x.ref.nbR || 0) + 1;
-    bougerForme(x.ref, (x.ref.noteR - 6.1) * .3);
+    bougerForme(x.ref, (x.ref.noteR - 5.5) * .3);
   });
   m.reserveVue = (m.mer ? [] : m.reserve || []).filter(x => x.ref && !x.moi)
     .map(x => ({ nom:x.nom, poste:x.poste, note:x.ref.noteR }));
@@ -4836,6 +4846,76 @@ function choisirTreve(id){
 }
 function finirTreve(){
   S.treveFaite = true; S.treve = null;
+  if (!SIM && tirerHiver()){ S.ecran = 'hiver'; sauver(); return rendre(); }
+  S.ecran = 'semaine'; sauver(); rendre();
+}
+/* ========== PARTIR EN JANVIER ==========
+   (le propriétaire, 29/12/2026 : « il y a le mercato d'hiver pour l'entraîneur, mais c'est
+   pas le cas pour le joueur ; à la mi-saison, il n'a pas de possibilité de départ »).
+   Un club de ton championnat, une seule offre, et seulement quand l'époque a un mercato
+   d'hiver. Deux raisons qu'on t'appelle : tu ne joues pas et quelqu'un te ferait jouer ;
+   tu marches fort et un plus grand a besoin de toi tout de suite. */
+function tirerHiver(){
+  if (typeof eraHasWinterMercato !== 'function' || !eraHasWinterMercato(S.annee + 1)) return false;
+  if (S.etats.blessure > 5 || !S.ligue.equipes) return false;
+  const n = niveau(), po = S.moi.poste, places = FORMATION[po];
+  const peu = S.stats.titus < S.journee * .35;
+  const haut = !peu && S.stats.notes.length >= 8 && moyenneNotes() >= 6;
+  const ch = (peu ? .75 : haut ? .4 : .14) + (S.liens.agent - 50) * .004;
+  if (Math.random() >= ch) return false;
+  // combien sont devant toi là-bas, à ton poste
+  const devant = e => (e.sq || []).filter(j => j.p === po && j.v > n).length;
+  const l = S.ligue.equipes.filter(e => e.nom !== S.club.nom && (peu ? devant(e) < places && e.force > S.club.force - 14
+    : haut ? e.force > S.club.force + 1.5 && devant(e) <= places : Math.abs(e.force - S.club.force) < 5 && devant(e) < places));
+  if (!l.length) return false;
+  const e = l.sort((a, b) => peu ? b.force - a.force : a.force - b.force)[Math.floor(Math.random() * Math.min(3, l.length))];
+  const d = devant(e);
+  S.hiver = { nom:e.nom, force:e.force, style: styleDe(cStyleClub(e.nom).adn), cas: peu ? 'peu' : haut ? 'haut' : 'lat', ans: ri(1, 3),
+    salaire: Math.round(Math.max((S.salaire || 0) * (peu ? .85 : 1.05), salaireDe(n, S.moi.age, e.force, S.division || 1) * rnd(.9, haut ? 1.45 : 1.2)) * 1000) / 1000,
+    place: d < places ? (d ? `Tu entres dans leur onze, ${d === 1 ? 'un seul est' : `${d} sont`} devant toi à ton poste.` : "Personne n'est devant toi à ton poste.")
+      : "Il y a déjà du monde à ton poste : il faudra prendre la place de quelqu'un.",
+    texte: peu ? `Ils ont compté tes minutes avant de t'appeler. « Ici, tu commences samedi. »`
+      : haut ? `Leur directeur sportif a vu tes derniers matchs. « On n'attend pas juin. »`
+      : `Un blessé pour six mois, et ton nom en haut de leur liste. Ils veulent une réponse avant la reprise.` };
+  jrn('offre', `${e.nom} t'appelle en plein hiver.`);
+  return true;
+}
+function signerHiver(){
+  const o = S.hiver; if (!o || S.ecran !== 'hiver') return;
+  const vieux = S.club.nom, avant = S.salaire || 0;
+  S.hiver = null;
+  const e = S.ligue.equipes.find(x => x.nom === o.nom); if (!e) return refuserHiver('taire');
+  rejoindre({ nom:e.nom, force:e.force });
+  poserSalaire(o.salaire); S.contrat = o.ans + 1;
+  // une moitié de saison à chaque prix : la première est déjà tombée à la trêve
+  S.avance = Math.round(((S.avance || 0) + (o.salaire - avant) / 2) * 1000) / 1000;
+  S.liens.coach = 58; S.liens.supporters = clamp(S.liens.supporters * .5 + 24);
+  bougerProches(-5);
+  S.brassard = 0; S.promesses = []; S.eqJour = null; S.planJ = null; S.sansJouer = 0; S.offreClub = null;
+  S.selecVue = null; S.advMer = null;
+  if (S.debut) S.debut.court = false;
+  /* Tu n'as pas joué leur automne : en coupe, ils y sont encore ou non ; en Europe, on ne
+     joue pas pour deux clubs la même saison. */
+  const k = J_COUPE.filter(j => j < S.journee).length; let la = true;
+  for (let t = 0; t < k && la; t++) la = Math.random() < (t < 2 ? .8 : .5);
+  S.coupe = { vivant: la, tour: k, hist: [], gagnee:false };
+  S.euro = { engage:false, vivant:false, tour:0, pts:0, hist:[], gagnee:false };
+  jrn('offre', `Tu quittes ${vieux} en janvier pour ${o.nom} : ${sous(o.salaire)} par an.`);
+  S.ecran = 'semaine'; sauver(); rendre();
+}
+function refuserHiver(quoi){
+  const o = S.hiver; if (!o) return; S.hiver = null;
+  if (quoi === 'dire'){
+    const tient = Math.random() < clamp(.35 + (S.liens.coach - 45) * .012, .12, .85);
+    S.liens.club = clamp(S.liens.club - 6);
+    S.liens.coach = clamp(S.liens.coach + (tient ? 9 : -5));
+    jrn('offre', tient ? `Tu dis non à ${o.nom}, et tu l'as dit au coach. « Je ne te laisse pas partir. »`
+      : `Tu dis non à ${o.nom}, et tu l'as dit au coach. « La porte était ouverte. »`);
+    S.semaineArret = { titre:`${o.nom} t'a appelé`, choix:"aller le dire au coach", suite: tient ? "Il a posé son stylo : « Je ne te laisse pas partir. »" : "Il n'a pas levé les yeux : « La porte était ouverte. »" };
+  } else {
+    S.liens.club = clamp(S.liens.club + 6); S.liens.supporters = clamp(S.liens.supporters + 3); S.liens.agent = clamp(S.liens.agent - 6);
+    jrn('offre', `Tu dis non à ${o.nom}, sans en parler.`);
+  }
   S.ecran = 'semaine'; sauver(); rendre();
 }
 function finSaison(){
@@ -4923,7 +5003,7 @@ function bilanGagne(note, pos){
   const t = [];
   if (S.stats.titus >= 15) t.push(`Tu as gagné ta place : ${S.stats.titus} titularisations, et plus personne ne discute.`);
   if (S.stats.buts >= 8) t.push(`${S.stats.buts} buts, ce qui ne s'était jamais vu pour toi.`);
-  if (note != null && note >= 6.5) t.push(`Une moyenne que le staff a remarquée avant les journalistes.`);
+  if (note != null && note >= 6.15) t.push(`Une moyenne que le staff a remarquée avant les journalistes.`);
   if (vestiaire() > 62) t.push(`Le vestiaire est avec toi, et ça se sent sur le terrain.`);
   if (pos <= 5) t.push(`Le club a fini dans le haut du tableau, ce que personne n'attendait en août.`);
   return t.length ? t : [`Une saison d'apprentissage. Tu es encore là, c'est déjà quelque chose.`];
@@ -4933,7 +5013,7 @@ function bilanPerdu(note){
   if (S.stats.matchs < 12) t.push(`Une saison passée à regarder : ${S.stats.matchs} matchs seulement.`);
   if (S.etats.corps < 78) t.push(`Ton corps a payé. Tu le sentiras l'an prochain.`);
   if (S.liens.coach < 42) t.push(`Le coach ne compte plus vraiment sur toi.`);
-  if (note != null && note < 5.7) t.push(`Trop de matchs où tu n'as pas existé.`);
+  if (note != null && note < 5.35) t.push(`Trop de matchs où tu n'as pas existé.`);
   if (S.liens.supporters < 40) t.push(`Le stade ne connaît toujours pas ton nom.`);
   return t.length ? t : [`Rien de grave, cette fois.`];
 }
@@ -4945,7 +5025,7 @@ function bilanSuite(pos, note){
      qu'on fait de l'été les change. « Personne n'a appelé » était donc une phrase
      que le mercato démentait dix secondes plus tard — le même défaut que les
      arrêts qui annonçaient le week-end avant que le groupe soit connu. */
-  t.push(note != null && note >= 6.3 ? `Ton agent dit qu'on commence à parler de toi.`
+  t.push(note != null && note >= 5.95 ? `Ton agent dit qu'on commence à parler de toi.`
     : S.stats.matchs >= 18 ? `Tu as fait ta saison. La suite se joue cet été.`
     : `Tu as une saison à rattraper.`);
   if (S.etats.corps < 80) t.push(`Ton corps demande un été calme.`);
@@ -5487,8 +5567,8 @@ function cibleCorpsSoigne(){
 }
 function progresserAxes(){
   const part = Math.min(1, S.stats.matchs / 26);
-  const note = S.stats.notes.length ? moyenneNotes() : 5.2;   // ne pas jouer coûte
-  const perf = clamp((note - 5.9) * 1.5, -1.8, 1.8);
+  const note = S.stats.notes.length ? moyenneNotes() : 4.85;   // ne pas jouer coûte
+  const perf = clamp((note - 5.55) * 1.5, -1.8, 1.8);
   const u = usureAge(S.moi.age);
   const gain = {};
   // l'été de travail vise l'axe le plus loin de son plafond : ce qui te manque
@@ -5832,7 +5912,7 @@ function motCible(o){
 
 function genererOffres(){
   const n = niveau();
-  const joue = S.stats.matchs >= 12, bonne = S.stats.notes.length && moyenneNotes() >= 6.2;
+  const joue = S.stats.matchs >= 12, bonne = S.stats.notes.length && moyenneNotes() >= 5.85;
   // ta cote : ce que tu vaux, ce que tu as montré, et ce que ton agent a fait de l'été
   /* TA COTE : ce que tu vaux, ce que tu as montré, ce que ton agent a fait de l'été
      — et, depuis le 29/09/2026, **le stade et la sélection**. Un joueur que son

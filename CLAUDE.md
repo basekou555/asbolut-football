@@ -5340,6 +5340,39 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     suspension.
   - **Limite** : les actions sont tirées pour chaque joueur à partir du score et des forces, elles ne
     décident pas du score ; l'adversaire n'a pas de statistiques.
+- **LE SCORE NAÎT DES OCCASIONS, CHAQUE CLUB A UN STYLE, ET LA NOTE SUIT** (le propriétaire, 29/12/2026 :
+  « pourquoi ces actions, elles expliquent pas le score… elles décident pas du score ? », puis « ok, pour le
+  score, c'est très bien comme ça. Pour le style, j'aime bien ce que tu as proposé »). Le socle est dans
+  **`v2/jeu.js`**, commun aux deux modes.
+  - **Des occasions d'abord, des buts ensuite** (`tirerOccasions()`, `poserOccasions()`) : le niveau, la forme et
+    les jambes décident combien on s'en crée et combien on en met. Chacune a une difficulté (`OCC` : pousser au
+    fond, face au gardien, tête, frappe, de loin, penalty), un tireur, un passeur, ou un défenseur qui l'empêche.
+    La moyenne de buts reste celle d'avant. L'écran de résultat dit « Occasions : 7 – 3 », rien de plus.
+  - **Cinq styles, chacun en bat deux et perd contre deux** (`STYLE_BAT`) : l'attaque placée, le pressing, le bloc
+    bas, le contre, le jeu direct. Un style qui en bat un autre vaut au plus 2,5 points de force environ, selon ce qu'on le
+    maîtrise : le niveau décide toujours. Deux pressings font 13 occasions, deux blocs bas 8,5.
+  - **Entraîneur·euse, trois questions séparées.** La **stratégie** (écran `cstrat`, journées 0, 9, 17 et 25) : le
+    style, face aux adversaires des semaines qui viennent. La **semaine** : préparer, un chantier (« Notre
+    style » remplace le pressing), récupérer. Le **onze** : deux idées de plus, « Taillé pour notre style » et
+    « Ceux qui sont en forme », cachées quand elles ne changent rien. Chaque joueur de champ a une **qualité**
+    (technicien, rapide, infatigable, solide, passeur), bonne pour deux styles, lue dans l'effectif et les dossiers.
+  - **La 65ᵉ nomme qui entre et pourquoi** (il manque de rythme, il n'est pas installé, tu lui as promis), ou on
+    laisse l'équipe comme ça. Les changements habituels se font quand même.
+  - **Joueur·euse : un mercato d'hiver** (écran `hiver`, après la trêve) quand tu joues peu, ou quand tu
+    brilles : signer, le dire à ton coach, ou te taire. Mesuré : une offre toutes les trois ou quatre saisons.
+  - **Les notes.** Un but se partage entre le tireur et le passeur selon sa difficulté ; le résultat pèse
+    ±0,3 à 0,6. Physique : les duels. Fraîcheur : tenir après la 60ᵉ. Forme : la réussite du moment. Mental :
+    les erreurs. Chacun, poussé d'un bout à l'autre, déplace la note d'environ 0,6 point (0,2 à 1,1 selon le
+    poste) ; le niveau (± 12), d'environ un point. Tous les seuils qui lisent une moyenne ont baissé d'autant (`NOTE_DECALE`).
+  - **Mesuré.** Une équipe : victoire **6,3** (6,7 dans un grand club), nul **5,5 à 5,8**, défaite **4,6 à 4,8**. Toi : 7,4 /
+    6,1 à 6,4 / 5,4 à 5,6 ; deux buts ou passes dans une victoire, 8,2. Matchs par saison 25 à 28 (26 avant), titres 0,10 à 0,28
+    (0,16, petits échantillons). Coach, 200 parcours de deux saisons : 0,98 point par match avant ; les cinq styles entre 0,94 et 0,98
+    (± 0,02), garder le sien 0,92 et 0,98 (deux passages), choisir selon le calendrier et ses joueurs 1,03 et 1,04, au hasard 0,92. Score = film, addition
+    exacte, 0 erreur, 0 texte cassé ; sauvegardes de la version en ligne reprises. Aucune migration.
+  - **Trouvé au passage** : un choix de coupe qui te faisait sortir à l'heure de jeu ne coupait que tes minutes ; tu
+    pouvais encore marquer à la 80ᵉ. Et un penalty du film finit maintenant quelque part côté coach aussi.
+  - **Limites** : les idées de onze se valent (0,93 à 0,97 point par match) ; le choix de la 65ᵉ sert les joueurs,
+    pas le résultat du soir.
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).

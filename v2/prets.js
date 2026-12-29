@@ -49,7 +49,7 @@ function cStatsPret(p, fini){
   const s = cSaisonCible({ nom:p.nom, de:p.vers, cle:'club', poste:p.j.poste, niv:p.j.niv, age:p.j.age });
   const d = p.hiver ? J_HIVER : 0, k = (fini ? 34 - d : clamp(S.journee - d, 0, 34)) / 34 * (p.joue ? 1 : .25);
   const n = v => Math.round(v * k);
-  return { nb:n(s.nb), moy: clamp(s.moy - (p.joue ? 0 : .4), 5, 8), b:n(s.buts), p:n(s.passes), min:n(s.min), ja:n(s.jaunes), ro: k > .8 ? s.rouges : 0 };
+  return { nb:n(s.nb), moy: clamp(s.moy - (p.joue ? 0 : .4), 4.6, 7.6), b:n(s.buts), p:n(s.passes), min:n(s.min), ja:n(s.jaunes), ro: k > .8 ? s.rouges : 0 };
 }
 
 /* ---------------- se faire prêter ---------------- */

@@ -263,11 +263,11 @@ const D_SCENES = [
           return `${c.nom} a souri. Le président, lui, a demandé s'il fallait prévoir des coussins.`; } },
       { id:'tout', ico:'🔥', l:"Tout changer, dès le premier jour", sub:"Tant pis pour août.",
         dit:[{ c:'foot', t:"🔥 le pressing presque en place" }, { c:'foot', t:"📣 le stade se réveille" }, { c:'risk', t:"🛡️ une défense perdue pendant des semaines" }],
-        fait: () => { cCh().pressing = 58; S.lignes.def = clamp(S.lignes.def - 22); S.lignes.mil = clamp(S.lignes.mil - 8); S.liens.supporters = clamp(S.liens.supporters + 9); S.liens.president = clamp(S.liens.president + 4);
+        fait: () => { cPoserStrat('pressing', 58); S.lignes.def = clamp(S.lignes.def - 22); S.lignes.mil = clamp(S.lignes.mil - 8); S.liens.supporters = clamp(S.liens.supporters + 9); S.liens.president = clamp(S.liens.president + 4);
           return `Premier entraînement, vingt mètres plus haut. ${c.nom} a passé la matinée à courir derrière des gamins.`; } },
       { id:'peu', ico:'🪜', l:"Changer petit à petit", sub:"Un morceau par mois, en gardant le reste.",
         dit:[{ c:'foot', t:"🔥 le pressing à moitié en place" }, { c:'risk', t:"✊ avant l'hiver, personne ne sait vraiment comment on joue" }],
-        fait: () => { cCh().pressing = 32; LIGNES.forEach(k => S.lignes[k] = clamp(S.lignes[k] - 6)); S.liens.supporters = clamp(S.liens.supporters + 2);
+        fait: () => { cPoserStrat('pressing', 40); LIGNES.forEach(k => S.lignes[k] = clamp(S.lignes[k] - 6)); S.liens.supporters = clamp(S.liens.supporters + 2);
           return "La moitié du groupe a compris la moitié du plan. C'est à peu près ce que tu espérais."; } },
     ] },
   /* ---------------- entraîneur·euse : le brassard ---------------- */
@@ -444,7 +444,7 @@ function debutEte(){
   const u = d.unAn; if (!u) return;
   d.unAn = null;
   if (S.club.nom !== u.club || S.moi.poste === u.o) return;
-  const bon = ((d.note1 || 6) >= 6.35), tient = Math.random() < (bon ? .4 : .85);
+  const bon = ((d.note1 || 5.65) >= 6), tient = Math.random() < (bon ? .4 : .85);
   let t;
   if (tient){
     changerPoste(u.o);
@@ -464,7 +464,7 @@ function debutDehors(){
   /* Un an pour convaincre : avoir joué correctement, ou peu mais très bien, ou s'être fait
      aimer. Mesuré : le club te laisse partir environ trois fois sur dix. */
   const n = S.stats.matchs, k = moyenneNotes();
-  return !((n >= 14 && k >= 5.2) || (n >= 8 && k >= 6.1) || S.liens.club >= 62);
+  return !((n >= 14 && k >= 4.85) || (n >= 8 && k >= 5.75) || S.liens.club >= 62);
 }
 const debutProtege = () => !!(S.debut && S.debut.long && S.annee < S.debut.long && S.club.nom === S.debut.club);
 /* Ce que ton premier contrat fait au salaire que ton club te propose pour rester. */

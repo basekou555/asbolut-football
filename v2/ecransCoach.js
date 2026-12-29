@@ -165,10 +165,10 @@ function ecranCSemaine(){
   const club = cStyleClub(adv.nom);
   const origine = p.style === club.adn ? "C'est leur jeu, depuis toujours." : `C'est la touche de ${p.coach}, leur entraîneur.`;
   const carteCh = c => {
-    const l = ch[c.id] || 0;
+    const l = ch[c.id] || 0, nomC = c.id === 'style' ? `Notre style : ${STYLES_ADV[cStrat().s].nom}` : c.nom;
     const quoi = c.id === 'jeune' && jeunes.length
       ? `${etListe(jeunes.map(j => j.nom))} : ${jeunes.length > 1 ? 'ils prennent' : 'il prend'} confiance, leur ligne ${jeunes.length > 1 ? 'les' : 'le'} trouve mieux, et un jeune peut progresser` : c.quoi;
-    return optHTML(c.ico, c.nom, quoi, chantierDits(l),
+    return optHTML(c.id === 'style' ? STYLES_ADV[cStrat().s].ico : c.ico, nomC, quoi, chantierDits(l),
       c.id === 'jeune' && !jeunes.length ? null : `cChoisirSemaine('ch:${c.id}')`,
       c.id === 'jeune' && !jeunes.length ? "Tout le monde est installé dans ton groupe." : null);
   };
@@ -194,6 +194,7 @@ function ecranCSemaine(){
     ${cCompoHTML(merc)}
     <h3 style="margin-top:12px">Préparer samedi${merc ? ` contre ${esc(adv.nom)}` : ''}</h3>
     <p class="sub" style="margin:-2px 0 6px">${st.ico} ${esc(st.t)} ${esc(origine)} <b>Ton staff : ${esc(st.rep[p.hint].staff)}</b> ${esc(cDireStaffFiable())}</p>
+    ${duelHTML(adv, false)}
     ${prep}
     <h3 style="margin-top:12px">Avancer un chantier</h3>
     ${travaux}
@@ -255,10 +256,11 @@ function cCompoHTML(mer){
   const sam = cOnzeCompo(c.id, !!mer);
   const cuits = cCuits(sam.onze);
   const rien = sam.inn.length ? '' : c.id === 'jeunes' ? "Personne de nouveau à faire entrer : tout le monde est installé, ou joue déjà."
+    : c.id === 'style' ? "Ceux que le style demande sont déjà dans ton meilleur onze." : c.id === 'forme' ? "Les plus en forme sont déjà dans ton meilleur onze."
     : c.id === 'mercredi' ? "Aucun de tes titulaires n'a de remplaçant reposé à son poste."
     : c.id === 'tourner' ? (cuits.length || mer ? "Personne de plus frais à leur poste." : "Personne n'est fatigué : ton meilleur onze joue.") : '';
   return `<h3 style="margin-top:12px">Ton onze${info ? ` de ${jour}` : ''}</h3>
-  <div class="tris">${CCOMPOS.filter(x => !x.mer || info && !mer).map(x => `<button class="tri${x.id === c.id ? ' on' : ''}" onclick="cChoisirCompo('${x.id}', ${!!mer})">${x.ico} ${esc(x.nom)}</button>`).join('')}</div>
+  <div class="tris">${CCOMPOS.filter(x => (!x.mer || info && !mer) && (x.id === c.id || !['style', 'forme'].includes(x.id) || cOnzeCompo(x.id, !!mer).inn.length)).map(x => `<button class="tri${x.id === c.id ? ' on' : ''}" onclick="cChoisirCompo('${x.id}', ${!!mer})">${x.ico} ${esc(x.nom)}</button>`).join('')}</div>
   <div class="sub" style="margin:-4px 0 0">${esc((mer && c.ditMer) || c.dit)}
     ${sam.inn.length ? `<div>Entre${sam.inn.length > 1 ? 'nt' : ''} ${esc(noms(sam.inn))}. Souffle${sam.out.length > 1 ? 'nt' : ''} ${esc(noms(sam.out))}.</div>` : ''}
     ${mer ? `<div><b>Celui de samedi se choisit après ce match.</b></div>` : ''}
@@ -267,6 +269,30 @@ function cCompoHTML(mer){
     ${mer ? '' : cParolesHTML(sam)}
     ${cuits.length ? `<div>🪫 ${cuits.length > 3 ? `${cuits.length} titulaires enchaînent, dont ${esc(noms(cuits.slice(0, 3)))}` : `${esc(noms(cuits))} enchaîne${cuits.length > 1 ? 'nt' : ''}`} : moins bon${cuits.length > 1 ? 's' : ''} ${jour}, et plus près de la blessure.</div>` : ''}
   </div>`;
+}
+/* ---------------- comment on joue ---------------- */
+/* Quatre fois par saison. Ce qui fait hésiter est écrit sur chaque carte : ce que le
+   calendrier en dit, où on en est, qui dans le groupe est fait pour ça, et ce que ça coûte. */
+function ecranCStrat(){
+  const st = cStrat(), l = cProchains(), onze = cBase().onze.filter(x => x.poste !== 'G');
+  const titre = S.journee === 0 ? "Comment on joue cette saison" : "On continue comme ça ?";
+  const dur = l.slice().sort((a, b) => b.force - a.force)[0];
+  const carte = id => {
+    const x = STYLES_ADV[id], b = cBilanStyle(id, l), v = cNivStyle(id), n = onze.filter(j => vaDansStyle(j.nom, id)).length, ici = id === st.s;
+    const cal = b.bat - b.perd;
+    return optHTML(x.ico, maj1(x.nom) + (ici ? ' · notre style' : ''),
+      `Bat ${STYLE_BAT[id].map(k => STYLES_ADV[k].nom).join(' et ')}.`,
+      [{ c: cal > 0 ? 'foot' : cal < 0 ? 'risk' : 'neutre', t:`📅 ${b.bat} adversaire${b.bat > 1 ? 's' : ''} à son goût, ${b.perd} qui le bat${b.perd > 1 ? 'tent' : ''}` },
+        { c: v >= C_CH_PALIER ? 'foot' : ici ? 'neutre' : 'risk', t: v >= 80 ? "✅ ça tourne tout seul" : v >= C_CH_PALIER ? "✅ le groupe le maîtrise" : v >= 42 ? "🔧 à moitié en place" : "🔧 presque tout à construire" },
+        { c: n >= 5 ? 'foot' : n <= 2 ? 'risk' : 'neutre', t:`🧩 ${n} titulaire${n > 1 ? 's' : ''} fait${n > 1 ? 's' : ''} pour ça` },
+        { c:'risk', t: STYLE_PRIX[id].t }], `cChoisirStrat('${id}')`);
+  };
+  return `${cSituationHTML(true)}<div class="card">
+    <div class="step">${S.journee === 0 ? `Saison ${S.annee}` : `${ordinal(S.journee + 1)} journée`} · la stratégie</div>
+    <h2>${titre}</h2>
+    <p class="narr">Pour les ${l.length} prochains matchs de championnat. Le plus gros morceau : ${esc(dur.nom)}, ${esc(STYLES_ADV[styleDe(cStyleClub(dur.nom).adn)].nom)}. Changer de style, c'est repartir de plus bas, et l'ancien s'oublie peu à peu.</p>
+    ${[st.s, ...STYLES_JEU.filter(x => x !== st.s)].map(carte).join('')}
+  </div>${effectifHTML()}${liensJournal()}`;
 }
 /* ---------------- entre les deux matchs de la semaine ---------------- */
 function ecranCSamedi(){
@@ -320,15 +346,18 @@ function ecranCMoment(){
 function ecranCConsigne(){
   const m = S.match, co = (m.consignes || []).find(c => !c.fait);
   if (!co) return ecranCMoment();
+  // une partie arrêtée sur l'écran d'avant n'a pas les mêmes options : on les refait
+  if (!(co.opts || []).length || co.opts.some(id => !cOptConsigne(co, id))){ cPreparerConsigne(m, co); if (!co.opts.length) co.opts = ['rien']; }
   const def = CCONSIGNES[co.k], sc = cScoreA(m, co.min);
-  const ctx = sc.d < 0 ? (sc.d === -1 ? "Vous êtes menés d'un but." : "Vous êtes menés de deux buts.")
-    : sc.d === 0 ? "C'est à égalité." : "Vous menez d'un but.";
+  const nb = ['', 'un but', 'deux buts', 'trois buts', 'quatre buts'][Math.abs(sc.d)] || 'une montagne';
+  const ctx = sc.d < 0 ? `Vous êtes menés de ${nb}.`.replace('de un', "d'un").replace('de une', "d'une") : sc.d === 0 ? "C'est à égalité."
+    : `Vous menez de ${nb}.`.replace('de un', "d'un").replace('de une', "d'une");
   return `<div class="card">
     <div class="step">${m.mer ? COMP_NOM[m.mer.c] + ' · ' : ''}${co.min}ᵉ minute · ${esc(S.club.nom)} ${sc.n} – ${sc.e} ${esc(m.adv.nom)}</div>
     <div class="big-ico">${def.ico}</div>
     <h2>${esc(def.titre)}</h2>
     <p class="narr">${esc(ctx + ' ' + def.texte(co, m))}</p>
-    ${(co.opts || []).map(id => { const o = def.opts.find(x => x.id === id);
+    ${(co.opts || []).map(id => { const o = cOptConsigne(co, id); if (!o) return '';
       return optHTML(o.ico, o.l, cSousConsigne(co, id), o.dits, `cChoisirConsigne('${id}')`); }).join('')}
   </div>`;
 }
@@ -390,7 +419,7 @@ function ecranCResultat(){
     : `${m.res === 'V' ? 'Victoire' : m.res === 'N' ? 'Match nul' : 'Défaite'} · ${cPlace()}ᵉ au classement`;
   return `<div class="card">
     <div class="step">${mer ? `Mercredi — ${COMP_NOM[m.mer.c]} · ${esc(toursM[m.mer.t])}` : `${ordinal(S.journee + 1)} journée · terminé`}</div>
-    <div class="score"><span class="big">${score}</span><div><b>${esc(gauche)}</b> – ${esc(droite)}<br><span class="sub">${esc(ligne)}</span></div></div>
+    <div class="score"><span class="big">${score}</span><div><b>${esc(gauche)}</b> – ${esc(droite)}<br><span class="sub">${esc(ligne)}</span>${occMotHTML(m)}</div></div>
     ${mer ? cAnnexeHTML(m.slim ? { ...m.slim, joue: true } : null) : cAnnexeHTML(m.annexe)}
     ${!mer && (m.arret || m.seance) ? `<h3>Ta semaine</h3>
       ${m.arret ? `<p class="narr" style="margin-bottom:6px"><b>${esc(m.arret.titre)}</b> — tu as choisi : « ${esc(m.arret.choix)} ».${
@@ -728,7 +757,7 @@ function cSaisonCible(x){
   const reserve = x.cle === 'centre';
   const nb = Math.round(reserve ? entre(14, 26) : tit ? entre(25, 34) : entre(6, 19));
   const ecart = x.niv - ref;
-  const moy = clamp(6.25 + ecart * .045 + entre(-.45, .45) - (tit ? 0 : .15), 5.2, 7.9);
+  const moy = clamp(5.75 + ecart * .045 + entre(-.45, .45) - (tit ? 0 : .15), 4.7, 7.5);
   const forme = clamp(1 + ecart * .03, .5, 1.6) * (tit ? 1 : .55) * entre(.6, 1.4);
   const buts = Math.round(nb * ({ A:.42, M:.13, D:.04, G:0 })[x.poste] * forme);
   const passes = Math.round(nb * ({ A:.15, M:.2, D:.06, G:0 })[x.poste] * forme * entre(.7, 1.3));
@@ -787,6 +816,7 @@ function cDossierHTML(){
       ? `<i class="pill vie">${x.profil === 'retour' ? "Il vient pour toi" : "Le profil que tu as demandé au directeur sportif"}</i>` : ''}</div>
     <div class="sheet">
       ${cSaisonCibleHTML(x)}
+      ${x.poste !== 'G' ? `<div><span class="l">Sa qualité</span><span class="v">${qualiteDe(x.nom).ico} ${qualiteDe(x.nom).nom}${vaDansStyle(x.nom, cStrat().s) ? ' · <b class="up">fait pour notre style</b>' : ''}</span></div>` : ''}
       ${cContratDossierHTML(x)}
       ${x.prix ? cValeurDossierHTML(x) : ''}
       <div><span class="l">Ce qu'il coûte</span><span class="v money">${x.prix ? esc(sous(x.prix)) : x.cle === 'pret' ? "rien à l'achat" : 'libre'} · ${esc(sous(x.sal))} par an${x.demande ? ` <i class="sub">(au lieu de ${esc(sous(x.salAvant))})</i>` : ''}</span></div>

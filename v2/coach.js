@@ -163,7 +163,7 @@ const STYLES_ADV = {
         ok:"Ils n'ont presque pas eu de coup de pied arrêté.",
         ko:"On a défendu debout, et ils ont joué dans les intervalles.", def:true },
     ] },
-  possession: { nom:"la possession", ico:'🔄', t:"Ils gardent le ballon et te font courir.",
+  possession: { nom:"l'attaque placée", ico:'🔄', t:"Ils gardent le ballon et te font courir.",
     rep:[
       { id:'attendre', l:"Les laisser jouer", s:"Bloc bas, fermer l'axe, partir quand on le récupère",
         staff:"ils font tourner sans percer ; c'est dans l'axe qu'ils font mal.",
@@ -176,7 +176,9 @@ const STYLES_ADV = {
         but:"sur un ballon volé à leur relance, comme travaillé mardi" },
     ] },
 };
-const STYLES_IDS = Object.keys(STYLES_ADV);
+/* « Les coups de pied arrêtés » ne sont plus un style (29/12/2026) : c'est un chantier. Il
+   reste dans la table pour les préparations déjà écrites. */
+const STYLES_IDS = Object.keys(STYLES_ADV).filter(x => x !== 'arretes');
 /* L'ADN D'UN CLUB, ET LA TOUCHE DE SON ENTRAÎNEUR (le propriétaire, 21/12/2026 : « c'est
    un peu nul si les équipes adverses ont tout le temps les mêmes stratégies… certains
    clubs ont leur ADN, le Barça avec le tiki-taka… Marseille c'est droit au but… mais
@@ -199,7 +201,7 @@ function cStyleDe(nom){
 /* Un entraîneur reste en moyenne trois ans : chaque été, un sur trois s'en va. Avec
    lui partent sa touche et ce qui marchait contre lui (`tend` : pour chaque manière,
    la réponse qui passe le plus souvent face à ses joueurs). */
-const C_DEPART_COACH = .32, C_TENDANCE = .72, C_PART_ADN = .62;
+const C_DEPART_COACH = .32, C_TENDANCE = .72, C_PART_ADN = .7;
 function cNouveauCoachAdv(r){
   r.coach = `${pick(INITIALES)}. ${pick(NOMS_ADV)}`;
   r.ex = false;
@@ -213,6 +215,8 @@ function cStyleClub(nom){
     r = S.stylesClubs[nom] = { adn: cStyleDe(nom), an: S.annee };
     cNouveauCoachAdv(r); r.depuis = S.annee - ri(0, 3);
   }
+  if (r.adn === 'arretes') r.adn = 'direct';
+  if (r.touche === 'arretes') r.touche = pick(STYLES_IDS.filter(x => x !== r.adn));
   while (r.an < S.annee){
     r.an++;
     if (Math.random() < C_DEPART_COACH){ cNouveauCoachAdv(r); r.depuis = r.an; }
@@ -265,7 +269,7 @@ function cDireStaffFiable(){
    monte vite au début et presque plus une fois installé (`C_CH_GAIN × (1 − niveau)`),
    et il s'oublie de 3 % par journée si on le laisse. */
 const CTRAVAUX = [
-  { id:'pressing', ico:'🔥', nom:"Le pressing", quoi:"un peu plus de force, à chaque match" },
+  { id:'style', ico:'🧭', nom:"Notre style", quoi:"mieux on le maîtrise, plus il pèse, à chaque match" },
   { id:'arretes', ico:'🚩', nom:"Les coups de pied arrêtés", quoi:"des buts sur corner et coup franc" },
   { id:'jeune', ico:'🌱', nom:"Intégrer les nouveaux", quoi:"trois joueurs pas encore installés prennent confiance" },
   { id:'condition', ico:'💪', nom:"La condition", quoi:"on récupère plus vite, on se blesse moins" },
@@ -307,6 +311,9 @@ function cCh(){
   if (!g.ch || g.chClub !== S.club.nom){ g.ch = {}; g.chClub = S.club.nom; }
   /* Le chantier des jeunes est celui du club, pas d'un gamin : un départ ne le remet
      plus à zéro. Une sauvegarde d'avant n'a pas la cohésion : elle part de rien. */
+  /* « Notre style » remplace le pressing (29/12/2026) : ce qui était construit reste. */
+  if (g.ch.style == null) g.ch.style = Math.max(50, g.ch.pressing || 0);
+  delete g.ch.pressing;
   CTRAVAUX.forEach(c => { if (g.ch[c.id] == null) g.ch[c.id] = 0; });
   return g.ch;
 }
@@ -330,7 +337,78 @@ function seancesPourPalier(l){
 function semainesAuDessus(l){
   let n = 0; while (l * C_CH_OUBLI >= C_CH_PALIER && n < 40){ l *= C_CH_OUBLI; n++; } return n;
 }
-function cChForce(){ const c = cCh(); return chEff(c.pressing) * 1.2 + chEff(c.arretes) * .5; }
+function cChForce(){ return chEff(cCh().arretes) * .5; }
+
+/* ================== LA STRATÉGIE : COMMENT ON JOUE ==================
+   (le propriétaire, 29/12/2026 : « il y a les chantiers, il y a la stratégie et il y a la
+   composition, et là on est un peu en train de tout mélanger », puis « la stratégie l'été,
+   c'est bien… je l'aurais mis tous les trois mois, pour que ça alterne plus »). Trois
+   questions, trois rythmes : comment on joue (quatre fois par saison), ce qu'on fait de la
+   semaine, qui joue. Le style se maîtrise en jouant et en le travaillant (`ch.style`) ; en
+   changer, c'est repartir de plus bas, et celui qu'on quitte s'oublie peu à peu.
+   Ce qui fait bouger, c'est le calendrier : l'écran dit combien des prochains adversaires
+   le style bat, et combien le battent. */
+const J_STRAT = [0, 9, 17, 25];
+const C_STYLE_DEPART = 40, C_STYLE_MATCH = 3.4;
+/* Chaque style se paie ailleurs, un peu chaque semaine. `vite` : ce qu'il met à s'installer. */
+const STYLE_PRIX = {
+  possession:{ vite:.7,  t:"🐢 long à installer" },
+  pressing:  { vite:1,   fr:-.9, t:"🫁 des jambes en moins chaque semaine" },
+  bloc:      { vite:1.2, stade:-.7, t:"📣 le stade s'ennuie" },
+  contre:    { vite:1,   ligne:'def', t:"🛡️ la défense court toute la partie, elle s'use" },
+  direct:    { vite:1.3, ligne:'mil', t:"🧭 le milieu regarde passer le ballon" },
+};
+function cStrat(){
+  if (!S.strat || S.strat.club !== S.club.nom)
+    S.strat = { club: S.club.nom, s: S.grp.ch && S.grp.chClub === S.club.nom && S.grp.ch.pressing >= 30 ? 'pressing'
+      : styleDe(cStyleClub(S.club.nom).adn), niv: {}, j: null };
+  return S.strat;
+}
+function cPoserStrat(id, v){ const st = cStrat(), ch = cCh(); st.s = id; ch.style = v; st.j = S.journee; st.an = S.annee; }
+function cMaitrise(){ return clamp(cCh().style, 20, 92); }
+/* Ce qu'on vaudrait dans ce style si on y passait maintenant. */
+function cNivStyle(id){
+  const st = cStrat(); if (id === st.s) return cMaitrise();
+  return Math.max(C_STYLE_DEPART, st.niv[id] || 0, id === cStyleClub(S.club.nom).adn ? 50 : 0);
+}
+function cChoisirStrat(id){
+  const st = cStrat(), ch = cCh();
+  if (STYLE_BAT[id] && id !== st.s){
+    const v = cNivStyle(id); st.niv[st.s] = ch.style; delete st.niv[id];
+    st.s = id; ch.style = v;
+    jrn('semaine', `On change de jeu : ${STYLES_ADV[id].nom}.`);
+  }
+  st.j = S.journee; st.an = S.annee;
+  S.ecran = 'csemaine'; sauver(); rendre();
+}
+/* Les adversaires jusqu'au prochain choix, dans l'ordre. */
+function cProchains(){
+  const f = J_STRAT.find(j => j > S.journee) || JOURNEES;
+  return Array.from({ length: f - S.journee }, (_, k) => adversaire(S.journee + k));
+}
+/* Leur jeu de toujours compte le plus, la touche de leur entraîneur un peu (`C_PART_ADN`). */
+function cBilanStyle(id, l){
+  let bat = 0, perd = 0, net = 0;
+  l.forEach(e => { const r = cStyleClub(e.nom), d = duelStyles(id, styleDe(r.adn)) * C_PART_ADN + duelStyles(id, styleDe(r.touche)) * (1 - C_PART_ADN);
+    net += d; if (d > .35) bat++; else if (d < -.35) perd++; });
+  return { bat, perd, net };
+}
+/* La porte vers la semaine : on y passe toujours par ici, pour que le choix du style ne
+   dépende pas de l'écran d'où l'on vient (préparation, trêve, mercato, appel). */
+function cVersSemaine(){
+  const st = cStrat();
+  const du = J_STRAT.includes(S.journee) && !(st.j === S.journee && st.an === S.annee);
+  S.ecran = du && !SIM ? 'cstrat' : 'csemaine'; sauver(); rendre();
+}
+function cVivreStrat(){
+  const st = cStrat(), ch = cCh(), p = STYLE_PRIX[st.s];
+  const taille = S.compoSem && S.compoSem.id === 'style' ? 1.5 : 1;
+  ch.style = Math.min(100, ch.style + C_STYLE_MATCH * p.vite * taille * (1 - ch.style / 100));
+  Object.keys(st.niv).forEach(k => st.niv[k] *= .985);
+  if (p.fr) S.grp.fr = clamp(S.grp.fr + p.fr, 0, 100);
+  if (p.stade) S.liens.supporters = clamp(S.liens.supporters + p.stade);
+  if (p.ligne) bougerLigne(p.ligne, -.45);
+}
 /* Des cartes pour le banc d'essai, qui choisit par identifiant. */
 function cIdsSemaine(){
   return ['prep0', 'prep1', ...CTRAVAUX.map(c => 'ch:' + c.id), 'repos'];
@@ -636,8 +714,8 @@ function cFormeOnze(onze){
   const f = onze.map(x => ((x.ref || x).forme) || 0);
   return (f.reduce((a, b) => a + b, 0) / f.length - C_FORME_REF) * C_FORME_ONZE;
 }
-function cForce(ecart, fo){
-  return S.club.force + (ecart || 0) + (fo || 0)
+function cForce(ecart, fo, af){
+  return S.club.force + (ecart || 0) + (fo || 0) + (af || 0)
     + (vestiaire() - 50) * .04
     + (cAxe('jeu') - 50) * C_JEU
     + (S.grp.plan || 0) + cChForce()
@@ -656,7 +734,7 @@ function cForce(ecart, fo){
    niveau de fatigue ; la pente sous 60 fait que ce niveau compte samedi. */
 const C_JAMBES_RAPPEL = .2, C_JAMBES_PENTE = .055;
 function cJambes(){ return (S.grp.fr - 80) * .022 - Math.max(0, 60 - S.grp.fr) * C_JAMBES_PENTE; }
-function cDetailForce(ecart, fo){
+function cDetailForce(ecart, fo, af, duel){
   return [
     { k:'effectif', t:"L'effectif", v: S.club.force },
     { k:'groupe', t:"Le vestiaire", v: (vestiaire() - 50) * .04 },
@@ -666,6 +744,8 @@ function cDetailForce(ecart, fo){
     { k:'jambes', t:"Les jambes du groupe", v: cJambes() },
     { k:'infirmerie', t:"Qui joue, qui manque", v: ecart || 0 },
     { k:'forme', t:"La forme du onze", v: fo || 0 },
+    { k:'profils', t:"Des joueurs faits pour ton style", v: af || 0 },
+    { k:'duel', t:"Ton style contre le leur", v: duel || 0 },
   ];
 }
 
@@ -740,6 +820,14 @@ const CCOMPOS = [
   { id:'jeunes', ico:'🌱', nom:"Lancer les nouveaux",
     dit:"Les recrues et ceux qui n'ont pas encore leur place : ils s'installent en jouant. Moins fort samedi.",
     ditMer:"Les recrues et ceux qui n'ont pas encore leur place : ils s'installent en jouant. Moins fort mercredi." },
+  /* DEUX IDÉES DE PLUS (le propriétaire, 29/12/2026 : « on a trois options… c'est un peu
+     limitant encore, et le cas par cas, c'est pas l'idéal non plus »). */
+  { id:'style', ico:'🧩', nom:"Taillé pour notre style",
+    dit:"À niveau proche, on prend celui dont les qualités vont à notre jeu, et le jeu s'installe plus vite.",
+    ditMer:"À niveau proche, on prend celui dont les qualités vont à notre jeu." },
+  { id:'forme', ico:'🔥', nom:"Ceux qui sont en forme",
+    dit:"La place se gagne sur les derniers matchs. Un grand nom peut finir sur le banc.",
+    ditMer:"La place se gagne sur les derniers matchs. Un grand nom peut finir sur le banc." },
   // le samedi d'une semaine à deux matchs, et lui seul
   { id:'mercredi', ico:'🛌', nom:"Reposer ceux de mercredi", mer:true,
     dit:"Jusqu'à sept de ceux qui ont joué mercredi laissent leur place." },
@@ -938,8 +1026,19 @@ function cOnzeIdee(id, mer){
     return cEchanger(b, C_TOURNER_MER, champ.filter(joue).sort((x, y) => (charge(y) - trou(y) * .35) - (charge(x) - trou(x) * .35)),
       l => l.filter(x => !joue(x)));
   }
+  if (id === 'style' || id === 'forme'){
+    const st = cStrat().s;
+    // ce que chacun gagne à être jugé sur cette idée-là, en points de niveau
+    const prime = id === 'style' ? x => vaDansStyle(x.nom, st) ? C_COMPO_STYLE : 0 : x => (x.ref.forme || 0) * C_COMPO_FORME;
+    const v = x => x.niv - (x.ref.rancune || 0) + prime(x), onze = [];
+    Object.entries(FORMATION).forEach(([po, n]) => onze.push(...(po === 'G' ? b.par.G.slice(0, n) : b.par[po].slice().sort((x, y) => v(y) - v(x)).slice(0, n))));
+    return { onze, out: b.onze.filter(x => !onze.includes(x)), inn: onze.filter(x => !b.onze.includes(x)) };
+  }
   return rien;
 }
+/* « Taillé pour le style » prend l'homme du style même quand il est un peu trop faible pour
+   que ça paie samedi : ce qu'on y gagne est plus loin, le jeu s'installe plus vite. */
+const C_COMPO_STYLE = 4.5, C_COMPO_FORME = 1.6;
 /* Ce que ta composition retire au match, face au meilleur onze reposé. */
 function cEcartCompo(mer){
   const o = cOnzeCompo(cCompoDe(mer).id, !!mer).onze, b = cBase().onze;
@@ -1031,7 +1130,7 @@ const liste = l => l.length <= 1 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' 
 function cJouerAnnexe(info){
   const adv = advMer(info);
   const eq = equipeDuJour(1, cForcesCompo(true));
-  const nous = cForce(eq.ecart, cFormeOnze(eq.onze)) + 1.2;
+  const nous = cForce(eq.ecart, cFormeOnze(eq.onze), affinite(eq.onze, cStrat().s)) + 1.2;
   const diff = nous - adv.force;
   let bn = poisson(tameXG(1.35 * Math.exp(diff / 19)));
   let be = poisson(tameXG(1.35 * Math.exp(-diff / 19)));
@@ -1431,18 +1530,18 @@ function cLancerMatch(info){
      championnat ne jouent pas. */
   const adv = info ? { ...advMer(info), dom: !!info.dom } : adversaire(S.journee);
   const eq = info ? equipeDuJour(1, cForcesCompo(true)) : cEquipeDuJourLue();
-  const fo = cFormeOnze(eq.onze);
-  const nous = cForce(eq.ecart, fo) - (info ? (S.grp.plan || 0) : 0);
+  const fo = cFormeOnze(eq.onze), af = affinite(eq.onze, cStrat().s);
+  const nous = cForce(eq.ecart, fo, af) - (info ? (S.grp.plan || 0) : 0);
   const porte = adv.dom && !info ? clamp((S.liens.supporters - 50) * .034, -1.2, 1.2) : 0;
   const dyn = info ? 0 : dynMatch(S.club.nom, adv.nom);
-  const diff = nous - adv.force + (adv.dom ? 2.4 : -2.4) + porte + dyn + (info ? 1.2 : 0);
-  const lamN = tameXG(1.35 * Math.exp(diff / 19));
+  const jeuN = notreJeu(), jeuE = jeuAdverse(adv, !!info), duel = effetStyles(jeuN, jeuE);
+  const diff = nous - adv.force + (adv.dom ? 2.4 : -2.4) + porte + dyn + (info ? 1.2 : 0) + duel;
+  const vol = volStyles(jeuN.s, jeuE.s);
+  const lamN = tameXG(1.35 * Math.exp(diff / 19)) * vol;
   /* « Les laisser venir et frapper dans le dos » ouvre vraiment des espaces : sans
      cette ligne, l'option annonçait un risque qui n'existait pas. */
-  const lamE = tameXG(1.35 * Math.exp(-diff / 19)) * (1 + (S.grp.ouvert || 0));
-  const bn = poisson(lamN);
-  const be = poisson(lamE);
-  const m = { adv, statut:'coach', bn, be, minutes:0, note:null, buts:0, passes:0,
+  const lamE = tameXG(1.35 * Math.exp(-diff / 19)) * (1 + (S.grp.ouvert || 0)) * vol;
+  const m = { adv, statut:'coach', bn:0, be:0, evs:[], jeuN, jeuE, duel, minutes:0, note:null, buts:0, passes:0,
     faits:[], moments:[], jaune:0, blessure:0,
     onze: eq.onze, banc: eq.banc, reserve: eq.reserve,
     absents: eq.absents.map(x => ({ nom:x.nom, poste:x.poste, raison: x.ref.susp > 0 ? 'susp' : 'blesse' })),
@@ -1450,7 +1549,7 @@ function cLancerMatch(info){
     ecartOnze: eq.ecart, porte, force: nous, dyn, esp: espResultat(diff - dyn),
     lam: { n: lamN, e: lamE }, fac: { n:1, e:1 },
     consignes: [{ k:'mt', min:45 }, { k:'chg', min:65 }],
-    detail: cDetailForce(eq.ecart, fo), formeOnze: fo,
+    detail: cDetailForce(eq.ecart, fo, af, duel), formeOnze: fo, affin: af,
     ecartForce: (S.club.force + eq.ecart) - adv.force };
   if (info){
     m.mer = { c: info.c, t: info.t, dom: !!info.dom, finale: !!info.finale };
@@ -1460,10 +1559,9 @@ function cLancerMatch(info){
        pas ici — les consignes et les situations réécrivent le score en route. */
   }
 
-  const mins = shuffle([...Array(90).keys()].map(i => i + 1));
-  let evs = [];
-  for (let i = 0; i < bn; i++) evs.push({ min: mins.pop(), type:'but', nous:true });
-  for (let i = 0; i < be; i++) evs.push({ min: mins.pop(), type:'but', nous:false });
+  poserOccasions(m, [{ de:0, a:90, n:lamN, e:lamE }]);
+  let evs = m.evs;
+  const mins = shuffle([...Array(90).keys()].map(i => i + 1).filter(x => !evs.some(e => e.min === x)));
   if (Math.random() < .14) evs.push({ min: mins.pop(), type:'penalty', nous: Math.random() < .5 });
   if (Math.random() < .5) evs.push({ min: mins.pop(), type:'jaune', nous: Math.random() < .5 });
   if (Math.random() < .09) evs.push({ min: mins.pop(), type:'rouge', nous: Math.random() < .5 });
@@ -1676,7 +1774,7 @@ function cSuiteMatch(){
     const co = (m.consignes || []).find(c => !c.fait);
     if (co && (!mo || co.min <= mo.min)){
       // la consigne ne s'arrête que si le match se joue encore
-      if (!cSeJoue(m, co.min) || !cRevient(m, co)){ co.fait = true; co.saute = true; continue; }
+      if (co.k === 'mt' && !cSeJoue(m, co.min)){ co.fait = true; co.saute = true; continue; }
       cPreparerConsigne(m, co);
       // une seule option n'est pas une décision : on ne s'arrête pas
       if (co.opts.length < 2){ co.fait = true; co.saute = true; continue; }
@@ -1718,14 +1816,76 @@ const CCONSIGNES = {
       { id:'att', ico:'⚔️', l:"Un attaquant de plus", n:1.55, e:1.45, tact:'A', rancune:2,
         dits:[{c:'foot', t:"⚽ trois devant pour aller la chercher"}, {c:'risk', t:"🚪 un homme de moins derrière"}, {c:'risk', t:"😤 celui qui sort le prend mal"}],
         ok:"Tu as tout mis devant." },
-      { id:'frais', ico:'🫁', l:"Du sang frais, poste pour poste", n:1.06, e:.95, frais:true,
-        dits:[{c:'foot', t:"🫁 des jambes neuves sur le terrain"}, {c:'risk', t:"😤 ceux qui sortent tôt t'en voudront"}],
-        ok:"Tu as fait tes changements tout de suite." },
       { id:'def', ico:'🧱', l:"Un défenseur de plus", n:.58, e:.55, tact:'D', rancune:1.5, cout:{ supporters:-1 },
         dits:[{c:'foot', t:"🧱 on ferme derrière"}, {c:'risk', t:"⚽ plus grand monde devant"}, {c:'risk', t:"📣 le stade siffle"}],
         ok:"Tu as fermé la boutique." },
     ] },
 };
+/* QUI FAIS-TU ENTRER ? (le propriétaire, 29/12/2026 : « on gagne 3-0, on veut donner du
+   temps de jeu à un joueur et on peut pas », puis « je rajouterais l'option de ne faire
+   aucun changement », et « faut pas que ça empêche les changements habituels, ça donne un
+   peu de temps de jeu à tout le monde »). Trois noms au plus, chacun avec sa raison et
+   celui qui sort à sa place. Les changements prévus se font toujours à leur heure : si
+   celui qu'on choisit était prévu, il entre plus tôt, sinon il s'ajoute. */
+const C_ENTRANTS = 3;
+function cEntrants(m, t){
+  const chg = m.chg || [], sur = cSurTerrain(m, t), promis = new Set(cParoles().map(p => p.nom));
+  if (chg.filter(c => !c.gardien).length >= 5 && !chg.some(c => cAnnulable(m, c, t)) && !cAvancables(m, t).length) return [];
+  const dejaEntre = new Set(chg.filter(c => c.min <= t && c.entrant).map(c => c.entrant.nom));
+  const fautes = new Set();
+  const l = (m.banc || []).filter(x => x.poste !== 'G' && x.ref && !dejaEntre.has(x.nom)).map(x => {
+    const j = x.ref, w = promis.has(x.nom) ? 4 : j.monte ? 2.6 : cEstNouveau(j) ? 2.4 : (j.attente || 0) >= 3 ? 1.5 + Math.min(1.4, j.attente * .12) : 0;
+    const why = promis.has(x.nom) ? "Tu lui as promis du temps de jeu." : j.adapt > 0 ? "Il cherche encore ses marques ici."
+      : j.monte || j.age <= 21 && cEstNouveau(j) ? `${j.age} ans, il a encore tout à montrer.` : cEstNouveau(j) ? "Il n'est pas encore installé."
+      : `Il manque de rythme : ${j.attente >= 6 ? 'des semaines' : `${j.attente} matchs`} sans commencer.`;
+    return { x, w, why };
+  }).filter(y => y.w > 0).sort((a, b) => b.w - a.w || b.x.niv - a.x.niv);
+  const out = [];
+  l.forEach(y => {
+    if (out.length >= C_ENTRANTS) return;
+    const prevu = chg.find(c => c.entrant && c.entrant.nom === y.x.nom && c.min > t);
+    if (prevu && (cBlessureLiee(m, prevu) || !cLibre(m, prevu.sortant.nom, t))) return;
+    const s = prevu ? prevu.sortant : sur.filter(z => z.poste === y.x.poste && !fautes.has(z.nom) && cLibre(m, z.nom, t)
+        && !chg.some(c => c.entrant && c.entrant.nom === z.nom) && !chg.some(c => c.sortant && c.sortant.nom === z.nom && (cBlessureLiee(m, c) || c.min <= t)))
+      .sort((a, b) => ((b.ref || {}).charge || 0) - ((a.ref || {}).charge || 0) || a.niv - b.niv)[0];
+    if (!s) return;
+    fautes.add(s.nom);
+    const buts = m.evs.filter(e => e.type === 'but' && e.nous && e.qui === s.nom && e.min <= t).length;
+    const d = s.niv - y.x.niv;
+    out.push({ e:y.x.nom, s:s.nom, why:y.why, buts, d: Math.round(d * 10) / 10, prevu: !!prevu });
+  });
+  return out;
+}
+/* Ce que l'entrée coûte, écrit avant le clic : celui qui sort, et l'équipe s'il y perd. */
+function cDitsEntrant(q){
+  return [{ c:'foot', t:`⏱️ ses minutes comptent : forme, progrès, valeur` },
+    { c:'risk', t: q.buts >= 2 ? `😤 ${q.s} a ${q.buts} buts, il voulait le suivant` : q.buts ? `😤 ${q.s} vient de marquer` : `😶 ${q.s} sort plus tôt que prévu` },
+    ...(q.d >= 4 ? [{ c:'risk', t:`📉 ${q.s} est ${cMotEcart(q.d)}` }] : [])];
+}
+function cFaireEntrer(m, t, q){
+  const chg = m.chg, prevu = chg.find(c => c.entrant && c.entrant.nom === q.e && c.min > t);
+  if (prevu) prevu.min = t + ri(1, 2);
+  else {
+    // celui qui sort avait peut-être un autre remplaçant prévu : c'est le nôtre qui entre
+    const autre = chg.findIndex(c => c.sortant && c.sortant.nom === q.s && c.min > t);
+    if (autre >= 0) chg.splice(autre, 1);
+    if (!cFaireTactique(m, t, { e:q.e, s:q.s }, false).length) return false;
+  }
+  chg.sort((a, b) => a.min - b.min);
+  const j = cJoueur(q.e), s = cJoueur(q.s);
+  if (j){ bougerForme(j, 1.2); j.rancune = Math.max(0, (j.rancune || 0) - 1); j.tc = cTitus(j) + .35; if (j.age <= 26) cGrandir(j, .15);
+    j.attente = Math.max(0, (j.attente || 0) - 3); }
+  if (s) s.rancune = Math.min(6, (s.rancune || 0) + (q.buts >= 2 ? 2 : q.buts ? 1 : .2));
+  return true;
+}
+/* Une option de consigne : écrite d'avance, ou fabriquée avec les noms du moment. */
+function cOptConsigne(co, id){
+  if (id === 'rien') return { id, ico:'🪑', l:"Laisser l'équipe comme ça", ok:"Tu n'as touché à rien.", rien:true,
+    dits:[{ c:'foot', t:"🤝 ils finissent ensemble" }, { c:'neutre', t:"🔄 les changements prévus se feront à leur heure" }] };
+  if (/^q\d$/.test(id)){ const q = (co.qui || [])[+id.slice(1)]; if (!q) return null;
+    return { id, ico:'🔄', l:`Faire entrer ${q.e}`, q, dits:cDitsEntrant(q), ok:"" }; }
+  return CCONSIGNES[co.k].opts.find(x => x.id === id) || null;
+}
 function cScoreA(m, t){
   let n = 0, e = 0;
   (m.evs || []).forEach(x => { if (x.type === 'but' && x.min <= t) x.nous ? n++ : e++; });
@@ -1778,40 +1938,19 @@ function cAvancables(m, t){
   return (m.chg || []).filter(c => c.min > t + 4 && !c.gardien && c.sortant && c.entrant
     && !cBlessureLiee(m, c) && cLibre(m, c.sortant.nom, t)).slice(0, 3);
 }
-/* Du sang frais quand aucun changement prévu ne peut être avancé : un nouveau, poste
-   pour poste. Sans lui, 42 % des arrêts de la 65ᵉ n'avaient qu'une option à montrer. */
-function cPaireNeuve(m, t){
-  const chg = m.chg || [];
-  if (chg.filter(c => !c.gardien).length >= 5 && !chg.some(c => cAnnulable(m, c, t))) return null;
-  const entrent = new Set(chg.map(c => c.entrant && c.entrant.nom));
-  const sortent = new Set(chg.map(c => c.sortant && c.sortant.nom));
-  const sur = cSurTerrain(m, t);
-  for (const po of ['M', 'A', 'D']){
-    const e = (m.banc || []).filter(x => x.poste === po && !entrent.has(x.nom)).sort((a, b) => b.niv - a.niv)[0];
-    if (!e) continue;
-    const s = sur.filter(x => x.poste === po && !sortent.has(x.nom) && !entrent.has(x.nom) && cLibre(m, x.nom, t))
-      .sort((a, b) => a.niv - b.niv)[0];
-    if (s) return { e: e.nom, s: s.nom };
-  }
-  return null;
-}
 function cPreparerConsigne(m, co){
   if (co.k === 'mt'){ co.opts = ['attaquer', 'fermer']; return; }
-  co.paires = { att: cPaire(m, co.min, 'A'), def: cPaire(m, co.min, 'D') };
-  co.frais = cAvancables(m, co.min).map(c => ({ e: c.entrant.nom, s: c.sortant.nom }));
-  co.fraisNeuf = null;
-  if (!co.frais.length){
-    const p = cPaireNeuve(m, co.min);
-    if (p){ co.frais = [p]; co.fraisNeuf = p; }
-  }
-  co.opts = [co.paires.att ? 'att' : null, co.frais.length ? 'frais' : null,
-    co.paires.def ? 'def' : null].filter(Boolean);
+  // le tactique ne se propose que si le match se joue encore, et que quelque chose a bougé
+  const joue = cSeJoue(m, co.min) && cRevient(m, co);
+  co.paires = joue ? { att: cPaire(m, co.min, 'A'), def: cPaire(m, co.min, 'D') } : {};
+  co.qui = cEntrants(m, co.min);
+  const l = [co.paires.att ? 'att' : null, co.paires.def ? 'def' : null, ...co.qui.map((_, i) => 'q' + i)].filter(Boolean);
+  co.opts = l.length ? l.concat('rien') : [];
 }
 function cSousConsigne(co, id){
   const p = co.paires && co.paires[id];
   if (p) return `${p.e} entre, ${p.s} sort`;
-  if (id === 'frais' && co.frais && co.frais.length)
-    return co.frais.map(x => `${x.e} pour ${x.s}`).join(' · ');
+  if (/^q\d$/.test(id)){ const q = co.qui[+id.slice(1)]; return `${q.why} ${q.s} sort.`; }
   return null;
 }
 function cFaireTactique(m, t, paire, tactique = true){
@@ -1905,18 +2044,16 @@ function cRejouerApres(m, t){
   const lam = m.lam || { n:1.35, e:1.35 }, fac = m.fac || { n:1, e:1 };
   // chaque rouge change le match à partir de sa minute, pas avant
   const rouges = m.evs.filter(e => e.type === 'rouge'), bornes = [t, ...rouges.map(e => e.min).filter(x => x > t), 90].sort((a, b) => a - b);
-  let resteN = 0, resteE = 0;
+  const segs = [];
   for (let i = 0; i < bornes.length - 1; i++){
     let n = 1, e = 1;
     rouges.forEach(r => { if (r.min > bornes[i]) return; n *= r.nous ? C_ROUGE.moins : C_ROUGE.plus; e *= r.nous ? C_ROUGE.plus : C_ROUGE.moins; });
-    const d = (bornes[i + 1] - bornes[i]) / 90; resteN += d * n; resteE += d * e;
+    segs.push({ de:bornes[i], a:bornes[i + 1], n: lam.n * fac.n * n, e: lam.e * fac.e * e });
   }
+  if (!m.jeuN){ m.jeuN = notreJeu(); m.jeuE = jeuAdverse(m.adv, !!m.mer); }   // match commencé avant les occasions
   m.evs = m.evs.filter(e => !(e.type === 'but' && !e.moment && e.min > t));
-  const pris = new Set(m.evs.map(e => e.min));
-  const minute = () => { for (let k = 0; k < 30; k++){ const x = ri(t + 1, 90); if (!pris.has(x)){ pris.add(x); return x; } } return ri(t + 1, 90); };
-  const bn = poisson(lam.n * resteN * fac.n), be = poisson(lam.e * resteE * fac.e);
-  for (let i = 0; i < bn; i++) m.evs.push({ min: minute(), type:'but', nous:true });
-  for (let i = 0; i < be; i++) m.evs.push({ min: minute(), type:'but', nous:false, qui: buteurAdverse(m.adv) || m.adv.nom });
+  poserOccasions(m, segs);
+  m.evs.forEach(e => { if (e.type === 'but' && !e.nous && !e.qui) e.qui = buteurAdverse(m.adv) || m.adv.nom; });
   m.evs.sort((a, b) => a.min - b.min);
   m.evs.forEach(e => {
     if (e.type !== 'but' || !e.nous || e.min <= t) return;
@@ -1933,14 +2070,19 @@ function cChoisirConsigne(id){
   const m = S.match, co = (m.consignes || []).find(c => !c.fait);
   if (!co) return cSuiteMatch();
   const def = CCONSIGNES[co.k];
-  const o = def.opts.find(x => x.id === id && (co.opts || []).includes(id))
-    || def.opts.find(x => x.id === (co.opts || [])[0]) || def.opts[0];
+  const o = cOptConsigne(co, (co.opts || []).includes(id) ? id : (co.opts || [])[0]) || def.opts[0];
   co.fait = true; co.choix = o.id;
   let txt = o.ok;
-  if (o.id !== 'rien'){
+  if (o.q){
+    if (cFaireEntrer(m, co.min, o.q)){
+      txt = `${o.q.e} entre, ${o.q.s} sort.`;
+      m.fac = m.fac || { n:1, e:1 };
+      const g = clamp(o.q.d * .011, -.08, .14); m.fac.n *= 1 - g; m.fac.e *= 1 + g;
+      cRejouerApres(m, co.min);
+    } else txt = "Le quatrième arbitre n'a pas eu ton papier à temps.";
+  } else if (o.id !== 'rien'){
     let faits = [];
     if (o.tact) faits = cFaireTactique(m, co.min, co.paires && co.paires[o.id]);
-    if (o.frais) faits = co.fraisNeuf ? cFaireTactique(m, co.min, co.fraisNeuf, false) : cFaireFrais(m, co.min);
     /* TON BANC DÉCIDE DE CE QUE LA CONSIGNE RAPPORTE : il grossit l'effet voulu et
        amortit le prix. Depuis la tribune, tu passes moins bien. */
     const k = clamp(1 + (cAxe('banc') - 50) * .012, .7, 1.35) * (S.tribune ? cStaffVal('adjoint', [.84, .89, .93, .97, 1], .8) : 1);
@@ -1967,7 +2109,9 @@ function cChoisirConsigne(id){
 
 // sur le papier, sans un chiffre : qui vaut plus, samedi (ou mercredi : les mêmes termes que `cLancerMatch`)
 function cDireFavori(adv, mer){
-  const ecart = cForce(cEcartCompo(mer)) - adv.force + (adv.dom ? 2.4 : -2.4) + (mer ? 1.2 : dynMatch(S.club.nom, adv.nom));
+  const onze = cOnzeCompo(cCompoDe(mer).id, !!mer).onze;
+  const ecart = cForce(cEcartCompo(mer), cFormeOnze(onze), affinite(onze, cStrat().s)) - adv.force + (adv.dom ? 2.4 : -2.4)
+    + (mer ? 1.2 : dynMatch(S.club.nom, adv.nom)) + effetStyles(notreJeu(), jeuAdverse(adv, !!mer));
   return ecart > 4 ? "Sur le papier, vous êtes favoris." : ecart < -4 ? "Sur le papier, ils sont plus forts que vous."
     : "Sur le papier, ça se vaut.";
 }
@@ -2097,8 +2241,18 @@ function cCompterSecheresse(m){
     if (!j || (j.poste !== 'A' && j.poste !== 'M')) return;
     if (x.f && x.f.b) j.sec = 0; else if ((x.min || 90) >= 45) j.sec = (j.sec || 0) + 1; });
 }
+/* UN PENALTY FINIT QUELQUE PART, au coach aussi : sur un but de ce camp, ou manqué. */
+function cReglerPenalty(m){
+  if ((m.moments || []).some(x => x.id === 'penalty' && x.choix != null)) return;
+  m.evs.filter(e => e.type === 'penalty').forEach(p => {
+    const b = m.evs.find(e => e.type === 'but' && !!e.nous === !!p.nous && !e.pen && !e.passe && !e.moment);
+    if (b){ b.pen = true; b.oc = 'penalty'; m.evs.splice(m.evs.indexOf(p), 1); }
+    else { p.type = 'penratee'; p.qui = p.nous ? surLeBanc(m, p.min, 'but') : buteurAdverse(m.adv) || m.adv.nom; }
+  });
+}
 function cFinirMatch(){
   if (S.match.mer) return cFinMercredi(S.match);
+  cReglerPenalty(S.match); finirOccasions(S.match);
   const m = S.match, res = m.bn > m.be ? 'V' : m.bn < m.be ? 'D' : 'N';
   const g0 = { ...S.liens }, l0 = { ...S.lignes };
   m.semaine = S.semaine;
@@ -2187,7 +2341,7 @@ function cFinirMatch(){
     mot('vestiaire', S.lignes[k] > l0[k], `${LIGNE_NOM[k]} : ${minuscule(direLigne(k))}`); });
   gensMatch(m, (up, t) => mot('gens', up, t));
   if (S.tribune) mot('presse', false, "Tu regarderas le prochain match depuis la tribune.");
-  m.detailFin = cDetailForce(m.ecartOnze, m.formeOnze);
+  m.detailFin = cDetailForce(m.ecartOnze, m.formeOnze, m.affin, m.duel);
   S.dernier = m; S.ecran = 'cresultat';
   jrn('match', `${m.adv.dom ? '' : '(ext.) '}${S.club.nom} ${m.bn}-${m.be} ${m.adv.nom}.`);
   sauver(); rendre();
@@ -2200,7 +2354,8 @@ function cFinMercredi(m){
   /* Un nul se décide aux tirs au but une fois sur deux, en prolongation sinon. Tiré
      sur le score final : tiré au coup d'envoi, il ne tombait que 3 fois sur 37 nuls. */
   m.tab = m.bn === m.be && Math.random() < .5;
-  trancherMer(m);
+  trancherMer(m); cReglerPenalty(m);
+  finirOccasions(m);
   const res = m.tab ? (m.tabNous ? 'V' : 'D') : m.bn > m.be ? 'V' : m.bn < m.be ? 'D' : 'N';
   m.res = res;
   /* Le onze se lit AVANT les notes : `notesEquipe()` l'efface du match en finissant
@@ -2244,7 +2399,7 @@ function cApresMatch(){
   vivreEquipe();
   filsSemaine();
   S.equipe.forEach(j => { if (!j.casse) return; delete j.casse; if (dispoDe(j)) j.blesse = ri(1, 3); });
-  cVivreCompo(S.semaine === 'repos'); S.compoSem = null;
+  cVivreCompo(S.semaine === 'repos');
   cParoles().forEach(p => delete p.pause);
   /* Le gamin qui monte progresse tout seul ; les jeunes du chantier progressent plus
      vite quand on travaille avec eux : c'est le chantier qui remplace les individuels. */
@@ -2257,6 +2412,7 @@ function cApresMatch(){
   const coh = chEff(ch.cohesion) * C_COH_SEM;
   if (ch.cohesion >= 8) LIGNES.forEach(k => bougerLigne(k, coh));
   CTRAVAUX.forEach(c => ch[c.id] *= C_CH_OUBLI);
+  cVivreStrat(); S.compoSem = null;
   cExperience();
   LIGNES.forEach(k => S.lignes[k] = clamp(S.lignes[k] * .99
     + (aCPetite('familles') ? .95 : .5) + rnd(-1.8, 1.8)));
@@ -2315,7 +2471,7 @@ function cSuiteSemaine(){
   if (S.journee === J_HIVER && !S.treveFaite) return cOuvrirTreve();
   if (S.journee === J_HIVER && !S.hiverFait && eraHasWinterMercato(S.annee)){
     S.hiverFait = true; return cOuvrirMercato(true); }
-  S.ecran = 'csemaine'; sauver(); rendre();
+  cVersSemaine();
 }
 const J_HIVER = 17;
 /* ========== LA TRÊVE D'HIVER ==========
@@ -2387,7 +2543,7 @@ function cFinirTreve(){
   S.ctreve = null;
   if (!S.hiverFait && eraHasWinterMercato(S.annee)){
     S.hiverFait = true; return cOuvrirMercato(true); }
-  S.ecran = 'csemaine'; sauver(); rendre();
+  cVersSemaine();
 }
 function cPlace(){ return classementTrie().findIndex(x => x.nom === S.club.nom) + 1; }
 const C_SEUIL_PORTE = 28;
@@ -3084,7 +3240,7 @@ function cJugerAmbition(pos, desc, mont){
      à coup sûr). Mesuré sur 197 saisons : deux et plus dans
      33 % des saisons, un dans 30 %, aucun dans 37 % — un arbitrage, enfin. */
   const moy = x => (x.nb || 0) ? (x.sum || 0) / x.nb : 0;
-  const ecl = S.equipe.filter(x => x.age <= 22 && !x.pret && (x.nb || 0) >= 17 && moy(x) >= 6.3);
+  const ecl = S.equipe.filter(x => x.age <= 22 && !x.pret && (x.nb || 0) >= 17 && moy(x) >= 5.9);
   const j = ecl.length;
   const noms = liste(ecl.slice(0, 2).map(x => x.nom));
   return j >= 2 ? { ok:true, t:`${noms} ${j > 2 ? `et ${j - 2} autre${j > 3 ? 's' : ''} ` : ''}ont tenu une saison pleine à ton poste de confiance. C'est ça, ton métier.` }
@@ -3616,7 +3772,7 @@ function cChoisirVie(id){
 function cFinirVie(){
   S.vie.fait = null; S.vie.suite = ''; S.vie.suiteAchat = '';
   if (!S.prepaFaite) return cOuvrirPrepa();
-  S.ecran = 'csemaine'; sauver(); rendre();
+  cVersSemaine();
 }
 function cOuvrirEte(){
   /* L'ordre est celui du mode joueur·euse, et pour la même raison : on note les
@@ -4260,7 +4416,7 @@ function cChoisirPrepa(id){
 }
 function cFinirPrepa(){
   S.prepaFaite = true;
-  S.ecran = 'csemaine'; sauver(); rendre();
+  cVersSemaine();
 }
 
 /* ================== LE MERCATO, CÔTÉ ENTRAÎNEUR·EUSE ==================
@@ -4851,7 +5007,7 @@ function cFormeVente(j){
   if (j.nb) { nb = j.nb; moy = j.sum / j.nb; }
   else if (j.prev && j.prev.nb) { nb = j.prev.nb; moy = j.prev.moy; }
   if (!nb || moy == null) return 1;
-  return 1 + clamp((moy - 6.1) * .3, -.25, .35) * Math.min(1, nb / 12);
+  return 1 + clamp((moy - 5.7) * .3, -.25, .35) * Math.min(1, nb / 12);
 }
 /* Une recrue ne se revend pas plus cher qu'on ne l'a payée dans la même fenêtre. */
 function cPrixVente(j){ const v = cValeurMarche(j); return j.recrue && j.paye != null ? Math.min(v, j.paye) : v; }
@@ -5230,7 +5386,7 @@ function cFermerMercato(){
      première saison, où il n'y a pas d'écran de vie. Jamais à l'hiver : on est au
      milieu d'une saison. */
   if (!(m && m.hiver) && !S.prepaFaite) return cOuvrirPrepa();
-  S.ecran = 'csemaine'; sauver(); rendre();
+  cVersSemaine();
 }
 
 /* ---------------- les mots, jamais les chiffres ---------------- */

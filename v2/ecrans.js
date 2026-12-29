@@ -117,7 +117,7 @@ function rendre(){
     /* Le mode entraîneur·euse a ses écrans, pas ses copies : tout ce qui est
        commun (le classement, l'effectif, le film du match, les notes, le journal)
        est appelé par eux. */
-    csemaine:ecranCSemaine, csamedi:ecranCSamedi, carret:ecranCArret, cmoment:ecranCMoment, cconsigne:ecranCConsigne,
+    hiver:ecranHiver, cstrat:ecranCStrat, csemaine:ecranCSemaine, csamedi:ecranCSamedi, carret:ecranCArret, cmoment:ecranCMoment, cconsigne:ecranCConsigne,
     cresultat:ecranCResultat, cbilan:ecranCBilan, cvire:ecranCVire,
     coffres:ecranCOffres, cmercato:ecranCMercato, cvie:ecranCVie,
     cprepa:ecranCPrepa, ctreve:ecranCTreve, ccarriere:ecranCCarriere, cappel:ecranCAppel }[S.ecran];
@@ -383,11 +383,18 @@ function aideEffectif(){
 function aideNotes(){
   return { t:"D'où vient une note", l:[
     "On part de 5, puis on ajoute ce que le joueur a fait. Touche une note pour lire l'addition. Le calcul est le même pour tout le monde.",
-    "Un but vaut selon ce qu'il change : l'égalisation ou le but de la victoire plus que le cinquième d'un 5-0. Le reste vient du travail du poste, des choix, des erreurs et, en petit, du résultat.",
+    "Un but se partage entre le buteur et le passeur. Il vaut plus quand il change le match, et le passeur en prend davantage quand il n'y avait plus qu'à la pousser.",
+    "Les occasions, les arrêts et les occasions empêchées sont celles du match : c'est elles qui ont fait le score. Un but encaissé a un ou deux responsables.",
     S.mode === 'coach'
-      ? "Le niveau d'un joueur et sa forme décident de ce qu'il réussit. Des jambes vides, c'est moins d'actions."
-      : "Ton entraînement ne touche pas la note, il touche tes actions : le physique gagne les duels et les ballons, la technique fait les passes et les occasions, le poste fait les tirs, les arrêts et les interceptions, le mental fait les appels et évite les erreurs. La forme joue sur ce que tu réussis, la fraîcheur sur le nombre d'actions.",
+      ? "Le niveau d'un joueur et sa forme décident de ce qu'il réussit. Des jambes vides se voient après l'heure de jeu."
+      : "Ton entraînement touche tes actions : le physique gagne les duels, la technique fait les passes, le poste lit le jeu, le mental évite les erreurs et tient quand ça tourne mal. La forme est ta réussite du moment, la fraîcheur ce qu'il te reste après l'heure de jeu.",
+    "Deux équipes qui attaquent, c'est plus d'actions, donc des notes plus écartées.",
     "Un joueur entré en fin de match reste près de 5 : il n'a pas eu le temps. Le coach en tient compte, et la moyenne de la saison pèse les minutes."] };
+}
+function aideStyles(){
+  return { t:"Les styles", l:[
+    ...STYLES_JEU.map(k => `${STYLES_ADV[k].ico} ${maj1(STYLES_ADV[k].nom)} bat ${STYLE_BAT[k].map(x => STYLES_ADV[x].nom).join(' et ')}.`),
+    "Le bon style vaut à peu près l'avantage du terrain. Une équipe bien plus forte gagne quand même le plus souvent, et un style mal maîtrisé ne donne presque rien."] };
 }
 function aidePastilles(){
   return { t:"Les notes du match", l:[
@@ -398,7 +405,8 @@ function aidePastilles(){
 function aideEcran(){
   const e = S && S.ecran;
   if (!e) return null;
-  if (e === 'semaine') return [aideEffectif()];
+  if (e === 'semaine') return [aideStyles(), aideEffectif()];
+  if (e === 'cstrat') return [aideStyles(), { t:"Les qualités des joueurs", l:[...QUALITES_JEU.map(q => `${q.ico} ${maj1(q.nom)} : fait pour ${q.styles.map(x => STYLES_ADV[x].nom).join(' et ')}.`), "Un joueur garde sa qualité toute sa carrière. Plus ton onze en compte qui vont à ton style, plus l'équipe est forte."] }];
   if (e === 'csemaine' || e === 'csamedi') return [
     { t:"Ton onze", l:["Une semaine à deux matchs, tu composes deux fois : mercredi d'abord, puis samedi une fois ce match joué.",
       "Ton choix reste jusqu'à ce que tu le changes. Les noms affichés sont ceux qui joueront, sauf blessure.",
@@ -413,6 +421,7 @@ function aideEcran(){
     { t:"Les chantiers", l:["Un chantier coûte un peu de fatigue et ne rapporte rien samedi.",
       "Tant qu'il est en construction, il ne rend presque rien ; une fois opérationnel, il paie à chaque match, et une séance de temps en temps suffit à le garder.",
       "Sans entretien, il s'oublie un peu chaque semaine."] },
+    aideStyles(),
     aideEffectif()];
   if (e === 'bilan' || e === 'cbilan') return [aideEffectif()];
   if (e === 'moment') return [{ t:"Les faits de match", l:[
@@ -602,6 +611,7 @@ function rapportDetail(){
   };
   const matchDit = () => {
     if (!m) return;
+    if (m.jeuN) l.push(`  styles : nous ${m.jeuN.s} ${Math.round(m.jeuN.m)} · eux ${m.jeuE.s} ${Math.round(m.jeuE.m)} · occasions ${m.nbOcc ? m.nbOcc.n + '-' + m.nbOcc.e : '?'}`);
     l.push(`match : ${m.comp ? m.comp + ' tour ' + m.tour : 'championnat'}`
       + ` · ${m.adv && m.adv.nom ? m.adv.nom : m.adv} · ${m.bn}-${m.be}`
       + `${m.prolong ? ' a.p.' : ''}${m.tab ? ' t.a.b.' : ''}`);
@@ -996,6 +1006,7 @@ function statsJoueurHTML(x, qui){
   if (s.ro) p.push(`\u{1F7E5} ${s.ro}`);
   if (s.min) p.push(`${Math.round(s.min)}\u2032`);
   if (qui) p.push(`<i>${qui}</i>`);
+  if (S.mode === 'coach' && x.poste !== 'G'){ const q = qualiteDe(x.nom); p.push(`<span class="${q.styles.includes(cStrat().s) ? 'up' : ''}">${q.ico} ${q.nom}</span>`); }
   return p.length ? `<span class="f">${p.join(' \u00b7 ')}</span>` : '';
 }
 const virg = v => (Math.round(v * 10) / 10).toFixed(1).replace('.', ',');
@@ -1058,6 +1069,17 @@ function direElanAdv(nom){
     : d > -1.2 ? `Ça coince chez eux : ${serie}.`
     : `Plus rien ne passe chez eux : ${serie}.`;
 }
+/* STYLE CONTRE STYLE, en une ligne, la même dans les deux modes. */
+function duelHTML(adv, mer){
+  const n = notreJeu(), e = jeuAdverse(adv, mer), d = duelStyles(n.s, e.s);
+  return `<p class="sub" style="margin:0 0 6px">${d > 0 ? '🟢' : d < 0 ? '🔴' : '⚪'} ${esc(direDuel(n, e))}</p>`;
+}
+/* Ce que le match a donné comme occasions, sous le score. */
+function occMotHTML(m){
+  if (!m.nbOcc) return '';
+  const a = m.adv.dom ? m.nbOcc.n : m.nbOcc.e, b = m.adv.dom ? m.nbOcc.e : m.nbOcc.n;
+  return `<br><span class="sub">Occasions : ${a} – ${b}</span>`;
+}
 function ficheAdvHTML(adv, extra){
   const t = classementTrie(), i = t.findIndex(e => e.nom === adv.nom);
   const moi = t.findIndex(e => e.nom === S.club.nom);
@@ -1078,7 +1100,7 @@ function ficheAdvHTML(adv, extra){
     <h2>${esc(adv.nom)}</h2>
     <p class="sub" style="margin:-4px 0 8px">${i >= 0 && ent.j ? `${ordinal(i + 1)} · ${ent.pts} pts en ${ent.j} journée${ent.j > 1 ? 's' : ''}` : "La saison n'a pas commencé."}</p>
     ${elan ? `<p class="narr" style="margin:0 0 8px">${esc(elan)}</p>` : ''}
-    ${extra || ''}
+    ${duelHTML(adv, false)}${extra || ''}
     ${forts.length ? `<h3>Leurs hommes forts</h3><p class="sub" style="margin:-2px 0 10px">${forts.map(j => `<b>${esc(j.n)}</b>, ${POSTE_MOT[j.p] || ''}`).join(' · ')}</p>` : ''}
     <div class="rank mini">${bout}</div>
     ${classementHTML()}
@@ -1242,7 +1264,7 @@ function selecHTML(s){
     <div class="bloc"><span class="i">🌍</span><div><h4>Tu n'es pas parti</h4>
       <p class="narr" style="margin:0">${s.absent === 'blessé' ? "Blessé" : "Suspendu"} : la trêve s'est jouée sans toi, et un autre a tenu ta place.${
         s.sorti ? ` <b>La liste suivante est sortie sans toi.</b>` : ''}</p></div></div>`;
-  const ton = s.notes.length ? (s.notes.reduce((a, b) => a + b, 0) / s.notes.length >= 6.5 ? 'gagne' : '') : '';
+  const ton = s.notes.length ? (s.notes.reduce((a, b) => a + b, 0) / s.notes.length >= 6.1 ? 'gagne' : '') : '';
   return `<h3>La sélection</h3>
     <div class="bloc ${ton}"><span class="i">🌍</span><div>
       <h4>${s.matchs.map(x => `${esc(x.adv)} ${x.bn}–${x.be}`).join(' · ')}</h4>
@@ -1270,7 +1292,7 @@ function ecranResultat(){
   const toursM = mer ? (m.mer.c === 'coupe' ? TOURS_COUPE : TOURS_EURO) : null;
   return `<div class="card">
     <div class="step">${mer ? `Mercredi — ${COMP_NOM[m.mer.c]} · ${esc(toursM[m.mer.t])}` : `${ordinal(S.journee + 1)} journée · terminé`}</div>
-    <div class="score"><span class="big">${score}</span><div><b>${esc(gauche)}</b> – ${esc(droite)}<br><span class="sub">${maLigne}</span></div></div>
+    <div class="score"><span class="big">${score}</span><div><b>${esc(gauche)}</b> – ${esc(droite)}<br><span class="sub">${maLigne}</span>${occMotHTML(m)}</div></div>
     ${mer ? merBlocHTML(m) : annexeHTML(m.annexe) + selecHTML(m.selec)}
     ${!mer && (m.arret || m.seance) ? `<h3>Ta semaine</h3>
       ${m.arret ? `<p class="narr" style="margin-bottom:6px"><b>${esc(m.arret.titre)}</b> \u2014 tu as choisi : \u00ab ${esc(m.arret.choix)} \u00bb.${
@@ -1759,6 +1781,29 @@ function boutiqueHTML(){
    Le temps où l'on souffle au milieu de la saison. Il n'existait pas : trente-quatre
    journées d'affilée et un seul bilan en juin. On y lit la demi-saison, la boutique
    ouvre, et on décide de quinze jours. */
+/* ---------------- un club appelle en janvier ---------------- */
+function ecranHiver(){
+  const o = S.hiver, t = classementTrie(), pl = n => rangOrd(t.findIndex(e => e.nom === n) + 1);
+  const r = S.salaire ? o.salaire / S.salaire : 1;
+  return `<div class="card">
+    <div class="step">Mercato d'hiver · ${S.journee}ᵉ journée sur ${JOURNEES}</div>
+    <div class="big-ico">📞</div>
+    <h2>${esc(o.nom)}</h2>
+    <p class="narr">${esc(o.texte)}</p>
+    <div class="sit">
+      ${celSit('🪜', "Leur place", `${pl(o.nom)} du championnat. ${S.club.nom} est ${pl(S.club.nom)}.`, 'hp', null)}
+      ${celSit('🎽', "Ta place là-bas", o.place, 'ht', null)}
+      ${celSit('💰', "Le contrat", `${sous(o.salaire)} par an sur ${o.ans} ans et demi${r >= 1.06 ? ', une hausse' : r <= .94 ? ', une baisse' : ', à peu près pareil'}.`, 'hs', null)}
+      ${celSit('🎯', "Leur style", `${STYLES_ADV[o.style].ico} ${maj1(STYLES_ADV[o.style].nom)}.`, 'hj', null)}
+    </div>
+    ${optHTML('✍️', `Signer à ${o.nom}`, "Tu fais ta valise ce soir, et tu joues samedi.",
+      [{ c:'foot', t:"🚪 un nouveau départ, tout de suite" }, { c:'risk', t:"🤝 tout est à refaire : le coach, le vestiaire, le stade" }, { c:'risk', t:"🏡 les tiens restent derrière" }], 'signerHiver()')}
+    ${optHTML('🗣️', "Aller le dire au coach", "Tu restes. Mais il saura que tu aurais pu partir.",
+      [{ c:'foot', t:"🎽 il te fera plus jouer, s'il tient à toi" }, { c:'risk', t:"🏟️ le club n'aime pas le chantage" }], "refuserHiver('dire')")}
+    ${optHTML('🤐', "Dire non, et n'en parler à personne", "Ça finira par se savoir. Ça finit toujours par se savoir.",
+      [{ c:'foot', t:"🏟️ le club s'en souviendra" }, { c:'risk', t:"📞 ton agent, un peu moins" }], "refuserHiver('taire')")}
+  </div>${liensJournal()}`;
+}
 function ecranTreve(){
   const t = S.treve || {};
   const fait = !!t.fait;
