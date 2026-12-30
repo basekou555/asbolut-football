@@ -492,7 +492,8 @@ function aideEcran(){
     "Ce sont les chiffres d'avant le marché d'été, qui peut les déplacer un peu. « Environ » : un club étranger que tu ne connais pas encore."] }];
   if (e === 'treve' || e === 'vie') return [{ t:"La boutique", l:["Elle ouvre à la trêve d'hiver et en juin. La moitié de ton salaire tombe à la trêve, l'autre en juin.",
     "Pour six mois : dix-sept journées, quel que soit le moment où tu l'achètes.",
-    "Tes gens : tu les paies à l'arrivée, puis chaque année. ★ : tu peux passer à quelqu'un de meilleur.",
+    "Tes gens : tu les paies à l'arrivée, puis chaque année. De ★ à ★★★★★ : touche quelqu'un pour voir le cran suivant et son prix.",
+    "Tu peux aussi le faire pendant la saison, dans « Situation », case Ton staff. Si l'argent manque en juin, ils perdent des étoiles avant de partir.",
     "Ce qui restera après : tu ne le paies qu'une fois, et ça compte à la fin de ta carrière."] }, aideGens()];
   if (e === 'cprepa') return [{ t:"Ton staff", l:[
     "Il est payé par le club, sur une enveloppe qui suit tes résultats, comme la masse salariale.",
@@ -817,7 +818,7 @@ function celSit(ico, nom, txt, cle, pq, o = {}){
   if (SIT_COLLECT) SIT_COLLECT.push({ ico, nom, txt, cle });
   const v = o.v == null ? null : clamp(o.v, 0, 100), ton = o.ton || (v == null ? '' : v >= 55 ? 'ok' : v >= 35 ? 'moy' : 'mal');
   return `<button class="ce" aria-expanded="false" onclick="direPuce(this)"><span class="k">${ico} ${esc(nom === "Les tiens" ? nom : maj1(nom.replace(/^(Le |La |L'|Les )/, "")))}<!--fl:${esc(nom)}--></span>${
-    v == null ? `<b class="${ton}">${o.mot || ''}</b>` : jaugeHTML(v, ton)}<template>${detailHTML({ ico, nom, t: txt, pq, html: o.html, lis: o.lis, avant: o.avant })}</template></button>`;
+    v == null ? `<b class="${ton}">${o.mot || ''}</b>` : jaugeHTML(v, ton)}<template>${detailHTML({ ico, nom, t: o.nu ? '' : txt, pq, html: o.html, lis: o.lis, avant: o.avant })}</template></button>`;
 }
 /* Une section de « Situation » : des cases qui se lisent d'un coup d'œil, et la phrase dessous
    quand on touche. Le propriétaire, 30/12/2026 : « un des trucs que j'ai bien aimé, c'est le
@@ -942,11 +943,11 @@ function situation(){
   const hors = celSit('\u{1F4B0}', "Ton compte", `${sous(S.argent || 0)} de côté. `
       + (S.priseEnCharge && S.priseEnCharge === S.club.nom && ach.length ? `Ton club paie ton staff.`
         : S.vie && S.vie.entretien ? `Ton staff coûte ${sous(S.vie.entretien)} par an.`
-        : `La boutique ouvre à la trêve d'hiver et en juin.`), false, null, { mot:esc(sous(S.argent || 0)) })
-    + (ach.length ? celSit('\u{1F6CE}\ufe0f', "Ton staff", ach.map(id => {
+        : `Tu peux engager quelqu'un quand tu veux, dans « Ton staff ».`), false, null, { mot:esc(sous(S.argent || 0)) })
+    + celSit('\u{1F6CE}\ufe0f', "Ton staff", ach.map(id => {
         const c = BOUTIQUE.find(x => x.id === id); return c ? `${c.ico} ${pers(id).nom}${pers(id).absent ? ' (absent)' : pers(id).lien < G_SUIT ? ' (regarde ailleurs)' : ''} — ${quoiStaff(c)}` : ''; })
-        .filter(Boolean).join(' · '), true, null, { mot:`${ach.length} personne${ach.length > 1 ? 's' : ''}`,
-          lis: ach.map(id => { const c = BOUTIQUE.find(x => x.id === id); return c && ligneGens(id, maj1(quoiStaff(c)), nivStaff(id), c.ico); }).filter(Boolean) }) : '')
+        .filter(Boolean).join(' · '), true, null, { mot: ach.length ? `${ach.length} personne${ach.length > 1 ? 's' : ''}` : 'personne',
+          html: `<p class="l2">${esc(`${sous(S.argent || 0)} de côté. Touche quelqu'un pour voir le cran suivant.`)}</p>${staffJoueurHTML()}`, nu:true })
     + (pet.length ? celSit('\u{1F5D3}\ufe0f', "Pour six mois", pet.map(id => {
         const c = PETITES.find(x => x.id === id); return c ? `${c.ico} ${c.nom.toLowerCase()} — ${c.quoi}` : ''; })
         .filter(Boolean).join(' · '), true, null, { mot:`${pet.length} en cours`,
@@ -1765,21 +1766,48 @@ function rayonHTML(titre, l){
   const n = l.filter(x => x.ok).length, p = l.filter(x => x.pris).length;
   return `<details class="fold"><summary>${esc(titre)} <i>${[p ? `${p} à toi` : '', n ? `${n} à ta portée` : 'rien à ta portée'].filter(Boolean).join(' · ')}</i></summary>${l.map(x => x.html).join('')}</details>`;
 }
+/* TON STAFF, ET LE CRAN D'APRÈS (le propriétaire, 30/12/2026 : « je ne peux pas améliorer mon
+   staff en mode joueur »). Une rangée par métier, la même dans la boutique et dans « Situation »,
+   toute l'année : qui c'est, ce qu'il change, ses étoiles, et le prix du cran suivant. On touche
+   la rangée pour voir ce que ça donnerait ; rien ne se paie du premier coup. */
+function staffJoueurHTML(){
+  const paye = clubPaieStaff();
+  const rang = c => {
+    const n = nivStaff(c.id), x = niveauDe(c, n + 1), p = n ? pers(c.id) : null, ok = x && x.prix <= (S.argent || 0);
+    const mal = p && (p.absent || p.lien < G_SUIT);
+    return `<button class="li${mal ? ' mal' : ''}${n ? '' : ' vide'}" data-staff="${c.id}" aria-expanded="false" onclick="direStaffPlus(this)"><span class="i">${c.ico}</span><span>${
+      p ? `<b>${esc(p.nom)}</b> <u>${esc(gMeta(c.id).m)}</u><small>${esc(p.absent ? "absent en ce moment" : maj1(quoiStaff(c)) + (p.lien < G_SUIT ? ", mais il regarde ailleurs" : ''))}</small>`
+        : `<b>${esc(maj1(gMeta(c.id).m))}</b><small>Personne pour l'instant</small>`}</span><em>${n ? '★'.repeat(n) + '☆'.repeat(c.niv.length - n) : '☆'.repeat(c.niv.length)}<span class="cran${ok ? ' ok' : ''}">${
+      x ? `${n ? '⬆️' : '＋'} ${esc(sous(x.prix))}` : 'au maximum'}</span></em></button><div class="plus" hidden>${
+      x ? articleHTML({ ico: n ? '⬆️' : c.ico, nom:x.nom, dit:[{ c:'foot', t:`✨ ${x.quoi}` },
+        paye ? { c:'foot', t:"🏟️ ton club paie l'année" } : { c:'risk', t:`💰 ${sous(x.prix * ENTRETIEN)} de plus chaque année` }] }, x.prix, false, `monterStaffBoutique('${c.id}')`)
+        : `<p class="sub">Il n'y a pas mieux.</p>`}</div>`;
+  };
+  const a = BOUTIQUE.filter(c => nivStaff(c.id)), b = BOUTIQUE.filter(c => !nivStaff(c.id));
+  return `<div class="lis stf">${a.concat(b).map(rang).join('')}</div>`;
+}
+function direStaffPlus(b){
+  const o = b.getAttribute('aria-expanded') === 'true';
+  [...b.parentElement.children].forEach(x => { if (x.dataset.staff) x.setAttribute('aria-expanded', 'false'); else x.hidden = true; });
+  b.setAttribute('aria-expanded', String(!o)); b.nextElementSibling.hidden = o;
+}
+/* Après un achat, on reste où l'on était : la case rouverte, la même rangée au même endroit. */
+function apresAchatStaff(id, t){
+  const q = () => [...document.querySelectorAll(`[data-staff="${id}"]`)].find(x => x.offsetParent), b0 = q(), haut = b0 ? b0.getBoundingClientRect().top : null;
+  rendreSurPlace();
+  if (!q()){ const c = [...document.querySelectorAll('.ce')].find(x => (x.querySelector('template') || {}).innerHTML && x.querySelector('template').innerHTML.includes('data-staff=')); if (c) direPuce(c); }
+  const b1 = q(); if (!b1) return;
+  if (haut != null) window.scrollTo(0, window.scrollY + b1.getBoundingClientRect().top - haut);
+  b1.insertAdjacentHTML('afterend', `<p class="sub fait">✅ ${esc(t)}</p>`);
+}
 function boutiqueHTML(){
   const ch = (S.vie && S.vie.chantiers) || [];
   const art = (c, q, prise, onclick, suffixe) => ({ html: articleHTML(c, q, prise, onclick, suffixe), pris: prise, ok: !prise && q <= (S.argent || 0) });
   return `<h3>La boutique</h3>
     ${rayonHTML("Pour six mois", PETITES.map(c => art(c, coutPetite(c), aPetite(c.id), `acheterPetite('${c.id}')`,
       aPetite(c.id) ? `${c.quoi} — ${motReste(c.id)}` : null)))}
-    ${rayonHTML("Tes gens, payés chaque année", BOUTIQUE.map(c => {
-      /* Un métier à niveaux qu'on a déjà : ce qu'on a, puis le cran suivant. */
-      const n = nivStaff(c.id), x = c.niv ? niveauDe(c, n + 1) : null;
-      if (!n) return art(c, coutAchat(c), false, `acheter('${c.id}')`);
-      const tenu = `<div class="mvts"><div class="in"><span class="i">${esc(c.ico)}</span>
-        <span><b>${esc(pers(c.id).nom)}</b> ${c.niv ? `${'★'.repeat(n)}${'☆'.repeat(c.niv.length - n)}` : ''} <i>${esc(gFiche(c.id))}</i><br><i>${esc(quoiStaff(c))}</i></span></div></div>`;
-      return { pris:true, ok: !!x && x.prix <= (S.argent || 0), html: tenu + (x ? articleHTML({ ico:'⬆️', nom:x.nom,
-        dit:[{c:'foot',t:`✨ ${x.quoi}`},{c:'risk',t:"💰 un entretien plus lourd"}] }, x.prix, false, `monterStaffBoutique('${c.id}')`) : '') };
-    }))}
+    ${rayonHTML("Tes gens, payés chaque année", BOUTIQUE.map((c, i) => { const x = niveauDe(c, nivStaff(c.id) + 1);
+      return { pris: nivStaff(c.id) > 0, ok: !!x && x.prix <= (S.argent || 0), html: i ? '' : staffJoueurHTML() }; }))}
     ${rayonHTML("Ce qui restera après", CHANTIERS.map(c => { const d = ch.find(x => x.id === c.id);
       return art(c, coutChantier(c), !!d, `choisirVie('${c.id}')`,
         d ? `depuis ${d.annee}${d.coule ? ' — a coulé' : ''}` : null); }))}`;

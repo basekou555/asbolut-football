@@ -550,3 +550,11 @@ details.lg{ display:block; padding:0; } .lg summary{ padding:9px 12px; cursor:po
 .det .bul{ margin:6px 0 0; } .det .l1 + .lis{ margin-top:8px; padding-top:8px; border-top:1px solid color-mix(in srgb,var(--line) 75%,transparent); }
 .det .cons{ font-size:12.5px; line-height:1.4; color:var(--muted); margin-top:8px; padding-top:7px; border-top:1px solid color-mix(in srgb,var(--line) 75%,transparent); }
 .dit.mal{ box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--red) 45%,transparent); } .dit .pills{ margin-top:4px; }
+/* Ton staff : la rangée se touche, le cran suivant s'ouvre dessous. */
+.stf .li{ width:100%; background:none; border:0; text-align:left; font:inherit; color:inherit; cursor:pointer; padding:8px 0; }
+.stf .li:not(:first-child){ border-top:1px solid color-mix(in srgb,var(--line) 75%,transparent); }
+.stf .li.vide b{ color:var(--muted); } .stf .li.vide em{ color:var(--muted); }
+.stf .li em{ display:grid; justify-items:end; gap:4px; }
+.stf .cran{ font-size:11.5px; color:var(--muted); padding:1px 7px; border-radius:7px; box-shadow:inset 0 0 0 1px var(--line); }
+.stf .cran.ok{ color:var(--cream); background:color-mix(in srgb,var(--sage) 24%,transparent); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sage) 55%,transparent); }
+.stf .plus{ padding-bottom:8px; } .stf .plus .opt{ margin:0; } .stf .fait{ margin:0 0 8px; color:var(--cream); }

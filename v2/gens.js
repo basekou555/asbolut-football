@@ -169,17 +169,12 @@ function gensAppliquer(g){
   }
   if (g.garde){ const a = (S.gensAnciens || []).find(x => x.nom === g.garde); if (a) a.clos = true; }
   if (g.montee && gNiv(g.montee.id)){
-    const c = BOUTIQUE.find(x => x.id === g.montee.id), x = niveauDe(c, gNiv(c.id) + 1);
-    if (x && x.prix <= S.argent){
-      S.argent = Math.round((S.argent - x.prix) * 1000) / 1000;
-      S.vie.montee = { ...(S.vie.montee || {}), [c.id]: gNiv(c.id) + 1 };
-      jrn('vie', `${pers(c.id).nom} s'entoure : ${minuscule(x.nom)}, ${sous(x.prix)}.`);
-      suite = `${sous(x.prix)}. ${pers(c.id).prenom} sera prêt à la prochaine coupure.`;
-    }
+    const t = monterStaff(g.montee.id);
+    if (t) suite = `${t} ${pers(g.montee.id).prenom} s'en souviendra.`;
   }
   if (g.prendre && gNiv(g.prendre)){
     const c = BOUTIQUE.find(x => x.id === g.prendre), p = pers(c.id);
-    const t = monterStaff(c.id);
+    const n = gNiv(c.id), t = monterStaff(c.id, n + 2) || monterStaff(c.id);
     if (t){ gArchiver(c.id, false, "remplacé"); S.gens[c.id] = gNouveau(50); gAutres(c.id, -8);
       suite = `${t} ${S.gens[c.id].nom} commence lundi. ${p.prenom} a vidé son bureau dimanche soir.`; }
   }

@@ -5563,6 +5563,21 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
 - **« RIVALITÉ », PLUS « DERBY »** (même jour : « j'ai un match Barça-Real et t'as mis derby… toutes les rivalités ne sont pas des
   derbys »). Le mot « derby » n'est plus affiché nulle part ; `derby` reste le nom interne des grandes rivalités, celles qui comptent double.
 
+- **LE STAFF DU JOUEUR·EUSE MONTE JUSQU'À CINQ ÉTOILES, ET ÇA SE FAIT DEPUIS « SITUATION »** (le propriétaire,
+  30/12/2026 : « je ne peux pas améliorer mon staff en mode joueur »). Vérifié sur sa sauvegarde : quatre métiers étaient déjà
+  à leur maximum (trois étoiles), trois n'avaient aucun niveau, 18 M€ dormaient, et rien ne le disait.
+  - **Les sept métiers ont cinq crans** (`BOUTIQUE[].niv`, effets dans `STAFF_FX`, lus par `fxStaff()`). Les anciens effets n'ont
+    pas bougé ; les crans 4 et 5 sont chers (4 à 10, plus 12 % par an) et aident un peu plus.
+  - **`staffJoueurHTML()`** : une rangée par métier, la même dans la boutique et dans « Situation » (case Ton staff, toute l'année),
+    avec ses étoiles et le prix du cran suivant, ou « au maximum ». Un premier toucher montre, un deuxième paie ; l'écran reste en place.
+  - **Quand l'argent manque en juin**, le plus cher perd un cran, et ainsi de suite ; quelqu'un ne s'en va que quand tout le monde est
+    au premier. `majEntretien()` recompte le coût par an à chaque achat.
+  - **L'arrêt « mieux que lui »** (`staffUp`) propose maintenant quelqu'un de **deux** crans au-dessus, et l'autre perd sa place ; l'aider à
+    grandir lui en donne un, tout de suite. `S.vie.montee` ne sert plus qu'aux anciennes sauvegardes.
+  - **Mesuré**, 50 carrières de dix ans par ligne, staff imposé : sans personne 20 % des semaines à l'infirmerie, trois étoiles partout 10 %,
+    cinq **8 %** ; matchs par saison 31 / 36 / 37 ; notes 7,0 partout ; titres par saison 0,62 / 0,61 / 0,66 (± 0,03) : pas de carrière trop
+    facile. En achetant tout ce qu'on peut, on tient 24 étoiles sur 35 au bout de dix ans. Aucune migration.
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.
