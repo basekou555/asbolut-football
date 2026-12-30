@@ -187,7 +187,7 @@ function ecranCSemaine(){
   const pips = c => c >= 6 ? 3 : c >= 4 ? 2 : 1;
   const sam = cOnzeCompo(cCompoDe(merc).id, merc);
   const prep = st.rep.map((r, k) => tuileHTML({ nom:r.l, coin:cQuiConseille('prep' + k), ton: r.pari ? 'risk' : '',
-    bas: r.pari ? `🎲 <i class="up">${p.ex ? '▲▲' : '▲▲▲'}</i> ou <i class="dn">▼</i>` : `🛡️ sûr <i class="up">${p.ex ? '▲' : '▲▲'}</i>`, pips:3, onclick:`cChoisirSemaine('prep${k}')` })).join('');
+    bas: r.pari ? `🎲 <i class="up">${p.ex ? 'bonus' : 'gros bonus'}</i> ou <i class="dn">malus</i>` : `🛡️ <i class="up">${p.ex ? 'petit bonus' : 'bonus'} assuré</i>`, pips:3, onclick:`cChoisirSemaine('prep${k}')` })).join('');
   const carteCh = (c, i, t) => {
     const l = ch[c.id] || 0, seul = t.length % 2 && i === t.length - 1 ? c : null, vide = c.id === 'jeune' && !jeunes.length, d = chantierDit(l, c.id);
     return tuileHTML({ large: c === seul, nom: c.id === 'style' ? maj1(STYLES_ADV[cStrat().s].nom) : c.id === 'jeune' && jeunes.length ? `Installer ${jeunes.length > 2 ? `${jeunes[0].nom} et ${jeunes.length - 1} autres` : etListe(jeunes.map(j => j.nom))}` : c.nom,

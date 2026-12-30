@@ -1,8 +1,8 @@
 /* CE QUE DIT TON STAFF (le propriétaire, 29/12/2026 : « la limite entre l'analyste, l'adjoint
    et le préparateur, elle est un peu floue… que ce que chacun conseille, ce soit pas la même
    chose »). Quatre regards, un seul conseil chacun par semaine :
-     🎥 l'analyste regarde l'adversaire : ce qui sera le plus efficace contre eux ;
-     🧢 l'adjoint regarde ton équipe : le onze, et ce qui la fera le plus progresser ;
+     🎥 l'analyste regarde l'adversaire de samedi : la préparation qui le gênera le plus, jamais un chantier ;
+     🧢 l'adjoint regarde ton équipe : le onze, et le chantier qui la fera le plus progresser ;
      💪 le préparateur regarde les jambes : ce qui fatigue le moins ;
      🩹 le kiné regarde les corps : qui va casser. Il ne parle pas de football.
    Quand ils sont d'accord, ça se voit d'un coup d'œil ; sinon, c'est ton instinct. Un bon voit
@@ -91,20 +91,12 @@ function cRaisonChantier(id){
   return j ? `${j.nom} cherche sa place.` : '';
 }
 /* ---------------- l'analyste : l'adversaire ---------------- */
-/* Samedi, si une préparation peut le faire basculer ; sinon, ce qui gênera ceux qui arrivent. */
+/* SAMEDI, ET RIEN D'AUTRE (le propriétaire, 30/12/2026 : « l'analyste, son rôle c'était de se
+   concentrer que sur le match suivant… les chantiers, je pensais que c'était pour l'adjoint et
+   pour le préparateur »). Il dit laquelle des deux préparations les gênera le plus. */
 function cConseilAnalyste(){
-  const p = cPrepSem(), adv = adversaire(S.journee), r = STYLES_ADV[p.style].rep[p.hint], v = C_PREP[r.pari ? 'pari' : 'sur'], q = cJusteStaff();
-  const e = cJugerOnze(cCompoDe().id, false).ecart;
-  const prep = espResultat(e + (q * v.bon + (1 - q) * v.faux) * (p.ex ? C_PREP_EX : 1)) - espResultat(e);
-  const pente = k => { const a = adversaire(S.journee + k), x = S.club.force - a.force + (a.dom ? 2.4 : -2.4); return espResultat(x + 1) - espResultat(x); };
-  const n = Math.min(4, JOURNEES - S.journee), moy = Array.from({ length:n }, (_, k) => pente(k)).reduce((a, b) => a + b, 0) / Math.max(1, n);
-  const ch = cChConseillables().filter(id => id === 'style' || id === 'arretes').map(id => ({ id, v: cGainChantier(id, 4) * moy })).sort((a, b) => b.v - a.v)[0];
-  if (!ch || ch.v <= prep) return { id:'prep' + p.hint, mot: r.staff.split('.')[0].trim() + '.' };
-  const l = Array.from({ length:n }, (_, k) => styleDe(cStyleClub(adversaire(S.journee + k).nom).adn));
-  const bloc = l.filter(x => x === 'bloc').length, b = cBilanStyle(cStrat().s, Array.from({ length:n }, (_, k) => adversaire(S.journee + k)));
-  return { id:'ch:' + ch.id, mot: ch.id === 'arretes'
-    ? (bloc ? `${enLettres(bloc)} des prochains ${bloc > 1 ? 'ferment' : 'ferme'} tout derrière.` : "Les prochains sont à notre portée.")
-    : b.bat ? `${enLettres(b.bat)} des prochains ${b.bat > 1 ? "n'aiment" : "n'aime"} pas notre jeu.` : "Il nous le faut contre ceux qui arrivent." };
+  const p = cPrepSem();
+  return { id:'prep' + p.hint, mot: STYLES_ADV[p.style].rep[p.hint].staff.split('.')[0].trim() + '.' };
 }
 /* Quatre fois par saison, le style qui gêne le plus ceux qui arrivent. Il ne regarde ni tes
    joueurs ni ce que ça coûte : ça, c'est à toi. */
@@ -154,7 +146,7 @@ function cAvisMatch(m, co){
 /* ---------------- la semaine, une fois pour toutes ---------------- */
 function cConseil(){
   const apres = S.ecran === 'csamedi', info = matchAnnexe(S.journee), mer = !!info && !apres;
-  const cle = `${S.annee}/${S.journee}/${S.club.nom}/${apres ? 'sam' : 'sem'}/5`;
+  const cle = `${S.annee}/${S.journee}/${S.club.nom}/${apres ? 'sam' : 'sem'}/6`;
   if (S.conseil && S.conseil.cle === cle) return S.conseil;
   const c = { cle }, n = nivActif('adjoint');
   if (n){
@@ -182,6 +174,8 @@ function cQuiConseille(id){
 function cNomChoix(id){
   if (id === 'repos') return "Récupérer";
   if (/^prep/.test(id)) return STYLES_ADV[cPrepSem().style].rep[+id.slice(4)].l;
+  // le même nom que sur la tuile : le style s'y appelle par son nom
+  if (id === 'ch:style') return maj1(STYLES_ADV[cStrat().s].nom);
   const c = CTRAVAUX.find(x => 'ch:' + x.id === id); return c ? c.nom : '';
 }
 /* Une ligne par personne : ce qu'il ferait, et pourquoi en quelques mots s'il sait le dire. */

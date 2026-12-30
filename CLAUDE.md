@@ -5646,6 +5646,17 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     41 → 20, et le niveau revient vers 55 en vingt journées avec une séance sur quatre. Recruter reste payant (1,55 point par match à quatre
     recrues, 1,39 sans, petits échantillons de huit parcours). 0 erreur, 0 texte cassé, sauvegardes reprises. Aucune migration.
 
+- **L'ANALYSTE NE PARLE QUE DE SAMEDI, ET LES FLÈCHES SONT DEVENUES DES MOTS** (le propriétaire, 30/12/2026 :
+  « l'analyste, son rôle c'était de se concentrer que sur le match suivant… les chantiers, je pensais que c'était pour
+  l'adjoint et pour le préparateur » ; « pourquoi il y a des flèches vertes et qu'est-ce qu'elles signifient ? »).
+  Mode entraîneur·euse.
+  - `cConseilAnalyste()` conseillait un chantier (le style ou les coups de pied arrêtés) quand il le jugeait plus rentable :
+    **18 %** des semaines. Il choisit maintenant toujours une des deux préparations de samedi ; les chantiers sont à l'adjoint
+    et au préparateur. Il donne encore son avis sur le style, quatre fois par saison.
+  - ▲▲ et ▲▲▲ ou ▼ sur les préparations : « 🛡️ bonus assuré », « 🎲 gros bonus ou malus ». Contre ton ancien adjoint, « petit
+    bonus » et « bonus ou malus ». Le nom du style est le même dans l'avis et sur la tuile (« L'attaque placée »).
+  - Mesuré, 600 saisons de chaque côté en suivant le staff : 1,03 point par match contre 1,05 (± 0,02), une égalité. Aucune migration.
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.
