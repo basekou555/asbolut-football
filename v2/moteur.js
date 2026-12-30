@@ -2163,6 +2163,7 @@ function appliquer(o){
   if (o.debut) suite = debutAppliquer(o.debut) || suite;
   if (o.enjeu) suite = enjeuAppliquer(o.enjeu) || suite;
   if (o.fil) suite = filAppliquer(o.fil) || suite;
+  if (o.terrain) suite = terrainAppliquer(o.terrain, S.arret && S.arret.sujet) || suite;
   if (o.staffUp && S.arret && S.arret.sujet)
     suite = monterStaff(S.arret.sujet) || `Le temps de te décider, il avait dit oui à quelqu'un d'autre.`;
   if (o.coach50){ S.liens.coach = 50; }

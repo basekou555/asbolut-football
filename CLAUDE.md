@@ -5475,6 +5475,28 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   des réglages permanents (« prendre les quatre points et regarder comment on peut s'en inspirer pour créer des arrêts ») : la
   liste lui est proposée, rien n'est codé.
 
+- **NEUF ARRÊTS VENUS DE FOOTBALL MANAGER** (le propriétaire, 29 et 30/12/2026 : « regarder comment nous on
+  peut s'inspirer de ce qu'ils font pour créer des arrêts plutôt », puis « je m'attendais à plus de trucs
+  inspirés de Football Manager. Mais ceux que tu as proposés, ils sont bien. On en cherchera d'autres plus
+  tard »). Tout est dans **`v2/terrain.js`**, commun aux deux modes. Deux règles : chaque situation part d'un
+  vrai fait de la partie, et celui qui paie est nommé avant le clic.
+  - **Coach, en match** : `lateral` (un défenseur débordé, après trois occasions contre vous ; rester bas, le
+    sortir, envoyer un milieu l'aider, lui faire confiance) et `fort` (leur homme fort, trois points au-dessus
+    de ton club : un homme sur lui, tout le monde, ou garder le ballon). Deux fois par saison au plus. Elles
+    changent la suite du match par `fac`, pas le score directement.
+  - **Coach, dans la semaine**, une fois par saison au plus : `compte` (l'analyste a compté les buts encaissés par
+    quart d'heure, `S.tranches` ; ce qu'on décide dure six matchs et n'agit que sur ce quart d'heure, `S.fuite`),
+    `plaque` (plus d'un quart des buts sont de lui ou viennent de lui), `courir` (il marque et ne défend pas, deux
+    coéquipiers nommés se plaignent), `influence` (un ancien qui rumine et le gamin qui l'imite).
+  - **Joueur·euse** : `coule` (ton défenseur est débordé : redescendre ou rester devant), `colle` (on te colle un
+    homme : l'emmener loin, ou demander le ballon), `soiree` (l'ancien t'invite à sortir, avant 23 ans, deux fois
+    dans une carrière).
+  - **Mesuré** : fréquence par saison, `lateral` 1,6 · `fort` 1,8 · `influence` 0,75 · `courir` 0,5 · `compte` 0,4 ·
+    `plaque` 0,2 ; joueur·euse `coule` 1,4 · `colle` 1,2 · `soiree` 0,5. « Changer plus tôt » : premier au dernier
+    changement avancés de huit minutes, buts encaissés après la 75ᵉ 0,33 → 0,21 par match. Points par match du
+    coach 0,96 contre 0,98 pour la version en ligne (68 parcours de deux saisons de chaque côté, ± 0,04) : égalité.
+    Score = film, 0 but hors du terrain, 0 texte cassé, sauvegardes reprises. Aucune migration.
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.

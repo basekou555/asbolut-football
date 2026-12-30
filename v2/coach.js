@@ -1561,7 +1561,7 @@ function cLancerMatch(info){
        pas ici — les consignes et les situations réécrivent le score en route. */
   }
 
-  poserOccasions(m, [{ de:0, a:90, n:lamN, e:lamE }]);
+  poserOccasions(m, info ? [{ de:0, a:90, n:lamN, e:lamE }] : segsFuite(lamN, lamE));
   let evs = m.evs;
   const mins = shuffle([...Array(90).keys()].map(i => i + 1).filter(x => !evs.some(e => e.min === x)));
   if (Math.random() < .14) evs.push({ min: mins.pop(), type:'penalty', nous: Math.random() < .5 });
@@ -1573,6 +1573,7 @@ function cLancerMatch(info){
 
   const chg = planChangements(m, eq.onze, eq.banc);
   m.chg = chg;
+  if (!info) avancerChangements(m);   // « changer plus tôt » (terrain.js)
   // un expulsé ne finit pas le match : c'est ce qui rend le nombre de sortants impair
   const finissent = new Set((m.onze || []).filter(x => !chg.some(c => c.sortant === x)));
   m.expulses = [];
@@ -1675,7 +1676,7 @@ function cCx(m, min){
   const soif = champ.filter(x => x.ref && x.ref.sec >= (x.poste === 'A' ? 5 : 9) && (x.poste === 'A' || x.poste === 'M')
     && (!tireur || x.nom !== tireur.nom) && !evs.some(y => y.type === 'but' && y.nous && y.qui === x.nom && y.min < min))
     .sort((a, b) => (b.poste === 'A' ? 1 : 0) - (a.poste === 'A' ? 1 : 0) || b.ref.sec - a.ref.sec)[0];
-  return { min, nous:n, eux:e, ...dix, soifNom: soif ? soif.nom : '', soifN: soif ? soif.ref.sec : 0, dom: m.adv.dom, journee: S.journee, advNom,
+  return { min, nous:n, eux:e, ...dix, ...cxTerrain(m, min, sur), soifNom: soif ? soif.nom : '', soifN: soif ? soif.ref.sec : 0, dom: m.adv.dom, journee: S.journee, advNom,
     meilleurNom: meilleur ? meilleur.nom : '', sortMeilleur: !!(meilleur && cPaireDe(m, min, meilleur.nom)),
     faibleNom: faible ? faible.nom : '', sortFaible: !!(faible && cPaireDe(m, min, faible.nom)),
     gardienNom: gardien ? gardien.nom : '', sortGardien: !!(gardien && cPaireDe(m, min, gardien.nom)),
@@ -2050,11 +2051,12 @@ const C_ROUGE = { moins:.68, plus:1.42 };   // ce qu'on marque et ce qu'on encai
 function cRejouerApres(m, t){
   const lam = m.lam || { n:1.35, e:1.35 }, fac = m.fac || { n:1, e:1 };
   // chaque rouge change le match à partir de sa minute, pas avant
-  const rouges = m.evs.filter(e => e.type === 'rouge'), bornes = [t, ...rouges.map(e => e.min).filter(x => x > t), 90].sort((a, b) => a - b);
+  const rouges = m.evs.filter(e => e.type === 'rouge'), bornes = [t, ...rouges.map(e => e.min), ...(m.mer ? [] : bornesFuite())].filter(x => x >= t && x < 90).concat(90).filter((x, i, l) => l.indexOf(x) === i).sort((a, b) => a - b);
   const segs = [];
   for (let i = 0; i < bornes.length - 1; i++){
     let n = 1, e = 1;
     rouges.forEach(r => { if (r.min > bornes[i]) return; n *= r.nous ? C_ROUGE.moins : C_ROUGE.plus; e *= r.nous ? C_ROUGE.plus : C_ROUGE.moins; });
+    if (!m.mer) e *= facFuite(bornes[i]);   // le quart d'heure qu'on a travaillé (terrain.js)
     segs.push({ de:bornes[i], a:bornes[i + 1], n: lam.n * fac.n * n, e: lam.e * fac.e * e });
   }
   if (!m.jeuN){ m.jeuN = notreJeu(); m.jeuE = jeuAdverse(m.adv, !!m.mer); }   // match commencé avant les occasions
@@ -2348,6 +2350,7 @@ function cFinirMatch(){
   apres.forEach(x => mot('vestiaire', x.up, x.t));
   LIGNES.forEach(k => { if (Math.abs(S.lignes[k] - l0[k]) >= 1.4)
     mot('vestiaire', S.lignes[k] > l0[k], `${LIGNE_NOM[k]} : ${minuscule(direLigne(k))}`); });
+  noterTranches(m); userFuite(m);
   reglerFeu(m, res, mot);
   gensMatch(m, (up, t) => mot('gens', up, t));
   cVerdictRecrues(mot);
@@ -3012,6 +3015,7 @@ function cChoisirArret(i){
   let suite = cAppliquer(o, sujet, S.arret.cible, cle);
   if (o.onze != null){
     const par = cForcerOnze(sujet, o.onze, (S.arret.cible || {}).contre);
+    if (!o.onze && par && !suite) suite = `${par} jouera à la place ${cDe(sujet)}.`;
     if (o.essai) S.essai = { nom:sujet, contre:par };
     if (o.essai && par){ const c = cJoueur(par); bougerForme(c, -1.5); c.rancune = Math.min(6, (c.rancune || 0) + 1.2);
       suite = `${sujet} a pris la place ${cDe(par)}.`; }
@@ -3081,6 +3085,7 @@ function cAppliquer(o, sujet, cible, cle){
   if (o.gens) suite = gensAppliquer(o.gens) || suite;
   if (o.debut) suite = debutAppliquer(o.debut) || suite;
   if (o.fil) suite = filAppliquer(o.fil) || suite;
+  if (o.terrain) suite = terrainAppliquer(o.terrain, sujet, cible) || suite;
   if (o.envelopper && cible){
     const k = cHorsCible(cible), n = cNivStaff(k.id);
     if (n && n < C_STAFF_MAX){
