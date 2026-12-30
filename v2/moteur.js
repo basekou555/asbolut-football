@@ -220,7 +220,12 @@ function direTendance(k){
   return d > 1.6 ? " Et ça va dans le bon sens." : d < -1.6 ? " Et ça se dégrade." : "";
 }
 function vestiaire(){ return (S.lignes.def + S.lignes.mil + S.lignes.att) / 3; }
-function bougerLigne(k, v){ if (v) S.lignes[k] = clamp(S.lignes[k] + v); }
+/* Au coach, plus une ligne est haute, moins elle monte : elle restait à cent toute une carrière
+   (30/12/2026). Ce qui éloigne garde son poids. */
+function bougerLigne(k, v){
+  if (v > 0 && S.mode === 'coach') v *= clamp((104 - S.lignes[k]) / 34, .12, 1);
+  if (v) S.lignes[k] = clamp(S.lignes[k] + v);
+}
 function bougerVestiaire(v){ LIGNES.forEach(k => bougerLigne(k, v)); }
 function direLigne(k){ return MOTS_LIGNE[k][bandeLigne(S.lignes[k])]; }
 function ligneFaible(){
@@ -5361,7 +5366,7 @@ function acheterPetite(id){
   const suite = `${c.nom} : ${sous(q)}. Pendant six mois de championnat, ${c.quoi} — et pas une journée de plus.`;
   if (S.ecran === 'treve' && S.treve) S.treve.suiteAchat = suite; else if (S.vie) S.vie.suiteAchat = suite;
   jrn('vie', `${c.nom} — ${sous(q)}.`);
-  sauver(); rendre();
+  sauver(); rendreSurPlace();
 }
 function aAchat(id){ return !!(S.vie && (S.vie.achats || []).includes(id)); }
 /* Le niveau d'un métier : 0 si on ne l'a pas, 1 par défaut pour un achat d'avant les
@@ -6122,7 +6127,7 @@ function negocier(type){
     if (coach) S.liens.president = clamp(S.liens.president - 6);
     else S.liens.club = clamp(S.liens.club - 6);
     o.nego = { type, issue:'non', t };
-    jrn('offre', t); sauver(); rendre();
+    jrn('offre', t); sauver(); rendreSurPlace();
   };
   if (type === 'plus'){
     if (r >= .6){ o.salaire = r3(o.salaire * (1 + NEGO_PLUS));
@@ -6140,7 +6145,7 @@ function negocier(type){
     else return negoRetire(o, `${o.nom} a raccroché. Ils n'aiment pas qu'on leur pose des conditions.`);
   }
   jrn('offre', o.nego.t);
-  sauver(); rendre();
+  sauver(); rendreSurPlace();
 }
 /* Le club retire son offre : elle disparaît comme une offre refusée. Libre et sans plus
    rien derrière, c'est la fin, exactement comme quand on refuse la dernière. */
@@ -6431,7 +6436,7 @@ function faireChantier(ch){
   S.vie.chantiers.push(fait);
   S.vie.fait = { id:ch.id, nom:ch.nom }; S.vie.suite = suite;
   jrn('vie', `${ch.nom} — ${sous(q)}.`);
-  sauver(); rendre();
+  sauver(); rendreSurPlace();
 }
 function finirVie(){
   demarrerSaison(S.club, S.mercato ? S.mercato.reste : true);
@@ -6570,7 +6575,7 @@ function finCarriere(raison){
    de dialogue : un bouton suffit. Tout autre geste de l'écran annule (`S.raccroche`
    est remis à zéro à l'ouverture des offres, en refusant, et en démarrant la saison). */
 function raccrocher(){
-  if (!S.raccroche){ S.raccroche = 1; sauver(); return rendre(); }
+  if (!S.raccroche){ S.raccroche = 1; sauver(); return rendreSurPlace(); }
   finCarriere('tu as raccroché');
 }
 /* LA CONFIRMATION NE PEUT PAS ÊTRE AU MÊME ENDROIT QUE CE QU'ELLE CONFIRME. Premier

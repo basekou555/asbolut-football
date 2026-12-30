@@ -147,7 +147,7 @@ function cSignerJuin(){
     S.precontrats = cPrecontrats().concat({ nom:x.nom, de:x.de, poste:x.poste, sal: ct3(x.sal * CT_PRE_SAL), club:S.club.nom });
     m.dit = `${x.nom} a signé pour juin. Il finit la saison à ${x.de}, et il arrivera libre.`;
   } else m.dit = `${x.nom} a dit non : il veut comparer les offres jusqu'en juin.`;
-  jrn('mercato', m.dit); sauver(); rendre();
+  jrn('mercato', m.dit); sauver(); rendreSurPlace('.mdit, .gens');
 }
 /* Juin : ils arrivent vraiment, et leur club les perd. */
 function cArriveesJuin(){

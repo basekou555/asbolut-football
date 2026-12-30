@@ -20,7 +20,7 @@ function cTireRang(n, nb){
 function cJugerOnze(id, mer){
   const o = cOnzeCompo(id, mer), info = matchAnnexe(S.journee);
   const adv = mer ? { ...advMer(info), dom: info.dom } : adversaire(S.journee), eux = jeuAdverse(adv, !!mer);
-  const ecart = cForce(cEcartCompo(mer, id), cFormeOnze(o.onze), affinite(o.onze, cStrat().s), eux.s) - adv.force + (adv.dom ? 2.4 : -2.4)
+  const ecart = cForce(cEcartCompo(mer, id), cFormeOnze(o.onze), affinite(o.onze, cStrat().s)) - adv.force + (adv.dom ? 2.4 : -2.4)
     + effetStyles(notreJeu(), eux);
   const cuits = o.onze.filter(x => x.poste !== 'G' && (x.ref.charge || 0) >= C_CUIT - .5);
   const att = o.inn.filter(x => cAttend(x.ref) >= C_ATT_MIN);
@@ -49,7 +49,7 @@ function cValeurChantier(id, l, adv){
   if (id === 'style') return effetStyles({ s: cStrat().s, m: clamp(l, 20, 92) }, { s, m: maitriseClub(adv.nom, s) });
   const e = chEff(l);
   if (id === 'arretes') return e * C_ARRETES * cArretesFace(s);
-  if (id === 'condition') return e * (S.grp.fr < 58 ? 1.5 : S.grp.fr < 72 ? .9 : .3) * (S.euro ? 1.25 : 1);
+  if (id === 'condition') return e * .45 + e * (S.grp.fr < 58 ? 1.5 : S.grp.fr < 72 ? .9 : .3) * (S.euro ? 1.25 : 1);
   if (id === 'cohesion') return e * clamp((78 - vestiaire()) * .055, .1, 1.7);
   const n = cNouveauxChantier();
   return n.length ? e * (n.length * .3 + n.reduce((a, j) => a + (j.adapt || 0) * .2, 0)) : 0;

@@ -105,6 +105,13 @@ const OCC_STYLE = {
   contre:    { pousser:.14, face:.28, tete:.08, frappe:.3, loin:.2 },
   direct:    { pousser:.14, face:.13, tete:.34, frappe:.23, loin:.16 },
 };
+/* UN BUT SUR SIX VIENT D'UN COUP DE PIED ARRÊTÉ, chez tout le monde (30/12/2026). Et une équipe
+   qui les travaille s'en crée d'autres (`z.cpa` : des buts de plus par match), qui sont de vrais
+   corners et de vrais coups francs dans le film : avant, c'était un peu de force en plus, et le
+   film collait l'étiquette au hasard sur un but qui aurait eu lieu de toute façon. */
+const CPA_PART = { pousser:.2, tete:.5, frappe:.14 };
+const CPA_SORTE = ['tete', 'tete', 'tete', 'pousser', 'frappe'], CPA_Q = .24;
+const quelCpa = s => s === 'frappe' ? 'coup franc' : 'corner';
 const OCC_N = 6.6;            // les occasions d'une équipe quand tout se vaut
 function tirerSorte(style){
   const w = OCC_STYLE[style] || OCC_STYLE.possession; let r = Math.random();
@@ -117,21 +124,31 @@ const qMoyen = style => Object.entries(OCC_STYLE[style]).reduce((a, [k, p]) => a
 function tirerOccasions(lam, style, part){
   const n = OCC_N * Math.pow(Math.max(.05, lam) / 1.35, .7) * part, k = lam * part / (n * qMoyen(style));
   const l = [], tot = poissonN(n);
-  for (let i = 0; i < tot; i++){ const s = tirerSorte(style); l.push({ s, but: Math.random() < Math.min(.93, OCC[s].q * k) }); }
+  for (let i = 0; i < tot; i++){ const s = tirerSorte(style); l.push({ s, but: Math.random() < Math.min(.93, OCC[s].q * k), cpa: Math.random() < (CPA_PART[s] || 0) ? quelCpa(s) : undefined }); }
   return l;
 }
 /* Pose les occasions des deux camps, morceau de match par morceau (`segs` : de, a, et ce
    que chacun attend de buts sur un match entier à ce régime) : les buts dans le film, les
    autres dans `m.occ`. */
+function occasionsArretees(lam, part){
+  const l = []; for (let i = poissonN(lam / CPA_Q * part); i > 0; i--){ const s = pick(CPA_SORTE); l.push({ s, but: Math.random() < CPA_Q, cpa: quelCpa(s), trav: true }); }
+  return l;
+}
 function poserOccasions(m, segs){
   const de0 = segs.length ? segs[0].de : 90, pris = new Set(m.evs.map(e => e.min));
   const minute = (a, b) => { let x = 0; for (let k = 0; k < 30; k++){ x = ri(Math.min(b, a + 1), b); if (!pris.has(x)) break; } pris.add(x); return x; };
   m.occ = (m.occ || []).filter(o => o.min <= de0);
   segs.forEach(z => [[true, z.n, m.jeuN.s], [false, z.e, m.jeuE.s]].forEach(([nous, lam, style]) => {
     if (z.a <= z.de || lam <= 0) return;
-    tirerOccasions(lam, style, (z.a - z.de) / 90).forEach(o => {
-      if (o.but) m.evs.push({ min: minute(z.de, z.a), type:'but', nous, oc:o.s });
-      else m.occ.push({ min: ri(Math.min(z.a, z.de + 1), z.a), nous, s:o.s });
+    const part = (z.a - z.de) / 90, l = tirerOccasions(lam, style, part);
+    if (nous && z.cpa) l.push(...occasionsArretees(z.cpa, part));
+    l.forEach(o => {
+      if (!o.but) return m.occ.push({ min: ri(Math.min(z.a, z.de + 1), z.a), nous, s:o.s });
+      const e = { min: minute(z.de, z.a), type:'but', nous, oc:o.s };
+      if (o.cpa){ e.cpa = o.cpa; e.note = `sur ${o.cpa}${o.trav ? ", travaillé à l'entraînement" : ''}`; if (o.trav) e.trav = true; }
+      // la part des buts de fin de match qui n'existerait pas sans la condition
+      else if (nous && z.tard && Math.random() < z.tard / (1 + z.tard)){ e.tard = true; e.note = "ils n'en pouvaient plus, vous si"; }
+      m.evs.push(e);
     });
   }));
   m.evs.sort((a, b) => a.min - b.min);

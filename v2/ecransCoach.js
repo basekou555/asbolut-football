@@ -54,6 +54,7 @@ function cSituation(){
     celSit('🫁', "Les jambes", cDireJambes(), 'fit',
       "C'est ce que l'équipe produira samedi — et ce qu'une semaine chargée coûte.", { v:S.grp.fr, ton: S.grp.fr >= 60 ? 'ok' : S.grp.fr >= 38 ? 'moy' : 'mal' }),
     celSit('🏥', "Le groupe", cDireInfirmerie(), 'grp', null, avecAbsents(null, S.equipe.filter(j => j.blesse > 0 || j.susp > 0).length)),
+    fyLa() ? celSit('🔥', "Le vestiaire", fyPuce().t, 'feu', fyPuce().pq, { mot:fyPuce().mot, ton:'mal' }) : '',
     celSit('📈', "La dynamique", direDynamique(S.club.nom), 'dyn', POURQUOI_DYN, vDyn(S.club.nom)),
     celSit('📋', "L'objectif", cDireObjectif(), 'obj', cPourquoi('president'), { mot:`${rangOrd(cPlace())} pour ${rangOrd(S.objectif)}`, ton: cPlace() <= S.objectif ? '' : cPlace() <= S.objectif + 2 ? 'moy' : 'mal' }),
   ].join('');
@@ -94,6 +95,7 @@ function cSituation(){
   return sitCourte(`
     <p class="sub">${esc(S.moi.nom)}, ${S.moi.age} ans · saison ${S.annee}-${S.annee + 1}</p>
     ${secSit("Ton équipe", equipe + lignes)}
+    ${(t => t ? secSit("Ce que ton travail a donné cette saison", t) : '')(cTravailCases())}
     ${secSit("Autour de toi", gens)}
     ${secSit("En dehors du terrain", hors)}`, ['Les jambes', "L'objectif"]);
 }
@@ -139,6 +141,40 @@ function cPrepLigne(m){
   const staff = p.suivi ? (p.bon ? '' : " Ton analyste s'était trompé.") : (p.bon ? " Tu as eu raison contre ton analyste." : '');
   return { ico:'🎯', et: ok ? '✅' : p.bon ? '🤷' : '❌', nom:'Ta préparation', t: t + staff };
 }
+/* CE QUE LE TRAVAIL DE LA SEMAINE A DONNÉ CE SOIR (le propriétaire, 30/12/2026 : « je vois l'effet
+   des préparations de match… mais il est un peu sous-marketé par rapport à l'effet qu'il a », et
+   « je me rends pas toujours compte de l'impact du chantier sur le terrain »). Juste sous le
+   score : la préparation et ce qu'elle a valu, puis chaque but qui vient d'un chantier. */
+function cTravailSoirHTML(m){
+  const p = m.mer ? null : cPrepLigne(m), v = p && m.prep.bon ? C_PREP[m.prep.pari ? 'pari' : 'sur'].bon * (cStyleClub(m.adv.nom).ex ? C_PREP_EX : 1) : 0;
+  const vaut = p && p.et === '✅' ? (v > 3 ? " Ça valait bien plus que de jouer à domicile." : v > 2 ? " Ça valait autant que de jouer à domicile." : '') : '';
+  const but = (e, ico, t) => ({ ico, t, s:`${e.qui}, ${e.min}ᵉ minute.`, ton:'bon' });
+  const f = m.mer ? null : (m.arret || {}).feu;
+  const l = [f && { ico: f === 'dure' ? '🔥' : '🧯', t: f === 'dure' ? "Le vestiaire brûle toujours" : "Le vestiaire s'est calmé", s:m.arret.suite, ton: f === 'dure' ? 'rate' : 'bon' },
+    p && { ico:'🎯', t: p.et === '✅' ? "Ta préparation a payé" : p.et === '🤷' ? "Bien préparé, mal joué" : "Ta préparation est tombée à côté", s:p.t + vaut, ton: p.et === '✅' ? 'bon' : p.et === '❌' ? 'rate' : '' },
+    ...m.evs.filter(e => e.type === 'but' && e.nous && !e.pen).map(e => e.trav ? but(e, '🚩', `${e.cpa === 'corner' ? 'Le corner' : 'Le coup franc'} travaillé à l'entraînement`)
+      : e.tard ? but(e, '🏃', "Vous aviez encore des jambes") : null)].filter(Boolean);
+  return l.length ? `<div class="soir">${lisHTML(l)}</div>` : '';
+}
+/* LA PREUVE DE LA SAISON : ce que chaque chantier a donné quand il était en place, et sans lui. */
+const nbMot = (n, m) => `${n || 'aucun'} ${m}${n > 1 ? 's' : ''}`;
+function cTravailCases(){
+  const T = cTrav(), P = T.prep, garde = SIT_COLLECT, m1 = z => virg(Math.round(z[1] / z[0] * 10) / 10); SIT_COLLECT = null;
+  const sur = z => nbMot(z[0], 'match'), r = [], np = P.bon[0] + P.faux[0];
+  const deux = (z, f) => { const l = [z.on[0] ? `En place : ${f(z.on)}.` : '', z.off[0] ? `${z.on[0] ? 'Sinon' : "Pas encore en place"} : ${f(z.off)}.` : '']; return l.filter(Boolean).join(' '); };
+  const avec = z => (z.on[0] || z.off[0]);
+  if (np) r.push(celSit('🎯', "Préparer samedi", [P.bon[0] ? `Quand tu vois juste : ${m1(P.bon)} point par match (${sur(P.bon)}).` : "Tu n'as pas encore vu juste.", P.faux[0] ? `À côté : ${m1(P.faux)} (${sur(P.faux)}).` : '', P.sans[0] ? `Sans préparer : ${m1(P.sans)} (${sur(P.sans)}).` : ''].filter(Boolean).join(' '), 'tv', "Rien ne pèse plus sur un samedi, et ça se paie en jambes.", { mot:`${P.bon[0]} sur ${np}` }));
+  const a = T.v.arretes, c = T.v.condition, s = T.v.style, k = T.v.cohesion, J = Object.entries(T.jeunes).filter(([, v]) => v >= 1).sort((x, y) => y[1] - x[1]).map(([n]) => n);
+  if (a && avec(a)) r.push(celSit('🚩', "Coups de pied arrêtés", deux(a, z => `${nbMot(z[1], 'but')} en ${sur(z)}`), 'tv', "Des corners et des coups francs de plus à chaque match, surtout contre un bloc bas.", { mot:nbMot(a.on[1] + a.off[1], 'but') }));
+  if (c && avec(c)) r.push(celSit('🏃', "La condition", `Après la 75ᵉ. ${deux(c, z => `${z[1]} marqué${z[1] > 1 ? 's' : ''}, ${z[2]} encaissé${z[2] > 1 ? 's' : ''} en ${sur(z)}`)}`, 'tv', "Les fins de match, la récupération et les blessures.", { mot:`${c.on[1] + c.off[1]}–${c.on[2] + c.off[2]} à la fin` }));
+  const oc = z => `${m1(z)} occasions par match contre ${virg(Math.round(z[2] / z[0] * 10) / 10)}`, tot = s && [s.on[0] + s.off[0], s.on[1] + s.off[1], s.on[2] + s.off[2]];
+  if (s && avec(s)) r.push(celSit('🧭', "Notre style", deux(s, oc), 'tv', "Mieux on le maîtrise, plus on s'en crée, et moins on en laisse.", { mot:`${m1(tot)} – ${virg(Math.round(tot[2] / tot[0] * 10) / 10)}` }));
+  const pente = z => { const v = z[1] / z[0]; return v > .15 ? "l'entente monte" : v < -.15 ? "l'entente baisse" : "l'entente ne bouge pas"; };
+  if (k && avec(k)) r.push(celSit('🤝', "La cohésion", deux(k, pente), 'tv', "Elle rapproche les trois lignes, et un vestiaire uni s'enflamme moins.", { mot: k.on[0] ? `${sur(k.on)}` : 'pas en place' }));
+  if (J.length) r.push(celSit('🌱', "Les nouveaux", `${etListe(J.slice(0, 4))} ${J.length > 1 ? 'ont' : 'a'} progressé en travaillant avec toi.`, 'tv', null, { mot:`${J.length} progrès` }));
+  SIT_COLLECT = garde;
+  return r.join('');
+}
 /* ---------------- la semaine ---------------- */
 /* TROIS FAMILLES DE CHOIX (21/12/2026) : préparer samedi, avancer un chantier,
    souffler. L'adversaire a sa fiche juste en dessous (sa manière de jouer, qui est
@@ -151,7 +187,7 @@ function ecranCSemaine(){
   const pips = c => c >= 6 ? 3 : c >= 4 ? 2 : 1;
   const sam = cOnzeCompo(cCompoDe(merc).id, merc);
   const prep = st.rep.map((r, k) => tuileHTML({ nom:r.l, coin:cQuiConseille('prep' + k), ton: r.pari ? 'risk' : '',
-    bas: r.pari ? '🎲 quitte ou double' : '🛡️ sûr', pips:3, onclick:`cChoisirSemaine('prep${k}')` })).join('');
+    bas: r.pari ? `🎲 <i class="up">${p.ex ? '▲▲' : '▲▲▲'}</i> ou <i class="dn">▼</i>` : `🛡️ sûr <i class="up">${p.ex ? '▲' : '▲▲'}</i>`, pips:3, onclick:`cChoisirSemaine('prep${k}')` })).join('');
   const carteCh = (c, i, t) => {
     const l = ch[c.id] || 0, seul = t.length % 2 && i === t.length - 1 ? c : null, vide = c.id === 'jeune' && !jeunes.length, d = chantierDit(l, c.id);
     return tuileHTML({ large: c === seul, nom: c.id === 'style' ? maj1(STYLES_ADV[cStrat().s].nom) : c.id === 'jeune' && jeunes.length ? `Installer ${jeunes.length > 2 ? `${jeunes[0].nom} et ${jeunes.length - 1} autres` : etListe(jeunes.map(j => j.nom))}` : c.nom,
@@ -169,7 +205,7 @@ function ecranCSemaine(){
   return `${afficheHTML({ feu:!!feuAffiche(adv), rdv:rdvs(adv), cases:cCases(adv, merc), pied: feuAffiche(adv) ? esc(feuAffiche(adv).pied) : '' })}
     ${S.tribune ? `<div class="lack"><b>Tu es suspendu de banc.</b> Depuis la tribune, tes choix passeront moins bien.</div>` : ''}
     ${gensMotHTML()}
-    ${pucesHTML([...sit.puces, mots && { ico:'🗣️', et:'avis', nom:'Ton staff', html:mots }])}
+    ${pucesHTML([fyPuce(), ...sit.puces, mots && { ico:'🗣️', et:'avis', nom:'Ton staff', html:mots }])}
     ${cCompoHTML(merc)}
     <div class="tuiles">${prep}${montres.map(carteCh).join('')}
       ${plies.length ? `<details class="fold"><summary>${plies.length} autre${plies.length > 1 ? 's' : ''} chantier${plies.length > 1 ? 's' : ''}${tiennent ? ` <i>${tiennent} en place</i>` : ''}</summary><div class="tuiles">${plies.map(carteCh).join('')}</div></details>` : ''}
@@ -367,10 +403,11 @@ function ecranCResultat(){
   return `${scoreHTML(m, { feu:!!f, quand: mer ? `${COMP_NOM[m.mer.c]}, ${esc(tours[m.mer.t])}` : f ? esc(f) : '', droite: mot,
       pied: mer ? cAnnexeHTML(m.slim ? { ...m.slim, joue: true } : null) : '' })}
     ${mer ? '' : cAnnexeHTML(m.annexe)}
+    ${cTravailSoirHTML(m)}
     ${axeHTML(m)}
     ${notesCourtesHTML(m)}
     ${filmEtNotesHTML(m)}
-    ${mer ? '' : pucesHTML([cPrepLigne(m), m.arret && { ico:'💬', mot:'ton choix', nom:m.arret.titre, t:`« ${m.arret.choix} ».${m.arret.suite ? ` ${m.arret.suite}` : ''}` }, occPuce(m), ...pucesMvt(m.mvt, CLIEN_ICO)])}
+    ${mer ? '' : pucesHTML([m.arret && !m.arret.feu && { ico:'💬', mot:'ton choix', nom:m.arret.titre, t:`« ${m.arret.choix} ».${m.arret.suite ? ` ${m.arret.suite}` : ''}` }, occPuce(m), ...pucesMvt(m.mvt, CLIEN_ICO)])}
     <div class="card"><div class="btn-row" style="margin-top:2px">${mer ? `<button class="btn" onclick="cFinirMercredi()">Composer pour samedi</button>`
       : `<button class="btn" onclick="cApresMatch()">${fin ? "Le bilan de la saison" : "La semaine suivante"}</button>`}</div></div>`;
 }
@@ -396,8 +433,9 @@ function ecranCBilan(){
       b.grand && { ico:'⭐', mot:'le grand soir', nom:'Le grand soir', t:b.grand }, b.oubli && { ico:'🌧️', mot:'le pire soir', nom:"Le soir qu'on oublie", t:b.oubli },
       v.grandi && { ico:'🌱', mot:'grandi', nom:'Il a grandi', t:joueur(v.grandi) }, v.reste && { ico:'⚓', mot:'pilier', nom:'Celui sur qui tu as construit', t:joueur(v.reste) },
       v.part && { ico:'🚪', mot:'départ', nom:'Celui qui veut partir', t:joueur(v.part) },
-      partent.length && { ico:'👋', et:partent.length, nom:"Ils s'en vont en juin", t:etListe(partent.map(j => `${j.nom} (${cReste(j) <= 1 ? 'libre' : 'à moitié prix'})`)) + '.' },
+      fyBilan(), partent.length && { ico:'👋', et:partent.length, nom:"Ils s'en vont en juin", t:etListe(partent.map(j => `${j.nom} (${cReste(j) <= 1 ? 'libre' : 'à moitié prix'})`)) + '.' },
       { ico:'🏡', mot:'chez toi', nom:'En dehors du terrain', t:`${((S.vie || {}).chantiers || []).map(x => x.nom + (x.coule ? ' (a coulé)' : '')).join(', ')}${((S.vie || {}).chantiers || []).length ? '. ' : ''}${direProches()}` }])}
+    ${(t => t ? `<details class="fold"><summary>Ce que ton travail a donné</summary>${secSit("Cette saison", t)}</details>` : '')(cTravailCases())}
     <details class="fold"><summary>Ton métier</summary>${cMetierHTML()}</details>
     ${parcoursHTML()}${livreHTML()}
     ${barreHTML([voletEff(), voletClas()])}
@@ -623,15 +661,21 @@ function cSaisonCible(x){
 
 function cDossierHTML(){
   const m = S.marche, x = cCibleCourante();
-  const dit = m.dit ? noteHTML('🤝 ' + m.dit) : '';
+  const dit = m.dit ? `<div class="mdit">${noteHTML('🤝 ' + m.dit)}</div>` : '';
   if (!x) return dit + `<p class="narr">Plus un dossier sur la table. Ce que tu as, tu le gardes.</p>`;
   const blo = cBlocages(x), ventes = cVentesQuiSuffisent(x), po = POSTES.find(p => p.id === x.poste);
   const miens = (S.equipe || []).filter(j => j.poste === x.poste).sort((a, b) => b.niv - a.niv).slice(0, FORMATION[x.poste] > 2 ? 2 : FORMATION[x.poste]).map(j => esc(j.nom)).join(', ');
-  const PO = ['G', 'D', 'M', 'A'], l = m.deck.map((y, i) => ({ y, i })).sort((a, b) => PO.indexOf(a.y.poste) - PO.indexOf(b.y.poste));
-  const gens = `<div class="gens">${l.map(({ y, i }) => `<button class="${i === m.idx ? 'on' : ''}" onclick="cVoirDossier(${i})">${esc(y.nom)}<small>${y.poste} · ${y.prix ? esc(sous(y.prix)) : y.cle === 'pret' ? 'prêt' : 'libre'}${cBlocages(y).length ? ' ⛔' : ''}</small></button>`).join('')}</div>`;
+  /* UNE RANGÉE PAR POSTE, ET TOUT LE MONDE À L'ÉCRAN (le propriétaire, 30/12/2026 : « quand on a
+     douze dossiers, il faut se promener pour comparer les joueurs entre eux »). Chacun porte sa
+     bande en petit : on compare sans rien toucher. */
+  const pos = v => clamp(50 + v * 4, 1, 99);
+  const zone = y => { const c = cVu(y) - cMonOnze(y.poste), w = Math.max(.7, y.doute || 0); return [pos(c - w), pos(c + w)]; };
+  const gens = `<div class="gens">${['G', 'D', 'M', 'A'].map(po => [po, m.deck.map((y, i) => ({ y, i })).filter(o => o.y.poste === po)]).filter(([, l]) => l.length).map(([po, l]) =>
+    `<div class="gp"><b>${po}</b><div>${l.map(({ y, i }) => { const [a, b] = zone(y);
+      return `<button class="${i === m.idx ? 'on' : ''}" onclick="cVoirDossier(${i})">${esc(y.nom)}<small>${y.prix ? esc(sous(y.prix)) : y.cle === 'pret' ? 'prêt' : 'libre'}${cBlocages(y).length ? ' ⛔' : ''}</small><span class="md"><s style="left:${a}%;width:${Math.max(6, b - a)}%"></s></span></button>`; }).join('')}</div></div>`).join('')}</div>`;
   /* LA BANDE DORÉE : où ton recruteur situe le joueur, entre remplaçant et titulaire. Le trait
      blanc est le dernier homme de ton onze à ce poste. Plus il est bon, plus elle est courte. */
-  const pos = v => clamp(50 + v * 4, 1, 99), c = cVu(x) - cMonOnze(x.poste), w = Math.max(.7, x.doute || 0), a = pos(c - w), b = pos(c + w);
+  const [a, b] = zone(x);
   const q = x.poste === 'G' ? null : qualiteDe(x.nom), s = cSaisonCible(x), prov = cProvenance(x), k = cContratDossier(x), jn = cJuinHTML(x);
   const nego = [x.nego, x.demande && { t:`Il réclame ${sous(x.sal)} par an avant de signer, au lieu de ${sous(x.salAvant)}.` }, x.negoSal].filter(Boolean);
   const baisse = !x.demande && !x.negoSal && x.cle !== 'centre' && x.cle !== 'pret' && x.sal > cSalMinDe(x) * 1.03;
@@ -839,7 +883,7 @@ ${(() => { const f = S.finances; if (!f || f.club !== S.club.nom || !f.vu) retur
   let corps;
   if (vue === 'vendre') corps = `${nDem ? `<h3>On vient te les demander</h3>
       ${m.demandes.map((d, i) => d.pre ? cPreHTML(d, i) : cDemandeHTML(d, i)).join('')}` : ''}
-    ${m.dit ? noteHTML('🤝 ' + m.dit) : ''}
+    ${m.dit ? `<div class="mdit">${noteHTML('🤝 ' + m.dit)}</div>` : ''}
     <h3>Ton effectif</h3>
     ${cVendreHTML()}`;
   else if (vue === 'bouge'){

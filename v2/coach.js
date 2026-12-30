@@ -262,11 +262,11 @@ function cPrepSem(){
    monte vite au début et presque plus une fois installé (`C_CH_GAIN × (1 − niveau)`),
    et il s'oublie de 3 % par journée si on le laisse. */
 const CTRAVAUX = [
-  { id:'style', ico:'🧭', nom:"Notre style", quoi:"mieux on le maîtrise, plus il pèse, à chaque match" },
+  { id:'style', ico:'🧭', nom:"Notre style", quoi:"mieux on le maîtrise, plus il pèse, à chaque match ; et il se défait dès qu'on n'y touche plus" },
   { id:'arretes', ico:'🚩', nom:"Les coups de pied arrêtés", quoi:"des buts sur corner et coup franc, surtout contre un bloc bas" },
   { id:'jeune', ico:'🌱', nom:"Intégrer les nouveaux", quoi:"trois joueurs pas encore installés prennent confiance" },
-  { id:'condition', ico:'🏃', nom:"La condition", quoi:"on récupère plus vite, on se blesse moins" },
-  { id:'cohesion', ico:'🤝', nom:"La cohésion", quoi:"les trois lignes montent plus vite et tombent moins" },
+  { id:'condition', ico:'🏃', nom:"La condition", quoi:"on tient les fins de match, on récupère plus vite, on se blesse moins" },
+  { id:'cohesion', ico:'🤝', nom:"La cohésion", quoi:"les trois lignes montent plus vite et tombent moins, et un vestiaire soudé s'enflamme deux fois moins" },
 ];
 /* LA COHÉSION (le propriétaire, 21/12/2026 : « on peut plus entraîner les lignes vu
    qu'il n'y a plus d'entraînement de vestiaire »). Opérationnelle, elle fait monter
@@ -328,13 +328,22 @@ function motChantier(l){
    sous le palier on pousse, au-dessus on entretient. */
 const C_CH_PALIER = 55;
 function chEff(l){ return l < C_CH_PALIER ? l / C_CH_PALIER * .3 : .7 + .3 * (l - C_CH_PALIER) / (100 - C_CH_PALIER); }
+/* UN STYLE S'USE (le propriétaire, 30/12/2026 : « les adversaires, ils comprennent aussi ta
+   mécanique… il y a des erreurs qui s'installent… il faut de temps en temps reprendre les
+   bases »). En jouant, on garde les bases (50) ; ce qu'on a ajouté au-dessus se perd chaque
+   semaine. Avant, il remontait tout seul en jouant et certains styles ne retombaient jamais :
+   on travaillait tout le reste. Il tient un peu plus longtemps que les autres chantiers. */
+const C_STYLE_BASE = 50, C_STYLE_USE = .85;
 /* CE QUE L'ÉCRAN DIT D'UN CHANTIER DOIT ARRIVER (le propriétaire, 30/12/2026 : « il est écrit
    tient 3 semaines, mais c'est pas respecté… j'ai l'impression que ça reste tout le temps
    cette semaine »). `cChApres()` est la seule règle de ce qu'une semaine sans séance change :
-   tout s'oublie, et le style remonte un peu en jouant. Le moteur, l'écran et le staff la
+   tout s'oublie, et le style ne garde que ses bases. Le moteur, l'écran et le staff la
    lisent tous, donc le compte baisse d'une semaine à chaque semaine. */
-const cStylJeu = l => Math.min(100, l + C_STYLE_MATCH * STYLE_PRIX[cStrat().s].vite * (1 - l / 100));
-function cChApres(id, l){ l *= C_CH_OUBLI; return id === 'style' ? cStylJeu(l) : l; }
+function cChApres(id, l){
+  if (id !== 'style') return l * C_CH_OUBLI;
+  return l > C_STYLE_BASE ? C_STYLE_BASE + (l - C_STYLE_BASE) * C_STYLE_USE
+    : Math.min(C_STYLE_BASE, l + C_STYLE_MATCH * STYLE_PRIX[cStrat().s].vite);
+}
 const cChSeance = l => Math.min(100, l + C_CH_GAIN * (1 - l / 100));
 /* Combien de séances d'affilée pour qu'il soit en place, */
 function seancesPourPalier(l, id){
@@ -349,7 +358,19 @@ function cChTient(id){ const n = semainesAuDessus(cCh()[id] || 0, id); return n 
 const C_ARRETES = 1.4;
 /* Contre un bloc bas, c'est sur un corner que ça se débloque ; contre les autres, un peu moins. */
 const cArretesFace = s => s === 'bloc' ? 1.7 : s ? .83 : 1;
-function cChForce(face){ return chEff(cCh().arretes) * C_ARRETES * cArretesFace(face); }
+/* CE QU'ON TRAVAILLE SE VOIT SUR LE TERRAIN (le propriétaire, 30/12/2026 : « quand on bosse les
+   coups de pied arrêtés, je vois pas plus de buts sur coup de pied arrêté… même la condition,
+   j'ai pas l'impression que ça nous fait gagner plus »). Les coups de pied arrêtés ne sont plus
+   un peu de force : ce sont des buts de plus sur corner et coup franc, autant qu'ils en valaient
+   avant (`C_ARRETES`, en points de force, reste ce que le staff compare). La condition ouvre le
+   dernier quart d'heure : on y marque plus et on y encaisse moins. */
+const C_CPA_BUTS = .21, C_TARD = .3;
+const cTard = () => chEff(cCh().condition) * C_TARD;
+function cTravailSegs(segs, face){
+  const cpa = chEff(cCh().arretes) * C_CPA_BUTS * cArretesFace(face), t = cTard();
+  return segs.flatMap(z => t && z.de < 75 && z.a > 75 ? [{ ...z, a:75 }, { ...z, de:75 }] : [z])
+    .map(z => t && z.de >= 75 ? { ...z, n: z.n * (1 + t), e: z.e * (1 - t * .8), tard: t, cpa } : { ...z, cpa });
+}
 
 /* ================== LA STRATÉGIE : COMMENT ON JOUE ==================
    (le propriétaire, 29/12/2026 : « il y a les chantiers, il y a la stratégie et il y a la
@@ -361,7 +382,7 @@ function cChForce(face){ return chEff(cCh().arretes) * C_ARRETES * cArretesFace(
    Ce qui fait bouger, c'est le calendrier : l'écran dit combien des prochains adversaires
    le style bat, et combien le battent. */
 const J_STRAT = [0, 9, 17, 25];
-const C_STYLE_DEPART = 40, C_STYLE_MATCH = 3.4;
+const C_STYLE_DEPART = 40, C_STYLE_MATCH = 1.4;
 /* Chaque style se paie ailleurs, un peu chaque semaine. `vite` : ce qu'il met à s'installer. */
 const STYLE_PRIX = {
   possession:{ vite:.7,  t:"🐢 long à installer" },
@@ -705,6 +726,27 @@ function cSalaireDe(force, div, presse, pays){
 function cSalaire(){
   return cSalaireDe(S.club.force, S.division || 1, S.liens.president);
 }
+/* CE QUE LE TRAVAIL A DONNÉ, COMPTÉ MATCH APRÈS MATCH : avec le chantier en place d'un côté, sans
+   de l'autre. Aucune estimation, seulement ce qui s'est passé cette saison dans ce club. */
+function cTrav(){
+  if (!S.trav || S.trav.an !== S.annee || S.trav.club !== S.club.nom)
+    S.trav = { an:S.annee, club:S.club.nom, v:{}, prep:{ bon:[0, 0], faux:[0, 0], sans:[0, 0] }, jeunes:{} };
+  return S.trav;
+}
+function cNoterTravail(m){
+  const T = cTrav(), ch = cCh(), nos = m.evs.filter(e => e.type === 'but' && e.nous), oc = m.nbOcc || { n:0, e:0 };
+  const v = { arretes:[nos.filter(e => e.cpa).length, 0],
+    condition:[nos.filter(e => e.min > 75).length, m.evs.filter(e => e.type === 'but' && !e.nous && e.min > 75).length],
+    style:[oc.n, oc.e], cohesion:[vestiaire() - (T.vest == null ? vestiaire() : T.vest), 0] };
+  T.vest = vestiaire();
+  Object.entries(v).forEach(([id, [a, b]]) => {
+    const l = T.v[id] = T.v[id] || { on:[0, 0, 0], off:[0, 0, 0] }, z = l[ch[id] >= C_CH_PALIER ? 'on' : 'off'];
+    z[0]++; z[1] += a; z[2] += b;
+  });
+  if (m.mer) return;
+  const z = T.prep[m.prep ? (m.prep.bon ? 'bon' : 'faux') : 'sans'];
+  z[0]++; z[1] += m.bn > m.be ? 3 : m.bn === m.be ? 1 : 0;
+}
 /* La force de ton équipe un samedi. C'est la seule formule, et tout l'écran en
    découle : quatre contributions nommées, pour qu'aucun chiffre affiché n'existe
    sans conséquence. L'avantage du terrain vaut 2,40 — c'est l'étalon. */
@@ -724,11 +766,11 @@ function cFormeOnze(onze){
   const f = onze.map(x => ((x.ref || x).forme) || 0);
   return (f.reduce((a, b) => a + b, 0) / f.length - C_FORME_REF) * C_FORME_ONZE;
 }
-function cForce(ecart, fo, af, face){
+function cForce(ecart, fo, af){
   return S.club.force + (ecart || 0) + (fo || 0) + (af || 0)
     + (vestiaire() - 50) * .04
     + (cAxe('jeu') - 50) * C_JEU
-    + (S.grp.plan || 0) + cChForce(face)
+    + (S.grp.plan || 0)
     + cJambes();
 }
 /* DES JAMBES VIDES COÛTENT PLUS QUE LA PRÉPARATION NE RAPPORTE : sous 40, chaque point
@@ -744,13 +786,12 @@ function cForce(ecart, fo, af, face){
    niveau de fatigue ; la pente sous 60 fait que ce niveau compte samedi. */
 const C_JAMBES_RAPPEL = .2, C_JAMBES_PENTE = .055;
 function cJambes(){ return (S.grp.fr - 80) * .022 - Math.max(0, 60 - S.grp.fr) * C_JAMBES_PENTE; }
-function cDetailForce(ecart, fo, af, duel, face){
+function cDetailForce(ecart, fo, af, duel){
   return [
     { k:'effectif', t:"L'effectif", v: S.club.force },
     { k:'groupe', t:"Le vestiaire", v: (vestiaire() - 50) * .04 },
     { k:'jeu', t:"Ton jeu", v: (cAxe('jeu') - 50) * C_JEU },
     { k:'plan', t:"La préparation de samedi", v: S.grp.plan || 0 },
-    { k:'chantiers', t:"Les coups de pied arrêtés", v: cChForce(face) },
     { k:'jambes', t:"Les jambes du groupe", v: cJambes() },
     { k:'infirmerie', t:"Qui joue, qui manque", v: ecart || 0 },
     { k:'forme', t:"La forme du onze", v: fo || 0 },
@@ -1142,9 +1183,9 @@ const liste = l => l.length <= 1 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' 
 function cJouerAnnexe(info){
   const adv = advMer(info);
   const eq = equipeDuJour(1, cForcesCompo(true));
-  const nous = cForce(eq.ecart, cFormeOnze(eq.onze), affinite(eq.onze, cStrat().s), jeuAdverse({ ...adv, dom: info.dom }, true).s) + 1.2;
+  const nous = cForce(eq.ecart, cFormeOnze(eq.onze), affinite(eq.onze, cStrat().s)) + 1.2;
   const diff = nous - adv.force;
-  let bn = poisson(tameXG(1.35 * Math.exp(diff / 19)));
+  let bn = poisson(tameXG(1.35 * Math.exp(diff / 19)) + chEff(cCh().arretes) * C_CPA_BUTS);
   let be = poisson(tameXG(1.35 * Math.exp(-diff / 19)));
   const m = { comp: info.c, tour: info.t, adv: adv.nom, bn, be, prolong:false, tab:false };
   const groupePhase = info.c === 'euro' && info.t <= 5;
@@ -1543,7 +1584,7 @@ function cLancerMatch(info){
   const adv = info ? { ...advMer(info), dom: !!info.dom } : adversaire(S.journee);
   const eq = info ? equipeDuJour(1, cForcesCompo(true)) : cEquipeDuJourLue();
   const fo = cFormeOnze(eq.onze), af = affinite(eq.onze, cStrat().s);
-  const nous = cForce(eq.ecart, fo, af, jeuAdverse(adv, !!info).s) - (info ? (S.grp.plan || 0) : 0);
+  const nous = cForce(eq.ecart, fo, af) - (info ? (S.grp.plan || 0) : 0);
   const porte = adv.dom && !info ? clamp((S.liens.supporters - 50) * .034, -1.2, 1.2) : 0;
   const dyn = info ? 0 : dynMatch(S.club.nom, adv.nom);
   const jeuN = notreJeu(), jeuE = jeuAdverse(adv, !!info), duel = effetStyles(jeuN, jeuE);
@@ -1561,7 +1602,7 @@ function cLancerMatch(info){
     ecartOnze: eq.ecart, porte, force: nous, dyn, esp: espResultat(diff - dyn),
     lam: { n: lamN, e: lamE }, fac: { n:1, e:1 },
     consignes: [{ k:'mt', min:45 }, { k:'chg', min:65 }],
-    detail: cDetailForce(eq.ecart, fo, af, duel, jeuE.s), formeOnze: fo, affin: af,
+    detail: cDetailForce(eq.ecart, fo, af, duel), formeOnze: fo, affin: af,
     ecartForce: (S.club.force + eq.ecart) - adv.force };
   if (info){
     m.mer = { c: info.c, t: info.t, dom: !!info.dom, finale: !!info.finale };
@@ -1571,7 +1612,7 @@ function cLancerMatch(info){
        pas ici — les consignes et les situations réécrivent le score en route. */
   }
 
-  poserOccasions(m, info ? [{ de:0, a:90, n:lamN, e:lamE }] : segsFuite(lamN, lamE));
+  poserOccasions(m, cTravailSegs(info ? [{ de:0, a:90, n:lamN, e:lamE }] : segsFuite(lamN, lamE), jeuE.s));
   let evs = m.evs;
   const mins = shuffle([...Array(90).keys()].map(i => i + 1).filter(x => !evs.some(e => e.min === x)));
   if (Math.random() < .14) evs.push({ min: mins.pop(), type:'penalty', nous: Math.random() < .5 });
@@ -1632,13 +1673,11 @@ function cLancerMatch(info){
   cNoterButsTravailles(m);
   cSuiteMatch();
 }
-/* LE TRAVAIL SE VOIT DANS LE FILM : le but sur le coup franc répété, le but marqué
-   quand leur pressing est tombé. Sans ça, une semaine de travail ne serait qu'un
+/* LE TRAVAIL SE VOIT DANS LE FILM : le but marqué quand leur pressing est tombé (les corners
+   travaillés, eux, sont de vrais corners : `poserOccasions()`). Sans ça, une semaine de travail ne serait qu'un
    chiffre dans la force. */
 function cNoterButsTravailles(m){
   const nos = m.evs.filter(e => e.type === 'but' && e.nous);
-  const ar = chEff(cCh().arretes);
-  nos.forEach(e => { if (Math.random() < .3 * ar) e.note = "sur un coup de pied arrêté travaillé à l'entraînement"; });
   const p = m.prep; if (!p || !p.bon) return;
   const r = STYLES_ADV[p.style].rep[p.k]; if (!r.but) return;
   const l = nos.filter(e => !e.note && (!r.tard || e.min >= 60));
@@ -2071,7 +2110,7 @@ function cRejouerApres(m, t){
   }
   if (!m.jeuN){ m.jeuN = notreJeu(); m.jeuE = jeuAdverse(m.adv, !!m.mer); }   // match commencé avant les occasions
   m.evs = m.evs.filter(e => !(e.type === 'but' && !e.moment && e.min > t));
-  poserOccasions(m, segs);
+  poserOccasions(m, cTravailSegs(segs, m.jeuE.s));
   m.evs.forEach(e => { if (e.type === 'but' && !e.nous && !e.qui) e.qui = buteurAdverse(m.adv) || m.adv.nom; });
   m.evs.sort((a, b) => a.min - b.min);
   m.evs.forEach(e => {
@@ -2133,7 +2172,7 @@ function cChoisirConsigne(id){
 // sur le papier, sans un chiffre : qui vaut plus, samedi (ou mercredi : les mêmes termes que `cLancerMatch`)
 function cEcartFavori(adv, mer){
   const onze = cOnzeCompo(cCompoDe(mer).id, !!mer).onze;
-  return cForce(cEcartCompo(mer), cFormeOnze(onze), affinite(onze, cStrat().s), jeuAdverse(adv, !!mer).s) - adv.force + (adv.dom ? 2.4 : -2.4)
+  return cForce(cEcartCompo(mer), cFormeOnze(onze), affinite(onze, cStrat().s)) - adv.force + (adv.dom ? 2.4 : -2.4)
     + (mer ? 1.2 : dynMatch(S.club.nom, adv.nom)) + effetStyles(notreJeu(), jeuAdverse(adv, !!mer));
 }
 /* L'ISSUE N'ÉCRIT JAMAIS LE SCORE : elle crée un événement, et le score se recompte
@@ -2147,7 +2186,7 @@ function cEcrireMoment(m, min, o){
     const mb = o.par ? Math.min(90, min + 1) : Math.min(90, min + ri(1, 8));
     const tireur = o.par && o.nom && cSurTerrain(m, mb).some(x => x.nom === o.nom) ? o.nom : null;
     m.evs.push({ min: mb, type:'but', nous:true, qui: tireur || surLeBanc(m, mb, 'but'), moment:true,
-      ...(tireur ? { fixe:true } : {}) }); }
+      ...(tireur ? { fixe:true } : {}), ...(o.cpa ? { cpa:o.cpa, trav:!!o.trav, note:`sur ${o.cpa}${o.trav ? ", travaillé à l'entraînement" : ''}` } : {}) }); }
   if (o.butEux){ m.evs.push({ min: Math.min(90, min + ri(1, 8)), type:'but', nous:false,
     qui: o.parEux || buteurAdverse(m.adv) || m.adv.nom, moment:true }); }
   m.evs.sort((a, b) => a.min - b.min);
@@ -2226,7 +2265,8 @@ function cChoisirMoment(i){
     if (l.length) chgTxt = ' ' + l.map(x => `${x.e} pour ${x.s}`).join(', ') + '.';
   }
   if (o.dix && cx.dixE && cFaireDix(m, vue.min, cx)) chgTxt = ` ${cx.dixE} entre, ${cx.dixS} sort.`;
-  cEcrireMoment(m, vue.min, { ...iss, nom, autreNom: o.autre ? o.autre(cx) : null, soifNom: cx.soifNom, par: !!o.par, parEux: o.eux ? o.eux(cx) : null });
+  const cpa = def.id === 'coup_franc' ? 'coup franc' : o.ch === 'arretes' ? 'corner' : null;
+  cEcrireMoment(m, vue.min, { ...iss, nom, cpa, trav: o.ch === 'arretes', autreNom: o.autre ? o.autre(cx) : null, soifNom: cx.soifNom, par: !!o.par, parEux: o.eux ? o.eux(cx) : null });
   if (iss.fac){ m.fac = m.fac || { n:1, e:1 }; m.fac.n *= iss.fac.n; m.fac.e *= iss.fac.e; cRejouerApres(m, vue.min); }
   if (chgTxt) cReprendreButeurs(m, vue.min);
   const t = iss.t + chgTxt;
@@ -2267,13 +2307,13 @@ function cReglerPenalty(m){
   if ((m.moments || []).some(x => x.id === 'penalty' && x.choix != null)) return;
   m.evs.filter(e => e.type === 'penalty').forEach(p => {
     const b = m.evs.find(e => e.type === 'but' && !!e.nous === !!p.nous && !e.pen && !e.passe && !e.moment);
-    if (b){ b.pen = true; b.oc = 'penalty'; m.evs.splice(m.evs.indexOf(p), 1); }
+    if (b){ b.pen = true; b.oc = 'penalty'; ['cpa', 'trav', 'tard', 'note'].forEach(k => delete b[k]); m.evs.splice(m.evs.indexOf(p), 1); }
     else { p.type = 'penratee'; p.qui = p.nous ? surLeBanc(m, p.min, 'but') : buteurAdverse(m.adv) || m.adv.nom; }
   });
 }
 function cFinirMatch(){
   if (S.match.mer) return cFinMercredi(S.match);
-  cReglerPenalty(S.match); finirOccasions(S.match);
+  cReglerPenalty(S.match); finirOccasions(S.match); cNoterTravail(S.match);
   const m = S.match, res = m.bn > m.be ? 'V' : m.bn < m.be ? 'D' : 'N';
   const g0 = { ...S.liens }, l0 = { ...S.lignes };
   m.semaine = S.semaine;
@@ -2365,7 +2405,7 @@ function cFinirMatch(){
   gensMatch(m, (up, t) => mot('gens', up, t));
   cVerdictRecrues(mot);
   if (S.tribune) mot('presse', false, "Tu regarderas le prochain match depuis la tribune.");
-  m.detailFin = cDetailForce(m.ecartOnze, m.formeOnze, m.affin, m.duel, (m.jeuE || {}).s);
+  m.detailFin = cDetailForce(m.ecartOnze, m.formeOnze, m.affin, m.duel);
   S.dernier = m; S.ecran = 'cresultat';
   jrn('match', `${m.adv.dom ? '' : '(ext.) '}${S.club.nom} ${m.bn}-${m.be} ${m.adv.nom}.`);
   sauver(); rendre();
@@ -2379,7 +2419,7 @@ function cFinMercredi(m){
      sur le score final : tiré au coup d'envoi, il ne tombait que 3 fois sur 37 nuls. */
   m.tab = m.bn === m.be && Math.random() < .5;
   trancherMer(m); cReglerPenalty(m);
-  finirOccasions(m);
+  finirOccasions(m); cNoterTravail(m);
   const res = m.tab ? (m.tabNous ? 'V' : 'D') : m.bn > m.be ? 'V' : m.bn < m.be ? 'D' : 'N';
   m.res = res;
   /* Le onze se lit AVANT les notes : `notesEquipe()` l'efface du match en finissant
@@ -2430,13 +2470,13 @@ function cApresMatch(){
   const ch = cCh();
   S.equipe.forEach(j => { if (j.monte) cGrandir(j, .12); });
   cNouveauxChantier().forEach(j => {
-    if (j.age <= 26) cGrandir(j, C_CH_JEUNE_GAIN * chEff(ch.jeune));
+    if (j.age <= 26){ const n0 = j.niv; cGrandir(j, C_CH_JEUNE_GAIN * chEff(ch.jeune)); const J = cTrav().jeunes; J[j.nom] = (J[j.nom] || 0) + j.niv - n0; }
     if (j.adapt) j.adapt = Math.max(.01, j.adapt - .15 - .5 * chEff(ch.jeune));
     if (ch.jeune >= 8){ bougerForme(j, .6 * chEff(ch.jeune)); bougerLigne(LIGNE_DU_POSTE[j.poste], .3 * chEff(ch.jeune)); } });
   const coh = chEff(ch.cohesion) * C_COH_SEM;
   if (ch.cohesion >= 8) LIGNES.forEach(k => bougerLigne(k, coh));
   CTRAVAUX.forEach(c => ch[c.id] = cChApres(c.id, ch[c.id]));
-  cVivreStrat(); S.compoSem = null;
+  cVivreStrat(); fySemaine(); S.compoSem = null;
   cExperience();
   LIGNES.forEach(k => S.lignes[k] = clamp(S.lignes[k] * .99
     + (aCPetite('familles') ? .95 : .5) + rnd(-1.8, 1.8)));
@@ -3032,7 +3072,7 @@ function cChoisirArret(i){
   }
   cNoterOption(cle);
   const lib = ((S.arret.options || [])[i] || {}).l || (typeof o.l === 'function' ? '' : o.l);
-  S.semaineArret = { titre: S.arret.titre, choix: lib, suite: suite || null };
+  S.semaineArret = { titre: S.arret.titre, choix: lib, suite: suite || null, feu: /^feu/.test(a.id) ? (fyLa() ? 'dure' : 'eteint') : undefined };
   S.stats.decisions++;
   jrn('arret', `${S.arret.titre} — « ${lib} ».`);
   cLancerMatch();
@@ -3096,6 +3136,7 @@ function cAppliquer(o, sujet, cible, cle){
   if (o.debut) suite = debutAppliquer(o.debut) || suite;
   if (o.fil) suite = filAppliquer(o.fil) || suite;
   if (o.terrain) suite = terrainAppliquer(o.terrain, sujet, cible) || suite;
+  if (o.br) suite = fyAppliquer(o.br, sujet, cible) || suite;
   if (o.envelopper && cible){
     const k = cHorsCible(cible), n = cNivStaff(k.id);
     if (n && n < C_STAFF_MAX){
@@ -3707,7 +3748,7 @@ function cAcheterPetite(id){
   if (id === 'cars') S.liens.supporters = clamp(S.liens.supporters + 8);
   cDireAchat(`${c.nom} : ${sous(q)}. Pendant six mois de championnat, ${c.quoi} — et pas une journée de plus.`);
   jrn('vie', `${c.nom} — ${sous(q)}.`);
-  sauver(); rendre();
+  sauver(); rendreSurPlace();
 }
 /* Acheter sans rendre l'écran : c'est la porte de l'arrêt `achat`. */
 function cAcheterSans(id){
@@ -3721,7 +3762,7 @@ function cAcheterSans(id){
 function cAcheter(id){
   const t = cAcheterSans(id); if (!t) return;
   cDireAchat(t);
-  sauver(); rendre();
+  sauver(); rendreSurPlace();
 }
 function cChantiersDispos(){
   const faits = (S.vie.chantiers || []).map(x => x.id);
@@ -3792,7 +3833,7 @@ function cChoisirVie(id){
   }
   S.vie.fait = { id, nom: (ch || CVIE_CHOIX.find(x => x.id === id) || {}).nom || '' };
   S.vie.suite = suite;
-  sauver(); rendre();
+  sauver(); if (ch) rendreSurPlace(); else rendre();
 }
 function cFinirVie(){
   S.vie.fait = null; S.vie.suite = ''; S.vie.suiteAchat = '';
@@ -4305,7 +4346,7 @@ function cFinCarriere(raison){
 }
 /* Voir `raccrocher()` côté joueur·euse : deux temps sur le même bouton. */
 function cRaccrocher(){
-  if (!S.raccroche){ S.raccroche = 1; sauver(); return rendre(); }
+  if (!S.raccroche){ S.raccroche = 1; sauver(); return rendreSurPlace(); }
   cFinCarriere('tu as raccroché');
 }
 function cDemarrerSaison(){
@@ -5131,11 +5172,11 @@ function cProposerMoins(){
     m.deck.splice(m.idx, 1);
     if (m.idx >= m.deck.length) m.idx = Math.max(0, m.deck.length - 1);
     m.dit = t;
-    return (sauver(), rendre());
+    return (sauver(), rendreSurPlace('.mdit, .gens'));
   }
   jrn('mercato', `${x.nom} : ${x.nego.t}`);
   m.deck.forEach(y => { y.faisable = y.prix <= m.budget && cMasse() + y.sal <= cPlafondDur(); });
-  sauver(); rendre();
+  sauver(); rendreSurPlace();
 }
 /* LE JOUEUR NÉGOCIE AUSSI. Au moment de signer, il peut réclamer un meilleur salaire :
    un joueur qui arrive pour être titulaire, ou un joueur libre (il n'a rien coûté à
@@ -5187,13 +5228,13 @@ function cRepondreSalaire(choix){
     m.deck.splice(m.idx, 1);
     if (m.idx >= m.deck.length) m.idx = Math.max(0, m.deck.length - 1);
     m.dit = d;
-    return (sauver(), rendre());
+    return (sauver(), rendreSurPlace('.mdit, .gens'));
   }
   x.demande = false;
   x.negoSal = { t };
   jrn('mercato', `${x.nom} : ${t}`);
   m.deck.forEach(y => { y.faisable = y.prix <= m.budget && cMasse() + y.sal <= cPlafondDur(); });
-  sauver(); rendre();
+  sauver(); rendreSurPlace();
 }
 /* CE QUI BLOQUE, DIT AVANT LE CLIC ET **AU CENTIME** — avec la vente qui suffirait.
    C'est la seule chose que la coquille validée demandait et que le moteur ne faisait
@@ -5239,9 +5280,9 @@ function cRecruter(role){
   m.dit = null;
   const place = cVeutPlace(x), contre = role === 'titulaire' ? cPlacePrise(x.poste) : null;
   if (place && role === 'titulaire' && cPourquoiPasTitulaire()) return;
-  if (place && role !== 'titulaire' && !cSeBattre(x)) return (sauver(), rendre());
+  if (place && role !== 'titulaire' && !cSeBattre(x)) return (sauver(), rendreSurPlace('.mdit, .gens'));
   if (cDemandeSalaire(x)){ jrn('mercato', `${x.nom} réclame ${sous(x.sal)} par an avant de signer.`);
-    return (sauver(), rendre()); }
+    return (sauver(), rendreSurPlace()); }
   const pris = nomsPris();
   // il part vraiment de chez eux, et ils comblent le trou
   if (x.de){
@@ -5277,9 +5318,9 @@ function cRecruter(role){
   S.liens.supporters = clamp(S.liens.supporters + (x.gain >= 4 ? 3 : 1));
   cSyncEffectif();
   jrn('mercato', x.cle === 'pret' ? `${x.nom} arrive en prêt ${cDe(x.de)}, jusqu'en juin.` : `${x.nom} signe${x.de ? ` (de ${x.de})` : x.cle === 'centre' ? ' (du centre)' : " (de l'étranger)"}${x.prix ? ` pour ${sous(x.prix)}` : ', libre'}.`);
-  if (place && role === 'titulaire') m.dit = cPromettre(x.nom, contre);
+  m.dit = place && role === 'titulaire' ? cPromettre(x.nom, contre) : `${x.nom} est à toi.`;
   m.deck.forEach(y => { y.faisable = y.prix <= m.budget && cMasse() + y.sal <= cPlafondDur(); });
-  sauver(); rendre();
+  sauver(); rendreSurPlace('.mdit, .gens');
 }
 function cVendre(nom){
   const m = S.marche; if (!m) return;
@@ -5310,7 +5351,7 @@ function cVendre(nom){
   cSyncEffectif();
   jrn('mercato', `${j.nom} part${vers ? ` à ${vers.nom}` : " à l'étranger"} pour ${sous(prix)} : ${sous(credit)} entrent dans ton budget.`);
   m.deck.forEach(y => { y.faisable = y.prix <= m.budget && cMasse() + y.sal <= cPlafondDur(); });
-  sauver(); rendre();
+  sauver(); rendreSurPlace();
 }
 /* Ce que la fenêtre a produit, et ce qu'elle coûtera. */
 /* ================== ON VIENT TE DEMANDER TES JOUEURS ==================
@@ -5409,7 +5450,7 @@ function cDemande(i, act){
     else { m.demandes.splice(i, 1);
       m.dit = `${qui} a laissé tomber. ` + cDemandeRefuser(d, true); jrn('mercato', m.dit); }
   }
-  sauver(); rendre();
+  sauver(); rendreSurPlace('.mdit');
 }
 function cFermerMercato(){
   S.bonusDossiers = 0;

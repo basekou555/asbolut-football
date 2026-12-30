@@ -5591,6 +5591,38 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   - **Mesuré**, 500 saisons : 13 166 durées annoncées, 63 fausses, toutes pour la même raison : la combinaison sur coup de pied arrêté jouée
     en match, qui fait retomber le chantier. L'option le dit maintenant avant le clic. Conseils de l'adjoint sur du déjà en place : 33 % → **4 %**, tous la
     dernière semaine. Suivre le staff : 1,06 point par match contre 1,03 (± 0,02), une égalité. La vitesse des chantiers n'a pas changé. Aucune migration.
+- **LES CHANTIERS SE VOIENT SUR LE TERRAIN, ET LE STYLE S'USE** (le propriétaire, 30/12/2026 : « je me rends pas toujours
+  compte de l'impact du chantier sur le terrain » ; « un style, il peut se dégrader parce que les adversaires comprennent ta
+  mécanique… il faut de temps en temps reprendre les bases »). Mode entraîneur·euse.
+  - **Il avait raison sur les coups de pied arrêtés** : le chantier ajoutait un peu de force, et le film collait l'étiquette au
+    hasard sur des buts qui auraient eu lieu. Un but sur six environ vient maintenant d'un corner ou d'un coup franc chez tout
+    le monde (`CPA_PART`, jeu.js), et le chantier crée **de vraies occasions en plus** (`C_CPA_BUTS`, `cTravailSegs()`).
+  - **La condition agit après la 75ᵉ** (`C_TARD`) : on y marque plus, on y encaisse moins, en plus de la récupération et des blessures.
+  - **Le style ne garde que ses bases en jouant** (50) ; le reste perd 15 % par semaine (`C_STYLE_USE`). Il tient quatre ou cinq
+    semaines après une séance, un peu plus que les autres. « Il ne retombe plus tant qu'on le joue » : proposé, **refusé**.
+  - **Sous le score** (`cTravailSoirHTML()`) : la préparation et ce qu'elle valait, chaque but venu d'un chantier. La préparation porte ▲▲
+    ou ▲▲▲ sur sa tuile (« pas assez marketée »). **Dans Situation et au bilan** (`cTravailCases()`, `S.trav`) : ce que chacun a donné
+    cette saison, en place et sans lui. Ce sont des comptes, pas des estimations.
+  - **Mesuré**, 110 saisons par ligne, chantier à zéro puis en place (± 0,04 point par match) : arrêtés 1,10 → 1,28, **8,3 → 14,5 buts
+    par saison** sur coup de pied arrêté ; condition 1,04 → 1,23, fins de match **10,0–13,3 → 13,3–10,7** et 1,35 → 0,91 blessé ;
+    cohésion 1,11 → 1,21 ; style 1,09 → 1,32.
+- **LE VESTIAIRE PEUT PRENDRE FEU** (même message : « c'est un long fleuve tranquille… j'ai 62 ans dans le jeu, et j'ai jamais vu un
+  vestiaire prendre feu »). Mesuré avant : après la douzième saison, une ligne était à 95 ou plus **82 %** des semaines. Tout est dans
+  **`v2/vestiaire.js`**, mode entraîneur·euse.
+  - **Plus une ligne est haute, moins elle monte** (`bougerLigne()`, coach seulement) : 82 → 6 à 9 %, médiane 88 en fin de carrière.
+  - **Sept étincelles, chacune partie d'un vrai fait** (`FY_CAUSES`) : deux joueurs pour une place, ceux qui ne jouent plus, la causerie dans
+    le journal, un salaire qui sort, quatre matchs sans gagner, deux vedettes quand tout va bien, une recrue et un ancien. Trois temps :
+    l'étincelle, ça se voit dehors, ça brûle (il part, tu prends tout sur toi, ou on finit la saison comme ça). `S.foyer` est le
+    feu en cours, `S.fyHist` les anciens ; chaque semaine, les trois lignes s'éloignent. La cohésion en place le rend deux fois plus rare.
+  - **Mesuré** : 0,9 feu par saison, **un sur trois se propage** ; points par match inchangés.
+- **UNE ACTION NE FAIT PLUS SAUTER LA PAGE** (même jour : « quand on achète un élément en boutique, très souvent ça referme toutes les
+  fenêtres… au mercato, la ligne elle retourne tout à gauche »). Les deux modes.
+  - **La règle : ce qui reste sur la même page passe par `rendreSurPlace()`**, jamais par `rendre()`. Elle garde la hauteur (le bouton,
+    sinon l'article `data-a`, sinon le bloc), les blocs ouverts par leur titre, les cases ouvertes et les rangées qui défilent.
+  - **Les dossiers du mercato sont tous à l'écran, une rangée par poste**, chacun avec sa bande remplaçant-titulaire en petit.
+  - **Mesuré** en appuyant sur chaque bouton de chaque écran : 28 sauts ou fermetures côté coach et 13 côté joueur·euse, contre
+    trois et zéro. Les trois restants sont voulus : après une signature, on remonte à la table.
+  - Aucune migration : `S.trav`, `S.foyer` et `S.fyHist` absents valent « rien ».
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).

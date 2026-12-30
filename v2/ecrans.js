@@ -106,28 +106,46 @@ function rendre(){
    même écran. On garde donc le bouton touché à la même hauteur à l'écran, retrouvé
    par son action (son `onclick`), et l'état des blocs repliés — sans quoi un bloc
    refermé au-dessus décalerait tout. Le bouton est retenu au moment du clic, parce
-   que Safari ne donne pas le focus à un bouton qu'on touche. */
+   que Safari ne donne pas le focus à un bouton qu'on touche.
+   TOUT CE QUI RESTE SUR LA MÊME PAGE PASSE PAR ICI (le propriétaire, 30/12/2026 : « quand on
+   achète un élément en boutique, très souvent ça referme toutes les fenêtres »). Un bloc se
+   retrouve par son titre et non par son rang, une rangée qui défile garde sa position, une
+   case ouverte le reste, et un article acheté n'a plus de bouton : c'est lui qu'on suit
+   (`data-a`). `vers` : ce que l'action vient de changer, à montrer si c'est resté au-dessus. */
 let DERNIER_BOUTON = null;
+const nomBloc = d => d.dataset.n || [...((d.querySelector('summary') || d).childNodes)].filter(x => x.nodeName !== 'I').map(x => x.textContent).join('').replace(/\d+/g, '').trim();
+const CASE_OUVERTE = '[aria-expanded="true"][onclick]', nomCase = b => b.getAttribute('onclick') + '|' + (b.dataset.staff || b.getAttribute('aria-label') || b.textContent.trim());
+const ROULE = '.gens, .tris, .scrollx, .nav, .barre';
 document.addEventListener('click', e => {
   DERNIER_BOUTON = e.target && e.target.closest ? e.target.closest('button') : null;
 }, true);
-function rendreSurPlace(){
+function rendreSurPlace(vers){
   const el = app(); if (!el) return rendre();
-  /* Un bloc qui porte un nom se retrouve par son nom : trier une liste la réordonne. */
-  const noms = new Set([...el.querySelectorAll('details[data-n]')].filter(d => d.open).map(d => d.dataset.n));
-  const ouverts = [...el.querySelectorAll('details:not([data-n])')].map(d => d.open);
+  const tous = (r, q) => [...r.querySelectorAll(q)];
+  const etat = {}; tous(el, 'details').forEach(d => { etat[nomBloc(d)] = d.open; });
+  const cases = tous(el, CASE_OUVERTE).map(nomCase);
+  const roule = tous(el, ROULE).map(x => x.scrollLeft);
   const b0 = DERNIER_BOUTON && el.contains(DERNIER_BOUTON) ? DERNIER_BOUTON : null;
   const action = b0 && b0.getAttribute('onclick');
-  const haut = b0 ? b0.getBoundingClientRect().top : null, y = window.scrollY;
+  /* Le bouton, sinon l'article, sinon le bloc où il était. */
+  const art = b0 && b0.closest('[data-a]'), bloc = b0 && b0.closest('details');
+  const reperes = [b0 && [b0, () => tous(el, 'button').find(x => x.getAttribute('onclick') === action)],
+    art && [art, () => tous(el, '[data-a]').find(x => x.dataset.a === art.dataset.a)],
+    bloc && [bloc, () => tous(el, 'details').find(x => nomBloc(x) === nomBloc(bloc))]].filter(Boolean).map(([x, f]) => ({ haut: x.getBoundingClientRect().top, f }));
+  const y = window.scrollY;
   rendre();
-  el.querySelectorAll('details[data-n]').forEach(d => { d.open = noms.has(d.dataset.n); });
-  const ds = [...el.querySelectorAll('details:not([data-n])')];
-  if (ds.length === ouverts.length) ds.forEach((d, i) => { d.open = ouverts[i]; });
+  tous(el, 'details').forEach(d => { const n = nomBloc(d); if (n in etat) d.open = etat[n]; });
   /* Le titre d'un volet est caché : fermé, il ne se rouvrirait plus. En passant d'un onglet à
      l'autre, l'effectif héritait de l'état du classement replié, et s'affichait vide. */
-  el.querySelectorAll('.volet > details.fold').forEach(d => { d.open = true; });
-  const b1 = action ? [...el.querySelectorAll('button')].find(x => x.getAttribute('onclick') === action) : null;
-  window.scrollTo(0, b1 ? window.scrollY + b1.getBoundingClientRect().top - haut : y);
+  tous(el, '.volet > details.fold').forEach(d => { d.open = true; });
+  if (cases.length) tous(el, '[aria-expanded="false"][onclick]').forEach(b => { if (cases.includes(nomCase(b))) b.onclick(); });
+  tous(el, ROULE).forEach((x, i) => { if (roule[i]) x.scrollLeft = roule[i]; });
+  let fait = false;
+  for (const r of reperes){ const x = r.f(); if (x && x.offsetParent){ window.scrollTo(0, window.scrollY + x.getBoundingClientRect().top - r.haut); fait = true; break; } }
+  if (!fait) window.scrollTo(0, y);
+  const v = vers && el.querySelector(vers); if (!v) return;
+  const colle = el.querySelector('.mbandeau, .vbandeau'), sous = colle && getComputedStyle(colle).position === 'sticky' ? colle.offsetHeight + 8 : 8;
+  const h = v.getBoundingClientRect().top; if (h < sous) window.scrollTo(0, Math.max(0, window.scrollY + h - sous));
 }
 
 /* ---------------- création ---------------- */
@@ -424,12 +442,15 @@ function aideEcran(){
       "🪫 : un joueur qui enchaîne les matchs. Il perd un peu de son niveau et se blesse plus. Un match sans jouer, une semaine de récupération ou la trêve le reposent.",
       "Une semaine à deux matchs, tu composes deux fois : mercredi d'abord, puis samedi une fois ce match joué."] },
     // le samedi d'une semaine à deux matchs, la séance est déjà choisie : on ne compose que le onze
-    ...(e === 'csamedi' ? [] : [{ t:"Préparer samedi", l:["🛡️ Sûr : ça rapporte un peu, même si ce n'était pas la bonne réponse. 🎲 Quitte ou double : beaucoup, ou ça se retourne contre vous."] },
+    ...(e === 'csamedi' ? [] : [{ t:"Préparer samedi", l:["C'est ce qui pèse le plus sur un match. ▲▲ : la bonne réponse vaut autant que de jouer à domicile. ▲▲▲ : bien plus. ▼ : ça se retourne contre vous.", "🛡️ Sûr : ça rapporte un peu, même si ce n'était pas la bonne réponse. 🎲 : quitte ou double. Le soir du match, l'écran dit ce que ça a donné ; le compte de la saison est dans Situation."] },
     { t:"Les chantiers", l:["Rien pour samedi. 🔧 : les séances à faire d'affilée avant qu'il serve. Une fois en place (✅), un chantier paie à chaque match.",
-      "Sans séance, il s'oublie : le nombre de semaines baisse d'une par semaine, celle-ci comprise. 🔁 : il va retomber, une séance le garde. Votre style s'oublie moins vite que le reste, parce que vous le jouez tous les samedis.",
+      "Sans séance, il s'oublie : le nombre de semaines baisse d'une par semaine, celle-ci comprise. 🔁 : il va retomber, une séance le garde. Votre style tient un peu plus longtemps que le reste, parce que vous le jouez tous les samedis ; mais les adversaires finissent par le lire et les erreurs s'installent, donc il faut y revenir.",
+      "Ce que chacun a donné, en place et sans lui, est compté dans Situation.",
       "Ton staff ne conseille plus un chantier en place, sauf la semaine où il va retomber.",
       ...CTRAVAUX.map(c => `${c.ico} ${c.nom} : ${c.quoi}.`),
       "Un nouveau, c'est une recrue de la saison, ou un joueur de vingt-deux ans ou moins hors de ton meilleur onze, tant qu'il n'a pas commencé dix matchs pour toi."] }]),
+    { t:"Le vestiaire", l:["🔥 Il peut prendre feu : deux joueurs pour une place, ceux qui ne jouent plus, un salaire qui sort, une série sans victoire, deux vedettes. Ça commence petit ; ce que tu fais au début décide si ça se propage.",
+      "Tant que ça dure, les trois lignes s'éloignent chaque semaine. La cohésion en place le rend deux fois plus rare. 🧯 : c'est fini."] },
     { t:"Ton staff", l:["Chacun conseille d'après ce qu'il regarde. Son icône est sur le choix qu'il ferait, sa raison dans la puce 🗣️.",
       "🎥 L'analyste : ce qui gênera le plus l'adversaire, samedi ou les suivants.",
       "🧢 L'adjoint : ton onze, et la séance qui fera le plus progresser l'équipe. Pendant le match, il te souffle un avis, et tes choix passent mieux.",
@@ -463,7 +484,7 @@ function aideEcran(){
   if (e === 'cconsigne') return [{ t:"Changer le match", l:["Le score ne bouge pas. Ce que tu choisis change la suite : plus de buts des deux côtés si tu ouvres, moins si tu fermes.",
     "🧢 Ce que ferait ton adjoint. Il ne regarde que le résultat, pas ceux qui attendent leur tour.",
     "Un changement est un vrai changement : l'écran nomme qui entre, qui sort, et pourquoi."] }];
-  if (e === 'resultat' || e === 'cresultat') return [{ t:"La ligne du match", l:["Vos moments au-dessus, les leurs en dessous. Touche-en un pour le lire.",
+  if (e === 'resultat' || e === 'cresultat') return [...(e === 'cresultat' ? [{ t:"Sous le score", l:["Ce que ton travail a donné ce soir : ta préparation (🎯), un but sur un corner ou un coup franc que vous avez travaillé (🚩), un but de fin de match dû à la condition (🏃), et le vestiaire si tu as dû t'en occuper (🔥 ou 🧯)."] }] : []), { t:"La ligne du match", l:["Vos moments au-dessus, les leurs en dessous. Touche-en un pour le lire.",
     "Un point doré plein : un choix qui a marché. Un point vide : un choix raté."] }, aideNotes(), aidePastilles()];
   if (e === 'offres') return [{ t:"Les offres", l:[
     "Elles arrivent une à la fois. Refuser la fait disparaître : la suivante peut être pire, ou ne pas venir. L'onglet ✍️ est ce que ton club propose pour que tu restes.",
@@ -1759,10 +1780,10 @@ function vieBandeauJoueur(saison, label){
    qu'il change. */
 function articleHTML(c, q, prise, onclick, suffixe){
   const peut = q <= (S.argent || 0);
-  return prise ? `<div class="mvts"><div class="in"><span class="i">${esc(c.ico)}</span>
+  return prise ? `<div class="mvts" data-a="${esc(c.nom)}"><div class="in"><span class="i">${esc(c.ico)}</span>
       <span><b>${esc(c.nom)}</b> <i>${esc(suffixe || c.quoi || '')}</i></span></div></div>`
-    : optHTML(c.ico, c.nom, sous(q), c.dit, peut ? onclick : null,
-        peut ? '' : `Il te manque ${sous(Math.round((q - (S.argent || 0)) * 1000) / 1000)}.`);
+    : `<div data-a="${esc(c.nom)}">` + optHTML(c.ico, c.nom, sous(q), c.dit, peut ? onclick : null,
+        peut ? '' : `Il te manque ${sous(Math.round((q - (S.argent || 0)) * 1000) / 1000)}.`) + '</div>';
 }
 function rayonHTML(titre, l){
   const n = l.filter(x => x.ok).length, p = l.filter(x => x.pris).length;
