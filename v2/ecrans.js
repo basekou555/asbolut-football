@@ -345,23 +345,38 @@ let RAP = null;
    ce qui concerne cet écran. Ce que la page affichait pour expliquer (une légende, une
    règle) vit ici ; ce qui décrit l'état du moment reste sur la page. */
 function aideEffectif(){
+  const c = S.mode === 'coach';
   return { t:"L'effectif", l:[
-    "Vingt-deux joueurs, onze titulaires. Pour chacun, sa moyenne, ses matchs, puis ce qu'il a fait de sa saison : \u26bd buts · \u{1F45F} passes décisives · \u{1F7E8}\u{1F7E5} cartons · minutes jouées"
-      + (S.mode === 'coach' ? ", où il va (📈 ➡️ 📉), la fin de son contrat (📄), sa valeur marchande et son salaire." : "."),
-    "En gris : la saison passée, tant qu'il n'a pas rejoué.",
-    "Appuie sur un bouton de tri, une deuxième fois pour renverser le sens.",
-    "L'entente du vestiaire, c'est la moyenne des trois lignes (défense, milieu, attaque)."] };
+    "Une case par joueur. À droite, ce que tu as choisi de trier : sa moyenne au départ, ou ses buts, ses minutes, son âge" + (c ? ", sa valeur." : "."),
+    `Touche un joueur pour voir le reste : sa forme${c ? ', ses jambes, sa qualité, où il va (📈 ➡️ 📉), son contrat, sa valeur et son salaire' : ''}, et sa saison (⚽ buts · 👟 passes décisives · 🟨 🟥 cartons · minutes).`,
+    "La jauge à côté d'une ligne, c'est son entente. Touche le nom de la ligne pour la lire.",
+    `À côté d'un nom : 🩼 blessé · 🟥 suspendu${c ? ' · 🪫 il enchaîne les matchs · 😤 il t\'en veut · 📄 son contrat finit en juin · 🏁 il arrête en juin' : ' · 😤 il en veut au coach'}.`,
+    "En gris clair : la saison passée, tant qu'il n'a pas rejoué. Une deuxième pression sur un tri renverse le sens."] };
+}
+/* Les onglets du bas et les cases à toucher : la même chose sur tous les écrans de semaine. */
+function aideLire(o = []){
+  return { t:"Lire l'écran", l:[
+    "Touche une puce ou une case pour lire ce qu'elle dit. ▲ ▼ : mieux ou moins bien que la semaine dernière.",
+    "Une jauge pleine, c'est bien. Orange, à surveiller ; rouge, ça se paie.",
+    ...o,
+    "En bas, les onglets : l'adversaire et le classement autour de lui, l'effectif, ta situation. Sur une tablette couchée, ils restent ouverts à droite."] };
+}
+/* Un arrêt n'a qu'une règle, et c'est celle de tout le jeu. */
+function aideChoix(o = []){
+  return { t:"Les choix", l:["En bleu, ce que ça t'apporte. En rouge, ce que ça coûte, et à qui.",
+    "Certains choix reviennent plus tard : dans quelques matchs, à la fin de la saison, ou des années après.", ...o] };
 }
 function aideNotes(){
   return { t:"D'où vient une note", l:[
     "On part de 5, puis on ajoute ce que le joueur a fait. Touche une note pour lire l'addition. Le calcul est le même pour tout le monde.",
-    "Un but se partage entre le buteur et le passeur. Il vaut plus quand il change le match, et le passeur en prend davantage quand il n'y avait plus qu'à la pousser.",
+    "Un but se partage entre le buteur et le passeur. Il vaut plus quand il change le match, et le passeur en prend davantage quand il n'y avait plus qu'à la pousser. Même facile, un but rapporte toujours au moins 0,8 et une passe décisive 0,45.",
+    "Le même geste ne vaut pas pareil partout. Un défenseur gagne ses points sur ses duels et ses interceptions ; ses passes vers l'avant, plus faciles, rapportent peu. Pour un milieu, elles comptent vraiment.",
     "Les occasions, les arrêts et les occasions empêchées sont celles du match : c'est elles qui ont fait le score. Un but encaissé a un ou deux responsables.",
     S.mode === 'coach'
       ? "Le niveau d'un joueur et sa forme décident de ce qu'il réussit. Des jambes vides se voient après l'heure de jeu."
       : "Ton entraînement touche tes actions : le physique gagne les duels, la technique fait les passes, le poste lit le jeu, le mental évite les erreurs et tient quand ça tourne mal. La forme est ta réussite du moment, la fraîcheur ce qu'il te reste après l'heure de jeu.",
-    "Deux équipes qui attaquent, c'est plus d'actions, donc des notes plus écartées.",
-    "Un joueur entré en fin de match reste près de 5 : il n'a pas eu le temps. Le coach en tient compte, et la moyenne de la saison pèse les minutes."] };
+    "Un joueur entré en fin de match reste près de 5 : il n'a pas eu le temps. Le coach en tient compte, et la moyenne de la saison pèse les minutes.",
+    "Près du 10, tout compte moitié moins."] };
 }
 function aideStyles(){
   return { t:"Les styles", l:[
@@ -378,83 +393,109 @@ function aideEcran(){
   const e = S && S.ecran;
   if (!e) return null;
   if (e === 'semaine') return [
-    { t:"Lire l'écran", l:["Touche une puce pour lire ce qu'elle dit. ▲ ▼ : mieux ou moins bien que la semaine dernière.",
-      "Les points rouges : ce que la séance coûte à tes jambes samedi.",
-      "🔥 Un derby compte double pour le stade et pour le club. ↩️ Ton ancien club ne t'a pas oublié."] },
+    aideLire(["Les points rouges : ce que la séance coûte à tes jambes samedi.",
+      "🔥 Un derby compte double pour le stade et pour le club. ↩️ Ton ancien club ne t'a pas oublié."]),
+    { t:"Le plan du coach", l:["📋 Il en a un pour chaque match, et il l'explique d'autant mieux qu'il te fait confiance : clair, flou, ou des bribes.",
+      "Pendant le match, l'option 📋 le suit. Il est juste environ deux fois sur trois."] },
     { t:"Ceux qui t'entourent", l:["Leur icône est sur la séance qu'ils choisiraient, et leur raison dans la puce 🗣️. Chacun regarde autre chose, donc ils se contredisent.",
       "🧢 L'adjoint du club : ta place dans le onze. 💪 Ton préparateur : tes jambes. 🩹 Ton kiné : ce qui va casser. 🧠 Ton préparateur mental : ta tête. 🎥 Ton analyste : tes gestes. 🏡 Les tiens : eux.",
       "Ce qu'ils t'évitent ou t'apportent s'écrit après le match, et le bilan de la saison le compte."] },
+    { t:"Ta situation", l:["« Ta place » ouvre toute la hiérarchie de ton poste, et ce qui te ferait monter.",
+      "Le mental est une réserve : les coups durs la vident, surtout la séance mentale la remplit. Le physique ne rend pas de la fraîcheur, il la fait revenir plus vite.",
+      "« Ta ligne » : ceux avec qui tu joues. Plus l'entente est bonne, plus elle sert ton poste."] },
     aideStyles(), aideEffectif()];
-  if (e === 'cstrat') return [aideStyles(), { t:"Les qualités des joueurs", l:[...QUALITES_JEU.map(q => `${q.ico} ${maj1(q.nom)} : fait pour ${q.styles.map(x => STYLES_ADV[x].nom).join(' et ')}.`), "Un joueur garde sa qualité toute sa carrière. Plus ton onze en compte qui vont à ton style, plus l'équipe est forte."] }];
+  if (e === 'cstrat') return [aideStyles(), { t:"Les qualités des joueurs", l:[...QUALITES_JEU.map(q => `${q.ico} ${maj1(q.nom)} : fait pour ${q.styles.map(x => STYLES_ADV[x].nom).join(' et ')}.`), "Un joueur garde sa qualité toute sa carrière. Plus ton onze en compte qui vont à ton style, plus l'équipe est forte."] },
+    { t:"Choisir", l:["📅 : les adversaires qui viennent. 👍 ceux que ce style gêne, 👎 ceux qu'il arrange.", "Tu y reviens quatre fois par saison. Un style se maîtrise en le jouant : en changer, c'est repartir de plus bas."] }];
   if (e === 'csemaine' || e === 'csamedi') return [
-    { t:"Lire l'écran", l:["Touche une puce pour lire ce qu'elle dit. ▲ ▼ : mieux ou moins bien que la semaine dernière.",
-      "Sur le papier : le curseur est du côté du plus fort, nous à gauche, eux à droite.",
+    aideLire(["Sur le papier : le curseur est du côté du plus fort, nous à gauche, eux à droite. 👍 ou 👎 : votre style contre le leur.",
       "Les points rouges : ce que la séance coûte en jambes, de un à trois. Une semaine à deux matchs, préparer coûte encore plus.",
-      "🔥 Un derby compte double pour le stade et le président. ⚔️ L'homme d'en face a pris ta place, ou il a été ton adjoint."] },
-    { t:"Ton onze", l:["Une semaine à deux matchs, tu composes deux fois : mercredi d'abord, puis samedi une fois ce match joué.",
-      "Ton choix reste jusqu'à ce que tu le changes. Les noms affichés sont ceux qui joueront, sauf blessure.",
-      "🪫 : un joueur qui enchaîne les matchs. Il perd un peu de son niveau et se blesse plus. Un match sans jouer, une semaine de récupération ou la trêve le reposent.",
-      "⏳ : ceux qui n'ont pas commencé depuis trois matchs ou plus, et depuis combien de matchs.",
+      "🔥 Un derby compte double pour le stade et le président. ⚔️ L'homme d'en face a pris ta place, ou il a été ton adjoint. ↩️ Ton ancien club."]),
+    { t:"Ton onze", l:["Ton choix reste jusqu'à ce que tu le changes. 🔄 : qui entre et qui sort. Les noms affichés sont ceux qui joueront, sauf blessure.",
       "Le plus fort tient compte de ton style : un joueur fait pour lui passe devant à niveau proche. Le plus en forme regarde aussi la fatigue. Faire tourner fait commencer ceux qui attendent depuis trois matchs ou plus.",
-      "Un bon joueur qui ne commence jamais perd sa forme, et le vestiaire s'en ressent.",
-      "Un nouveau n'est pas encore installé : une recrue de la saison, ou un joueur de vingt-deux ans ou moins hors de ton meilleur onze, tant qu'il n'a pas commencé dix matchs pour toi. Le lancer lui donne confiance, et le fait progresser s'il a encore de la marge."] },
-    { t:"Ton staff", l:["Chacun conseille d'après ce qu'il regarde. Son icône est sur le choix qu'il ferait.",
+      "⏳ : ceux qui attendent, et depuis combien de matchs. Un bon joueur qui ne commence jamais perd sa forme.",
+      "🪫 : un joueur qui enchaîne les matchs. Il perd un peu de son niveau et se blesse plus. Un match sans jouer, une semaine de récupération ou la trêve le reposent.",
+      "Une semaine à deux matchs, tu composes deux fois : mercredi d'abord, puis samedi une fois ce match joué."] },
+    // le samedi d'une semaine à deux matchs, la séance est déjà choisie : on ne compose que le onze
+    ...(e === 'csamedi' ? [] : [{ t:"Préparer samedi", l:["🛡️ Sûr : ça rapporte un peu, même si ce n'était pas la bonne réponse. 🎲 Quitte ou double : beaucoup, ou ça se retourne contre vous."] },
+    { t:"Les chantiers", l:["Rien pour samedi. 🔧 : les séances qu'il manque avant qu'il serve. Une fois en place (✅), un chantier paie à chaque match. Sans séance, il s'oublie : 🔁 veut dire qu'il va bientôt retomber.",
+      ...CTRAVAUX.map(c => `${c.ico} ${c.nom} : ${c.quoi}.`),
+      "Un nouveau, c'est une recrue de la saison, ou un joueur de vingt-deux ans ou moins hors de ton meilleur onze, tant qu'il n'a pas commencé dix matchs pour toi."] }]),
+    { t:"Ton staff", l:["Chacun conseille d'après ce qu'il regarde. Son icône est sur le choix qu'il ferait, sa raison dans la puce 🗣️.",
       "🎥 L'analyste : ce qui gênera le plus l'adversaire, samedi ou les suivants.",
       "🧢 L'adjoint : ton onze, et la séance qui fera le plus progresser l'équipe. Pendant le match, il te souffle un avis, et tes choix passent mieux.",
       "💪 Le préparateur : ce qui fatigue le moins, ou quand souffler. Il fait récupérer tout le monde plus vite.",
       "🩹 Le kiné : qui risque de casser. Avec lui, moins de blessés, et de retour plus tôt.",
       "Plus il a d'étoiles, plus il voit juste, jamais plus de huit fois sur dix."] },
-    { t:"Préparer samedi", l:["Sûr : ça rapporte un peu, même si ce n'était pas la bonne réponse. Quitte ou double : beaucoup, ou ça se retourne contre vous.",
-      "👍 ou 👎 : votre style contre le leur."] },
+    { t:"Les jambes", l:["Elles reviennent d'autant plus vite qu'elles sont vides : travailler toutes les semaines laisse un groupe émoussé, pas vidé. Préparer sans arrêt, ou enchaîner les mercredis, peut le vider.",
+      "Dès que la jauge est orange, chaque cran se paie samedi."] },
     { t:"Ta parole", l:["Un joueur à qui tu as promis de jouer entre tout seul dans ton onze de samedi, à la place de celui que l'écran nomme. Tu peux dire « pas samedi », tant qu'il reste assez de matchs.",
       "Seul le championnat compte, et un match où il est blessé ou suspendu ne compte pas.",
       "Tenue, il prolonge et le vestiaire te croit plus. Trahie, il s'en va en juin et le prochain demandera davantage."] },
-    { t:"Les jambes", l:["Elles reviennent d'autant plus vite qu'elles sont vides : travailler toutes les semaines laisse un groupe émoussé, pas vidé. Préparer sans arrêt, ou enchaîner les mercredis, peut le vider.",
-      "Sous « un peu la langue », chaque cran se paie samedi."] },
-    { t:"Les chantiers", l:["Rien pour samedi. Une fois en place (✅), un chantier paie à chaque match ; sans entretien, il s'oublie.",
-      ...CTRAVAUX.map(c => `${c.ico} ${c.nom} : ${c.quoi}.`),
-      "Le style coûte plus de jambes quand il fait courir."] },
     aideStyles(),
     aideEffectif()];
-  if (e === 'bilan' || e === 'cbilan') return [{ t:"Le livre des records", l:["Il est commun à toutes tes parties, celles en cours et les anciennes. Effacer une partie n'efface pas ses records.",
-    "Un record se juge à la fin de la saison. Les montants sont comparés à la valeur de leur époque."] }, aideEffectif()];
+  if (e === 'arret') return [aideChoix(["Une promesse est jugée sur tes matchs suivants."])];
+  if (e === 'carret') return [aideChoix(["Une parole donnée à un joueur se suit sur l'écran de la semaine, match après match."]), aideEffectif()];
+  if (e === 'bilan') return [{ t:"Le bilan", l:["Touche une puce : ✅ ce que tu as gagné, ⚠️ ce que ça t'a coûté, 🎯 ton ambition (✅ tenue, ➖ presque, ❌ ratée), 📊 ce que tu as fait sur le terrain."] }, aideRecords(), aideEffectif()];
+  if (e === 'cbilan') return [{ t:"Le bilan", l:["Touche une puce : 🏛️ ce que pense le président, 🎯 ton ambition (✅ tenue, ➖ presque, ❌ ratée), 👋 ceux qui partent en juin.",
+      "💼 L'argent de l'an prochain suit tes objectifs. Le championnat décide de la masse salariale ; le championnat, la coupe et l'Europe décident du budget de transferts. Une moitié tenue, une moitié ratée : l'un monte, l'autre baisse."] }, aideRecords(), aideEffectif()];
   if (e === 'moment') return [{ t:"Les faits de match", l:[
-    "Tes axes et le hasard trancheront.", "Tu ne sauras jamais si l'autre option aurait marché.",
+    "📋 Suivre le plan du coach : il aime, et ça passe mieux quand le plan est clair et juste.",
+    "⭐ Pour toi : le stade et ton agent aiment. Le coach, beaucoup moins, surtout si tu rates.",
+    "✨ Un geste que tu as appris. Il réussit plus souvent que le reste, et quelqu'un le paie : l'écran dit qui.",
     "⚔️ En face : contre un joueur au-dessus des autres, l'option la plus osée passe moins souvent. Contre un plus faible, elle passe mieux.",
-    "✨ Ton geste réussit plus souvent que le reste. Il est pour toi : quelqu'un le paie, et l'écran dit qui."] }];
+    "Quand c'est chaud, ton mental compte. Tes axes et le hasard tranchent, et tu ne sauras jamais si l'autre option aurait marché."] }];
+  if (e === 'mitemps') return [{ t:"La mi-temps", l:["Tu décides comment tu joues les quarante-cinq minutes qui restent. Suivre la consigne ne plaît au coach que si son plan était le bon."] }, aideChoix()];
   if (e === 'cmoment') return [{ t:"Pendant le match", l:[
     "🔎 En face : leur façon de jouer rend une option meilleure que l'autre. Ce n'est pas la même d'un club à l'autre.",
     "✨ Une option de plus vient d'un chantier que tu as mené jusqu'au bout.",
-    "Le même choix n'a pas le même prix dans un petit club et dans un grand."] }];
+    "Un bon adjoint fait passer tes choix plus souvent.",
+    "Le même choix n'a pas le même prix dans un petit club et dans un grand."] }, aideChoix()];
+  if (e === 'cconsigne') return [{ t:"Changer le match", l:["Le score ne bouge pas. Ce que tu choisis change la suite : plus de buts des deux côtés si tu ouvres, moins si tu fermes.",
+    "🧢 Ce que ferait ton adjoint. Il ne regarde que le résultat, pas ceux qui attendent leur tour.",
+    "Un changement est un vrai changement : l'écran nomme qui entre, qui sort, et pourquoi."] }];
   if (e === 'resultat' || e === 'cresultat') return [{ t:"La ligne du match", l:["Vos moments au-dessus, les leurs en dessous. Touche-en un pour le lire.",
     "Un point doré plein : un choix qui a marché. Un point vide : un choix raté."] }, aideNotes(), aidePastilles()];
   if (e === 'offres') return [{ t:"Les offres", l:[
-    "Elles arrivent une à la fois. Refuser la fait disparaître : la suivante peut être pire, ou ne pas venir.",
-    "Négocier : une seule tentative par offre.",
+    "Elles arrivent une à la fois. Refuser la fait disparaître : la suivante peut être pire, ou ne pas venir. L'onglet ✍️ est ce que ton club propose pour que tu restes.",
+    "Négocier : une seule tentative par offre. Un autre club peut raccrocher ; le tien refuse, et s'en souvient.",
     "🤝 ou ❤️ en tête : l'offre que ton agent est allé chercher, là où tu lui as dit de chercher pendant la saison. Les autres arrivent comme d'habitude."] }];
+  if (e === 'hiver') return [{ t:"Partir en janvier", l:["Le club d'en face te veut tout de suite. Là-bas, tout est à refaire : le coach, le vestiaire, le stade.",
+    "En parler à ton coach peut te faire jouer plus, s'il tient à toi. Ton club, lui, n'aime pas ça."] }, aideStyles()];
+  if (e === 'cappel') return [{ t:"Un club appelle en pleine saison", l:["Accepter, c'est prendre leur banc tout de suite, à la place où ils en sont, avec leurs objectifs et leur effectif.",
+    "Refuser ne coûte rien. Partir quand tu as déjà un club se paie dans la presse."] }];
   if (e === 'journal') return [{ t:"Le journal", l:[
     "Une saison par bloc, la dernière en haut. Touche une saison pour l'ouvrir.",
     "Les boutons du haut choisissent ce que tu cherches, dans toutes les saisons à la fois. « Tout » ajoute aussi tes séances.",
     "Dans une saison, le plus récent est en haut."] }];
   if (e === 'cmercato' && typeof cAideMercato === 'function') return cAideMercato();
-  if (e === 'coffres') return [{ t:"Les moyens d'un club", l:[
-    "Transferts : l'argent qu'il te donnerait pour recruter cet été, avec le président et la direction que tu trouverais en arrivant.",
-    "Salaires : ce qu'il paie déjà son effectif, et le plafond qu'on te fixerait. En arrivant dans un club, il n'y a souvent rien de libre : pour recruter, il faudra vendre.",
-    "Staff : l'enveloppe qu'il met sur ton adjoint, ton analyste, ton préparateur, ton kiné et ton recruteur.",
-    "Ce sont les chiffres d'avant le marché d'été, qui peut les déplacer un peu. « Environ » : un club étranger que tu ne connais pas encore."] },
-    { t:"Les offres", l:["Sous contrat, tu passes d'un club à l'autre par les onglets. Libre, elles arrivent une à la fois : refuser la fait disparaître.",
+  if (e === 'coffres') return [
+    { t:"Les offres", l:["Sous contrat, tu passes d'un club à l'autre par les onglets ; ✍️ est le tien. Libre, elles arrivent une à la fois : refuser la fait disparaître.",
       "Négocier : une seule tentative par offre.",
-      "🤝 ou ❤️ : l'offre que ton agent est allé chercher, là où tu lui as dit de chercher pendant la saison."] }];
-  if (e === 'treve' || e === 'vie') return [aideGens()];
-  if (e === 'cprepa') return [aideGens(), { t:"Ton staff", l:[
+      "Un contrat dure un à trois ans. Partir avant la fin, c'est être racheté ; être viré avant la fin, c'est toucher une indemnité.",
+      "🤝 ou ❤️ : l'offre que ton agent est allé chercher, là où tu lui as dit de chercher pendant la saison."] },
+    { t:"Les moyens d'un club", l:[
+    "Pour recruter : l'argent qu'il te donnerait cet été, avec le président et la direction que tu trouverais en arrivant.",
+    "Salaires libres : ce qui reste sous le plafond qu'on te fixerait. En arrivant dans un club, il n'y a souvent rien : pour recruter, il faudra vendre.",
+    "Staff : ce que l'enveloppe permet pour ton adjoint, ton analyste, ton préparateur, ton kiné et ton recruteur.",
+    "Ce sont les chiffres d'avant le marché d'été, qui peut les déplacer un peu. « Environ » : un club étranger que tu ne connais pas encore."] }];
+  if (e === 'treve' || e === 'vie') return [{ t:"La boutique", l:["Elle ouvre à la trêve d'hiver et en juin. La moitié de ton salaire tombe à la trêve, l'autre en juin.",
+    "Pour six mois : dix-sept journées, quel que soit le moment où tu l'achètes.",
+    "Tes gens : tu les paies à l'arrivée, puis chaque année. ★ : tu peux passer à quelqu'un de meilleur.",
+    "Ce qui restera après : tu ne le paies qu'une fois, et ça compte à la fin de ta carrière."] }, aideGens()];
+  if (e === 'cprepa') return [{ t:"Ton staff", l:[
     "Il est payé par le club, sur une enveloppe qui suit tes résultats, comme la masse salariale.",
     "Les cinq postes sont toujours occupés. Ce que l'argent change, c'est la qualité, de ★ à ★★★★★. Ceux qui sont là restent si tu ne dis rien.",
     "Quelqu'un monte d'un cran par été. Pour aller plus vite, il faut prendre quelqu'un d'autre, et celui qui était là s'en va.",
-    "Tu peux faire relever l'enveloppe de 30 % en négociant ton contrat."] }];
+    "Tu peux faire relever l'enveloppe de 30 % en négociant ton contrat."] }, aideGens()];
   if (e === 'cvie' || e === 'ctreve') return [{ t:"La boutique", l:[
+    "Elle ouvre à la trêve d'hiver et en juin. La moitié de ton salaire tombe à la trêve, l'autre en juin.",
     "Ton adjoint, ton analyste, ton préparateur, ton kiné et ton recruteur sont payés par le club : tu les choisis à la préparation de l'été.",
-    "Ici, tu ne paies que ce qui travaille pour toi, chaque année, et ce qui restera après."] }, aideGens()];
+    "Pour six mois : dix-sept journées, quel que soit le moment où tu l'achètes. Tes gens à toi : chaque année. Ce qui restera après : une seule fois."] }, aideGens()];
   return null;
+}
+function aideRecords(){
+  return { t:"Le livre des records", l:["Il est commun à toutes tes parties, celles en cours et les anciennes. Effacer une partie n'efface pas ses records.",
+    "Un record se juge à la fin de la saison. Les montants sont comparés à la valeur de leur époque."] };
 }
 function boutonAide(){
   return aideEcran() ? `<button class="rap" onclick="ouvrirAide()" title="Aide de cet écran">?</button> ` : '';
@@ -466,7 +507,8 @@ function ouvrirAide(){
   f.className = 'modal'; f.id = 'modalAide';
   f.onclick = ev => { if (ev.target === f) fermerAide(); };
   f.innerHTML = `<div class="card no-sticky"><h2>Aide</h2>
-    ${a.map(s => `<h3>${esc(s.t)}</h3>${s.l.map(x => `<p class="narr" style="margin:0 0 6px">${esc(x)}</p>`).join('')}`).join('')}
+    ${/* un titre par sujet, on touche celui qu'on cherche ; un seul ouvert à la fois */''
+      }${a.map((s, i) => `<details class="fold" name="aide"${i ? '' : ' open'}><summary>${esc(s.t)}</summary>${s.l.map(x => `<p class="narr" style="margin:0 0 7px">${esc(x)}</p>`).join('')}</details>`).join('')}
     <div class="btn-row"><button class="btn" onclick="fermerAide()">Fermer</button></div></div>`;
   document.body.appendChild(f);
 }
@@ -980,7 +1022,7 @@ function ligneEffHTML(x, tri){
   const fin = S.mode === 'coach' && j && !j.pret && (j.retraite || cReste(j) <= 1);
   const jg = (nom, v) => `<span>${nom}${jaugeHTML(v, v >= 55 ? 'ok' : v >= 35 ? 'moy' : 'mal')}</span>`;
   return `<details class="ef${x.moi ? ' me' : ''}${x.blesse || x.susp ? ' out' : ''}" name="effectif" data-n="${esc(x.nom)}"><summary><span><b>${esc(x.moi ? 'Toi' : x.nom)}</b>${
-      x.blesse ? ' 🩼' : x.susp ? ' 🟥' : ''}${x.boude ? ' 😤' : ''}${x.cuit ? ' 🪫' : ''}${fin ? (j.retraite ? ' 🏁' : ' ⏳') : ''}${tri === 'ligne' ? '' : ` <i>${x.poste}</i>`}</span><strong class="${
+      x.blesse ? ' 🩼' : x.susp ? ' 🟥' : ''}${x.boude ? ' 😤' : ''}${x.cuit ? ' 🪫' : ''}${fin ? (j.retraite ? ' 🏁' : ' 📄') : ''}${tri === 'ligne' ? '' : ` <i>${x.poste}</i>`}</span><strong class="${
       ex ? 'ex' : note != null && note < 5 && (tri === 'ligne' || tri === 'note') ? 'bas' : ''}">${val}</strong></summary>
     <div class="fj">${jg('Forme', 50 + f * 10)}${S.mode === 'coach' && j ? jg('Jambes', 100 - (j.charge || 0) * 18) : ''}</div>
     <div class="lineup rangs">${tuileEffHTML(x, { ouvert:true, poste:true })}</div></details>`;

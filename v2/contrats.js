@@ -327,7 +327,7 @@ function cFinsHTML(){
   if (!l.length) return fin;
   const g = [[x => x.e < .3, 'veulent partir', 'veut partir'], [x => x.e >= .3 && x.e < .5, 'hésitent', 'hésite'], [x => x.e >= .5, 'devraient rester', 'devrait rester']]
     .map(([f, pl, un]) => { const k = l.filter(f); return k.length ? `<div>${esc(etListe(k.map(x => x.n)))} ${k.length > 1 ? pl : un}.</div>` : ''; }).join('');
-  return `${fin}<div class="sub" style="margin:0 0 8px">⏳ <b>${l.length > 1 ? `${l.length} contrats finissent` : 'Un contrat finit'} en ${cMotFinContrat(S.annee)}</b>, et ${l.length > 1 ? 'ils peuvent' : 'il peut'} partir libre${l.length > 1 ? 's' : ''} :${g}</div>`;
+  return `${fin}<div class="sub" style="margin:0 0 8px">📄 <b>${l.length > 1 ? `${l.length} contrats finissent` : 'Un contrat finit'} en ${cMotFinContrat(S.annee)}</b>, et ${l.length > 1 ? 'ils peuvent' : 'il peut'} partir libre${l.length > 1 ? 's' : ''} :${g}</div>`;
 }
 /* Sur un dossier : le contrat qu'il a, et celui qu'il signerait. */
 /* « 3 ans, juin 2021 » : ce qu'il signerait, et ce qu'il lui reste ailleurs. */

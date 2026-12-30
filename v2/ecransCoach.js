@@ -180,7 +180,7 @@ function ecranCSemaine(){
 function chantierDit(l){
   if (l < C_CH_PALIER){ const n = seancesPourPalier(l); return { c: l < 8 ? 'neutre' : 'foot', t:`🔧 encore ${n} séance${n > 1 ? 's' : ''}` }; }
   const n = semainesAuDessus(l);
-  return n <= 2 ? { c:'risk', t:"⏳ à entretenir" } : { c:'foot', t:`✅ tient ${n} semaines` };
+  return n <= 2 ? { c:'risk', t:"🔁 à entretenir" } : { c:'foot', t:`✅ tient ${n} semaines` };
 }
 /* Trois pastilles, comme celles du joueur·euse : nos jambes, le rapport de force, leur jeu. */
 function cCases(adv, merc){
@@ -731,7 +731,7 @@ function cVendreHTML(){
     /* Une ligne par joueur : son nom, où il va, sa note, ce qu'il vaut. On touche pour le
        vendre, le prolonger, le prêter. */
     const der = !j.pret && (j.retraite || cReste(j) <= 1), ex = sansSaison(x);
-    return `<details class="jo" data-n="${esc(j.nom)}"><summary><span><b>${esc(j.nom)}</b> <i>${plat ? `${j.poste} · ` : ''}${j.age} ans ${cTend(j).ico}${j.retraite ? ' 🏁' : der ? ' ⏳' : ''}${x.blesse ? ' 🩼' : ''}${j.pret ? ' en prêt' : ''}</i></span>
+    return `<details class="jo" data-n="${esc(j.nom)}"><summary><span><b>${esc(j.nom)}</b> <i>${plat ? `${j.poste} · ` : ''}${j.age} ans ${cTend(j).ico}${j.retraite ? ' 🏁' : der ? ' 📄' : ''}${x.blesse ? ' 🩼' : ''}${j.pret ? ' en prêt' : ''}</i></span>
       <span class="no${ex ? ' ex' : ''}">${ex ? virg(x.prev.moy) : x.moy == null ? '' : virg(x.moy)}</span><strong>${t.cle === 'sal' ? esc(sous(x.sal)) : j.pret ? '' : esc(sous(x.val || 0))}</strong></summary><div class="lineup rangs">${tuileEffHTML(x, { ouvert:true, poste: plat,
       bas: j.pret ? `<span class="money">${esc(sous(x.sal))}/an</span><span class="sub">pas à vendre</span>` : `<span class="money"><b>${esc(sous(x.val || 0))}</b> · ${esc(sous(x.vente))} si tu le vends · ${esc(sous(x.sal))}/an</span>${peut
         ? `<button class="mini" onclick="cVendre('${j.nom.replace(/'/g, "\\'")}')">Vendre</button>`

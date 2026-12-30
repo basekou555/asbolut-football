@@ -5526,6 +5526,15 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   0,14, les interceptions deviennent sa première ligne, et sa moyenne reste celle d'un milieu (5,74 et 5,74). Une clé de poste
   dans `ACT` remplace les valeurs de la ligne pour ce poste.
 
+- **L'AIDE EST À JOUR, ET ELLE SE TOUCHE** (le propriétaire, 30/12/2026 : « je crois que la page aide, elle est pas à
+  jour »). Elle décrivait l'effectif d'avant, ne disait rien des onglets du bas, de la Situation, du plan du coach ni des
+  options 📋 et ⭐, et six écrans où l'on décide n'en avaient pas. `aideEcran()` est réécrite : arrêts, mi-temps, consignes,
+  club qui appelle, départ en janvier en plus. Un titre par sujet, le premier ouvert, un seul à la fois.
+  - **⏳ voulait dire trois choses** : il ne garde que « il attend son tour ». Un contrat qui finit en juin est 📄, un
+    chantier à entretenir 🔁.
+  - **La règle** : un écran qui change, ou un symbole nouveau, change son aide dans le même lot. Vérifié en jouant deux
+    saisons par mode et en comparant les symboles affichés sur chaque écran à ceux que son aide explique.
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.
