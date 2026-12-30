@@ -5578,6 +5578,20 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     cinq **8 %** ; matchs par saison 31 / 36 / 37 ; notes 7,0 partout ; titres par saison 0,62 / 0,61 / 0,66 (± 0,03) : pas de carrière trop
     facile. En achetant tout ce qu'on peut, on tient 24 étoiles sur 35 au bout de dix ans. Aucune migration.
 
+- **LA DURÉE D'UN CHANTIER EST JUSTE, ET LE STAFF OUBLIE CE QUI EST EN PLACE** (le propriétaire, 30/12/2026 : « il est écrit tient
+  3 semaines, mais c'est pas respecté… j'ai l'impression que ça reste tout le temps cette semaine », puis « ils recommandent des
+  entraînements où on est déjà opérationnel »). Mode entraîneur·euse.
+  - **Trois causes.** L'écran passait de « tient 3 semaines » à « à entretenir » sans décompte ; le style remonte à chaque match et
+    l'écran l'ignorait (vu : 22 semaines de suite « à entretenir » sans jamais retomber) ; l'adjoint et l'analyste n'avaient aucune limite, le
+    préparateur s'arrêtait à 80 (en place dès 55). **Un conseil de l'adjoint sur trois** visait un chantier en place.
+  - **`cChApres(id, l)`** (coach.js) est la seule règle de ce qu'une semaine sans séance change ; le moteur, l'écran et le staff la lisent. Le
+    nombre comprend la semaine en cours et baisse d'un par semaine : ✅ tient 4 semaines, 🔁 tient 2 semaines, 🔁 retombe après samedi, ou
+    « tient jusqu'en juin ». Après une séance, le compte rendu dit combien de semaines ça tient.
+  - **`cChConseillables()`** : personne ne conseille un chantier en place, sauf la semaine où il va retomber. S'il n'y a rien à dire, on se tait.
+  - **Mesuré**, 500 saisons : 13 166 durées annoncées, 63 fausses, toutes pour la même raison : la combinaison sur coup de pied arrêté jouée
+    en match, qui fait retomber le chantier. L'option le dit maintenant avant le clic. Conseils de l'adjoint sur du déjà en place : 33 % → **4 %**, tous la
+    dernière semaine. Suivre le staff : 1,06 point par match contre 1,03 (± 0,02), une égalité. La vitesse des chantiers n'a pas changé. Aucune migration.
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.

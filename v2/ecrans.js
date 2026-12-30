@@ -425,7 +425,9 @@ function aideEcran(){
       "Une semaine à deux matchs, tu composes deux fois : mercredi d'abord, puis samedi une fois ce match joué."] },
     // le samedi d'une semaine à deux matchs, la séance est déjà choisie : on ne compose que le onze
     ...(e === 'csamedi' ? [] : [{ t:"Préparer samedi", l:["🛡️ Sûr : ça rapporte un peu, même si ce n'était pas la bonne réponse. 🎲 Quitte ou double : beaucoup, ou ça se retourne contre vous."] },
-    { t:"Les chantiers", l:["Rien pour samedi. 🔧 : les séances qu'il manque avant qu'il serve. Une fois en place (✅), un chantier paie à chaque match. Sans séance, il s'oublie : 🔁 veut dire qu'il va bientôt retomber.",
+    { t:"Les chantiers", l:["Rien pour samedi. 🔧 : les séances à faire d'affilée avant qu'il serve. Une fois en place (✅), un chantier paie à chaque match.",
+      "Sans séance, il s'oublie : le nombre de semaines baisse d'une par semaine, celle-ci comprise. 🔁 : il va retomber, une séance le garde. Votre style s'oublie moins vite que le reste, parce que vous le jouez tous les samedis.",
+      "Ton staff ne conseille plus un chantier en place, sauf la semaine où il va retomber.",
       ...CTRAVAUX.map(c => `${c.ico} ${c.nom} : ${c.quoi}.`),
       "Un nouveau, c'est une recrue de la saison, ou un joueur de vingt-deux ans ou moins hors de ton meilleur onze, tant qu'il n'a pas commencé dix matchs pour toi."] }]),
     { t:"Ton staff", l:["Chacun conseille d'après ce qu'il regarde. Son icône est sur le choix qu'il ferait, sa raison dans la puce 🗣️.",

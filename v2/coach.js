@@ -328,14 +328,24 @@ function motChantier(l){
    sous le palier on pousse, au-dessus on entretient. */
 const C_CH_PALIER = 55;
 function chEff(l){ return l < C_CH_PALIER ? l / C_CH_PALIER * .3 : .7 + .3 * (l - C_CH_PALIER) / (100 - C_CH_PALIER); }
-/* Ce que l'écran dit d'un chantier : combien de séances d'affilée pour atteindre le
-   palier, ou combien de semaines il tient seul au-dessus. */
-function seancesPourPalier(l){
-  let n = 0; while (l < C_CH_PALIER && n < 20){ l = (l + C_CH_GAIN * (1 - l / 100)) * C_CH_OUBLI; n++; } return n;
+/* CE QUE L'ÉCRAN DIT D'UN CHANTIER DOIT ARRIVER (le propriétaire, 30/12/2026 : « il est écrit
+   tient 3 semaines, mais c'est pas respecté… j'ai l'impression que ça reste tout le temps
+   cette semaine »). `cChApres()` est la seule règle de ce qu'une semaine sans séance change :
+   tout s'oublie, et le style remonte un peu en jouant. Le moteur, l'écran et le staff la
+   lisent tous, donc le compte baisse d'une semaine à chaque semaine. */
+const cStylJeu = l => Math.min(100, l + C_STYLE_MATCH * STYLE_PRIX[cStrat().s].vite * (1 - l / 100));
+function cChApres(id, l){ l *= C_CH_OUBLI; return id === 'style' ? cStylJeu(l) : l; }
+const cChSeance = l => Math.min(100, l + C_CH_GAIN * (1 - l / 100));
+/* Combien de séances d'affilée pour qu'il soit en place, */
+function seancesPourPalier(l, id){
+  let n = 0; while (l < C_CH_PALIER && n < 20){ l = cChApres(id, cChSeance(l)); n++; } return n;
 }
-function semainesAuDessus(l){
-  let n = 0; while (l * C_CH_OUBLI >= C_CH_PALIER && n < 40){ l *= C_CH_OUBLI; n++; } return n;
+/* et combien de semaines il tient sans séance, celle-ci comprise. */
+function semainesAuDessus(l, id){
+  let n = 0; while (l >= C_CH_PALIER && n < JOURNEES){ l = cChApres(id, l); n++; } return n;
 }
+/* En place, et rien à refaire cette semaine : le staff n'en parle plus. */
+function cChTient(id){ const n = semainesAuDessus(cCh()[id] || 0, id); return n > 1 || n > 0 && n >= JOURNEES - S.journee; }
 const C_ARRETES = 1.4;
 /* Contre un bloc bas, c'est sur un corner que ça se débloque ; contre les autres, un peu moins. */
 const cArretesFace = s => s === 'bloc' ? 1.7 : s ? .83 : 1;
@@ -403,8 +413,7 @@ function cVersSemaine(){
   S.ecran = du && !SIM ? 'cstrat' : 'csemaine'; sauver(); rendre();
 }
 function cVivreStrat(){
-  const st = cStrat(), ch = cCh(), p = STYLE_PRIX[st.s];
-  ch.style = Math.min(100, ch.style + C_STYLE_MATCH * p.vite * (1 - ch.style / 100));
+  const st = cStrat(), p = STYLE_PRIX[st.s];
   Object.keys(st.niv).forEach(k => st.niv[k] *= .985);
   if (p.fr) S.grp.fr = clamp(S.grp.fr + p.fr, 0, 100);
   if (p.stade) S.liens.supporters = clamp(S.liens.supporters + p.stade);
@@ -769,11 +778,12 @@ function cChoisirSemaine(id){
   } else if (id.startsWith('ch:')){
     const c = CTRAVAUX.find(x => 'ch:' + x.id === id) || CTRAVAUX[0];
     const ch = cCh(), avant = ch[c.id];
-    ch[c.id] = clamp(avant + C_CH_GAIN * (1 - avant / 100), 0, 100);
+    ch[c.id] = cChSeance(avant);
+    const tient = semainesAuDessus(cChApres(c.id, ch[c.id]), c.id), dure = tient >= JOURNEES - S.journee - 1 ? "jusqu'en juin" : `encore ${tient} semaine${tient > 1 ? 's' : ''} après celle-ci`;
     S.grp.fr = clamp(S.grp.fr - cCoutCh(c.id), 0, 100);
     nom = c.nom;
-    txt = avant >= 80 ? `Encore une semaine dessus. Ça tournait déjà tout seul : ça ne bouge presque plus.`
-      : avant < C_CH_PALIER && ch[c.id] * C_CH_OUBLI >= C_CH_PALIER ? `${nom} est opérationnel : ça paiera à chaque match. Une séance de temps en temps suffira à le garder.`
+    txt = avant >= C_CH_PALIER ? `C'était déjà en place, et ça le reste. Sans y retoucher, ça tient ${dure}.`
+      : tient ? `C'est en place : ça paiera à chaque match. Sans y retoucher, ça tient ${dure}.`
       : motChantier(avant) !== motChantier(ch[c.id]) ? `Une semaine de plus sur ${nom.charAt(0).toLowerCase() + nom.slice(1)} : ${motChantier(ch[c.id])}.`
       : `Une semaine de plus sur ${nom.charAt(0).toLowerCase() + nom.slice(1)}. Ça avance, ça ne se voit pas encore.`;
     txt += ` Rien de spécial pour samedi.`;
@@ -2425,7 +2435,7 @@ function cApresMatch(){
     if (ch.jeune >= 8){ bougerForme(j, .6 * chEff(ch.jeune)); bougerLigne(LIGNE_DU_POSTE[j.poste], .3 * chEff(ch.jeune)); } });
   const coh = chEff(ch.cohesion) * C_COH_SEM;
   if (ch.cohesion >= 8) LIGNES.forEach(k => bougerLigne(k, coh));
-  CTRAVAUX.forEach(c => ch[c.id] *= C_CH_OUBLI);
+  CTRAVAUX.forEach(c => ch[c.id] = cChApres(c.id, ch[c.id]));
   cVivreStrat(); S.compoSem = null;
   cExperience();
   LIGNES.forEach(k => S.lignes[k] = clamp(S.lignes[k] * .99

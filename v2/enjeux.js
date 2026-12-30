@@ -192,7 +192,7 @@ function cEnjeuOpt(id, i, o){
    combinaison ne surprend qu'une fois). */
 const C_PLUS = {
   zero:[{ ch:'arretes', l:"La combinaison du jeudi, sur le prochain corner", p:.5, ligneCle:'att', use:20,
-    dits:[{ c:'foot', t:"🚩 vous l'avez répétée cent fois" }, { c:'risk', t:"👀 tout le championnat l'aura vue : il faudra en travailler une autre" }],
+    dits:[{ c:'foot', t:"🚩 vous l'avez répétée cent fois" }, { c:'risk', t:"🔁 tout le championnat l'aura vue : les coups de pied arrêtés seront à retravailler" }],
     ok:{ t:"Trois leurres, un appel au premier poteau, et personne sur le dernier. Au fond.", but:1, ligne:{ att:1.6 }, liens:{ supporters:4 } },
     ko:{ t:"Tout le monde était à sa place. Le ballon, non.", ligne:{ att:-.8 } } }],
   egalise:[{ ch:'style', style:'pressing', genre:'monter', l:"Les étouffer, comme à l'entraînement", p:.5, ligneCle:'mil', fitO:-5, qui: cx => cx.meilleurNom, chargeO:1.4,
@@ -208,7 +208,7 @@ const C_PLUS = {
     ok:{ t:"Trois attaquants devant, et pas un ballon pour eux. Vous avez marqué le suivant.", but:1, ligne:{ mil:1.4 } },
     ko:{ t:"Un seul a été en retard. À trois devant, ça leur a suffi.", butEux:1, ligne:{ def:-1 } } }],
   coup_franc:[{ ch:'arretes', l:"La combinaison travaillée, sans aucun des deux", p:.4, ligneCle:'att', use:16, qui: cx => cx.tireurNom, vexeO:1,
-    dits: cx => [{ c:'foot', t:"🚩 trois hommes autour du ballon, et ils savent quoi faire" }, { c:'risk', t:`😤 ${cx.tireurNom} et ${cx.autreTireur} n'y touchent pas` }, { c:'risk', t:"👀 elle ne surprendra plus personne" }],
+    dits: cx => [{ c:'foot', t:"🚩 trois hommes autour du ballon, et ils savent quoi faire" }, { c:'risk', t:`😤 ${cx.tireurNom} et ${cx.autreTireur} n'y touchent pas` }, { c:'risk', t:"🔁 elle ne surprendra plus : les coups de pied arrêtés seront à retravailler" }],
     ok:{ t:"Le premier a sauté le ballon, le deuxième aussi. Le mur les a suivis, et la passe est partie à côté.", but:1, ligne:{ att:1.6 } },
     ko:{ t:"Ils se sont gênés à trois. Quelqu'un a ri en face.", ligne:{ att:-1 } } }],
   cuits:[{ ch:'condition', genre:'monter', l:"Accélérer : ils sont plus cuits que vous", p:.52, ligneCle:'mil', fitO:-6,

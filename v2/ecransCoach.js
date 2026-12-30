@@ -153,7 +153,7 @@ function ecranCSemaine(){
   const prep = st.rep.map((r, k) => tuileHTML({ nom:r.l, coin:cQuiConseille('prep' + k), ton: r.pari ? 'risk' : '',
     bas: r.pari ? '🎲 quitte ou double' : '🛡️ sûr', pips:3, onclick:`cChoisirSemaine('prep${k}')` })).join('');
   const carteCh = (c, i, t) => {
-    const l = ch[c.id] || 0, seul = t.length % 2 && i === t.length - 1 ? c : null, vide = c.id === 'jeune' && !jeunes.length, d = chantierDit(l);
+    const l = ch[c.id] || 0, seul = t.length % 2 && i === t.length - 1 ? c : null, vide = c.id === 'jeune' && !jeunes.length, d = chantierDit(l, c.id);
     return tuileHTML({ large: c === seul, nom: c.id === 'style' ? maj1(STYLES_ADV[cStrat().s].nom) : c.id === 'jeune' && jeunes.length ? `Installer ${jeunes.length > 2 ? `${jeunes[0].nom} et ${jeunes.length - 1} autres` : etListe(jeunes.map(j => j.nom))}` : c.nom,
       coin:cQuiConseille('ch:' + c.id), ton: d.c === 'foot' ? '' : d.c, bas: vide ? 'tout le monde est installé' : d.t,
       pips:pips(cCoutCh(c.id)), off:vide, onclick:`cChoisirSemaine('ch:${c.id}')` });
@@ -163,7 +163,7 @@ function ecranCSemaine(){
   const nv = c => ch[c.id] || 0;
   const enCours = CTRAVAUX.filter(c => nv(c) >= 8 && nv(c) < C_CH_PALIER).sort((a, b) => nv(b) - nv(a)).slice(0, 2);
   const neuf = !CTRAVAUX.some(c => nv(c) >= 8);
-  const montres = CTRAVAUX.filter(c => neuf || cQuiConseille('ch:' + c.id) || enCours.includes(c) || nv(c) >= C_CH_PALIER && semainesAuDessus(nv(c)) <= 2);
+  const montres = CTRAVAUX.filter(c => neuf || cQuiConseille('ch:' + c.id) || enCours.includes(c) || nv(c) >= C_CH_PALIER && semainesAuDessus(nv(c), c.id) <= 3);
   const plies = CTRAVAUX.filter(c => !montres.includes(c)), tiennent = plies.filter(c => nv(c) >= C_CH_PALIER).length;
   const mots = cStaffMotsHTML(sam.onze);
   return `${afficheHTML({ feu:!!feuAffiche(adv), rdv:rdvs(adv), cases:cCases(adv, merc), pied: feuAffiche(adv) ? esc(feuAffiche(adv).pied) : '' })}
@@ -178,10 +178,12 @@ function ecranCSemaine(){
 }
 /* Ce qu'une pastille de chantier dit : où il en est, et la seule chose utile à savoir
    pour décider — combien de séances avant qu'il paie, ou combien de temps il tient seul. */
-function chantierDit(l){
-  if (l < C_CH_PALIER){ const n = seancesPourPalier(l); return { c: l < 8 ? 'neutre' : 'foot', t:`🔧 encore ${n} séance${n > 1 ? 's' : ''}` }; }
-  const n = semainesAuDessus(l);
-  return n <= 2 ? { c:'risk', t:"🔁 à entretenir" } : { c:'foot', t:`✅ tient ${n} semaines` };
+function chantierDit(l, id){
+  if (l < C_CH_PALIER){ const n = seancesPourPalier(l, id); return { c: l < 8 ? 'neutre' : 'foot', t:`🔧 encore ${n} séance${n > 1 ? 's' : ''}` }; }
+  const n = semainesAuDessus(l, id);
+  return n >= JOURNEES - S.journee ? { c:'foot', t:"✅ tient jusqu'en juin" }
+    : n === 1 ? { c:'risk', t:"🔁 retombe après samedi" }
+    : n === 2 ? { c:'risk', t:"🔁 tient 2 semaines" } : { c:'foot', t:`✅ tient ${n} semaines` };
 }
 /* Trois pastilles, comme celles du joueur·euse : nos jambes, le rapport de force, leur jeu. */
 function cCases(adv, merc){

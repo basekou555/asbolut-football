@@ -54,6 +54,10 @@ function cValeurChantier(id, l, adv){
   const n = cNouveauxChantier();
   return n.length ? e * (n.length * .3 + n.reduce((a, j) => a + (j.adapt || 0) * .2, 0)) : 0;
 }
+/* PERSONNE NE CONSEILLE CE QUI TIENT DÉJÀ (le propriétaire, 30/12/2026 : « le staff recommande
+   des entraînements où on est déjà opérationnel »). Mesuré : un conseil de l'adjoint sur trois.
+   Un chantier revient dans la liste la semaine où il va retomber, pas avant. */
+function cChConseillables(){ return CTRAVAUX.filter(x => !cChTient(x.id) && (x.id !== 'jeune' || cNouveauxChantier().length)).map(x => x.id); }
 /* Ce que rapporte une séance sur les `h` prochains matchs. Loin du palier, un chantier ne paie
    qu'après trois séances : on compte la meilleure série d'une à quatre, par séance. */
 function cGainChantier(id, h = C_CONSEIL_H){
@@ -62,10 +66,10 @@ function cGainChantier(id, h = C_CONSEIL_H){
   for (let s = 1; s <= 4; s++){
     let a = l0, b = l0, g = 0;
     for (let k = 0; k < n; k++){
-      if (k < s) a = Math.min(100, a + C_CH_GAIN * (1 - a / 100));
+      if (k < s) a = cChSeance(a);
       const adv = adversaire(S.journee + k);
       g += cValeurChantier(id, a, adv) - cValeurChantier(id, b, adv);
-      a *= C_CH_OUBLI; b *= C_CH_OUBLI;
+      a = cChApres(id, a); b = cChApres(id, b);
     }
     mieux = Math.max(mieux, g / s);
   }
@@ -73,8 +77,8 @@ function cGainChantier(id, h = C_CONSEIL_H){
 }
 const enLettres = n => ['', 'Un', 'Deux', 'Trois', 'Quatre', 'Cinq', 'Six', 'Sept', 'Huit'][n] || String(n);
 function cRaisonChantier(id){
-  const l = cCh()[id] || 0, reste = seancesPourPalier(l);
-  if (l >= C_CH_PALIER) return "On l'a, ne le lâchons pas.";
+  const l = cCh()[id] || 0, reste = seancesPourPalier(l, id);
+  if (l >= C_CH_PALIER) return "Il va retomber, une séance le garde.";
   if (reste <= 2) return reste === 1 ? "Encore une séance et ça marche." : "Encore deux séances et ça marche.";
   if (id === 'style') return "On joue trop à côté de notre jeu.";
   if (id === 'arretes') return "Dans un match serré, un corner suffit.";
@@ -94,8 +98,8 @@ function cConseilAnalyste(){
   const prep = espResultat(e + (q * v.bon + (1 - q) * v.faux) * (p.ex ? C_PREP_EX : 1)) - espResultat(e);
   const pente = k => { const a = adversaire(S.journee + k), x = S.club.force - a.force + (a.dom ? 2.4 : -2.4); return espResultat(x + 1) - espResultat(x); };
   const n = Math.min(4, JOURNEES - S.journee), moy = Array.from({ length:n }, (_, k) => pente(k)).reduce((a, b) => a + b, 0) / Math.max(1, n);
-  const ch = ['style', 'arretes'].map(id => ({ id, v: cGainChantier(id, 4) * moy })).sort((a, b) => b.v - a.v)[0];
-  if (ch.v <= prep) return { id:'prep' + p.hint, mot: r.staff.split('.')[0].trim() + '.' };
+  const ch = cChConseillables().filter(id => id === 'style' || id === 'arretes').map(id => ({ id, v: cGainChantier(id, 4) * moy })).sort((a, b) => b.v - a.v)[0];
+  if (!ch || ch.v <= prep) return { id:'prep' + p.hint, mot: r.staff.split('.')[0].trim() + '.' };
   const l = Array.from({ length:n }, (_, k) => styleDe(cStyleClub(adversaire(S.journee + k).nom).adn));
   const bloc = l.filter(x => x === 'bloc').length, b = cBilanStyle(cStrat().s, Array.from({ length:n }, (_, k) => adversaire(S.journee + k)));
   return { id:'ch:' + ch.id, mot: ch.id === 'arretes'
@@ -115,13 +119,13 @@ function cAvisStyle(){
 }
 /* ---------------- le préparateur : les jambes ---------------- */
 function cConseilPrepa(n, merc){
-  const fr = S.grp.fr, ch = cCh(), utile = id => (ch[id] || 0) < 80;
-  const legers = ['arretes', 'cohesion', 'jeune', 'style'].filter(id => id !== 'jeune' || cNouveauxChantier().length)
-    .sort((a, b) => (utile(b) - utile(a)) || cCoutCh(a) - cCoutCh(b));
+  const fr = S.grp.fr, utiles = cChConseillables();
+  const legers = utiles.filter(id => id !== 'condition').sort((a, b) => cCoutCh(a) - cCoutCh(b));
   const l = [];
   if (fr < 52 || merc && fr < 66) l.push({ id:'repos', mot: merc && fr >= 52 ? "Deux matchs, il faut des jambes." : "Ils n'en peuvent plus." });
-  else if (fr >= 74 && !merc && ch.condition < 80) l.push({ id:'ch:condition', mot:"Ils ont de la marge, on charge maintenant." });
+  else if (fr >= 74 && !merc && utiles.includes('condition')) l.push({ id:'ch:condition', mot:"Ils ont de la marge, on charge maintenant." });
   legers.slice(0, 2).forEach(id => l.push({ id:'ch:' + id, mot: fr < 60 ? "C'est ce qui les fatiguera le moins." : "Ça, ils ne le sentiront pas passer." }));
+  if (!l.length && fr >= 74) return null;          // tout est en place et ils sont frais : rien à dire
   if (!l.some(x => x.id === 'repos')) l.push({ id:'repos', mot:"Un peu d'air ne leur ferait pas de mal." });
   return l[cTireRang(n, l.length)];
 }
@@ -150,7 +154,7 @@ function cAvisMatch(m, co){
 /* ---------------- la semaine, une fois pour toutes ---------------- */
 function cConseil(){
   const apres = S.ecran === 'csamedi', info = matchAnnexe(S.journee), mer = !!info && !apres;
-  const cle = `${S.annee}/${S.journee}/${S.club.nom}/${apres ? 'sam' : 'sem'}/4`;
+  const cle = `${S.annee}/${S.journee}/${S.club.nom}/${apres ? 'sam' : 'sem'}/5`;
   if (S.conseil && S.conseil.cle === cle) return S.conseil;
   const c = { cle }, n = nivActif('adjoint');
   if (n){
@@ -158,14 +162,14 @@ function cConseil(){
     const o = l[cTireRang(n, l.length)];
     c.onze = o.id; c.onzeBon = o === l[0]; c.motOnze = n >= 3 ? cRaisonOnze(o, l) : '';
     if (!apres){
-      const t = CTRAVAUX.filter(x => x.id !== 'jeune' || cNouveauxChantier().length)
-        .map(x => ({ id: x.id, v: cGainChantier(x.id) })).sort((a, b) => b.v - a.v);
-      const x = t[cTireRang(n, t.length)]; c.ch = x.id; c.chBon = x === t[0]; c.motCh = n >= 3 ? cRaisonChantier(x.id) : '';
+      const t = cChConseillables().map(id => ({ id, v: cGainChantier(id) })).sort((a, b) => b.v - a.v);
+      const x = t[cTireRang(n, t.length)];
+      if (x){ c.ch = x.id; c.chBon = x === t[0]; c.motCh = n >= 3 ? cRaisonChantier(x.id) : ''; }
     }
   }
   if (!apres){
     if (nivActif('analyste')){ c.ana = cConseilAnalyste(); if (nivActif('analyste') < 2) c.ana.mot = ''; }
-    if (nivActif('prepaPhys')){ c.pre = cConseilPrepa(nivActif('prepaPhys'), mer); if (nivActif('prepaPhys') < 2) c.pre.mot = ''; }
+    if (nivActif('prepaPhys')){ c.pre = cConseilPrepa(nivActif('prepaPhys'), mer); if (c.pre && nivActif('prepaPhys') < 2) c.pre.mot = ''; }
   }
   S.conseil = c;
   return c;
