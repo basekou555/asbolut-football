@@ -163,7 +163,7 @@ const C_FACE_T = {
 };
 function cStyleMatch(m){
   if (m.styleAdv) return m.styleAdv;
-  const p = !m.mer && S.prepSem && S.prepSem.adv === m.adv.nom ? S.prepSem.style : null;
+  const q = m.mer ? S.prepMer : S.prepSem, p = q && q.j === S.journee && q.adv === m.adv.nom ? q.style : null;
   return m.styleAdv = p || cStyleClub(m.adv.nom).adn;
 }
 function cGenre(id, i, o){ return (o && o.genre) || C_GENRE[`${id}/${i}`] || null; }

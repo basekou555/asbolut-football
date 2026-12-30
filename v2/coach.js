@@ -242,21 +242,37 @@ const C_PREP_EX = .55;   // ce que vaut une préparation contre ton ancien adjoi
 /* UN RÔLE PAR PERSONNE (29/12/2026) : l'analyste lit l'adversaire, l'adjoint connaît ton
    équipe et le match, le préparateur les jambes, le kiné les corps (`adjoint.js`). Aucun ne
    dépasse huit fois sur dix (« faut qu'on ait une part d'instinct aussi »). */
+/* IL HÉSITE, ET IL SE TROMPE (le propriétaire, 30/12/2026 : « j'ai l'impression que la bonne réponse,
+   elle me sera quasiment tout le temps indiquée… je préfère qu'on ne sache pas »). Avant, il se
+   prononçait toutes les semaines et voyait juste jusqu'à huit fois sur dix : il suffisait de le
+   suivre. Une semaine sur trois environ, il a vu les deux et ne tranche pas (`C_ANA_MUET`) ;
+   quand il tranche, il a raison entre une fois sur deux et sept fois sur dix. */
+const C_ANA_MUET = [.4, .35, .3, .25, .2];
 function cJusteStaff(){
-  return clamp(cStaffVal('analyste', [.55, .62, .68, .74, .79], .5) + (cAxe('jeu') - 50) * .002, .5, .8);
+  return clamp(cStaffVal('analyste', [.53, .57, .61, .65, .69], .5) + (cAxe('jeu') - 50) * .001, .5, .72);
 }
-function cPrepSem(){
-  const adv = adversaire(S.journee);
-  if (!S.prepSem || S.prepSem.j !== S.journee || S.prepSem.adv !== adv.nom){
+/* LE MATCH QU'ON PRÉPARE (même jour : « je prépare la demi-finale et je la perds quand même »).
+   Il ne la préparait pas : une semaine à deux matchs, la préparation visait toujours samedi, et
+   ses jambes en moins tombaient sur mercredi. On choisit maintenant lequel des deux on prépare ;
+   mercredi d'abord, puisque c'est le premier qui se joue. Le banc d'essai garde samedi. */
+function cViseMer(){
+  if (SIM || !matchAnnexe(S.journee)) return false;
+  const v = S.prepVise; return v && v.j === S.journee && v.an === S.annee ? !!v.mer : true;
+}
+function cViserMatch(mer){ S.prepVise = { an:S.annee, j:S.journee, mer:!!mer }; sauver(); rendreSurPlace(); }
+function cPrepSem(mer){
+  const info = mer ? matchAnnexe(S.journee) : null, adv = info ? advMer(info) : adversaire(S.journee), cle = info ? 'prepMer' : 'prepSem';
+  if (!S[cle] || S[cle].j !== S.journee || S[cle].adv !== adv.nom){
     const r = cStyleClub(adv.nom);
     const style = Math.random() < C_PART_ADN ? r.adn : r.touche;
     const t = r.tend[style] || 0;
     const bonne = Math.random() < C_TENDANCE ? t : 1 - t;
     /* Ton ancien adjoint : il connaît tes plans, et ton staff connaît les siens. */
-    S.prepSem = { j: S.journee, adv: adv.nom, style, bonne, coach: r.coach, ex: !!r.ex,
-      hint: Math.random() < (r.ex ? Math.max(.9, cJusteStaff()) : cJusteStaff()) ? bonne : 1 - bonne };
+    S[cle] = { j: S.journee, adv: adv.nom, style, bonne, coach: r.coach, ex: !!r.ex,
+      hint: !r.ex && Math.random() < cStaffVal('analyste', C_ANA_MUET, .4) ? null
+        : Math.random() < (r.ex ? .8 : cJusteStaff()) ? bonne : 1 - bonne };
   }
-  return S.prepSem;
+  return S[cle];
 }
 /* LES CHANTIERS : ce qui se construit pour tous les samedis d'après. Un chantier
    monte vite au début et presque plus une fois installé (`C_CH_GAIN × (1 − niveau)`),
@@ -835,20 +851,20 @@ function cDetailForce(ecart, fo, af, duel){
 
 /* ---------------- la semaine ---------------- */
 function cChoisirSemaine(id){
-  const p = cPrepSem(), st = STYLES_ADV[p.style];
+  const vise = cViseMer(), p = cPrepSem(vise), st = STYLES_ADV[p.style];
   const mercredi = !!matchAnnexe(S.journee);
-  S.semaine = id; S.grp.plan = 0; S.prep = null;
+  S.semaine = id; S.grp.plan = 0; S.grp.planMer = 0; S.prep = null;
   cFigerCompo();
   let nom = '', txt = '';
   if (id === 'prep0' || id === 'prep1'){
     const k = id === 'prep0' ? 0 : 1, r = st.rep[k];
     S.grp.fr = clamp(S.grp.fr - C_PREP_FR * (mercredi ? C_PREP_COUPE : 1), 0, 100);
     const v = C_PREP[r.pari ? 'pari' : 'sur'];
-    S.grp.plan = (k === p.bonne ? v.bon : v.faux) * (p.ex ? C_PREP_EX : 1);
-    S.prep = { style: p.style, k, bon: k === p.bonne, suivi: k === p.hint, pari: !!r.pari, adv: p.adv, coach: p.coach };
-    nom = `Préparer samedi : ${r.l.toLowerCase()}`;
+    S.grp[vise ? 'planMer' : 'plan'] = (k === p.bonne ? v.bon : v.faux) * (p.ex ? C_PREP_EX : 1);
+    S.prep = { style: p.style, k, bon: k === p.bonne, suivi: k === p.hint, muet: p.hint == null, mer: vise, pari: !!r.pari, adv: p.adv, coach: p.coach };
+    nom = `Préparer ${vise ? 'mercredi' : 'samedi'} : ${r.l.toLowerCase()}`;
     txt = `Trois séances sur une seule idée contre ${st.nom} : ${r.l.toLowerCase()}. Ils l'ont dans la tête — et dans les jambes.`
-      + (mercredi ? ` Avec mercredi par-dessus, la semaine a été lourde.` : '');
+      + (vise ? ` Samedi, lui, n'a pas été préparé.` : mercredi ? ` Avec mercredi par-dessus, la semaine a été lourde.` : '');
   } else if (id.startsWith('ch:')){
     const c = CTRAVAUX.find(x => 'ch:' + x.id === id) || CTRAVAUX[0];
     const ch = cCh(), avant = ch[c.id];
@@ -1612,12 +1628,12 @@ const CMOMENTS = [
 function cLancerMatch(info){
   /* `info` : le match de coupe ou d'Europe de la semaine. Le groupe n'est pas celui
      de samedi (il n'est pas encore posé : c'est ta composition qui dit qui joue), la
-     préparation de la semaine vise l'adversaire de samedi, le stade et l'élan du
-     championnat ne jouent pas. */
+     préparation ne compte que si c'est lui qu'on a préparé (`planMer`), le stade et l'élan
+     du championnat ne jouent pas. */
   const adv = info ? { ...advMer(info), dom: !!info.dom } : adversaire(S.journee);
   const eq = info ? equipeDuJour(1, cForcesCompo(true)) : cEquipeDuJourLue();
   const fo = cFormeOnze(eq.onze), af = affinite(eq.onze, cStrat().s);
-  const nous = cForce(eq.ecart, fo, af) - (info ? (S.grp.plan || 0) : 0);
+  const nous = cForce(eq.ecart, fo, af) + (info ? (S.grp.planMer || 0) - (S.grp.plan || 0) : 0);
   const porte = adv.dom && !info ? clamp((S.liens.supporters - 50) * .034, -1.2, 1.2) : 0;
   const dyn = info ? 0 : dynMatch(S.club.nom, adv.nom);
   const jeuN = notreJeu(), jeuE = jeuAdverse(adv, !!info), duel = effetStyles(jeuN, jeuE);
@@ -1641,6 +1657,7 @@ function cLancerMatch(info){
     m.mer = { c: info.c, t: info.t, dom: !!info.dom, finale: !!info.finale };
     m.comp = info.c; m.tour = info.t;
     m.detail = m.detail.filter(x => x.k !== 'plan');
+    if (S.grp.planMer) m.detail.push({ k:'plan', t:"La préparation de mercredi", v:S.grp.planMer });
     /* Tirs au but ou prolongation : tiré au coup de sifflet final (`cFinMercredi()`),
        pas ici — les consignes et les situations réécrivent le score en route. */
   }
@@ -1689,11 +1706,15 @@ function cLancerMatch(info){
   if (rouge1) cRejouerApres(m, rouge1);   // le score d'après l'expulsion se joue à dix
   cTirerMoments(m);
   S.match = m;
-  if (info){ cSuiteMatch(); return; }   // la semaine de samedi reste entière
+  if (info){ cAttacherPrep(m, true); cSuiteMatch(); return; }   // la semaine de samedi reste entière
   m.arret = S.semaineArret || null; S.semaineArret = null;
   m.annexe = S.annexe || null; S.annexe = null;
   m.seance = S.seance || null;
-  m.prep = S.prep || null;
+  cAttacherPrep(m, false);
+  cSuiteMatch();
+}
+function cAttacherPrep(m, mer){
+  m.prep = S.prep && !!S.prep.mer === mer ? S.prep : null;
   if (m.prep && m.prep.adv){
     /* CE QUE TU SAIS D'EUX : chaque préparation contre un club est gardée, avec le
        nom de leur entraîneur, pour que la fiche puisse dire ce qui a marché — et
@@ -1704,7 +1725,6 @@ function cLancerMatch(info){
     if (l.length > 6) l.shift();
   }
   cNoterButsTravailles(m);
-  cSuiteMatch();
 }
 /* LE TRAVAIL SE VOIT DANS LE FILM : le but marqué quand leur pressing est tombé (les corners
    travaillés, eux, sont de vrais corners : `poserOccasions()`). Sans ça, une semaine de travail ne serait qu'un
@@ -2527,7 +2547,7 @@ function cApresMatch(){
   // les jambes reviennent, et c'est la condition du groupe qui dit à quelle vitesse
   S.grp.fr = clamp(S.grp.fr - C_MATCH_FR + cRecup() + Math.max(0, 70 - S.grp.fr) * C_JAMBES_RAPPEL, 0, 100);
   S.grp.athle = (S.grp.athle || 0) * C_ATHLE_OUBLI;
-  S.grp.plan = 0; S.grp.ouvert = 0; S.prep = null;
+  S.grp.plan = 0; S.grp.planMer = 0; S.grp.ouvert = 0; S.prep = null;
   S.tribune = 0;
   cSyncEffectif();
   S.journee++;
@@ -3543,8 +3563,8 @@ const C_STAFF = [
       "souvent juste, et tes choix en match passent bien mieux", "juste huit fois sur dix, et il voit le match avec toi"] },
   { id:'analyste', ico:'🎥', sal:0.2, role:"l'adversaire",
     niv:["Un stagiaire et une caméra", "Un analyste à mi-temps", "Un analyste vidéo", "Une cellule vidéo à deux", "Une cellule vidéo et données"],
-    quoi:["il devine plus qu'il ne sait", "un peu mieux que le hasard", "il voit juste deux fois sur trois",
-      "il voit juste trois fois sur quatre", "il voit juste huit fois sur dix"] },
+    quoi:["il devine, et il hésite souvent", "un peu mieux que le hasard", "quand il tranche, juste six fois sur dix",
+      "il hésite moins, et tombe juste plus souvent", "quand il tranche, juste sept fois sur dix"] },
   { id:'prepaPhys', ico:'💪', sal:0.3, role:"les jambes",
     niv:["Un prof de sport du coin", "Un préparateur à mi-temps", "Un préparateur physique", "Un préparateur et son équipe", "Une cellule de performance"],
     quoi:["il compte les tours de terrain", "le groupe récupère un peu mieux", "le groupe récupère vite",

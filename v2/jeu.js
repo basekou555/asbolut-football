@@ -39,13 +39,11 @@ function maitriseClub(nom, style){
   return clamp(46 + Math.min(5, Math.max(0, S.annee - r.depuis)) * 5 + styleNom(nom, 'jeu') * 1.6 - (style && style !== r.adn ? 8 : 0), 28, 88);
 }
 /* Ce que joue l'adversaire ce jour-là : la semaine l'a déjà décidé (la préparation du
-   coach, le plan du joueur·euse) ; un mercredi, c'est son jeu de toujours. */
+   coach, le plan du joueur·euse) ; un mercredi de joueur·euse, c'est son jeu de toujours. */
 function jeuAdverse(adv, mer){
   let s = null;
-  if (!mer){
-    if (S.mode === 'coach'){ const p = cPrepSem(); if (p.adv === adv.nom) s = p.style; }
-    else { const p = planDuCoach(); if (p && p.adv === adv.nom) s = p.style; }
-  }
+  const p = S.mode === 'coach' ? (!mer || matchAnnexe(S.journee) ? cPrepSem(!!mer) : null) : mer ? null : planDuCoach();
+  if (p && p.adv === adv.nom) s = p.style;
   s = styleDe(s || cStyleClub(adv.nom).adn);
   return { s, m: maitriseClub(adv.nom, s) };
 }

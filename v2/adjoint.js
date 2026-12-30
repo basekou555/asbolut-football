@@ -9,10 +9,11 @@
    juste plus souvent, jamais plus de huit fois sur dix. La raison qu'il donne est toujours
    vraie : c'est sa conclusion qui peut être fausse. L'écran reste court : une ligne par personne. */
 const C_CONSEIL = [.4, .5, .6, .7, .8];
+const C_AVIS_STYLE = [.35, .42, .5, .57, .65];  // le style, quatre fois par an : cinq choix, donc jamais une évidence
 const C_CONSEIL_H = 8;                         // l'adjoint voit huit matchs devant
 
-function cTireRang(n, nb){
-  if (nb < 2 || Math.random() < C_CONSEIL[n - 1]) return 0;
+function cTireRang(n, nb, t = C_CONSEIL){
+  if (nb < 2 || Math.random() < t[n - 1]) return 0;
   return nb > 2 && Math.random() < .4 ? 2 : 1;
 }
 
@@ -94,8 +95,9 @@ function cRaisonChantier(id){
 /* SAMEDI, ET RIEN D'AUTRE (le propriétaire, 30/12/2026 : « l'analyste, son rôle c'était de se
    concentrer que sur le match suivant… les chantiers, je pensais que c'était pour l'adjoint et
    pour le préparateur »). Il dit laquelle des deux préparations les gênera le plus. */
-function cConseilAnalyste(){
-  const p = cPrepSem();
+function cConseilAnalyste(mer){
+  const p = cPrepSem(mer);
+  if (p.hint == null) return { id:null, mot:"Les deux se tiennent, je ne tranche pas." };
   return { id:'prep' + p.hint, mot: STYLES_ADV[p.style].rep[p.hint].staff.split('.')[0].trim() + '.' };
 }
 /* Quatre fois par saison, le style qui gêne le plus ceux qui arrivent. Il ne regarde ni tes
@@ -106,7 +108,7 @@ function cAvisStyle(){
   if (S.avisStyle && S.avisStyle.cle === cle) return S.avisStyle.id;
   const l = cProchains(), t = STYLES_JEU.map(id => ({ id, v: cBilanStyle(id, l).net / l.length * C_STYLE + (cNivStyle(id) - 55) * C_MAITRISE }))
     .sort((a, b) => b.v - a.v);
-  S.avisStyle = { cle, id: t[cTireRang(n, t.length)].id };
+  S.avisStyle = { cle, id: t[cTireRang(n, t.length, C_AVIS_STYLE)].id };
   return S.avisStyle.id;
 }
 /* ---------------- le préparateur : les jambes ---------------- */
@@ -146,7 +148,7 @@ function cAvisMatch(m, co){
 /* ---------------- la semaine, une fois pour toutes ---------------- */
 function cConseil(){
   const apres = S.ecran === 'csamedi', info = matchAnnexe(S.journee), mer = !!info && !apres;
-  const cle = `${S.annee}/${S.journee}/${S.club.nom}/${apres ? 'sam' : 'sem'}/6`;
+  const cle = `${S.annee}/${S.journee}/${S.club.nom}/${apres ? 'sam' : 'sem'}/7`;
   if (S.conseil && S.conseil.cle === cle) return S.conseil;
   const c = { cle }, n = nivActif('adjoint');
   if (n){
@@ -160,30 +162,34 @@ function cConseil(){
     }
   }
   if (!apres){
-    if (nivActif('analyste')){ c.ana = cConseilAnalyste(); if (nivActif('analyste') < 2) c.ana.mot = ''; }
+    if (nivActif('analyste')){
+      c.ana = cConseilAnalyste(false); if (mer) c.anaMer = cConseilAnalyste(true);
+      if (nivActif('analyste') < 2) [c.ana, c.anaMer].forEach(x => { if (x) x.mot = ''; });
+    }
     if (nivActif('prepaPhys')){ c.pre = cConseilPrepa(nivActif('prepaPhys'), mer); if (c.pre && nivActif('prepaPhys') < 2) c.pre.mot = ''; }
   }
   S.conseil = c;
   return c;
 }
+const cAnaVu = c => cViseMer() ? c.anaMer : c.ana;
 /* Les icônes de ceux qui conseillent ce choix, à côté de son nom. */
 function cQuiConseille(id){
   const c = cConseil() || {};
-  return [(c.ana || {}).id === id ? '🎥' : '', c.ch && 'ch:' + c.ch === id ? '🧢' : '', (c.pre || {}).id === id ? '💪' : ''].join('');
+  return [(cAnaVu(c) || {}).id === id ? '🎥' : '', c.ch && 'ch:' + c.ch === id ? '🧢' : '', (c.pre || {}).id === id ? '💪' : ''].join('');
 }
 function cNomChoix(id){
   if (id === 'repos') return "Récupérer";
-  if (/^prep/.test(id)) return STYLES_ADV[cPrepSem().style].rep[+id.slice(4)].l;
+  if (/^prep/.test(id)) return STYLES_ADV[cPrepSem(cViseMer()).style].rep[+id.slice(4)].l;
   // le même nom que sur la tuile : le style s'y appelle par son nom
   if (id === 'ch:style') return maj1(STYLES_ADV[cStrat().s].nom);
   const c = CTRAVAUX.find(x => 'ch:' + x.id === id); return c ? c.nom : '';
 }
 /* Une ligne par personne : ce qu'il ferait, et pourquoi en quelques mots s'il sait le dire. */
 function cStaffMotsHTML(onze){
-  const c = cConseil(), l = [];
+  const c = cConseil(), l = [], ana = cAnaVu(c);
   const mot = (id, ico, fait, dit) => l.push({ ico, t: fait.replace(/\.$/, ''), s: `${pers(id).prenom}${dit ? ` : ${minuscule(dit)}` : ''}`, d:'★'.repeat(cNivStaff(id)) });
   const nomOnze = (CCOMPOS.find(x => x.id === c.onze) || {}).nom;
-  if (c.ana) mot('analyste', '🎥', cNomChoix(c.ana.id) + '.', c.ana.mot);
+  if (ana) mot('analyste', '🎥', (ana.id ? cNomChoix(ana.id) : "Il hésite") + '.', ana.mot);
   if (c.ch) mot('adjoint', '🧢', cNomChoix('ch:' + c.ch) + '.', c.motCh);
   else if (nomOnze) mot('adjoint', '🧢', nomOnze + '.', c.motOnze);
   if (c.pre) mot('prepaPhys', '💪', cNomChoix(c.pre.id) + '.', c.pre.mot);

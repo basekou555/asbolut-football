@@ -138,7 +138,7 @@ function cPrepLigne(m){
   const tient = Math.max(1, Math.round((m.lam && m.lam.e) || 1)), ok = p.bon && (r.def ? be <= tient : bn >= 1);
   const t = ok ? r.ok : p.bon ? "Le plan était le bon ; l'exécution, non."
     : r.ko + (p.pari ? " Le pari s'est retourné contre nous." : '') + (bn > be ? " Le match s'est gagné ailleurs." : '');
-  const staff = p.suivi ? (p.bon ? '' : " Ton analyste s'était trompé.") : (p.bon ? " Tu as eu raison contre ton analyste." : '');
+  const staff = p.suivi ? (p.bon ? '' : " Ton analyste s'était trompé.") : (p.bon ? (p.muet ? " Ton analyste hésitait ; toi, tu as vu juste." : " Tu as eu raison contre ton analyste.") : '');
   return { ico:'🎯', et: ok ? '✅' : p.bon ? '🤷' : '❌', nom:'Ta préparation', t: t + staff };
 }
 /* CE QUE LE TRAVAIL DE LA SEMAINE A DONNÉ CE SOIR (le propriétaire, 30/12/2026 : « je vois l'effet
@@ -146,12 +146,11 @@ function cPrepLigne(m){
    « je me rends pas toujours compte de l'impact du chantier sur le terrain »). Juste sous le
    score : la préparation et ce qu'elle a valu, puis chaque but qui vient d'un chantier. */
 function cTravailSoirHTML(m){
-  const p = m.mer ? null : cPrepLigne(m), v = p && m.prep.bon ? C_PREP[m.prep.pari ? 'pari' : 'sur'].bon * (cStyleClub(m.adv.nom).ex ? C_PREP_EX : 1) : 0;
-  const vaut = p && p.et === '✅' ? (v > 3 ? " Ça valait bien plus que de jouer à domicile." : v > 2 ? " Ça valait autant que de jouer à domicile." : '') : '';
+  const p = cPrepLigne(m);
   const but = (e, ico, t) => ({ ico, t, s:`${e.qui}, ${e.min}ᵉ minute.`, ton:'bon' });
   const f = m.mer ? null : (m.arret || {}).feu;
   const l = [f && { ico: f === 'dure' ? '🔥' : '🧯', t: f === 'dure' ? "Le vestiaire brûle toujours" : "Le vestiaire s'est calmé", s:m.arret.suite, ton: f === 'dure' ? 'rate' : 'bon' },
-    p && { ico:'🎯', t: p.et === '✅' ? "Ta préparation a payé" : p.et === '🤷' ? "Bien préparé, mal joué" : "Ta préparation est tombée à côté", s:p.t + vaut, ton: p.et === '✅' ? 'bon' : p.et === '❌' ? 'rate' : '' },
+    p && { ico:'🎯', t: p.et === '✅' ? "Ta préparation a payé" : p.et === '🤷' ? "Bien préparé, mal joué" : "Ta préparation est tombée à côté", s:p.t, ton: p.et === '✅' ? 'bon' : p.et === '❌' ? 'rate' : '' },
     ...m.evs.filter(e => e.type === 'but' && e.nous && !e.pen).map(e => e.trav ? but(e, '🚩', `${e.cpa === 'corner' ? 'Le corner' : 'Le coup franc'} travaillé à l'entraînement`)
       : e.tard ? but(e, '🏃', "Vous aviez encore des jambes") : null)].filter(Boolean);
   return l.length ? `<div class="soir">${lisHTML(l)}</div>` : '';
@@ -163,7 +162,7 @@ function cTravailCases(){
   const sur = z => nbMot(z[0], 'match'), r = [], np = P.bon[0] + P.faux[0];
   const deux = (z, f) => { const l = [z.on[0] ? `En place : ${f(z.on)}.` : '', z.off[0] ? `${z.on[0] ? 'Sinon' : "Pas encore en place"} : ${f(z.off)}.` : '']; return l.filter(Boolean).join(' '); };
   const avec = z => (z.on[0] || z.off[0]);
-  if (np) r.push(celSit('🎯', "Préparer samedi", [P.bon[0] ? `Quand tu vois juste : ${m1(P.bon)} point par match (${sur(P.bon)}).` : "Tu n'as pas encore vu juste.", P.faux[0] ? `À côté : ${m1(P.faux)} (${sur(P.faux)}).` : '', P.sans[0] ? `Sans préparer : ${m1(P.sans)} (${sur(P.sans)}).` : ''].filter(Boolean).join(' '), 'tv', "Rien ne pèse plus sur un samedi, et ça se paie en jambes.", { mot:`${P.bon[0]} sur ${np}` }));
+  if (np) r.push(celSit('🎯', "Préparer samedi", [P.bon[0] ? `Quand tu vois juste : ${m1(P.bon)} point par match (${sur(P.bon)}).` : "Tu n'as pas encore vu juste.", P.faux[0] ? `À côté : ${m1(P.faux)} (${sur(P.faux)}).` : '', P.sans[0] ? `Sans préparer : ${m1(P.sans)} (${sur(P.sans)}).` : ''].filter(Boolean).join(' '), 'tv', "Une bonne préparation aide, elle ne gagne pas le match toute seule, et ça se paie en jambes.", { mot:`${P.bon[0]} sur ${np}` }));
   const a = T.v.arretes, c = T.v.condition, s = T.v.style, k = T.v.cohesion, J = Object.entries(T.jeunes).filter(([, v]) => v >= 1).sort((x, y) => y[1] - x[1]).map(([n]) => n);
   if (a && avec(a)) r.push(celSit('🚩', "Coups de pied arrêtés", deux(a, z => `${nbMot(z[1], 'but')} en ${sur(z)}`), 'tv', "Des corners et des coups francs de plus à chaque match, surtout contre un bloc bas.", { mot:nbMot(a.on[1] + a.off[1], 'but') }));
   if (c && avec(c)) r.push(celSit('🏃', "La condition", `Après la 75ᵉ. ${deux(c, z => `${z[1]} marqué${z[1] > 1 ? 's' : ''}, ${z[2]} encaissé${z[2] > 1 ? 's' : ''} en ${sur(z)}`)}`, 'tv', "Les fins de match, la récupération et les blessures.", { mot:`${c.on[1] + c.off[1]}–${c.on[2] + c.off[2]} à la fin` }));
@@ -182,12 +181,12 @@ function cTravailCases(){
    ligne, et ce que chaque choix coûte en jambes. */
 function ecranCSemaine(){
   const adv = adversaire(S.journee), info = matchAnnexe(S.journee), merc = !!info, sit = cSituation();
-  const p = cPrepSem(), st = STYLES_ADV[p.style], ch = cCh(), jeunes = cNouveauxChantier();
+  const vise = cViseMer(), p = cPrepSem(vise), st = STYLES_ADV[p.style], ch = cCh(), jeunes = cNouveauxChantier();
   /* UN CHOIX, CE QU'IL RAPPORTE, CE QU'IL COÛTE. Ce qui explique une règle est derrière le « ? ». */
   const pips = c => c >= 6 ? 3 : c >= 4 ? 2 : 1;
   const sam = cOnzeCompo(cCompoDe(merc).id, merc);
   const prep = st.rep.map((r, k) => tuileHTML({ nom:r.l, coin:cQuiConseille('prep' + k), ton: r.pari ? 'risk' : '',
-    bas: r.pari ? `🎲 <i class="up">${p.ex ? 'bonus' : 'gros bonus'}</i> ou <i class="dn">malus</i>` : `🛡️ <i class="up">${p.ex ? 'petit bonus' : 'bonus'} assuré</i>`, pips:3, onclick:`cChoisirSemaine('prep${k}')` })).join('');
+    bas: r.pari ? '🎲 osé' : '🛡️ prudent', pips:3, onclick:`cChoisirSemaine('prep${k}')` })).join('');
   const carteCh = (c, i, t) => {
     const l = ch[c.id] || 0, seul = t.length % 2 && i === t.length - 1 ? c : null, vide = c.id === 'jeune' && !jeunes.length, d = chantierDit(l, c.id);
     return tuileHTML({ large: c === seul, nom: c.id === 'style' ? maj1(STYLES_ADV[cStrat().s].nom) : c.id === 'jeune' && jeunes.length ? `Installer ${jeunes.length > 2 ? `${jeunes[0].nom} et ${jeunes.length - 1} autres` : etListe(jeunes.map(j => j.nom))}` : c.nom,
@@ -202,11 +201,12 @@ function ecranCSemaine(){
   const montres = CTRAVAUX.filter(c => neuf || cQuiConseille('ch:' + c.id) || enCours.includes(c) || nv(c) >= C_CH_PALIER && semainesAuDessus(nv(c), c.id) <= 3);
   const plies = CTRAVAUX.filter(c => !montres.includes(c)), tiennent = plies.filter(c => nv(c) >= C_CH_PALIER).length;
   const mots = cStaffMotsHTML(sam.onze);
-  return `${afficheHTML({ feu:!!feuAffiche(adv), rdv:rdvs(adv), cases:cCases(adv, merc), pied: feuAffiche(adv) ? esc(feuAffiche(adv).pied) : '' })}
+  return `${afficheHTML({ feu:!!feuAffiche(adv), rdv:rdvs(adv), cases:cCases(adv, vise), pied: feuAffiche(adv) ? esc(feuAffiche(adv).pied) : '' })}
     ${S.tribune ? `<div class="lack"><b>Tu es suspendu de banc.</b> Depuis la tribune, tes choix passeront moins bien.</div>` : ''}
     ${gensMotHTML()}
     ${pucesHTML([fyPuce(), ...sit.puces, mots && { ico:'🗣️', et:'avis', nom:'Ton staff', html:mots }])}
     ${cCompoHTML(merc)}
+    ${merc ? segHTML([true, false].map(k => ({ on:vise === k, onclick:`cViserMatch(${k})`, t:`🎯 Préparer ${k ? 'mercredi' : 'samedi'}` }))) : ''}
     <div class="tuiles">${prep}${montres.map(carteCh).join('')}
       ${plies.length ? `<details class="fold"><summary>${plies.length} autre${plies.length > 1 ? 's' : ''} chantier${plies.length > 1 ? 's' : ''}${tiennent ? ` <i>${tiennent} en place</i>` : ''}</summary><div class="tuiles">${plies.map(carteCh).join('')}</div></details>` : ''}
       ${tuileHTML({ large:true, ico:'🧊', nom:'Récupérer', bas:'les jambes reviennent', coin:cQuiConseille('repos'), onclick:"cChoisirSemaine('repos')" })}</div>
@@ -245,7 +245,7 @@ function cConnaitreAdvHTML(nom){
     return `<div>${x.bon ? '✅' : '❌'} ${esc(String(x.an))} · contre ${esc(st.nom)} : ${esc(rep.l.toLowerCase())}${autre}</div>`;
   }).filter(Boolean).join('');
   return `<h3>Leur jeu</h3>
-  <p class="sub" style="margin:-2px 0 6px">${A.ico} <b>Leur ADN : ${esc(A.nom)}.</b> ${T.ico} Leur entraîneur, ${esc(r.coach)} (${depuis}), y ajoute ${esc(T.nom)}.${r.ex ? ' <b>C\'était ton adjoint : il connaît tes plans, préparer samedi rapporte moins. Mais ton analyste connaît les siens.</b>' : ''}</p>
+  <p class="sub" style="margin:-2px 0 6px">${A.ico} <b>Leur ADN : ${esc(A.nom)}.</b> ${T.ico} Leur entraîneur, ${esc(r.coach)} (${depuis}), y ajoute ${esc(T.nom)}.${r.ex ? ' <b>C\'était ton adjoint : il connaît tes plans, le préparer rapporte moins. Mais ton analyste connaît les siens.</b>' : ''}</p>
   ${lignes ? `<div class="sub memAdv" style="margin:0 0 10px">${lignes}</div>`
     : `<p class="sub" style="margin:0 0 10px">Tu ne les as encore jamais préparés.</p>`}`;
 }

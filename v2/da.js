@@ -68,7 +68,7 @@ function direPuce(b){
    coin l'icône de ceux qui feraient ce choix à ta place. */
 function tuileHTML(o){
   return `<button class="tu${o.large ? ' large' : ''}${o.off ? ' off' : ''}"${o.off ? ' disabled' : ` onclick="${o.onclick}"`}>
-    <b>${o.ico ? `${o.ico} ` : ''}${esc(o.nom)}</b>${o.coin ? `<em>${o.coin}</em>` : ''}
+    <b${[...(o.coin || '')].length > 1 && !o.large ? ` style="padding-right:${[...o.coin].length * 18}px"` : ''}>${o.ico ? `${o.ico} ` : ''}${esc(o.nom)}</b>${o.coin ? `<em>${o.coin}</em>` : ''}
     <span class="b ${o.ton || ''}"><span>${o.bas || ''}</span>${pipsHTML(o.pips)}</span></button>`;
 }
 /* Un réglage : on est dans l'un ou dans l'autre, et il reste. */

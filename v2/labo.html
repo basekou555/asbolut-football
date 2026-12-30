@@ -327,7 +327,7 @@ const CPOLITIQUES = [
   { nom:"Chantier, chantier, préparer, repos", cyc:['ch','ch','prep','repos'] },
 ];
 function cIdPolitique(x){
-  if (x === 'prep') return 'prep' + cPrepSem().hint;
+  if (x === 'prep') { const q = cPrepSem(); return 'prep' + (q.hint == null ? STYLES_ADV[q.style].rep.findIndex(r => !r.pari) : q.hint); }   // quand l'analyste hésite, la prudente
   if (x === 'ch'){
     const ch = cCh(), jeunes = cNouveauxChantier().length;
     const ok = CTRAVAUX.filter(c => c.id !== 'jeune' || jeunes);

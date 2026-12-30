@@ -5653,9 +5653,27 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   - `cConseilAnalyste()` conseillait un chantier (le style ou les coups de pied arrêtés) quand il le jugeait plus rentable :
     **18 %** des semaines. Il choisit maintenant toujours une des deux préparations de samedi ; les chantiers sont à l'adjoint
     et au préparateur. Il donne encore son avis sur le style, quatre fois par saison.
-  - ▲▲ et ▲▲▲ ou ▼ sur les préparations : « 🛡️ bonus assuré », « 🎲 gros bonus ou malus ». Contre ton ancien adjoint, « petit
-    bonus » et « bonus ou malus ». Le nom du style est le même dans l'avis et sur la tuile (« L'attaque placée »).
+  - ▲▲ et ▲▲▲ ou ▼ sur les préparations deviennent des mots (voir l'entrée suivante : « prudent » ou « osé », sans dire
+    combien). Le nom du style est le même dans l'avis et sur la tuile (« L'attaque placée »).
   - Mesuré, 600 saisons de chaque côté en suivant le staff : 1,03 point par match contre 1,05 (± 0,02), une égalité. Aucune migration.
+
+- **ON NE SAIT PLUS D'AVANCE, ET ON CHOISIT QUEL MATCH ON PRÉPARE** (le propriétaire, 30/12/2026 : « les flèches, elles
+  sont pas pertinentes, je préfère qu'on ne sache pas… j'ai l'impression que la bonne réponse me sera quasiment tout le
+  temps indiquée, et que ça me garantit presque une victoire… je prépare la demi-finale et je la perds quand même »).
+  Mode entraîneur·euse.
+  - **Sa demi-finale n'était pas préparée.** Une semaine à deux matchs, la préparation visait toujours samedi, et ses jambes en
+    moins tombaient sur mercredi. `cViseMer()` / `cViserMatch()` (`S.prepVise`) : on choisit « Préparer mercredi » ou « Préparer
+    samedi », mercredi par défaut. `S.prepMer`, `S.grp.planMer`, `S.prep.mer`, `cAttacherPrep()` : elle ne compte que pour ce match.
+  - **La crainte d'une victoire garantie, calculée** (match équilibré, victoires) : sans préparer 37 %, prudent juste 44 %, osé juste
+    49 %, prudent à côté 40 %, osé à côté 35 %. C'est le texte qui exagérait (« bien plus que de jouer à domicile ») : retiré. Les forces
+    n'ont pas changé.
+  - **Le vrai défaut : suivre l'analyste était toujours le bon choix.** Il se prononçait chaque semaine et voyait juste de 55 à 80 %.
+    Il hésite maintenant 40 à 20 % des semaines selon ses étoiles (`C_ANA_MUET`), et tombe juste de 53 à 69 % quand il tranche (72 au
+    mieux). Mesuré à cinq étoiles : juste 54 % des semaines, faux 25, il hésite 21 ; avant, juste 79. Son avis sur le style (quatre fois
+    par saison) passe de 40-80 % à 35-65 % (`C_AVIS_STYLE`) ; se tromper de style coûte peu, 0,1 à 0,3 point de force.
+  - Les tuiles disent « 🛡️ prudent » ou « 🎲 osé », rien de plus.
+  - Vérifié : 86 mercredis joués, chaque préparation comptée pour le bon match ; points par match 1,03 contre 0,99 à 1,06 (± 0,02) ;
+    sauvegardes de la version en ligne reprises, 0 texte cassé. Aucune migration.
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
