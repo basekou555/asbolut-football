@@ -510,7 +510,7 @@ function recrue(po, niveau, pris){
 function jeuneDuCentre(po, e, pris){
   const age = ri(18, 20);
   const v = clamp((e.vise || e.force) - rnd(3, 10), 38, 76);
-  return { n: nomAdverse(pris), p: po, a: age, v: dec1(v), t: potDe(v, age), c: 1 };
+  return gaminDuCentre(e, { n: nomAdverse(pris), p: po, a: age, v: dec1(v), t: potDe(v, age), c: 1 });
 }
 /* ET TON CLUB, LUI, GARDE LA PLACE LIBRE. Tu viens de toucher l'indemnité du départ :
    c'est à toi de la dépenser, pas au moteur de boucher le trou avec un gamin que tu n'as
@@ -1146,7 +1146,7 @@ function relireClubSq(){
   });
   joueurs.forEach(j => { garderSaisonPassee(j); j.forme = 0; j.blesse = 0; j.susp = 0; j.rancune = 0;
     j.note = null; j.noteR = null; j.sum = 0; j.nb = 0; j.sW = 0; j.sumR = 0; j.nbR = 0;
-    j.sB = 0; j.sP = 0; j.sJ = 0; j.sRC = 0; j.sMin = 0;
+    j.sB = 0; j.sP = 0; j.sJ = 0; j.sRC = 0; j.sMin = 0; j.sOc = 0;
     delete j.monte; });
   /* Le partage : à ton poste, les meilleurs sont tes rivaux, les autres des
      coéquipiers. Il se refait chaque été — donc une recrue peut passer devant toi,
@@ -1931,7 +1931,8 @@ const ARRETS = [
      hook `avant`. */
   { id:'nouveauCoach',
     quand: () => S.nouveauCoachJ && S.journee >= S.nouveauCoachJ && !S.nouveauCoachFait,
-    avant: () => { S.liens.coach = 50; S.nouveauCoachFait = true;
+    prio: () => !!S.coachVire,
+    avant: () => { S.liens.coach = S.coachVire && S.coachArrive != null ? S.coachArrive : 50; S.coachVire = false; S.nouveauCoachFait = true;
       jrn('coach', `Le coach est parti. Le nouveau veut voir tout le monde.`); },
     titre:"Le nouveau coach",
     texte:"Celui d'avant est parti hier soir. Le nouveau a demandé à voir les joueurs un par un. Tu passes en premier. Sa confiance est à refaire, dans les deux sens.",
@@ -2155,6 +2156,7 @@ function appliquer(o){
   if (o.enjeu) suite = enjeuAppliquer(o.enjeu) || suite;
   if (o.fil) suite = filAppliquer(o.fil) || suite;
   if (o.terrain) suite = terrainAppliquer(o.terrain, S.arret && S.arret.sujet) || suite;
+  if (o.vecu) suite = vecuAppliquer(o.vecu, S.arret && S.arret.sujet) || suite;
   if (o.staffUp && S.arret && S.arret.sujet)
     suite = monterStaff(S.arret.sujet) || `Le temps de te décider, il avait dit oui à quelqu'un d'autre.`;
   if (o.coach50){ S.liens.coach = 50; }
@@ -2254,7 +2256,7 @@ function vivreConcurrents(){
 function vivreEquipe(){
   const coach = S.mode === 'coach';
   S.equipe.forEach(j => {
-    if (j.blesse > 0){ j.blesse--; if (coach && j.blesse > 0 && cSoigne()) j.blesse--; }
+    if (j.blesse > 0){ j.blesse--; if (coach && j.blesse > 0 && !j.conge && cSoigne()) j.blesse--; }
     if (j.susp > 0) j.susp--;
     /* La forme persiste davantage (.82 au lieu de .75) et le bruit est réduit :
        depuis que les notes la nourrissent, c'est elle qui raconte la série en
@@ -2280,7 +2282,7 @@ function dispoDe(j){ return !(j.blesse > 0 || j.susp > 0); }
 /* Tous ceux qui peuvent jouer, toi excepté : coéquipiers et rivaux à ton poste. */
 function groupe(){
   const l = S.equipe.map(j => ({ ref:j, nom:j.nom, poste:j.poste,
-    niv: j.niv + (j.forme || 0), dispo: dispoDe(j) }));
+    niv: j.niv + (j.forme || 0), dispo: dispoDe(j) && !horsListe(j) }));   // la liste d'Europe : vecu.js
   S.concurrents.forEach(c => l.push({ ref:c, nom:c.nom, poste:S.moi.poste,
     niv: c.niv + c.forme, dispo: c.blesse <= 0, rival:true }));
   return l;
@@ -2333,6 +2335,12 @@ function equipeDuJour(rot, forces){
      remplacé au mérite, comme avant. */
   const F = coach && forces ? new Set(forces) : null;
   if (F) tout.forEach(x => { if (F.has(x.nom)) x.choix += 100; });
+  /* Le geste raté malgré l'avertissement (vecu.js) : premier remplaçant, quel que soit ton niveau. */
+  if (!coach && puniSamedi()){
+    const l = tout.filter(x => x !== moi && x.poste === moi.poste && x.dispo).map(x => x.choix).sort((a, b) => b - a), k = FORMATION[moi.poste];
+    if (l.length >= k) moi.choix = Math.min(moi.choix, l[k - 1] - .1);
+  }
+  if (coach && S.adieu && S.adieu.t === 'fin') tout.forEach(x => { if (x.nom === S.adieu.nom) x.choix += 50; });   // promis : il sera sur le banc
   const tri = l => l.slice().sort((a, b) => b.choix - a.choix);
   const dispo = tri(tout.filter(x => x.dispo));
   /* On réserve d'abord de quoi aligner un onze à chaque poste, **plus un gardien
@@ -2999,8 +3007,8 @@ function gestesAxe(a){ const g = GESTES[a]; return Array.isArray(g) ? g : (g && 
 function mesGestes(){ return (S.moi.gestes && S.moi.gestes.acquis) || []; }
 function aGeste(id){ return mesGestes().includes(id); }
 /* Les gestes que tu as et que ce fait-là appelle vraiment. */
-function gestesPour(idFait){
-  return ['tech', 'phys', 'spec'].flatMap(a => gestesAxe(a)).filter(g => aGeste(g.id) && g.va && g.va[idFait]);
+function gestesPour(idFait, f){
+  return ['tech', 'phys', 'spec'].flatMap(a => gestesAxe(a)).filter(g => aGeste(g.id) && g.va && g.va[idFait] && !gesteRange(g.id, f));
 }
 /* Une séance au plafond avance le geste suivant de cet axe ; à GESTE_SEUIL il est à toi. */
 function travaillerGeste(a, tirage){
@@ -3024,7 +3032,7 @@ function enrichirMoments(m){
   m.moments.forEach(f => {
     const opts = f.opts.map((o, i) => ({ ...o, de: i }));
     if (POUR_TOI[f.id] != null && opts[POUR_TOI[f.id]]) opts[POUR_TOI[f.id]].toi = true;
-    const mesG = gesteMis ? [] : gestesPour(f.id);
+    const mesG = gesteMis ? [] : gestesPour(f.id, f);
     if (mesG.length){
       const g = pick(mesG), [io, l] = g.va[f.id], base = opts[io];
       /* UN GESTE EST UN CHOIX POUR TOI (28/12/2026) : il réussit aussi souvent qu'avant, et
@@ -4040,6 +4048,7 @@ function choisirMoment(i){
   const tireF = Math.random(), reussi = tireF < clamp(o.p + bonus, .05, .95);
   if (reussi && gLa('video') && tireF >= clamp(o.p + bonus - fxStaff('video'), .05, .95)) gensApport('video', 1, m, `« ${o.l} » : vous l'aviez regardé ensemble cette semaine.`);
   const r = reussi ? o.ok : o.ko;
+  if (o.geste && S.defi && S.defi.id === o.geste && m.gesteDefi !== false) m.gesteDefi = reussi;   // vecu.js
   /* « Tu sors à l'heure de jeu » et « tu joues les quatre-vingt-dix » étaient des
      phrases : le compteur de minutes du mercredi, tiré avant le fait, disait souvent
      l'inverse. L'issue l'écrit maintenant, donc la note et la fraîcheur suivent. */
@@ -4372,6 +4381,7 @@ function finirMatch(){
      d'abord : `m.mvt` est ce que l'écran de résultat affiche, or `apresMatch()`
      tourne **après** cet écran. Le joueur n'aurait donc jamais vu une promesse se
      tenir ou se retourner contre lui — une conséquence invisible n'existe pas. */
+  vecuMatchJ(m);
   if (!mer){ reglerPromesses(m); reglerFeu(m, res, (k, up, mot) => m.mvt.push({ k, up, mot })); gensMatch(m, (up, mot) => m.mvt.push({ k:'gens', up, mot })); }
   if (m.blessure) m.mvt.push({ k:'blessure', up:false,
     mot:`${m.pourquoi || ''} ${m.blessure} journée${m.blessure > 1 ? 's' : ''} d'absence.`.trim() });
@@ -5907,6 +5917,7 @@ function motCible(o){
   if (o.cible === 'rester') return `✍️ Ton agent est passé avant toi : « Ils ont lâché ce que je demandais. »`;
   if (o.cible === 'conditions') return `🤝 Ton agent : « Ils ne pouvaient pas monter ton salaire. Alors ils paient ${S.mode === 'coach'
     ? "ton staff personnel, et ils mettent plus dans l'enveloppe de ton staff" : "ton staff de la boutique"}, tant que tu restes. »`;
+  if (o.cible === 'clause') return `🚪 Ton agent : « La clause. Ils ont mis l'argent, et ton club n'a rien pu dire. »`;
   if (o.cible === 'projet') return `🧱 Ton agent : « Ils te donnent trois ans, de la marge sur l'objectif, et la direction derrière toi. Construis. »`;
   return `🤝 Ton agent : « Celui-là, je suis allé le chercher : ${CIBLES_AGENT[o.cible].t.toLowerCase()}, comme tu me l'as demandé. »`;
 }
@@ -5986,6 +5997,7 @@ function genererOffres(){
   if (cib){ const i = tires.findIndex(e => e.nom === cib.nom); if (i >= 0) tires.splice(i, 1);
     tires.unshift({ ...cib, cible: S.cibleAgent }); }
   S.cibleAgent = null;
+  vecuOffres(tires, tous.map(e => ({ nom:e.nom, force:e.force })), etr, ref);   // la clause, ou son absence (vecu.js)
   const d1 = (S.ligue.equipes || []);
   const maDiv = S.division || 1;
   S.offres = tires.map(e => {
@@ -6538,7 +6550,7 @@ function demarrerSaison(club, reste){
      saison morte comme tuer une saison réussie. Une saison sur huit, et la journée
      est tirée à l'avance pour que la famille puisse s'ouvrir à partir de là. */
   S.nouveauCoachJ = Math.random() < .125 ? ri(6, 26) : 0;
-  S.nouveauCoachFait = false;
+  S.nouveauCoachFait = false; S.coachVire = false; S.defi = null; S.gesteRange = null; S.puni = null;
   /* L'EUROPE SE GAGNE SUR LE TERRAIN, ET DANS L'ÉLITE. On y va si on a fini sur le
      podium de la première division ou si on a gagné la coupe — un podium de Ligue 2
      ne l'ouvre pas, il ouvre la montée. */

@@ -375,7 +375,7 @@ function aideEffectif(){
     "Une case par joueur. À droite, ce que tu as choisi de trier : sa moyenne au départ, ou ses buts, ses minutes, son âge" + (c ? ", sa valeur." : "."),
     `Touche un joueur pour voir le reste : sa forme${c ? ', ses jambes, sa qualité, où il va (📈 ➡️ 📉), son contrat, sa valeur et son salaire' : ''}, et sa saison (⚽ buts · 👟 passes décisives · 🟨 🟥 cartons · minutes).`,
     "La jauge à côté d'une ligne, c'est son entente. Touche le nom de la ligne pour la lire.",
-    `À côté d'un nom : 🩼 blessé · 🟥 suspendu${c ? ' · 🪫 il enchaîne les matchs · 😤 il t\'en veut · 📄 son contrat finit en juin · 🏁 il arrête en juin' : ' · 😤 il en veut au coach'}.`,
+    `À côté d'un nom : 🩼 blessé · 🟥 suspendu${c ? ' · 🪫 il enchaîne les matchs · 😤 il t\'en veut · 📄 son contrat finit en juin · 🏁 il arrête en juin · 📝 pas inscrit pour l\'Europe · 🏡 rentré chez lui quelques jours' : ' · 😤 il en veut au coach'}.`,
     "En gris clair : la saison passée, tant qu'il n'a pas rejoué. Une deuxième pression sur un tri renverse le sens."] };
 }
 /* Les onglets du bas et les cases à toucher : la même chose sur tous les écrans de semaine. */
@@ -405,7 +405,7 @@ function aideNotes(){
     "Près du 10, tout compte moitié moins."] };
 }
 function aideStyles(){
-  return { t:"Les styles", l:[
+  return { t:"Les styles de jeu", l:[
     ...STYLES_JEU.map(k => `${STYLES_ADV[k].ico} ${maj1(STYLES_ADV[k].nom)} bat ${STYLE_BAT[k].map(x => STYLES_ADV[x].nom).join(' et ')}.`),
     "Le bon style vaut à peu près l'avantage du terrain. Une équipe bien plus forte gagne quand même le plus souvent, et un style mal maîtrisé ne donne presque rien."] };
 }
@@ -431,18 +431,18 @@ function aideEcran(){
       "« Ta ligne » : ceux avec qui tu joues. Plus l'entente est bonne, plus elle sert ton poste."] },
     aideStyles(), aideEffectif()];
   if (e === 'cstrat') return [aideStyles(), { t:"Les qualités des joueurs", l:[...QUALITES_JEU.map(q => `${q.ico} ${maj1(q.nom)} : fait pour ${q.styles.map(x => STYLES_ADV[x].nom).join(' et ')}.`), "Un joueur garde sa qualité toute sa carrière. Plus ton onze en compte qui vont à ton style, plus l'équipe est forte."] },
-    { t:"Choisir", l:["📅 : les adversaires qui viennent. 👍 ceux que ce style gêne, 👎 ceux qu'il arrange.", "Tu y reviens quatre fois par saison. Un style se maîtrise en le jouant : en changer, c'est repartir de plus bas."] }];
+    { t:"Choisir", l:["🎥 : ton analyste compte, parmi les prochains adversaires, ceux que ce style de jeu gêne et ceux qu'il arrange. Le vrai chiffre est toujours dans sa fourchette ; meilleur il est, plus elle est serrée.", "✅ 🔧 : où vous en êtes dans ce style. 🧩 : combien de tes titulaires sont faits pour lui. Ça, tu le sais tout seul.", "Tu y reviens quatre fois par saison. Un style se maîtrise en le jouant : en changer, c'est repartir de plus bas."] }];
   if (e === 'csemaine' || e === 'csamedi') return [
-    aideLire(["Sur le papier : le curseur est du côté du plus fort, nous à gauche, eux à droite. 👍 ou 👎 : votre style contre le leur.",
+    aideLire(["Sur le papier : le curseur est du côté du plus fort, nous à gauche, eux à droite. 👍 ou 👎 : votre style de jeu contre le leur.",
       "Les points rouges : ce que la séance coûte en jambes, de un à trois. Une semaine à deux matchs, préparer coûte encore plus.",
       "🔥 Une grande rivalité compte double pour le stade et le président. ⚔️ L'homme d'en face a pris ta place, ou il a été ton adjoint. ↩️ Ton ancien club."]),
     { t:"Ton onze", l:["Ton choix reste jusqu'à ce que tu le changes. 🔄 : qui entre et qui sort. Les noms affichés sont ceux qui joueront, sauf blessure.",
-      "Le plus fort tient compte de ton style : un joueur fait pour lui passe devant à niveau proche. Le plus en forme regarde aussi la fatigue. Faire tourner fait commencer ceux qui attendent depuis trois matchs ou plus.",
+      "Le plus fort tient compte de ton style de jeu : un joueur fait pour lui passe devant à niveau proche. Le plus en forme regarde aussi la fatigue. Faire tourner fait commencer ceux qui attendent depuis trois matchs ou plus.",
       "⏳ : ceux qui attendent, et depuis combien de matchs. Un bon joueur qui ne commence jamais perd sa forme.",
       "🪫 : un joueur qui enchaîne les matchs. Il perd un peu de son niveau et se blesse plus. Un match sans jouer, une semaine de récupération ou la trêve le reposent.",
       "Une semaine à deux matchs, tu composes deux fois : mercredi d'abord, puis samedi une fois ce match joué."] },
     // le samedi d'une semaine à deux matchs, la séance est déjà choisie : on ne compose que le onze
-    ...(e === 'csamedi' ? [] : [{ t:"Préparer un match", l:["Contre leur manière de jouer, une seule des deux préparations est la bonne cette semaine. Personne ne te le dira à coup sûr : ton analyste 🎥 se trompe, et parfois il hésite.", "🛡️ Prudent : peu à perdre si tu te trompes. 🎲 Osé : plus à gagner, plus à perdre.", "Bien préparer aide, sans jamais garantir le résultat. Le soir du match, l'écran dit ce que ça a donné.", "Une semaine à deux matchs, tu n'en prépares qu'un : mercredi ou samedi. L'autre se joue sans rien."] },
+    ...(e === 'csamedi' ? [] : [{ t:"Préparer un match", l:["Contre leur manière de jouer, une seule des deux préparations est la bonne cette semaine. Personne ne te le dira à coup sûr : ton analyste 🎥 se trompe, et parfois il hésite.", "L'une est plus risquée que l'autre : elle peut rapporter plus, ou se retourner contre vous. L'écran ne dit pas laquelle, à toi de le sentir.", "Bien préparer aide, sans jamais garantir le résultat. Le soir du match, l'écran dit ce que ça a donné.", "Une semaine à deux matchs, tu n'en prépares qu'un : mercredi ou samedi. L'autre se joue sans rien."] },
     { t:"Les chantiers", l:["Rien pour samedi. 🔧 : les séances à faire d'affilée avant qu'il serve. Une fois en place (✅), un chantier paie à chaque match.",
       "Sans séance, il s'oublie : le nombre de semaines baisse d'une par semaine, celle-ci comprise. 🔁 : il va retomber, une séance le garde. Votre style tient un peu plus longtemps que le reste, parce que vous le jouez tous les samedis ; mais les adversaires finissent par le lire et les erreurs s'installent, donc il faut y revenir.",
       "Ce que chacun a donné, en place et sans lui, est compté dans Situation.",
@@ -1067,7 +1067,7 @@ function ligneEffHTML(x, tri){
   const fin = S.mode === 'coach' && j && !j.pret && (j.retraite || cReste(j) <= 1);
   const jg = (nom, v) => `<span>${nom}${jaugeHTML(v, v >= 55 ? 'ok' : v >= 35 ? 'moy' : 'mal')}</span>`;
   return `<details class="ef${x.moi ? ' me' : ''}${x.blesse || x.susp ? ' out' : ''}" name="effectif" data-n="${esc(x.nom)}"><summary><span><b>${esc(x.moi ? 'Toi' : x.nom)}</b>${
-      x.blesse ? ' 🩼' : x.susp ? ' 🟥' : ''}${x.boude ? ' 😤' : ''}${x.cuit ? ' 🪫' : ''}${fin ? (j.retraite ? ' 🏁' : ' 📄') : ''}${tri === 'ligne' ? '' : ` <i>${x.poste}</i>`}</span><strong class="${
+      j && j.conge ? ' 🏡' : x.blesse ? ' 🩼' : x.susp ? ' 🟥' : ''}${x.boude ? ' 😤' : ''}${x.cuit ? ' 🪫' : ''}${j && estHorsEurope(j) ? ' 📝' : ''}${fin ? (j.retraite ? ' 🏁' : ' 📄') : ''}${tri === 'ligne' ? '' : ` <i>${x.poste}</i>`}</span><strong class="${
       ex ? 'ex' : note != null && note < 5 && (tri === 'ligne' || tri === 'note') ? 'bas' : ''}">${val}</strong></summary>
     <div class="fj">${jg('Forme', 50 + f * 10)}${S.mode === 'coach' && j ? jg('Jambes', 100 - (j.charge || 0) * 18) : ''}</div>
     <div class="lineup rangs">${tuileEffHTML(x, { ouvert:true, poste:true })}</div></details>`;

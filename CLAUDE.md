@@ -5671,9 +5671,36 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     Il hésite maintenant 40 à 20 % des semaines selon ses étoiles (`C_ANA_MUET`), et tombe juste de 53 à 69 % quand il tranche (72 au
     mieux). Mesuré à cinq étoiles : juste 54 % des semaines, faux 25, il hésite 21 ; avant, juste 79. Son avis sur le style (quatre fois
     par saison) passe de 40-80 % à 35-65 % (`C_AVIS_STYLE`) ; se tromper de style coûte peu, 0,1 à 0,3 point de force.
-  - Les tuiles disent « 🛡️ prudent » ou « 🎲 osé », rien de plus.
+  - Les tuiles disaient « prudent » ou « osé » ; retiré dans l'entrée suivante.
   - Vérifié : 86 mercredis joués, chaque préparation comptée pour le bon match ; points par match 1,03 contre 0,99 à 1,06 (± 0,02) ;
     sauvegardes de la version en ligne reprises, 0 texte cassé. Aucune migration.
+
+- **DEUX PRÉPARATIONS SANS ÉTIQUETTE, ET UN STYLE DE JEU EN FOURCHETTES** (le propriétaire, 30/12/2026 : « est-ce que c'est
+  pas plus pertinent de retirer l'info entre laquelle est la prudente et laquelle est la osée » ; « une fourchette… plus
+  l'analyste il est bon, plus le chiffre est haut et plus la fourchette est petite »). Mode entraîneur·euse.
+  - Une tuile de préparation ne dit plus que ce qu'on ferait sur le terrain (`STYLES_ADV[].rep[].s`).
+  - L'écran s'appelle « Ton style de jeu » (et le chantier « Notre style de jeu »). `cFourchettes()` : « Marche contre 3 à 6
+    équipes sur 8, souffre contre 1 à 4 ». Le vrai compte est **toujours dedans** (0 erreur sur 7 200) ; largeur 5 à une étoile, 1 à
+    cinq ; moyenne pour un vrai 3,4 : **0,4 à 5,4** contre **2,9 à 3,9**. La maîtrise et les titulaires faits pour le style restent
+    exacts : ce ne sont pas des infos d'analyste. Il ne désigne plus un style (`cAvisStyle()` et `C_AVIS_STYLE` retirés).
+- **ONZE ARRÊTS DE PLUS, VENUS DE FOOTBALL MANAGER** (même jour : « je les aime tous, moi, je veux tous les voir », sauf le
+  gardien de la coupe, **écarté**). Tout est dans **`v2/vecu.js`**, commun aux deux modes ; leur porte dans une option est `vecu`.
+  - **Coach, dans la semaine** : `euroListe` (rayer un joueur pour l'Europe : quatre profils différents parmi les moins forts, « pas
+    juste l'ancien ou le jeune » ; il ne joue aucun mercredi d'Europe, `horsListe()`, `pourEurope()`, 📝 dans l'effectif), `adieu` (le dernier match de
+    celui qui a annoncé sa retraite : commencer, entrer à la fin, ou non), `maladroit` (14 occasions et presque pas de but, comptées
+    pour de vrai dans `j.sOc`), `depayse` (une recrue pas adaptée : deux semaines chez elle 🏡, rester, ou faire venir les siens),
+    `unSeul` (le centre de formation, qui sort de meilleurs gamins même après ton départ, ou de l'argent au prochain mercato), `leurCoach`
+    (leur entraîneur vise ton défenseur).
+  - **En match** : `triple` (deux buts, il veut le troisième), `deuxHommes` (l'un boite, l'autre a un jaune : un vrai rouge peut tomber,
+    `cExpulserMoment()`).
+  - **Joueur·euse** : `avisPres` (le président demande s'il doit changer de coach ; le nouveau arrive vraiment la semaine d'après),
+    `arreteCa` (ranger un geste neuf matchs, ou continuer : au premier raté, le banc, à coup sûr), `clause` (une clause de départ : un plus
+    grand club appelle presque chaque été ; sans elle, mieux payé, mais ton club dit non).
+  - **Mesuré**, 260 saisons de coach et 298 de joueur·euse au hasard, 0 texte cassé, 0 blocage, score = film. Par saison, coach : `leurCoach`,
+    `maladroit`, `deuxHommes` et `triple` 0,2 à 0,4, `adieu` 0,2, `unSeul` 0,2 ; joueur·euse : `arreteCa` 0,3, `clause` 0,1, `avisPres` 0,06.
+    Forcés un par un : le joueur rayé a joué 0 match d'Europe sur 60 et tous les autres ; l'ancien entre 60 fois sur 60 ; gamins du centre
+    39,9 → 44,4 de niveau ; un plus grand club appelle 141 fois sur 150 avec la clause, 108 sans rien signer, 35 sans clause. Points par match du coach
+    1,01 contre 1,03 (± 0,02) : égalité. Sauvegardes de la version en ligne reprises. Aucune migration.
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).

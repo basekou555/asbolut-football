@@ -9,11 +9,10 @@
    juste plus souvent, jamais plus de huit fois sur dix. La raison qu'il donne est toujours
    vraie : c'est sa conclusion qui peut être fausse. L'écran reste court : une ligne par personne. */
 const C_CONSEIL = [.4, .5, .6, .7, .8];
-const C_AVIS_STYLE = [.35, .42, .5, .57, .65];  // le style, quatre fois par an : cinq choix, donc jamais une évidence
 const C_CONSEIL_H = 8;                         // l'adjoint voit huit matchs devant
 
-function cTireRang(n, nb, t = C_CONSEIL){
-  if (nb < 2 || Math.random() < t[n - 1]) return 0;
+function cTireRang(n, nb){
+  if (nb < 2 || Math.random() < C_CONSEIL[n - 1]) return 0;
   return nb > 2 && Math.random() < .4 ? 2 : 1;
 }
 
@@ -100,16 +99,20 @@ function cConseilAnalyste(mer){
   if (p.hint == null) return { id:null, mot:"Les deux se tiennent, je ne tranche pas." };
   return { id:'prep' + p.hint, mot: STYLES_ADV[p.style].rep[p.hint].staff.split('.')[0].trim() + '.' };
 }
-/* Quatre fois par saison, le style qui gêne le plus ceux qui arrivent. Il ne regarde ni tes
-   joueurs ni ce que ça coûte : ça, c'est à toi. */
-function cAvisStyle(){
-  const n = nivActif('analyste'); if (!n) return null;
+/* LE STYLE DE JEU, QUATRE FOIS PAR SAISON : UNE FOURCHETTE (le propriétaire, 30/12/2026 : « plutôt
+   que d'être aussi exact… une fourchette des adversaires… plus l'analyste il est bon, plus le
+   chiffre est haut et plus la fourchette est petite »). Le vrai compte est toujours dedans. Un
+   analyste faible n'est sûr que de peu : son chiffre du bas est loin sous la vérité. Il ne dit
+   plus quel style prendre : la maîtrise et les joueurs, c'est toi qui les connais. */
+const C_FOURCH = [5, 4, 3, 2, 1];
+function cFourchettes(){
   const cle = `${S.annee}/${S.journee}/${S.club.nom}`;
-  if (S.avisStyle && S.avisStyle.cle === cle) return S.avisStyle.id;
-  const l = cProchains(), t = STYLES_JEU.map(id => ({ id, v: cBilanStyle(id, l).net / l.length * C_STYLE + (cNivStyle(id) - 55) * C_MAITRISE }))
-    .sort((a, b) => b.v - a.v);
-  S.avisStyle = { cle, id: t[cTireRang(n, t.length, C_AVIS_STYLE)].id };
-  return S.avisStyle.id;
+  if (S.fourch && S.fourch.cle === cle) return S.fourch.l;
+  const adv = cProchains(), N = adv.length, w = C_FOURCH[(nivActif('analyste') || 1) - 1], l = {};
+  const f = v => { const bas = Math.max(0, v - Math.round(w * rnd(w > 1 ? .5 : 0, 1))); return [bas, Math.min(N, Math.max(v, bas + w))]; };
+  STYLES_JEU.forEach(id => { const b = cBilanStyle(id, adv); l[id] = { bat:f(b.bat), perd:f(b.perd) }; });
+  S.fourch = { cle, l };
+  return l;
 }
 /* ---------------- le préparateur : les jambes ---------------- */
 function cConseilPrepa(n, merc){

@@ -74,7 +74,7 @@ const VOIX = { banc:'🎽', coachTemps:'🎽', agentCible:'🤝', agentTemps:'�
   coachPlan:'🎽', capitaine:'🎖️', serie:'🌧️', famille:'🏡', supporters:'📣', corps:'🩹', contrat:'✍️', projetEcole:'🏫', projetAffaire:'🏪', projetDiplome:'🎓', projetImage:'📸',
   staffUp:'🛎️', sponsor:'📸', premierGros:'💰', nouveauCoach:'🎽', brassard:'🎖️', retour:'🩹', piqure:'💉', double:'🔁', pereStade:'🏟️', rumeur:'🗞️', selection:'🇫🇷', coachAvis:'🎽',
   gesteOubli:'😤', derbyJ:'🔥', derby:'🔥', ancienClub:'🏟️', soiree:'🌙', president:'🏛️', direction:'💼', achat:'🛎️', enveloppe:'🏛️', maison:'🏡', adversaire:'🎥', deplacement:'🚌',
-  cadre:'🟨', ailleurs:'📞', augment:'💶', dBrassard:'🎖️', compte:'🎥', plaque:'🎯', courir:'😤', influence:'🌱', blesse:'🏥', gLever:'🩹', gMental:'🧠', gVideo:'🎥', gRepas:'🏡', feu2:'🔥', feu3:'🔥' };
+  cadre:'🟨', euroListe:'📝', adieu:'🏁', maladroit:'🎯', depayse:'🧳', unSeul:'🏗️', leurCoach:'🎙️', avisPres:'📞', arreteCa:'✋', clause:'🚪', ailleurs:'📞', augment:'💶', dBrassard:'🎖️', compte:'🎥', plaque:'🎯', courir:'😤', influence:'🌱', blesse:'🏥', gLever:'🩹', gMental:'🧠', gVideo:'🎥', gRepas:'🏡', feu2:'🔥', feu3:'🔥' };
 const voixDe = a => a.id === 'feu1' && S.fyTir && FY_SCENES[S.fyTir.id] ? FY_SCENES[S.fyTir.id].ico : a.id === 'agent' ? (S.mode === 'coach' ? '🚪' : '🤝') : VOIX[a.id] || '💬';
 
 /* ---------- les listes de « Situation », communes aux deux modes ---------- */
@@ -89,7 +89,7 @@ function lignesAbsents(){
   const moi = S.mode !== 'coach' && (S.etats.blessure > 0 || S.etats.suspension > 0)
     ? [{ ico: S.etats.blessure > 0 ? '🩼' : '🟥', t:'Toi', d: j(S.etats.blessure > 0 ? S.etats.blessure : S.etats.suspension) }] : [];
   return moi.concat((S.equipe || []).concat(S.mode === 'coach' ? [] : S.concurrents || []).filter(x => x.blesse > 0 || x.susp > 0)
-    .map(x => ({ ico: x.blesse > 0 ? '🩼' : '🟥', t: x.nom, m: POSTE_MOT[x.poste] || '', d: j(x.blesse > 0 ? x.blesse : x.susp) })));
+    .map(x => ({ ico: x.conge ? '🏡' : x.blesse > 0 ? '🩼' : '🟥', t: x.nom, m: POSTE_MOT[x.poste] || '', d: j(x.blesse > 0 ? x.blesse : x.susp) })));
 }
 /* Ce qu'on a bâti : l'icône est dans le catalogue, pas dans la partie. */
 function bati(l, cat){

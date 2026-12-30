@@ -278,7 +278,7 @@ function cPrepSem(mer){
    monte vite au début et presque plus une fois installé (`C_CH_GAIN × (1 − niveau)`),
    et il s'oublie de 3 % par journée si on le laisse. */
 const CTRAVAUX = [
-  { id:'style', ico:'🧭', nom:"Notre style", quoi:"mieux on le maîtrise, plus il pèse, à chaque match ; et il se défait dès qu'on n'y touche plus" },
+  { id:'style', ico:'🧭', nom:"Notre style de jeu", quoi:"mieux on le maîtrise, plus il pèse, à chaque match ; et il se défait dès qu'on n'y touche plus" },
   { id:'arretes', ico:'🚩', nom:"Les coups de pied arrêtés", quoi:"des buts sur corner et coup franc, surtout contre un bloc bas" },
   { id:'jeune', ico:'🌱', nom:"Intégrer les nouveaux", quoi:"trois joueurs pas encore installés prennent confiance" },
   { id:'condition', ico:'🏃', nom:"La condition", quoi:"on tient les fins de match, on récupère plus vite, on se blesse moins" },
@@ -611,7 +611,7 @@ function cLireEffectif(neuf){
      (04/10/2026) : sans cette ligne, « 23 buts » ne voulait rien dire. */
   if (neuf) S.equipe.forEach(j => { garderSaisonPassee(j); j.forme = 0; j.blesse = 0; j.susp = 0; j.rancune = 0;
     j.charge = 0; j.attente = 0; j.sec = 0; delete j.casse; j.note = null; j.noteR = null; j.sum = 0; j.nb = 0; j.sW = 0; j.sumR = 0; j.nbR = 0;
-    j.sB = 0; j.sP = 0; j.sJ = 0; j.sRC = 0; j.sMin = 0; });
+    j.sB = 0; j.sP = 0; j.sJ = 0; j.sRC = 0; j.sMin = 0; j.sOc = 0; delete j.conge; });
   delete S.equipe.monte;
   /* Le gamin qui monte : le plus prometteur de ceux qui ne sont pas encore du onze. Il reste
      le même toute la saison ; recharger la page ne le change plus. */
@@ -844,8 +844,8 @@ function cDetailForce(ecart, fo, af, duel){
     { k:'jambes', t:"Les jambes du groupe", v: cJambes() },
     { k:'infirmerie', t:"Qui joue, qui manque", v: ecart || 0 },
     { k:'forme', t:"La forme du onze", v: fo || 0 },
-    { k:'profils', t:"Des joueurs faits pour ton style", v: af || 0 },
-    { k:'duel', t:"Ton style contre le leur", v: duel || 0 },
+    { k:'profils', t:"Des joueurs faits pour ton style de jeu", v: af || 0 },
+    { k:'duel', t:"Ton style de jeu contre le leur", v: duel || 0 },
   ];
 }
 
@@ -1095,7 +1095,7 @@ function cPartirLibres(){
 
 /* Ce que la composition aligne samedi (`mer` faux) ou mercredi (`mer` vrai). */
 function cOnzeCompo(id, mer){
-  const r = cOnzeIdee(id, mer);
+  const r = pourEurope(mer, () => cOnzeIdee(id, mer));
   return mer ? r : cTenirParoles(r);
 }
 function cOnzeIdee(id, mer){
@@ -1136,7 +1136,7 @@ function cOnzeIdee(id, mer){
 const C_COMPO_FORME = 1.6, C_COMPO_FRAIS = 1.6;
 /* Ce que ta composition retire au match, face au meilleur onze reposé. */
 function cEcartCompo(mer, id){
-  const o = cOnzeCompo(id || cCompoDe(mer).id, !!mer).onze, b = cBase(null).onze;
+  const o = cOnzeCompo(id || cCompoDe(mer).id, !!mer).onze, b = pourEurope(mer, () => cBase(null)).onze;
   const t = l => l.reduce((a, x) => a + x.niv, 0);
   return (t(o) - t(b) - o.reduce((a, x) => a + cUsure(x.ref) + (x.ref.adapt || 0), 0)) / 11 + C_USURE_REF;
 }
@@ -1231,7 +1231,7 @@ const liste = l => l.length <= 1 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' 
 /* ---------------- le mercredi ---------------- */
 function cJouerAnnexe(info){
   const adv = advMer(info);
-  const eq = equipeDuJour(1, cForcesCompo(true));
+  const eq = pourEurope(true, () => equipeDuJour(1, cForcesCompo(true)));
   const nous = cForce(eq.ecart, cFormeOnze(eq.onze), affinite(eq.onze, cStrat().s)) + 1.2;
   const diff = nous - adv.force;
   let bn = poisson(tameXG(1.35 * Math.exp(diff / 19)) + chEff(cCh().arretes) * C_CPA_BUTS);
@@ -1631,7 +1631,7 @@ function cLancerMatch(info){
      préparation ne compte que si c'est lui qu'on a préparé (`planMer`), le stade et l'élan
      du championnat ne jouent pas. */
   const adv = info ? { ...advMer(info), dom: !!info.dom } : adversaire(S.journee);
-  const eq = info ? equipeDuJour(1, cForcesCompo(true)) : cEquipeDuJourLue();
+  const eq = info ? pourEurope(true, () => equipeDuJour(1, cForcesCompo(true))) : cEquipeDuJourLue();
   const fo = cFormeOnze(eq.onze), af = affinite(eq.onze, cStrat().s);
   const nous = cForce(eq.ecart, fo, af) + (info ? (S.grp.planMer || 0) - (S.grp.plan || 0) : 0);
   const porte = adv.dom && !info ? clamp((S.liens.supporters - 50) * .034, -1.2, 1.2) : 0;
@@ -1674,6 +1674,7 @@ function cLancerMatch(info){
 
   const chg = planChangements(m, eq.onze, eq.banc);
   m.chg = chg;
+  preparerAdieu(m);          // le dernier match d'un ancien (vecu.js)
   if (!info) avancerChangements(m);   // « changer plus tôt » (terrain.js)
   // un expulsé ne finit pas le match : c'est ce qui rend le nombre de sortants impair
   const finissent = new Set((m.onze || []).filter(x => !chg.some(c => c.sortant === x)));
@@ -1778,7 +1779,7 @@ function cCx(m, min){
   const soif = champ.filter(x => x.ref && x.ref.sec >= (x.poste === 'A' ? 5 : 9) && (x.poste === 'A' || x.poste === 'M')
     && (!tireur || x.nom !== tireur.nom) && !evs.some(y => y.type === 'but' && y.nous && y.qui === x.nom && y.min < min))
     .sort((a, b) => (b.poste === 'A' ? 1 : 0) - (a.poste === 'A' ? 1 : 0) || b.ref.sec - a.ref.sec)[0];
-  return { min, nous:n, eux:e, ...dix, ...cxTerrain(m, min, sur), soifNom: soif ? soif.nom : '', soifN: soif ? soif.ref.sec : 0, dom: m.adv.dom, journee: S.journee, advNom,
+  return { min, nous:n, eux:e, ...dix, ...cxTerrain(m, min, sur), ...cxVecu(m, min, sur), soifNom: soif ? soif.nom : '', soifN: soif ? soif.ref.sec : 0, dom: m.adv.dom, journee: S.journee, advNom,
     meilleurNom: meilleur ? meilleur.nom : '', sortMeilleur: !!(meilleur && cPaireDe(m, min, meilleur.nom)),
     faibleNom: faible ? faible.nom : '', sortFaible: !!(faible && cPaireDe(m, min, faible.nom)),
     gardienNom: gardien ? gardien.nom : '', sortGardien: !!(gardien && cPaireDe(m, min, gardien.nom)),
@@ -2264,7 +2265,9 @@ function cEcrireMoment(m, min, o){
   // et l'autre, celui à qui la décision coûte (`soif` : seulement s'il en avait besoin)
   const a = o.autre && o.autreNom ? cJoueur(o.autreNom) : null;
   if (a){ bougerForme(a, (o.autre.forme || 0) + (o.soifNom === a.nom ? o.autre.soif || 0 : 0));
-    if (o.autre.vexe) a.rancune = Math.min(6, (a.rancune || 0) + o.autre.vexe); }
+    if (o.autre.vexe) a.rancune = Math.min(6, (a.rancune || 0) + o.autre.vexe);
+    if (o.autre.casse && Math.random() < o.autre.casse) a.casse = true; }
+  if (o.rouge && o.autreNom) cExpulserMoment(m, min, o.autreNom);   // vecu.js
 }
 /* La réussite d'une option : ce que tu vaux, ce qu'ils savent faire, et qui ils sont. Un
    seul endroit, pour qu'une mesure et le match ne puissent pas se contredire. */
@@ -2453,7 +2456,7 @@ function cFinirMatch(){
   apres.forEach(x => mot('vestiaire', x.up, x.t));
   LIGNES.forEach(k => { if (Math.abs(S.lignes[k] - l0[k]) >= 1.4)
     mot('vestiaire', S.lignes[k] > l0[k], `${LIGNE_NOM[k]} : ${minuscule(direLigne(k))}`); });
-  noterTranches(m); userFuite(m);
+  noterTranches(m); userFuite(m); vecuMatch(m, mot);
   reglerFeu(m, res, mot);
   gensMatch(m, (up, t) => mot('gens', up, t));
   cVerdictRecrues(mot);
@@ -2513,7 +2516,7 @@ function cApresMatch(){
   if (aCPetite('seminaires')) cBougerAxe('jeu', .12);
   userPetites(CPETITES);
   gensSemaine(); debutSemaine();
-  vivreEquipe();
+  vivreEquipe(); vecuSemaine();
   filsSemaine();
   S.equipe.forEach(j => { if (!j.casse) return; delete j.casse; if (dispoDe(j)) j.blesse = ri(1, 3); });
   cVivreCompo(S.semaine === 'repos');
@@ -3189,6 +3192,7 @@ function cAppliquer(o, sujet, cible, cle){
   if (o.debut) suite = debutAppliquer(o.debut) || suite;
   if (o.fil) suite = filAppliquer(o.fil) || suite;
   if (o.terrain) suite = terrainAppliquer(o.terrain, sujet, cible) || suite;
+  if (o.vecu) suite = vecuAppliquer(o.vecu, sujet, cible) || suite;
   if (o.br) suite = fyAppliquer(o.br, sujet, cible) || suite;
   if (o.envelopper && cible){
     const k = cHorsCible(cible), n = cNivStaff(k.id);
@@ -5192,7 +5196,7 @@ function cOuvrirMercato(hiver){
      pas (une sauvegarde d'avant le lot du mercato), et sans cette remise à zéro il
      recréditerait l'indemnité de l'été passé. */
   S.venduAuto = 0; S.venduBrut = 0;
-  const b = Math.round((cBudget(hiver) + vendu + debutCagnotte(hiver)) * 1000) / 1000;
+  const b = Math.round((cBudget(hiver) + vendu + debutCagnotte(hiver) + vecuCagnotte()) * 1000) / 1000;
   const demandes = hiver ? cTirerPrecontrats() : (S.demandes || []);
   S.demandes = null;
   S.marche = { hiver: !!hiver, budget: b, budget0: b, idx: 0, vendu, venduBrut, venduPart,

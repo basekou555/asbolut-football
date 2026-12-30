@@ -167,7 +167,7 @@ function cTravailCases(){
   if (a && avec(a)) r.push(celSit('🚩', "Coups de pied arrêtés", deux(a, z => `${nbMot(z[1], 'but')} en ${sur(z)}`), 'tv', "Des corners et des coups francs de plus à chaque match, surtout contre un bloc bas.", { mot:nbMot(a.on[1] + a.off[1], 'but') }));
   if (c && avec(c)) r.push(celSit('🏃', "La condition", `Après la 75ᵉ. ${deux(c, z => `${z[1]} marqué${z[1] > 1 ? 's' : ''}, ${z[2]} encaissé${z[2] > 1 ? 's' : ''} en ${sur(z)}`)}`, 'tv', "Les fins de match, la récupération et les blessures.", { mot:`${c.on[1] + c.off[1]}–${c.on[2] + c.off[2]} à la fin` }));
   const oc = z => `${m1(z)} occasions par match contre ${virg(Math.round(z[2] / z[0] * 10) / 10)}`, tot = s && [s.on[0] + s.off[0], s.on[1] + s.off[1], s.on[2] + s.off[2]];
-  if (s && avec(s)) r.push(celSit('🧭', "Notre style", deux(s, oc), 'tv', "Mieux on le maîtrise, plus on s'en crée, et moins on en laisse.", { mot:`${m1(tot)} – ${virg(Math.round(tot[2] / tot[0] * 10) / 10)}` }));
+  if (s && avec(s)) r.push(celSit('🧭', "Notre style de jeu", deux(s, oc), 'tv', "Mieux on le maîtrise, plus on s'en crée, et moins on en laisse.", { mot:`${m1(tot)} – ${virg(Math.round(tot[2] / tot[0] * 10) / 10)}` }));
   const pente = z => { const v = z[1] / z[0]; return v > .15 ? "l'entente monte" : v < -.15 ? "l'entente baisse" : "l'entente ne bouge pas"; };
   if (k && avec(k)) r.push(celSit('🤝', "La cohésion", deux(k, pente), 'tv', "Elle rapproche les trois lignes, et un vestiaire uni s'enflamme moins.", { mot: k.on[0] ? `${sur(k.on)}` : 'pas en place' }));
   if (J.length) r.push(celSit('🌱', "Les nouveaux", `${etListe(J.slice(0, 4))} ${J.length > 1 ? 'ont' : 'a'} progressé en travaillant avec toi.`, 'tv', null, { mot:`${J.length} progrès` }));
@@ -185,8 +185,7 @@ function ecranCSemaine(){
   /* UN CHOIX, CE QU'IL RAPPORTE, CE QU'IL COÛTE. Ce qui explique une règle est derrière le « ? ». */
   const pips = c => c >= 6 ? 3 : c >= 4 ? 2 : 1;
   const sam = cOnzeCompo(cCompoDe(merc).id, merc);
-  const prep = st.rep.map((r, k) => tuileHTML({ nom:r.l, coin:cQuiConseille('prep' + k), ton: r.pari ? 'risk' : '',
-    bas: r.pari ? '🎲 osé' : '🛡️ prudent', pips:3, onclick:`cChoisirSemaine('prep${k}')` })).join('');
+  const prep = st.rep.map((r, k) => tuileHTML({ nom:r.l, coin:cQuiConseille('prep' + k), ton:'neutre', bas:esc(r.s), pips:3, onclick:`cChoisirSemaine('prep${k}')` })).join('');
   const carteCh = (c, i, t) => {
     const l = ch[c.id] || 0, seul = t.length % 2 && i === t.length - 1 ? c : null, vide = c.id === 'jeune' && !jeunes.length, d = chantierDit(l, c.id);
     return tuileHTML({ large: c === seul, nom: c.id === 'style' ? maj1(STYLES_ADV[cStrat().s].nom) : c.id === 'jeune' && jeunes.length ? `Installer ${jeunes.length > 2 ? `${jeunes[0].nom} et ${jeunes.length - 1} autres` : etListe(jeunes.map(j => j.nom))}` : c.nom,
@@ -282,17 +281,16 @@ function cCompoHTML(mer){
 /* Quatre fois par saison. Ce qui fait hésiter est écrit sur chaque carte : ce que le
    calendrier en dit, où on en est, qui dans le groupe est fait pour ça, et ce que ça coûte. */
 function ecranCStrat(){
-  const st = cStrat(), l = cProchains(), onzeDe = id => cBase(id).onze.filter(x => x.poste !== 'G'), sit = cSituation();
+  const st = cStrat(), l = cProchains(), onzeDe = id => cBase(id).onze.filter(x => x.poste !== 'G'), sit = cSituation(), fo = cFourchettes(), de = x => x[0] === x[1] ? `${x[0]}` : `${x[0]} à ${x[1]}`;
   const dur = l.slice().sort((a, b) => b.force - a.force)[0];
   const carte = id => {
-    const x = STYLES_ADV[id], b = cBilanStyle(id, l), v = cNivStyle(id), n = onzeDe(id).filter(j => vaDansStyle(j.nom, id)).length, ici = id === st.s;
-    return optHTML(x.ico, maj1(x.nom) + (ici ? ', notre style' : '') + (cAvisStyle() === id ? ' 🎥' : ''), null,
-      [{ c: b.bat > b.perd ? 'foot' : b.bat < b.perd ? 'risk' : 'neutre', t:`📅 ${b.bat} 👍 ${b.perd} 👎` },
-        { c: v >= C_CH_PALIER ? 'foot' : ici ? 'neutre' : 'risk', t: v >= C_CH_PALIER ? "✅ maîtrisé" : v >= 42 ? "🔧 à moitié" : "🔧 à construire" },
+    const x = STYLES_ADV[id], b = fo[id], v = cNivStyle(id), n = onzeDe(id).filter(j => vaDansStyle(j.nom, id)).length, ici = id === st.s;
+    return optHTML(x.ico, maj1(x.nom) + (ici ? ', le nôtre' : ''), `🎥 Marche contre ${de(b.bat)} équipe${b.bat[1] > 1 ? 's' : ''} sur ${l.length}, souffre contre ${de(b.perd)}.`,
+      [{ c: v >= C_CH_PALIER ? 'foot' : ici ? 'neutre' : 'risk', t: v >= C_CH_PALIER ? "✅ maîtrisé" : v >= 42 ? "🔧 à moitié" : "🔧 à construire" },
         { c: n >= 5 ? 'foot' : n <= 2 ? 'risk' : 'neutre', t:`🧩 ${n} titulaire${n > 1 ? 's' : ''}` },
         { c:'risk', t: STYLE_PRIX[id].t }], `cChoisirStrat('${id}')`);
   };
-  return `<h2>${S.journee === 0 ? "Comment on joue cette saison" : "On continue comme ça ?"}</h2>
+  return `<h2>${S.journee === 0 ? "Ton style de jeu" : "Ton style de jeu : on continue ?"}</h2>
     <p class="sub">Pour ${l.length} matchs. Le plus gros : ${esc(dur.nom)}, ${esc(STYLES_ADV[styleDe(cStyleClub(dur.nom).adn)].nom)}.</p>
     ${pucesHTML(sit.puces)}
     ${[st.s, ...STYLES_JEU.filter(x => x !== st.s)].map(carte).join('')}
