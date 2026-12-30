@@ -564,3 +564,11 @@ details.lg{ display:block; padding:0; } .lg summary{ padding:9px 12px; cursor:po
 .stf .plus{ padding-bottom:8px; } .stf .plus .opt{ margin:0; } .stf .fait{ margin:0 0 8px; color:var(--cream); }
 /* ce que la semaine a donné, sous le score */
 .soir{ margin:0 0 12px; } .soir .li.bon{ border-left:3px solid var(--green, #59c08a); padding-left:10px; } .soir .li.rate{ border-left:3px solid var(--red, #e06b6b); padding-left:10px; }
+/* « Mouvements » : ce qui n'a pas abouti. Le nom, le profil, la raison ; le dossier quand on touche. */
+.rates{ display:grid; gap:5px; margin:2px 0 10px; }
+.ra{ background:var(--panel-2); border:1px solid transparent; border-radius:10px; } .ra[open]{ border-color:var(--gold); }
+.ra > summary,div.ra{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0 12px; padding:8px 11px; font-size:13.5px; line-height:1.3; }
+.ra > summary{ cursor:pointer; list-style:none; margin:0; color:var(--cream); font-weight:400; } .ra > summary::-webkit-details-marker{ display:none; }
+.ra > summary > span,div.ra > span{ flex:1; min-width:0; } .ra b{ font-weight:600; } .ra i{ font-style:normal; font-size:12px; color:var(--muted); }
+.ra small{ display:block; font-size:12.5px; color:var(--amber); margin-top:2px; } .ra strong{ flex:none; color:var(--gold); font-weight:600; font-variant-numeric:tabular-nums; }
+.ra .md{ flex:0 0 100%; margin:7px 0 3px; } .ra .repdou{ margin:0 11px 8px; } .ra .quat{ padding:0 11px; } .ra .quat > div{ background:var(--panel); }

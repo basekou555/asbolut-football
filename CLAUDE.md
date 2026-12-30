@@ -5623,6 +5623,17 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   - **Mesuré** en appuyant sur chaque bouton de chaque écran : 28 sauts ou fermetures côté coach et 13 côté joueur·euse, contre
     trois et zéro. Les trois restants sont voulus : après une signature, on remonte à la table.
   - Aucune migration : `S.trav`, `S.foyer` et `S.fyHist` absents valent « rien ».
+- **CE QUI N'A PAS ABOUTI AU MERCATO** (le propriétaire, 30/12/2026 : « les joueurs avec qui la négociation n'a pas abouti,
+  qu'ils soient mis dans les mouvements… on n'a pas le temps de lire la raison pour laquelle ils sont partis et de se rappeler
+  de quel profil c'était »). Mode entraîneur·euse, onglet **Mouvements**, section « Ça n'a pas abouti ».
+  - **`cRater(x, mot)`** (coach.js) est la seule porte par laquelle un dossier quitte la table sans signer : `S.marche.rate` garde le
+    dossier, la raison en court et ce qu'il valait face au onze ce jour-là. Six causes : le club raccroche, il refuse de baisser son
+    salaire, il réclamait plus, il voulait une place de titulaire, il a signé ailleurs pendant le voyage du recruteur, ou il n'a pas voulu
+    signer pour juin. Une vente que tu as fait capoter en demandant plus y est aussi (« il reste chez toi »).
+  - Le nom, le poste, l'âge, la raison, le prix et la bande remplaçant-titulaire se voient ; on touche pour le reste (`cRatesHTML()`).
+    La liste repart à zéro à chaque mercato. **« Signés pour juin »** a maintenant sa section : ceux-là n'apparaissaient nulle part.
+  - Corrigé au passage : « 1000 k€ » s'écrit « 1.0 M€ » (`money()`).
+  - Mesuré : 60 mercatos, 181 dossiers perdus, chacun une fois dans la liste, 0 texte cassé, 0 débordement. Aucune migration.
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).

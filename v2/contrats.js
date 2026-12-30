@@ -142,11 +142,11 @@ function cSignerJuin(){
   const m = S.marche, x = cCibleCourante(); if (!m || !x || !x.finit || x.demande || cPourquoiPasPre(x)) return;
   const e = toutesLesEquipes().find(y => y.nom === x.de);
   const p = clamp(.6 + (S.club.force - (e ? e.force : S.club.force)) * .03 + cRelais() * .15 + (x.cle === 'ancien' ? .3 : 0), .25, .95);
-  m.deck.splice(m.idx, 1); if (m.idx >= m.deck.length) m.idx = Math.max(0, m.deck.length - 1);
   if (Math.random() < p){
+    m.deck.splice(m.idx, 1); if (m.idx >= m.deck.length) m.idx = Math.max(0, m.deck.length - 1);
     S.precontrats = cPrecontrats().concat({ nom:x.nom, de:x.de, poste:x.poste, sal: ct3(x.sal * CT_PRE_SAL), club:S.club.nom });
     m.dit = `${x.nom} a signé pour juin. Il finit la saison à ${x.de}, et il arrivera libre.`;
-  } else m.dit = `${x.nom} a dit non : il veut comparer les offres jusqu'en juin.`;
+  } else { m.dit = `${x.nom} a dit non : il veut comparer les offres jusqu'en juin.`; cRater(x, "Il n'a pas voulu signer pour juin : il compare les offres."); }
   jrn('mercato', m.dit); sauver(); rendreSurPlace('.mdit, .gens');
 }
 /* Juin : ils arrivent vraiment, et leur club les perd. */
@@ -254,7 +254,7 @@ function cSeBattre(x){
   const non = x.cle === 'ancien' ? 0 : clamp(.14 + (x.gain >= 4 ? .14 : 0) + (x.niv > S.club.force + 4 ? .08 : 0) - cRelais() * .08, .05, .4);
   if (Math.random() >= non) return true;
   m.dit = `${x.nom} ne vient pas pour regarder. Il signera là où on lui garde une place.`; jrn('mercato', m.dit);
-  m.deck.splice(m.idx, 1); if (m.idx >= m.deck.length) m.idx = Math.max(0, m.deck.length - 1);
+  cRater(x, "Il voulait une place de titulaire.");
   return false;
 }
 /* Les boutons pour le faire signer : un seul d'ordinaire, deux quand il demande sa place. */

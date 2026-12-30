@@ -41,8 +41,8 @@ function eraSubs(y){ const e=eraForYear(y); if(e.id==='10s'&&y>=2020) return 5; 
    le même facteur) : seul le niveau absolu monte. */
 function money(v,year){
   const e=eraForYear(year), scaled=v*e.moneyScale;
-  if(year<2002){ const f=scaled*6.56; if(Math.abs(f)>=1000) return (f/1000).toFixed(1)+" MdF"; if(Math.abs(f)<1) return Math.round(f*1000)+" kF"; return f.toFixed(1)+" MF"; }
-  if(Math.abs(scaled)>=1000) return (scaled/1000).toFixed(2)+" Md€"; if(Math.abs(scaled)<1) return Math.round(scaled*1000)+" k€"; return scaled.toFixed(1)+" M€";
+  if(year<2002){ const f=scaled*6.56; if(Math.abs(f)>=1000) return (f/1000).toFixed(1)+" MdF"; if(Math.abs(f)<.9995) return Math.round(f*1000)+" kF"; return f.toFixed(1)+" MF"; }
+  if(Math.abs(scaled)>=1000) return (scaled/1000).toFixed(2)+" Md€"; if(Math.abs(scaled)<.9995) return Math.round(scaled*1000)+" k€"; return scaled.toFixed(1)+" M€";
 }
 
 /* Force par décennie : 0 = pas en Ligue 1 (réserve de Ligue 2 / amateur), 1 à 5 = force en Ligue 1 */

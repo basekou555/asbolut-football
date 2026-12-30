@@ -5051,7 +5051,7 @@ function cRevoir(){
   m.voyages = (m.voyages || 0) + 1; m.dit = null;
   if (x.cle !== 'centre' && x.cle !== 'ds' && x.cle !== 'pret' && Math.random() < clamp(.2 - cRelais() * .08, .08, .3)){
     m.dit = `Pendant que ton recruteur prenait le train, ${x.nom} a signé ailleurs.`; jrn('mercato', m.dit);
-    m.deck.splice(m.idx, 1); if (m.idx >= m.deck.length) m.idx = Math.max(0, m.deck.length - 1);
+    cRater(x, "Il a signé ailleurs pendant que ton recruteur prenait le train.");
   } else { x.revu = true; x.vu = Math.round((x.niv + (x.vu - x.niv) * .3) * 10) / 10; x.doute = Math.round(x.doute * 3.3) / 10; x.gain = x.vu - cMonOnze(x.poste); }
   sauver(); rendreSurPlace();
 }
@@ -5143,6 +5143,16 @@ function cOuvrirMercato(hiver){
     deck: cCibles(b, hiver), in: [], out: [], fini: false, demandes };
   S.ecran = 'cmercato'; sauver(); rendre();
 }
+/* CE QUI N'A PAS ABOUTI (le propriétaire, 30/12/2026 : « on n'a pas le temps de lire la raison
+   pour laquelle ils sont partis et de se rappeler de quel profil c'était »). La seule porte par
+   laquelle un dossier quitte la table sans signer : il est gardé tel qu'il était, avec la raison
+   en court (`mot`) et ce qu'il valait face au onze ce jour-là (`ec`). */
+function cRater(x, mot){
+  const m = S.marche; if (!m) return;
+  m.rate = (m.rate || []).concat([{ ...x, mot, ec: Math.round((cVu(x) - cMonOnze(x.poste)) * 10) / 10 }]);
+  const i = m.deck.indexOf(x); if (i >= 0) m.deck.splice(i, 1);
+  if (m.idx >= m.deck.length) m.idx = Math.max(0, m.deck.length - 1);
+}
 function cCibleCourante(){ const m = S.marche; return m && m.deck[m.idx] || null; }
 /* LES ONGLETS DU MERCATO (le propriétaire, 21/12/2026 : « comme pour les offres de
    contrat, avoir les onglets pour passer d'un joueur à l'autre, plutôt que de changer
@@ -5169,8 +5179,7 @@ function cProposerMoins(){
   else {
     const t = `${qui} a raccroché. ${x.nom} ira ailleurs.`;
     jrn('mercato', t);
-    m.deck.splice(m.idx, 1);
-    if (m.idx >= m.deck.length) m.idx = Math.max(0, m.deck.length - 1);
+    cRater(x, `${qui} a raccroché : tu proposais ${sous(r3(x.prix * .8))}.`);
     m.dit = t;
     return (sauver(), rendreSurPlace('.mdit, .gens'));
   }
@@ -5225,8 +5234,7 @@ function cRepondreSalaire(choix){
   if (!t){
     const d = `${x.nom} n'a pas apprécié. Il signera ailleurs.`;
     jrn('mercato', d);
-    m.deck.splice(m.idx, 1);
-    if (m.idx >= m.deck.length) m.idx = Math.max(0, m.deck.length - 1);
+    cRater(x, choix === 'baisse' ? `Il n'a pas voulu baisser son salaire.` : `Il réclamait ${sous(x.sal)} par an, et tu n'as pas suivi.`);
     m.dit = d;
     return (sauver(), rendreSurPlace('.mdit, .gens'));
   }
@@ -5448,7 +5456,9 @@ function cDemande(i, act){
     else if (r >= .38){ d.prix = Math.round(d.prix * 1.12 * 1000) / 1000;
       d.nego = `${qui} monte à ${sous(d.prix)}, et pas plus.`; m.dit = d.nego; jrn('mercato', `${d.nom} : ${d.nego}`); }
     else { m.demandes.splice(i, 1);
-      m.dit = `${qui} a laissé tomber. ` + cDemandeRefuser(d, true); jrn('mercato', m.dit); }
+      m.dit = `${qui} a laissé tomber. ` + cDemandeRefuser(d, true); jrn('mercato', m.dit);
+      m.rate = (m.rate || []).concat([{ nom:d.nom, poste:d.poste, age:d.age, niv:d.niv, prix:d.prix, vente:true,
+        mot:`${qui} a laissé tomber quand tu as demandé plus. Il reste chez toi.` }]); }
   }
   sauver(); rendreSurPlace('.mdit');
 }
