@@ -183,7 +183,7 @@ function cNomChoix(id){
 /* Une ligne par personne : ce qu'il ferait, et pourquoi en quelques mots s'il sait le dire. */
 function cStaffMotsHTML(onze){
   const c = cConseil(), l = [];
-  const mot = (id, ico, fait, dit) => l.push(`<div><span>${ico}</span><span class="qui">${esc(pers(id).prenom)}<i>${'★'.repeat(cNivStaff(id))}</i></span><span><b>${esc(fait)}</b>${dit ? ` ${esc(maj1(dit))}` : ''}</span></div>`);
+  const mot = (id, ico, fait, dit) => l.push({ ico, t: fait.replace(/\.$/, ''), s: `${pers(id).prenom}${dit ? ` : ${minuscule(dit)}` : ''}`, d:'★'.repeat(cNivStaff(id)) });
   const nomOnze = (CCOMPOS.find(x => x.id === c.onze) || {}).nom;
   if (c.ana) mot('analyste', '🎥', cNomChoix(c.ana.id) + '.', c.ana.mot);
   if (c.ch) mot('adjoint', '🧢', cNomChoix('ch:' + c.ch) + '.', c.motCh);
@@ -191,5 +191,5 @@ function cStaffMotsHTML(onze){
   if (c.pre) mot('prepaPhys', '💪', cNomChoix(c.pre.id) + '.', c.pre.mot);
   const a = cAlerteKine(onze);
   if (a.length) mot('kine', '🩹', etListe(a.map(x => x.nom)) + '.', a.length > 1 ? "Ils enchaînent, ça peut casser." : "Il enchaîne, ça peut casser.");
-  return l.length ? `<div class="staffmots">${l.join('')}</div>` : '';
+  return l.length ? lisHTML(l) : '';
 }

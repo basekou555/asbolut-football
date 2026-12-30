@@ -428,11 +428,11 @@ G_FAMILLES.forEach(f => {
 /* ---------- à l'écran ---------- */
 function gensMotHTML(){
   const l = S.gensMot || [];
-  return l.length ? `<div class="dit">${l.map(t => `<div>${esc(t)}</div>`).join('')}</div>` : '';
+  return l.length ? l.map(t => noteHTML(t)).join('') : '';
 }
 function gensEteHTML(){
   const l = S.gensEte || [];
-  return l.length ? `<div class="dit">${l.map(t => `<div>${esc(t)}</div>`).join('')}</div>` : '';
+  return l.length ? l.map(t => noteHTML(t)).join('') : '';
 }
 /* CEUX QUI AURONT ÉTÉ LÀ : la trace d'une carrière, en noms. Les plus longues années
    d'abord, douze au plus. */
@@ -480,7 +480,7 @@ function avisProches(){
   return l;
 }
 function avisHTML(l){
-  return `<div class="staffmots">${l.map(x => `<div><span>${x.ico}</span><span class="qui">${esc(x.qui)}${x.n ? `<i>${'★'.repeat(x.n)}</i>` : ''}</span><span>${esc(x.t)}</span></div>`).join('')}</div>`;
+  return lisHTML(l.map(x => ({ ico:x.ico, t:x.qui, s:x.t, d:x.n ? '★'.repeat(x.n) : '' })));
 }
 /* `S.stats.gens` compte ce que chacun a changé depuis août. */
 function gensApport(id, n, m, t){

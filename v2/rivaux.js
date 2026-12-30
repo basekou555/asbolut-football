@@ -1,4 +1,7 @@
-/* ========== LES DERBYS ET LES RIVAUX ==========
+/* ========== LES RIVALITÉS ==========
+   À l'écran, on dit « rivalité » partout (le propriétaire, 30/12/2026 : « un match Barça-Real et
+   t'as mis derby… tous les derbys sont des rivalités, mais toutes les rivalités ne sont pas des
+   derbys »). `derby` reste le nom interne des grandes, celles qui comptent double.
    « Les derbies et les rivaux, ça j'aime bien » (le propriétaire, 29/12/2026). Quatre matchs
    qui ne ressemblent pas aux autres :
    - **le derby**, le vrai, entre deux villes qui ne s'aiment pas : le stade et le club comptent
@@ -47,13 +50,13 @@ function comptes(nom){
    la semaine prépare. */
 function feuAffiche(adv){
   if (!adv || !adv.nom || adv.nom === S.club.nom) return null;
-  if (estDerby(S.club.nom, adv.nom)) return { type:'derby', t:'🔥 Derby', pied:`Pour le stade, celui-là compte double.${comptes(adv.nom)}` };
+  if (estDerby(S.club.nom, adv.nom)) return { type:'derby', t:'🔥 Rivalité', pied:`Pour le stade, celui-là compte double.${comptes(adv.nom)}` };
   if (S.mode === 'coach' && S.rival && S.rival.club === adv.nom && cStyleClub(adv.nom).coach === S.rival.nom)
     return { type:'homme', t:`⚔️ ${S.rival.nom}`, pied:`Il a pris ta place à ${S.rival.club}. La presse attend.` };
   if (S.mode === 'coach' && cStyleClub(adv.nom).ex) return { type:'homme', t:`⚔️ ${cStyleClub(adv.nom).coach}`, pied:"Ton ancien adjoint. Il connaît tes plans." };
   const n = saisonsA(adv.nom);
   if (n) return { type:'ancien', t:'↩️ Ton ancien club', pied:`Tu y as passé ${n} saison${n > 1 ? 's' : ''}. Là-bas, on s'en souvient.` };
-  if (clubRival() === adv.nom) return { type:'rival', t:'🔥 Le rival', pied: comptes(adv.nom).trim() || "La même taille que vous. Personne ici ne veut finir derrière eux." };
+  if (clubRival() === adv.nom) return { type:'rival', t:'🔥 Rivalité', pied: comptes(adv.nom).trim() || "La même taille que vous. Personne ici ne veut finir derrière eux." };
   return null;
 }
 /* Renvoyé : quelqu'un reprend ton banc, et il a un nom. */
@@ -78,14 +81,14 @@ function reglerFeu(m, res, mot){
       mot('supporters', V, `${V ? `${m.adv.nom} battu, et le stade a chanté jusqu'aux voitures.` : `Perdre contre ${m.adv.nom}, ici, ça se paie à la boulangerie.`}${comptes(m.adv.nom)}`);
     }
   } else if (f.type === 'derby'){
-    m.feu = V ? '🔥 Le derby est à vous' : D ? '🔥 Le derby est à eux' : '🔥 Un derby sans vainqueur';
+    m.feu = V ? '🔥 Les rivaux sont battus' : D ? '🔥 Battus par les rivaux' : '🔥 Personne ne se départage';
     if (V || D){
       L('supporters', (V ? 6 : -6) * la);
-      if (coach){ V ? L('president', cGainPresident(2.5)) : cCoutPresident(2.5, null); } else { L('club', (V ? 2.5 : -2) * la); if (D && m.minutes) coutMental(1, "ce derby perdu"); }
-      mot('supporters', V, V ? "Le derby est à vous. Demain, toute la ville le portera." : "Perdre celui-là, le stade ne l'oubliera pas avant le retour.");
-      jrn('trophee', V ? `🔥 Le derby gagné contre ${m.adv.nom}.` : `🔥 Le derby perdu contre ${m.adv.nom}.`);
+      if (coach){ V ? L('president', cGainPresident(2.5)) : cCoutPresident(2.5, null); } else { L('club', (V ? 2.5 : -2) * la); if (D && m.minutes) coutMental(1, `la défaite contre ${m.adv.nom}`); }
+      mot('supporters', V, V ? `${m.adv.nom} battu. Demain, toute la ville le portera.` : "Perdre celui-là, le stade ne l'oubliera pas avant le retour.");
+      jrn('trophee', V ? `🔥 Victoire contre les rivaux : ${m.adv.nom}.` : `🔥 Défaite contre les rivaux : ${m.adv.nom}.`);
     }
-    if (!coach && m.buts){ L('supporters', 4); mot('supporters', true, "Tu as marqué dans un derby. Ton nom restera sur un mur."); }
+    if (!coach && m.buts){ L('supporters', 4); mot('supporters', true, "Tu as marqué contre les rivaux. Ton nom restera sur un mur."); }
   } else if (f.type === 'homme'){
     m.feu = f.t;
     if (V || D){ L('presse', V ? 4 : -4); if (V) L('president', cGainPresident(1));
@@ -109,7 +112,7 @@ CARRETS.push({ id:'derby', quand: () => (feuSamedi() || {}).type === 'derby' && 
   /* Celui qui n'a jamais joué ce match : le plus jeune du onze. */
   sujet: () => { const l = cBase().onze.map(x => x.ref || cJoueur(x.nom)).filter(j => j && j.poste !== 'G').sort((a, b) => a.age - b.age); return l[0] ? l[0].nom : null; },
   titre: () => "Ils sont cinquante aux grilles",
-  texte: x => `Des supporters veulent parler au groupe avant ${adversaire(S.journee).nom}. ${x} n'a jamais joué un derby, et il les regarde depuis la fenêtre du vestiaire.`,
+  texte: x => `Des supporters veulent parler au groupe avant ${adversaire(S.journee).nom}. ${x} n'a jamais joué ce match-là, et il les regarde depuis la fenêtre du vestiaire.`,
   options:[
     { l:"Les laisser entrer", liens:{ supporters:6 }, ligne:1.2, formeSujet:-3,
       dits:[{ c:'foot', t:"📣 le stade s'en souviendra" }, { c:'risk', t:"😬 le plus jeune n'en dormira pas" }] },

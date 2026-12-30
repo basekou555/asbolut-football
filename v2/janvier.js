@@ -230,7 +230,7 @@ function ecranHiver(){
       ${quatHTML([{ k:'Ta place', v:`${rangOrd(r.rang)} sur ${r.sur}`, s:`${r.places} dans le onze`, ton:r.rang <= r.places ? 'bon' : '' },
         { k:'Titulaire', v:`${S.stats.titus} fois`, s:`en ${S.journee} journées` },
         { k:'Ta note', v:nb ? virg(moyenneNotes()) : '—' }, { k:'Vous êtes', v:pl(S.club.nom), s:esc(nomDivision()) }])}
-      <p class="narr">Ton agent attend : « Alors, on fait quoi ? »</p>
+      ${bulleHTML('Alors, on fait quoi ?', '🤝 Ton agent')}
       ${JANVIER.map(c => optHTML(c.ico, c.nom, null, c.dit, `choisirJanvier('${c.id}')`)).join('')}
     </div>${liensJournal()}`;
   }
@@ -249,7 +249,7 @@ function ecranHiver(){
     ${J.offres.length > 1 ? `<div class="tris">${J.offres.map((x, i) => `<button class="tri${i === J.idx ? ' on' : ''}" onclick="voirJanvier(${i})">${dr(x)}${esc(x.nom)}</button>`).join('')}</div>` : ''}
     <div class="big-ico">📞</div>
     <h2>${dr(o)}${esc(o.nom)}</h2>${su}
-    <p class="narr">${esc(o.texte)}</p>
+    ${causerHTML(o.texte)}
     ${quatHTML([{ k:'Salaire', v:`${esc(sous(o.salaire))}/an${r >= 1.06 ? ' ▲' : r <= .94 ? ' ▼' : ''}`, s:`${o.ans} an${o.ans > 1 ? 's' : ''} et demi` },
       o.pays ? { k:'Le championnat', v:esc(nomChampionnat(o.pays, S.annee)) } : autreDiv ? { k:'La division', v:esc(nomDivision(o.div)) }
         : { k:'Leur place', v:pl(o.nom), s:`vous êtes ${pl(S.club.nom)}` },

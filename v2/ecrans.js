@@ -25,15 +25,17 @@ const ordinal = n => n === 1 ? "1<sup>re</sup>" : n + "<sup>e</sup>";
 
 function pills(dit){
   if (!dit || !dit.length) return '';
-  return `<span class="pills">${dit.map(d => `<i class="pill ${d.c || 'neutre'}">${esc(d.t)}</i>`).join('')}</span>`;
+  return `<span class="pills">${dit.map(d => { const m = String(d.t).match(RE_EMO);
+    return `<i class="pill ${d.c || 'neutre'}">${m ? `<s>${m[1]}</s>` : '<s class="pt"></s>'}<span>${esc(m ? d.t.slice(m[0].length) : d.t)}</span></i>`; }).join('')}</span>`;
 }
 /* `onclick` nul = hors de portée : le bouton s'éteint et `note` dit ce qui manque.
    Montrer le prix de ce qu'on ne peut pas se payer est une information ; le cacher
    laisserait croire que ça n'existe pas. */
 function optHTML(ico, titre, sub, dit, onclick, note){
   const off = !onclick;
-  return `<button class="opt${off ? ' off' : ''}"${off ? ' disabled' : ` onclick="${onclick}"`}>`
-    + `<span class="ico">${ico}</span><span>`
+  const nu = !ico || ico === '▸';
+  return `<button class="opt${off ? ' off' : ''}${nu ? ' nu' : ''}"${off ? ' disabled' : ` onclick="${onclick}"`}>`
+    + `${nu ? '' : `<span class="ico">${ico}</span>`}<span>`
     + `<b>${esc(titre)}</b>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}`
     + `${note ? `<span class="sub manque">${esc(note)}</span>` : ''}${pills(dit)}</span></button>`;
 }
@@ -56,6 +58,11 @@ function casesJoueur(){
     pi ? b('Son plan', pl.clarte === 'vague' ? 'Des bribes' : maj1(pi.st.nom), pl.clarte === 'vague' ? 'mal' : '') : null].filter(Boolean);
 }
 /* Les gestes : ce qu'un axe au plafond construit encore. */
+const AXE_ICO = { tech:'⚽', phys:'💪', ment:'🧠', spec:'🎯' };
+function lignesGestes(){
+  const a = mesGestes();
+  return ['tech', 'phys', 'ment', 'spec'].flatMap(k => gestesAxe(k).filter(g => a.includes(g.id)).map(g => ({ ico:AXE_ICO[k], t:g.nom })));
+}
 function direGestes(){
   const a = mesGestes(); if (!a.length) return null;
   const noms = [];
@@ -67,7 +74,7 @@ function ecranMiTemps(){
   const m = S.match, s = scoreA(m, 45), d = m.plan && direPlan(m.plan);
   return `${minuteHTML(m, 45, s.n, s.e, 'Mi-temps')}
     <h2>Quinze minutes dans le vestiaire</h2>
-    ${d ? `<p class="dit">📋 ${esc(d)}</p>` : ''}
+    ${d ? noteHTML('📋 ' + d) : ''}
     ${MITEMPS.map(o => optHTML(o.ico, o.l, null, o.dit, `choisirMiTemps('${o.id}')`)).join('')}`;
 }
 
@@ -172,7 +179,7 @@ function creationHTML(){
     <div class="step">Création · étape 3 sur 4</div>
     <div class="lieu"><span>🍲</span>La table de la cuisine</div>
     <h2>La veille de ta signature</h2>
-    <p class="narr">${esc(D_CUISINE[NEW.soir])}</p>
+    ${causerHTML(D_CUISINE[NEW.soir])}
     ${AMBITIONS.map((a, i) => { const x = D_CUISINE_L[a.id]; return optHTML(a.ico, x.l, x.sub, [{ c:'neutre', t:x.dit }], `setAmbition(${i})`); }).join('')}
     <div class="btn-row"><button class="btn ghost" onclick="etape(1)">Retour</button></div>
   </div>`;
@@ -363,7 +370,8 @@ function aideLire(o = []){
 }
 /* Un arrêt n'a qu'une règle, et c'est celle de tout le jeu. */
 function aideChoix(o = []){
-  return { t:"Les choix", l:["En bleu, ce que ça t'apporte. En rouge, ce que ça coûte, et à qui.",
+  return { t:"Les choix", l:["Pastille bleue : ce que ça t'apporte. Pastille orange : ce que ça change dans ta vie. Pastille rouge : ce que ça coûte, et à qui.",
+    "Une phrase dans une bulle : c'est quelqu'un qui te parle.",
     "Certains choix reviennent plus tard : dans quelques matchs, à la fin de la saison, ou des années après.", ...o] };
 }
 function aideNotes(){
@@ -394,7 +402,7 @@ function aideEcran(){
   if (!e) return null;
   if (e === 'semaine') return [
     aideLire(["Les points rouges : ce que la séance coûte à tes jambes samedi.",
-      "🔥 Un derby compte double pour le stade et pour le club. ↩️ Ton ancien club ne t'a pas oublié."]),
+      "🔥 Une grande rivalité compte double pour le stade et pour le club. ↩️ Ton ancien club ne t'a pas oublié."]),
     { t:"Le plan du coach", l:["📋 Il en a un pour chaque match, et il l'explique d'autant mieux qu'il te fait confiance : clair, flou, ou des bribes.",
       "Pendant le match, l'option 📋 le suit. Il est juste environ deux fois sur trois."] },
     { t:"Ceux qui t'entourent", l:["Leur icône est sur la séance qu'ils choisiraient, et leur raison dans la puce 🗣️. Chacun regarde autre chose, donc ils se contredisent.",
@@ -409,7 +417,7 @@ function aideEcran(){
   if (e === 'csemaine' || e === 'csamedi') return [
     aideLire(["Sur le papier : le curseur est du côté du plus fort, nous à gauche, eux à droite. 👍 ou 👎 : votre style contre le leur.",
       "Les points rouges : ce que la séance coûte en jambes, de un à trois. Une semaine à deux matchs, préparer coûte encore plus.",
-      "🔥 Un derby compte double pour le stade et le président. ⚔️ L'homme d'en face a pris ta place, ou il a été ton adjoint. ↩️ Ton ancien club."]),
+      "🔥 Une grande rivalité compte double pour le stade et le président. ⚔️ L'homme d'en face a pris ta place, ou il a été ton adjoint. ↩️ Ton ancien club."]),
     { t:"Ton onze", l:["Ton choix reste jusqu'à ce que tu le changes. 🔄 : qui entre et qui sort. Les noms affichés sont ceux qui joueront, sauf blessure.",
       "Le plus fort tient compte de ton style : un joueur fait pour lui passe devant à niveau proche. Le plus en forme regarde aussi la fatigue. Faire tourner fait commencer ceux qui attendent depuis trois matchs ou plus.",
       "⏳ : ceux qui attendent, et depuis combien de matchs. Un bon joueur qui ne commence jamais perd sa forme.",
@@ -809,7 +817,7 @@ function celSit(ico, nom, txt, cle, pq, o = {}){
   if (SIT_COLLECT) SIT_COLLECT.push({ ico, nom, txt, cle });
   const v = o.v == null ? null : clamp(o.v, 0, 100), ton = o.ton || (v == null ? '' : v >= 55 ? 'ok' : v >= 35 ? 'moy' : 'mal');
   return `<button class="ce" aria-expanded="false" onclick="direPuce(this)"><span class="k">${ico} ${esc(nom === "Les tiens" ? nom : maj1(nom.replace(/^(Le |La |L'|Les )/, "")))}<!--fl:${esc(nom)}--></span>${
-    v == null ? `<b class="${ton}">${o.mot || ''}</b>` : jaugeHTML(v, ton)}<template><b>${esc(nom)}.</b> ${esc(txt)}${pq ? `<i class="pq">${esc(pq)}</i>` : ''}${o.html || ''}</template></button>`;
+    v == null ? `<b class="${ton}">${o.mot || ''}</b>` : jaugeHTML(v, ton)}<template>${detailHTML({ ico, nom, t: txt, pq, html: o.html, lis: o.lis, avant: o.avant })}</template></button>`;
 }
 /* Une section de « Situation » : des cases qui se lisent d'un coup d'œil, et la phrase dessous
    quand on touche. Le propriétaire, 30/12/2026 : « un des trucs que j'ai bien aimé, c'est le
@@ -819,6 +827,7 @@ function secSit(titre, cases){
   return `<h3>${esc(titre)}</h3><div class="ces" data-d="${id}">${cases}</div><div class="dit" id="${id}" hidden></div>`;
 }
 const vDyn = nom => { const d = dynDe(nom); return { v: 50 + d * 22, ton: d >= .45 ? 'ok' : d > -1.2 ? 'moy' : 'mal' }; };
+const avecAbsents = (phrase, n) => ({ ...motAbsents(n), ...(lignesAbsents().length ? { avant: phrase, lis: lignesAbsents() } : {}) });
 const motAbsents = n => ({ mot: n ? `${n} absent${n > 1 ? 's' : ''}` : 'au complet', ton: n > 3 ? 'mal' : n > 1 ? 'moy' : '' });
 /* « TA SITUATION » NE MONTRE PLUS QUE CE QUI A BOUGÉ (le propriétaire, 19/12/2026 :
    « il faut absolument alléger cette page-là, la page d'accueil il y a beaucoup
@@ -893,7 +902,7 @@ function situation(){
   /* Le groupe : c'est ce qui rend vingt-deux joueurs utiles plut\u00f4t que d\u00e9coratifs.
      Qui manque, et ce que \u00e7a co\u00fbte au onze de samedi. */
   // une seule case : qui manque, et ce que \u00e7a co\u00fbte au onze
-  const grp = celSit('\u{1F465}', "Le groupe", direGroupe(), false, null, motAbsents(S.equipe.filter(x => x.blesse > 0 || x.susp > 0).length));
+  const grp = celSit('\u{1F465}', "Le groupe", direGroupe(), false, null, avecAbsents(direProfondeur(), S.equipe.filter(x => x.blesse > 0 || x.susp > 0).length));
   /* Le rang dans la hi\u00e9rarchie du poste, et la phrase qui nomme le levier le plus
      court : \u00ab je sais pas trop quoi faire pour entrer dedans \u00bb. */
   const fr = S.etats.fraicheur, tete = S.moi.base.ment + S.moi.boost.ment - S.moi.pic.ment, cp = S.etats.corps, ax = k => S.moi.base[k] + S.moi.boost[k];
@@ -906,7 +915,7 @@ function situation(){
     + celSit('\u{1FA7C}', "Blessure", direCorps(), false, null, S.etats.blessure > 0 ? { mot:`${S.etats.blessure} journée${S.etats.blessure > 1 ? 's' : ''}`, ton:'mal' }
       : { mot: cp > 89 ? 'aucune' : cp > 80 ? 'des douleurs' : cp > 71 ? 'plus lent' : 'il lâche', ton: cp > 80 ? '' : cp > 71 ? 'moy' : 'mal' })
     + celSit('\u{1F5E3}\ufe0f', "Le staff", direStaff(), false, null, { mot:'son avis' })
-    + (direGestes() ? celSit('\u2728', "Tes gestes", direGestes(), false, null, { mot:`${mesGestes().length} acquis` }) : '');
+    + (direGestes() ? celSit('\u2728', "Tes gestes", direGestes(), false, "Quand une action l'appelle, un geste t'ouvre une option de plus.", { mot:`${mesGestes().length} acquis`, lis:lignesGestes() }) : '');
   /* ========== EN DEHORS DU TERRAIN ==========
      « Je ne vois pas les pages des temps hors football » (le propriétaire, 02/10/2026).
      Les trois écrans hors football existaient et sortaient bien — une fois par an, en
@@ -936,12 +945,14 @@ function situation(){
         : `La boutique ouvre à la trêve d'hiver et en juin.`), false, null, { mot:esc(sous(S.argent || 0)) })
     + (ach.length ? celSit('\u{1F6CE}\ufe0f', "Ton staff", ach.map(id => {
         const c = BOUTIQUE.find(x => x.id === id); return c ? `${c.ico} ${pers(id).nom}${pers(id).absent ? ' (absent)' : pers(id).lien < G_SUIT ? ' (regarde ailleurs)' : ''} — ${quoiStaff(c)}` : ''; })
-        .filter(Boolean).join(' · '), true, null, { mot:`${ach.length} personne${ach.length > 1 ? 's' : ''}` }) : '')
+        .filter(Boolean).join(' · '), true, null, { mot:`${ach.length} personne${ach.length > 1 ? 's' : ''}`,
+          lis: ach.map(id => { const c = BOUTIQUE.find(x => x.id === id); return c && ligneGens(id, maj1(quoiStaff(c)), nivStaff(id), c.ico); }).filter(Boolean) }) : '')
     + (pet.length ? celSit('\u{1F5D3}\ufe0f', "Pour six mois", pet.map(id => {
         const c = PETITES.find(x => x.id === id); return c ? `${c.ico} ${c.nom.toLowerCase()} — ${c.quoi}` : ''; })
-        .filter(Boolean).join(' · '), true, null, { mot:`${pet.length} en cours` }) : '')
+        .filter(Boolean).join(' · '), true, null, { mot:`${pet.length} en cours`,
+          lis: pet.map(id => { const c = PETITES.find(x => x.id === id); return c && { ico:c.ico, t:c.nom, s:maj1(c.quoi) }; }).filter(Boolean) }) : '')
     + (chs.length ? celSit('\u{1F3D7}\ufe0f', "Ce que tu as bâti", chs.map(x =>
-        `${x.nom.toLowerCase()} (${x.annee})`).join(' · '), true, null, { mot:chs.map(x => x.ico || '').join(' ') || String(chs.length) }) : '');
+        `${x.nom.toLowerCase()} (${x.annee})`).join(' · '), true, null, { mot:bati(chs, CHANTIERS).map(x => x.ico).join(' '), lis:bati(chs, CHANTIERS) }) : '');
   chiffreSit("Le groupe", S.equipe.filter(x => x.blesse > 0 || x.susp > 0).length, 1, () => ' ', 38, 'nombre');
   const dyn = celSit('\u{1F4C8}', "La dynamique", direDynamique(S.club.nom), false, POURQUOI_DYN, vDyn(S.club.nom));
   chiffreSit("La dynamique", dynDe(S.club.nom) * 10, 5, () => ' ', 35);
@@ -1232,10 +1243,10 @@ function concurrenceHTML(){
 function ecranArret(){
   const a = S.arret;
   return `<div class="card">
-    <div class="big-ico">💬</div>
+    <div class="big-ico">${voixDe(a)}</div>
     <h2>${esc(a.titre)}</h2>
-    <p class="narr">${esc(a.texte)}</p>
-    ${a.ici ? `<p class="dit">${esc(a.ici)}</p>` : ''}
+    ${causerHTML(a.texte)}
+    ${a.ici ? noteHTML(a.ici) : ''}
     ${a.options.map((o, i) => optHTML(o.ico || '▸', o.l, o.sub, o.dit, `choisirArret(${i})`)).join('')}
   </div>`;
 }
@@ -1246,8 +1257,8 @@ function ecranMoment(){
   return `${minuteHTML(m, f.min, s.n, s.e, m.mer && f.tab ? 'Tirs au but' : null)}
     <h2>${esc(f.q)}</h2>
     ${f.ctx ? `<div class="lack"><b style="display:inline">${esc(f.ctx)}</b> ${esc(direTete())}</div>` : ''}
-    ${f.face || plan ? `<div class="dit">${f.face ? `<div>⚔️ ${esc(f.face.t)}</div>` : ''}${plan ? `<div>📋 ${esc(plan)}</div>` : ''}</div>` : ''}
-    ${f.opts.map((o, i) => `<button class="opt" onclick="choisirMoment(${i})"><span class="ico">${o.plan ? '📋' : o.geste ? '✨' : o.toi ? '⭐' : '▸'}</span><span><b>${esc(o.l)}</b>${tagsOpt(o)}</span></button>`).join('')}`;
+    ${f.face || plan ? `<div class="dit">${lisHTML([f.face && { ico:'⚔️', s:f.face.t }, plan && { ico:'📋', s:plan }])}</div>` : ''}
+    ${f.opts.map((o, i) => `<button class="opt${o.plan || o.geste || o.toi ? '' : ' nu'}" onclick="choisirMoment(${i})">${o.plan || o.geste || o.toi ? `<span class="ico">${o.plan ? '📋' : o.geste ? '✨' : '⭐'}</span>` : ''}<span><b>${esc(o.l)}</b>${tagsOpt(o)}</span></button>`).join('')}`;
 }
 
 /* Après le match : le plan était-il le bon, ce que tu en as fait, et ta mi-temps. Un
@@ -1491,9 +1502,8 @@ function ceQueTuEsHTML(){
   const q = (coach ? CQUALITES : QUALITES).find(x => m.qual && x.id === m.qual.id);
   const f = (coach ? CDEFAUTS : DEFAUTS).find(x => m.def && x.id === m.def.id);
   const axe = x => coach ? CAXE_MOT[x.axe] : motAxe(x.axe);
-  const c = (ico, x) => x ? `<div><span class="k">${ico} ${esc(x.nom)}</span>
-    <span class="v">${esc(axe(x))} — ${esc(coach ? x.t : x.dit)}</span></div>` : '';
-  return q || f ? `<div class="sit">${c('⭐', q)}${c('🔻', f)}</div>` : '';
+  const c = (ico, x, ton) => x && { ico, t:x.nom, m:axe(x), s: coach ? x.t : x.dit, ton };
+  return q || f ? lisHTML([c('⭐', q), c('🔻', f)]) : '';
 }
 function parcoursLignes(){
   return `${ceQueTuEsHTML()}<div class="notes parcours">${((S.carriere && S.carriere.annees) || []).map(ligneSaison).join('')}</div>`;
@@ -1568,10 +1578,10 @@ function raccrocherHTML(fn){
    lit, et les deux demandes possibles. Après : la réponse du club, qui reste affichée
    tant qu'on regarde cette offre. Une seule tentative par offre. */
 function negoDitHTML(){
-  return S.negoDit ? `<p class="narr" style="border-left:3px solid var(--red, #c0533a);padding-left:10px">📵 ${esc(S.negoDit)}</p>` : '';
+  return S.negoDit ? noteHTML('📵 ' + S.negoDit, 'mal') : '';
 }
 function negoHTML(o){
-  if (o.nego) return `<div class="dit">🤝 ${esc(o.nego.t)}</div>`;
+  if (o.nego) return noteHTML('🤝 ' + o.nego.t);
   const coach = S.mode === 'coach', cl = clauseNego(), plus = Math.round(o.salaire * (1 + NEGO_PLUS) * 1000) / 1000;
   const b = (t, s, q) => `<button onclick="negocier('${q}')">${esc(t)}<small>${esc(s)}</small></button>`;
   /* La clause du coach fait doublon avec une promesse « carte blanche » : on ne la propose pas. */
@@ -1586,10 +1596,10 @@ function negoHTML(o){
    offres, dans les deux modes. */
 function agentEchecHTML(){
   const e = S.agentEchec;
-  return e && e.annee === S.annee ? `<p class="narr" style="border-left:3px solid var(--line);padding-left:10px">🤝 ${esc(e.t)}</p>` : '';
+  return e && e.annee === S.annee ? noteHTML('🤝 ' + e.t) : '';
 }
 function cibleHTML(o){
-  return o && o.cible ? `<p class="narr" style="border-left:3px solid var(--gold);padding-left:10px">${esc(motCible(o))}</p>` : '';
+  return o && o.cible ? parleHTML(motCible(o)) : '';
 }
 function ecranOffres(){
   const o = offreCourante();
@@ -1640,10 +1650,9 @@ function ecranOffres(){
       { k:'La division', v: o.pays ? `${PAYS[o.pays].dr} ${esc(nomChampionnat(o.pays, S.annee))}` : esc(nomDivision(o.div)) },
       club && { k:'Ton club propose', v:`${esc(sous(club.salaire))}/an`, s:'pour rester' }])}
     ${cibleHTML(o)}
-    ${o.pays ? `<p class="narr" style="border-left:3px solid var(--gold-dim);padding-left:10px">
-      <b>Changer de pays.</b> ${esc(motEtranger(o))}</p>` : ''}
+    ${o.pays ? `<div class="dit"><div class="dh">🧳 Changer de pays</div>${pills(effetsEtranger(o))}</div>` : ''}
     ${negoDitHTML()}${agentEchecHTML()}
-    <p class="narr">${esc(motClub(o))} ${esc(motPlace(o.force))}${o.salaire ? ` ${esc(motSalaire(o.salaire))}` : ''}</p>
+    <div class="dit">${lisHTML([{ ico:'🏟️', s:motClub(o) }, { ico:'🎯', s:motPlace(o.force) }, o.salaire && { ico:'💰', s:motSalaire(o.salaire) }])}</div>
     ${situationTete()}
     ${negoHTML(o)}
     ${S.libre ? `<p class="sub">${esc(S.club.nom)} n'a pas prolongé : tu n'as pas de club si tu refuses tout.</p>`
@@ -1684,7 +1693,7 @@ function ecranMercato(){
   return `<div class="card no-sticky">
     <div class="big-ico">🔁</div>
     <h2>${fait ? esc(M.choix.nom) : "L'été de ton club"}</h2>
-    ${fait ? `<p class="narr">${esc(M.suite)}</p>` : `<p class="narr">${M.reste
+    ${fait ? causerHTML(M.suite) : `<p class="narr">${M.reste
       ? `Le groupe que tu retrouveras en août n'est pas celui que tu as quitté en mai.`
       : `Tu arrives. Le vestiaire, lui, était déjà là.`}</p>`}
     ${bouge ? `<h3>Ce que le club a fait</h3>
@@ -1793,7 +1802,7 @@ function ecranTreve(){
     ${vieBandeauJoueur(S.avance || 0, "Versé à la trêve")}
     <div class="big-ico">${fait ? '🧳' : '❄️'}</div>
     <h2>${fait ? esc(t.fait.nom) : "Quinze jours sans match"}</h2>
-    ${fait ? `<p class="narr">${esc(t.suite)}</p>`
+    ${fait ? causerHTML(t.suite)
       : ''}
     <div class="stats">
       <div><div class="v">${S.stats.matchs}</div><div class="k">matchs</div></div>
@@ -1817,8 +1826,8 @@ function ecranVie(){
     ${vieBandeauJoueur(v.gagne || 0, "Cette saison")}
     <div class="big-ico">${fait ? '🤝' : '🏡'}</div>
     <h2>${fait ? esc(v.fait.nom) : "Ce que tu fais de tout ça"}</h2>
-    ${fait ? `<p class="narr">${esc(v.suite)}</p>` : ''}
-    <div class="dit">🏡 ${esc(direProches())}${primes.length ? `<br>💶 Tes primes : ${esc(primes.join(', '))}.` : ''}</div>
+    ${fait ? causerHTML(v.suite) : ''}
+    <div class="dit">${lisHTML([{ ico:'🏡', s:direProches() }, primes.length && { ico:'💶', s:`Tes primes : ${primes.join(', ')}.` }])}</div>
     ${gensEteHTML()}
     ${v.suiteAchat ? `<p class="sub">${esc(v.suiteAchat)}</p>` : ''}
     ${fait ? `${boutiqueHTML()}

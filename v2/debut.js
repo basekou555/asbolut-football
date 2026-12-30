@@ -408,9 +408,9 @@ function ecranDebut(){
     <div class="lieu"><span>${s.ico}</span>${esc(s.lieu)}</div>
     <h2>${esc(s.titre(c))}</h2>
     ${v.fait ? `<p class="dchoix">${esc(v.fait.l)}</p>
-      <p class="narr">${esc(v.fait.suite)}</p>
+      ${causerHTML(v.fait.suite)}
       <div class="btn-row"><button class="btn" onclick="suiteDebut()">${reste ? 'Continuer' : S.mode === 'coach' ? 'Ouvrir le mercato' : 'Commencer la saison'}</button></div>`
-    : `<p class="narr">${esc(s.texte(c))}</p>
+    : `${causerHTML(s.texte(c))}
       ${s.opts(c).map((o, i) => optHTML(o.ico, o.l, o.sub, o.dit, `choisirDebut(${i})`)).join('')}
       <div class="btn-row"><button class="btn ghost" onclick="sauterDebut()">⏩ Départ rapide</button></div>`}
   </div>`;

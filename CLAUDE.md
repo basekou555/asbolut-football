@@ -5549,6 +5549,19 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     **6,3** en restant ; partir tous les hivers coûte des titres (0,19 par an contre 0,28 ± 0,02). 0 hiver muet, 0 joueur en double, 0 erreur ;
     une partie arrêtée sur l'ancien écran garde son offre. Aucune migration.
   - L'arrêt « L'offre d'hiver » est retiré : il faisait doublon, et il sortait même avant 2000, quand personne ne partait en janvier.
+- **LA FORME DES MOTS** (le propriétaire, 30/12/2026, capture de « Ton staff » à l'appui : « c'est du texte, des longues
+  phrases… c'est ça qui rend un peu le jeu immersif. Dans le fond, on est pas mal. Mais dans la forme, ça peut être plus joli »).
+  Aucun mot n'est retiré, on les range. Tout est dans **`v2/mots.js`**, commun aux deux modes. **La règle pour tout texte nouveau** :
+  - **Quelqu'un parle : une bulle** (`causerHTML()`, `bulleHTML()`). Le texte est coupé à ses « … » ; ce qui est autour devient le décor, en plus
+    petit. Un mot cité au milieu d'une phrase n'est pas une bulle. L'icône du titre d'un arrêt dit qui parle (`VOIX`).
+  - **Plusieurs choses à la suite : une rangée par chose** (`lisHTML()`), jamais une ligne de « · » : ton staff (nom, métier, effet, étoiles), les absents
+    et leurs journées, tes gestes, ce que tu as bâti, ce que tu paies pour six mois, les avis, ta qualité et ton défaut.
+  - **Ce qu'un choix rapporte ou coûte : une pastille** bleue, orange ou rouge avec son icône ; le texte, lui, est clair (`pills()`).
+  - Une case touchée : la première phrase en grand, le reste en petit, la conséquence sous un trait (`detailHTML()`).
+  - Mesuré : 134 textes, 88 avec une bulle, 0 mot perdu ; la plupart des écrans gardent leur hauteur, les offres prennent 230 px de plus.
+    Corrigé au passage : « Ce que tu as bâti » était une case vide.
+- **« RIVALITÉ », PLUS « DERBY »** (même jour : « j'ai un match Barça-Real et t'as mis derby… toutes les rivalités ne sont pas des
+  derbys »). Le mot « derby » n'est plus affiché nulle part ; `derby` reste le nom interne des grandes rivalités, celles qui comptent double.
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).

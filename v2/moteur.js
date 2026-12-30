@@ -5648,19 +5648,16 @@ function candidatsEtrangers(dk){
 /* CE QU'ON DIT AVANT DE SIGNER AILLEURS. Une offre de l'étranger n'est pas une offre
    de plus : elle change le monde, le public, les tiens, et avant Bosman la sélection.
    Les trois conséquences sont écrites avant le clic, parce qu'aucune ne se devine. */
-function motEtranger(o){
-  const rentre = o.pays === (S.natal || 'FR');
-  const l = [`Tu jouerais ${nomChampionnat(o.pays, S.annee)}`];
-  l.push("tout le vestiaire et le public sont à refaire");
-  l.push("le coach ne te connaît pas : la première saison se gagne");
-  l.push(rentre ? "mais tu rentres, et les tiens sont là" : "les tiens restent ici");
-  if (S.annee < 1996 && (S.liens.selection || 0) > 12)
-    l.push(rentre ? "et le sélectionneur te reverra jouer chaque semaine"
-      : "et en " + S.annee + " le sélectionneur te verra beaucoup moins");
+function effetsEtranger(o){
+  const rentre = o.pays === (S.natal || 'FR'), l = [];
   const f = facteurPays(o.pays, S.annee), ici = facteurPays(S.pays || 'FR', S.annee);
-  if (f > ici * 1.15) l.push("mais on y paie mieux qu'ici");
-  else if (f < ici * .9) l.push("et on y paie moins bien qu'ici");
-  return l.join(" · ") + ".";
+  if (f > ici * 1.15) l.push({ c:'foot', t:"💰 on y paie mieux qu'ici" });
+  l.push(rentre ? { c:'vie', t:"🏡 tu rentres, et les tiens sont là" } : { c:'risk', t:"🏡 les tiens restent ici" });
+  l.push({ c:'risk', t:"🤝 le vestiaire et le public sont à refaire" }, { c:'risk', t:"🎽 le coach ne te connaît pas : la première saison se gagne" });
+  if (S.annee < 1996 && (S.liens.selection || 0) > 12)
+    l.push(rentre ? { c:'foot', t:"🇫🇷 le sélectionneur te reverra chaque semaine" } : { c:'risk', t:`🇫🇷 en ${S.annee}, le sélectionneur te verra beaucoup moins` });
+  if (f < ici * .9) l.push({ c:'risk', t:"💰 on y paie moins bien qu'ici" });
+  return l;
 }
 /* OÙ TON AGENT CHERCHE (le propriétaire, 26/12/2026 : « j'ai qu'une proposition depuis
    2 ou 3 mercatos… j'ai tout gagné, je pourrais retourner dans mon club d'enfance ou

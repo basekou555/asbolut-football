@@ -50,8 +50,8 @@ function pucesHTML(l, ouverte){
   l = l.filter(Boolean); if (!l.length) return '';
   const id = 'pu' + (++PUCE_N);
   return `<div class="puces" data-d="${id}">${l.map((c, i) => `<button class="pu${c.ton ? ' ' + c.ton : ''}" aria-expanded="${i === ouverte}" aria-label="${esc(c.nom || '')}" onclick="direPuce(this)">${c.ico} ${c.et || `<small>${esc(c.mot || motPuce(c.nom))}</small>`}<template>${
-    c.html || `${c.nom ? `<b>${esc(c.nom)}.</b> ` : ''}${esc(c.t || '')}`}</template></button>`).join('')}</div>
-    <div class="dit" id="${id}"${ouverte == null ? ' hidden' : ''}>${ouverte == null ? '' : l[ouverte].html || `${l[ouverte].nom ? `<b>${esc(l[ouverte].nom)}.</b> ` : ''}${esc(l[ouverte].t || '')}`}</div>`;
+    c.html || detailHTML(c)}</template></button>`).join('')}</div>
+    <div class="dit" id="${id}"${ouverte == null ? ' hidden' : ''}>${ouverte == null ? '' : l[ouverte].html || detailHTML(l[ouverte])}</div>`;
 }
 /* Une puce sans flèche ni nombre porte un mot : une icône seule ne se devine pas. */
 const motPuce = n => String(n || '').replace(/^(Le |La |L'|Les |Ta |Ton |Tes |Ce qui |Ce que tu )/i, '').split(/[ ,.]/)[0].toLowerCase();
