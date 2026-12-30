@@ -26,13 +26,18 @@ const noteV = (note, min) => note + NOTE_NORMALE * (1 - Math.min(90, min || 0) /
 /* `axe` : ce que l'action demande, donc la séance qui la nourrit. `p` : la réussite d'un
    joueur au niveau de l'adversaire. `ok` / `ko` : ce que valent une réussite et un échec.
    `forme` : une action où la confiance du moment se voit (une passe, un appel). */
+/* LE MÊME GESTE N'EST PAS LE MÊME EXERCICE PARTOUT (le propriétaire, 30/12/2026 : « les passes
+   vers l'avant pour un défenseur, ça n'a pas le même poids que pour un milieu »). Derrière,
+   personne ne te presse : la passe est plus facile, elle rapporte peu, et ratée elle coûte
+   autant. Ce qu'un défenseur perd là, il le gagne sur son métier : intercepter, gagner ses
+   duels. Une clé de poste remplace les valeurs de la ligne. */
 const pl = n => n > 1 ? 's' : '';
 const ACT = {
-  duel:   { axe:'phys', p:.52, ok:.15,  ko:-.15, t:(o, n) => `${o} duel${pl(o)} gagné${pl(o)} sur ${n}` },
-  inter:  { axe:'spec', ok:.13, t:o => `${o} interception${pl(o)}` },
+  duel:   { axe:'phys', p:.52, ok:.15,  ko:-.15, D:{ ok:.16 }, t:(o, n) => `${o} duel${pl(o)} gagné${pl(o)} sur ${n}` },
+  inter:  { axe:'spec', ok:.13, D:{ ok:.17 }, t:o => `${o} interception${pl(o)}` },
   hj:     { axe:'ment', ok:.13, t:o => `${o} hors-jeu provoqué${pl(o)}` },
   recup:  { axe:'phys', ok:.035, t:o => `${o} ballon${pl(o)} récupéré${pl(o)}` },
-  avant:  { axe:'tech', forme:true, p:.66, ok:.05, ko:-.06, t:(o, n) => `${o} passe${pl(o)} vers l'avant réussie${pl(o)} sur ${n}` },
+  avant:  { axe:'tech', forme:true, p:.66, ok:.05, ko:-.06, D:{ p:.78, ok:.02 }, t:(o, n) => `${o} passe${pl(o)} vers l'avant réussie${pl(o)} sur ${n}` },
   appel:  { axe:'ment', forme:true, p:.5, ok:.14, ko:-.07, t:(o, n) => `${o} appel${pl(o)} qui ouvre${o > 1 ? 'nt' : ''} un espace, sur ${n}` },
   sortie: { axe:'phys', p:.84, ok:.13, ko:-.35, t:(o, n) => `${o} sortie${pl(o)} aérienne${pl(o)} réussie${pl(o)} sur ${n}` },
   court:  { axe:'tech', forme:true, p:.87, ok:.03, ko:-.12, t:(o, n) => `${o} relance${pl(o)} courte${pl(o)} réussie${pl(o)} sur ${n}` },
@@ -150,7 +155,7 @@ function noterJoueur(j, c){
 
   /* 3. Le travail du poste. */
   Object.entries(vol).forEach(([k, v]) => {
-    const A = ACT[k];
+    const A = { ...ACT[k], ...(ACT[k][j.poste] || {}) };
     const n0 = v * part * jambes * (1 + (DEFENSIF.has(k) ? pression : -pression)) * (c.vol || 1);
     const plus = force(A.axe) + soir + essouffle + (A.forme ? conf : conf * .3);
     let ok, n;

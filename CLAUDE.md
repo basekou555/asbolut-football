@@ -5519,6 +5519,13 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   notes sont à droite. Un écran sans volet reste centré.
 - On ne « perd plus le fil » d'un match qu'on vient de quitter (vu : « tu sors à la 56ᵉ », puis « tu perds le fil à la 57ᵉ »).
 
+- **LA PASSE VERS L'AVANT D'UN DÉFENSEUR VAUT MOINS** (le propriétaire, 30/12/2026 : « c'est pas le même exercice en
+  fonction de la position où on est sur le terrain »). Mesuré : elles rapportaient 0,4 ou plus dans 15 % des matchs d'un
+  défenseur. Elles sont plus faciles derrière (`ACT.avant.D` : réussite .78, .02 la passe, ratée toujours −.06) ; une
+  interception passe de .13 à .17 et un duel gagné de .15 à .16. Après : **0 %** à 0,4 ou plus, 0,04 en moyenne au lieu de
+  0,14, les interceptions deviennent sa première ligne, et sa moyenne reste celle d'un milieu (5,74 et 5,74). Une clé de poste
+  dans `ACT` remplace les valeurs de la ligne pour ce poste.
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.
