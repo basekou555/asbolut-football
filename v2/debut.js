@@ -355,7 +355,7 @@ function dEngager(x, forme){
   return sort ? sort.nom : null;
 }
 function dAcheter(x){
-  const s = dEngager(x); cBougerLigne(LIGNE_DU_POSTE[x.poste], -1.5);
+  const r = cRoleRecrue(x), s = dEngager(x); cArrivee(x.poste, r);
   return `${x.nom} a signé dans l'heure, avec le stylo du président.${s ? ` ${s} lui laisse sa place dans le groupe.` : ''}`;
 }
 function dBrassard(nom){ S.capitaine = nom; }

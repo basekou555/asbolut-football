@@ -669,6 +669,11 @@ function cCaseAnPasse(x){
   const s = cSaisonCible(x);
   return { k:"L'an passé", v:`${s.nb} matchs, ${virg(s.moy)}`, s:[s.buts && x.poste !== 'G' ? `⚽ ${s.buts}` : '', s.passes && x.poste !== 'G' ? `👟 ${s.passes}` : '', s.reserve ? 'en réserve' : s.tit ? '' : 'souvent remplaçant'].filter(Boolean).join(' · ') };
 }
+/* Ce que son arrivée défait, dit avant de le signer. */
+function cCaseDerange(x){
+  const d = C_DERANGE[cRoleRecrue(x)];
+  return d.fl && { k:'La cohésion', v:`<span class="dn">${d.fl}</span> redescend`, s:d.mot };
+}
 function cCaseQualite(x){
   const q = x.poste === 'G' ? null : qualiteDe(x.nom);
   return q && { k:'Sa qualité', v:`${q.ico} ${esc(maj1(q.nom))}`, s: vaDansStyle(x.nom, cStrat().s) ? '<span class="up">fait pour notre style</span>' : '' };
@@ -713,7 +718,7 @@ function cDossierHTML(){
     ${bulleHTML(cMotRecruteur(x), `🔎 ${pers('recruteur').absent ? 'Le dossier' : `${pers('recruteur').prenom} ${'★'.repeat(cNivStaff('recruteur'))}`}`)}
     ${quatHTML([{ k:'Prix', v: x.prix ? esc(sous(x.prix)) : x.cle === 'pret' ? 'Un prêt' : 'Libre', s: x.prix ? cEcartPrix(x) : x.cle === 'libre' ? 'mais son salaire est haut' : '' },
       { k:'Salaire', v:`${esc(sous(x.sal))}/an`, s: cTend(x).long }, k,
-      cCaseAnPasse(x), miens && { k:'À son poste', v:miens }, cCaseQualite(x)])}
+      cCaseDerange(x), cCaseAnPasse(x), miens && { k:'À son poste', v:miens }, cCaseQualite(x)])}
     ${blo.length ? `<div class="lack">⛔ <b style="display:inline">${esc(blo.join(' '))}</b>${ventes.length ? `<span class="mventes">${ventes.map(v => `<button class="mini" onclick="cVendre('${v.j.nom.replace(/'/g, "\\'")}')">Vendre ${esc(v.j.nom)} · + ${esc(sous(v.prix))}</button>`).join('')}</span>`
         : `<span class="sub">Aucune vente ne suffirait.</span>`}<button class="lien" onclick="cAllerVendre('${x.poste}')">Ton effectif à ce poste →</button></div>` : ''}
     ${nego.length ? `<div class="dit">${lisHTML(nego.map(n => ({ ico:'🤝', s:n.t })))}</div>` : ''}
@@ -775,7 +780,9 @@ function cAideMercato(){
       "La valeur marchande est la même partout : le niveau, l'âge et la saison qu'il fait. Ce que tu as payé pour un joueur lui sert de plancher, et ce plancher s'efface d'un cinquième chaque été.",
       "Sur un dossier, son club demande souvent plus que la valeur : c'est écrit sous la valeur.",
       `Vendu par toi, un joueur part à sa valeur, et le club garde un pourcentage : ${Math.round(cGardeVente() * 100)} % aujourd'hui, entre 5 et 15 % selon le club, le président et la direction. Tout le reste va dans ton budget de transferts.`,
-      "Vendre un titulaire casse sa ligne — pas un remplaçant."] },
+      "Vendre un titulaire casse sa ligne et fait redescendre la cohésion — un remplaçant, presque pas."] },
+    { t:"La cohésion", l:["Il faut apprendre à jouer avec un nouveau. ▼▼ : il entre dans le onze, sa ligne et la cohésion redescendent nettement. ▼ : il entre dans la rotation, elles redescendent un peu. Une doublure ou un gamin ne change presque rien.",
+      "Plus l'équipe se trouvait, plus elle y perd. Ça se refait en travaillant la cohésion et en jouant. Un groupe qui ne change pas garde presque toute sa cohésion d'une saison à l'autre."] },
     { t:"La bande dorée", l:["Ce que ton recruteur croit : le joueur est quelque part dans la bande. À droite du trait blanc, il est meilleur que le dernier titulaire de ton onze à ce poste ; à gauche, il ne l'est pas.",
       "Un bon recruteur se trompe moins, donc la bande est plus courte. Tu connais tes anciens joueurs, et presque tout de ceux du centre.",
       "L'envoyer revoir un joueur raccourcit la bande. Trois voyages par mercato, et pendant ce temps un autre club peut signer.",

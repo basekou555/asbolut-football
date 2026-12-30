@@ -266,7 +266,7 @@ const CTRAVAUX = [
   { id:'arretes', ico:'🚩', nom:"Les coups de pied arrêtés", quoi:"des buts sur corner et coup franc, surtout contre un bloc bas" },
   { id:'jeune', ico:'🌱', nom:"Intégrer les nouveaux", quoi:"trois joueurs pas encore installés prennent confiance" },
   { id:'condition', ico:'🏃', nom:"La condition", quoi:"on tient les fins de match, on récupère plus vite, on se blesse moins" },
-  { id:'cohesion', ico:'🤝', nom:"La cohésion", quoi:"les trois lignes montent plus vite et tombent moins, et un vestiaire soudé s'enflamme deux fois moins" },
+  { id:'cohesion', ico:'🤝', nom:"La cohésion", quoi:"les trois lignes montent plus vite et tombent moins, et un vestiaire soudé s'enflamme deux fois moins ; elle redescend quand l'équipe change" },
 ];
 /* LA COHÉSION (le propriétaire, 21/12/2026 : « on peut plus entraîner les lignes vu
    qu'il n'y a plus d'entraînement de vestiaire »). Opérationnelle, elle fait monter
@@ -296,7 +296,40 @@ function cNouveauxChantier(){
 }
 /* Un joueur ne dépasse pas ce qu'il peut devenir. */
 function cGrandir(j, v){ j.niv = Math.max(j.niv, Math.min(j.niv + v, j.pot == null ? j.niv + v : j.pot)); }
-const C_CH_ETE = .75;
+const C_CH_ETE = .75, C_COH_ETE = .9;
+/* CHANGER L'ÉQUIPE DÉFAIT LA COHÉSION (le propriétaire, 30/12/2026 : « ramener un joueur qui
+   devient titulaire ou qui rentre dans la rotation, ça déstabilise, parce qu'il faut apprendre à
+   jouer avec lui »). Le chantier ne bougeait jamais quand l'effectif changeait, et une recrue
+   coûtait la même entente à sa ligne, star ou gamin. Désormais tout dépend de la place qu'il
+   prend. Le chantier garde une part de ce qu'il valait (`ch`) ; sa ligne en perd une aussi,
+   mesurée depuis 35 (`l`) : plus on se trouvait, plus on y perd. En échange, un groupe qui ne
+   change pas garde sa cohésion l'été (`C_COH_ETE`). */
+const C_DERANGE = {
+  titulaire:{ ch:.82, l:.15, fl:'▼▼', mot:"il entre dans le onze" },
+  rotation:{ ch:.92, l:.07, fl:'▼', mot:"il entre dans la rotation" },
+  doublure:{ ch:1, l:.015, fl:'', mot:'' } };
+const C_PART_CH = { tit:.9, autre:.98 };
+const LIGNE_DOIT = { def:"la défense", mil:"le milieu", att:"l'attaque" };
+function cRoleRecrue(x){
+  const g = cVu(x) - cMonOnze(x.poste);
+  return g >= -1 ? 'titulaire' : g >= -6 && x.poste !== 'G' && x.cle !== 'centre' ? 'rotation' : 'doublure';
+}
+function cPerdreCohesion(part){
+  const ch = cCh(), l = ch.cohesion; ch.cohesion = l * part;
+  return l >= C_CH_PALIER && ch.cohesion < C_CH_PALIER ? " La cohésion n'est plus en place : il faudra la retravailler." : '';
+}
+/* Rend la phrase qui le dit, vide pour une doublure. */
+function cArrivee(poste, role){
+  const d = C_DERANGE[role], k = LIGNE_DU_POSTE[poste];
+  S.lignes[k] = clamp(S.lignes[k] - Math.max(0, S.lignes[k] - 35) * d.l);
+  const p = cPerdreCohesion(d.ch);
+  return role === 'doublure' ? '' : ` ${maj1(LIGNE_DOIT[k])} doit apprendre à jouer avec lui.${p}`;
+}
+function cDepart(poste, tit){
+  cBougerLigne(LIGNE_DU_POSTE[poste], tit ? -3.2 : -.8);
+  const p = cPerdreCohesion(tit ? C_PART_CH.tit : C_PART_CH.autre);
+  return tit ? ` ${maj1(LIGNE_DOIT[LIGNE_DU_POSTE[poste]])} perd un titulaire et ses repères.${p}` : p;
+}
 /* CE QU'UNE SÉANCE COÛTE EN JAMBES (29/12/2026) : elles coûtaient toutes pareil, donc le
    préparateur n'avait rien à dire. Le style coûte selon ce qu'il demande de courir. */
 const C_CH_GAIN = 22, C_CH_OUBLI = .97;
@@ -3858,7 +3891,7 @@ function cOuvrirEte(){
   S.podiumPasse = (S.division || 1) === 1 ? classementTrie().slice(0, 3).map(x => x.nom) : [];
   cSyncEffectif();
   const prets = cRentrerPrets();   // avant tout le reste : chacun est dans son club pour l'été
-  const avantEte = (S.equipe || []).map(j => ({ nom:j.nom, poste:j.poste, age:j.age }));
+  const avantEte = (S.equipe || []).map(j => ({ nom:j.nom, poste:j.poste, age:j.age, tit:cDuOnze(j) }));
   const restes = cFinirContrats(), libres = cPartirLibres(), venus = cArriveesJuin();
   if (S.credit != null) S.credit += (60 - S.credit) * .25;   // on oublie, un peu
   const div = S.division || 1, base = cSalBase(cRecettes().st);
@@ -3886,6 +3919,9 @@ function cNoterEte(avant, libres = {}, venus = [], restes = []){
   const arrivees = (S.equipe || []).filter(j => !avantNoms.has(j.nom))
     .map(j => ({ nom:j.nom, poste:j.poste, age:j.age, ...(venus.find(v => v.nom === j.nom) ? { pre:true, de: venus.find(v => v.nom === j.nom).de } : {}) }));
   arrivees.forEach(a => { const j = cJoueur(a.nom); j.arr = S.annee + 1; j.tc = 0; });
+  /* L'été défait et refait l'équipe aussi : un titulaire qui s'en va, celui qui avait signé pour juin. */
+  partis.forEach(j => cPerdreCohesion(j.tit ? C_PART_CH.tit : C_PART_CH.autre));
+  arrivees.filter(a => a.pre).forEach(a => cArrivee(a.poste, cDuOnze(cJoueur(a.nom)) ? 'titulaire' : 'rotation'));
   restes = restes.filter(n => ici.has(n));
   S.eteClub = { club: S.club.nom, partis, arrivees, restes };
   if (restes.length) jrn('mercato', `${etListe(restes)} ${restes.length > 1 ? 'prolongent' : 'prolonge'} avec le club.`);
@@ -4386,7 +4422,7 @@ function cDemarrerSaison(){
      préparation, qui ne vaut que pour un samedi. Changer de club les efface (`cCh()`). */
   const chAvant = S.grp && S.grp.ch, chClub = S.grp && S.grp.chClub, chJ = S.grp && S.grp.chJeune;
   S.grp = { fr: 100, plan: 0, athle: 0 };
-  if (chAvant){ S.grp.ch = {}; for (const k in chAvant) S.grp.ch[k] = chAvant[k] * C_CH_ETE; S.grp.chClub = chClub; S.grp.chJeune = chJ; }
+  if (chAvant){ S.grp.ch = {}; for (const k in chAvant) S.grp.ch[k] = chAvant[k] * (k === 'cohesion' ? C_COH_ETE : C_CH_ETE); S.grp.chClub = chClub; S.grp.chJeune = chJ; }
   S.journee = 0; S.arrets = 0; S.semaine = null; S.seance = null; S.match = null;
   S.dernier = null; S.annexe = null; S.eqJour = null; S.vire = null;
   S.serie = []; S.vuArrets = {}; S.vuMom = {}; S.recentArrets = []; S.recentMoments = []; S.hiverFait = false;
@@ -5291,7 +5327,7 @@ function cRecruter(role){
   if (place && role !== 'titulaire' && !cSeBattre(x)) return (sauver(), rendreSurPlace('.mdit, .gens'));
   if (cDemandeSalaire(x)){ jrn('mercato', `${x.nom} réclame ${sous(x.sal)} par an avant de signer.`);
     return (sauver(), rendreSurPlace()); }
-  const pris = nomsPris();
+  const pris = nomsPris(), prend = cRoleRecrue(x);
   // il part vraiment de chez eux, et ils comblent le trou
   if (x.de){
     const e = toutesLesEquipes().find(y => y.nom === x.de);
@@ -5318,15 +5354,14 @@ function cRecruter(role){
   m.in.push({ ...x });
   m.deck.splice(m.idx, 1);
   if (m.idx >= m.deck.length) m.idx = Math.max(0, m.deck.length - 1);
-  /* UNE RECRUE DÉRANGE LA LIGNE OÙ ELLE ARRIVE. C'est la troisième monnaie, et
-     c'est elle qui empêche de recruter cinq fois sans rien payer : plus on remue le
-     vestiaire en août, moins il se trouve en septembre. */
-  cBougerLigne(LIGNE_DU_POSTE[x.poste], -1.5 - m.in.length * .4);
+  /* UNE RECRUE DÉRANGE LA LIGNE OÙ ELLE ARRIVE, et la cohésion du groupe : c'est la troisième
+     monnaie, celle qui empêche de recruter cinq fois sans rien payer. */
+  const derange = cArrivee(x.poste, prend);
   S.liens.presse = clamp(S.liens.presse + 2.5);
   S.liens.supporters = clamp(S.liens.supporters + (x.gain >= 4 ? 3 : 1));
   cSyncEffectif();
   jrn('mercato', x.cle === 'pret' ? `${x.nom} arrive en prêt ${cDe(x.de)}, jusqu'en juin.` : `${x.nom} signe${x.de ? ` (de ${x.de})` : x.cle === 'centre' ? ' (du centre)' : " (de l'étranger)"}${x.prix ? ` pour ${sous(x.prix)}` : ', libre'}.`);
-  m.dit = place && role === 'titulaire' ? cPromettre(x.nom, contre) : `${x.nom} est à toi.`;
+  m.dit = place && role === 'titulaire' ? cPromettre(x.nom, contre) + derange : `${x.nom} est à toi.${derange}`;
   m.deck.forEach(y => { y.faisable = y.prix <= m.budget && cMasse() + y.sal <= cPlafondDur(); });
   sauver(); rendreSurPlace('.mdit, .gens');
 }
@@ -5354,7 +5389,8 @@ function cVendre(nom){
   /* Vendre un titulaire casse la ligne : c'est le coût, et il est plus lourd que
      celui d'une recrue. Vendre un remplaçant ne coûte presque rien — c'est
      exactement ce qu'on veut qu'un coach apprenne. */
-  cBougerLigne(LIGNE_DU_POSTE[j.poste], titulaire ? -3.2 : -.8);
+  const perdu = cDepart(j.poste, titulaire);
+  m.dit = perdu ? `${j.nom} est parti.${perdu}` : null;
   if (titulaire) S.liens.supporters = clamp(S.liens.supporters - 4);
   cSyncEffectif();
   jrn('mercato', `${j.nom} part${vers ? ` à ${vers.nom}` : " à l'étranger"} pour ${sous(prix)} : ${sous(credit)} entrent dans ton budget.`);
@@ -5400,12 +5436,13 @@ function cTirerDemandes(){
 function cDemandeVendre(d, t){
   const m = S.marche;
   const j = (S.equipe || []).find(x => x.nom === d.nom);
+  let perdu = '';
   if (j){
     const vers = d.vers ? toutesLesEquipes().find(e => e.nom === d.vers) : null;
     if (vers){ vers.sq.push({ n:j.nom, p:j.poste, a:j.age, v:j.niv, t:j.pot || potDe(j.niv, j.age) });
       vers.force = forceEffectif(vers.sq); }
     S.equipe.splice(S.equipe.indexOf(j), 1);
-    cBougerLigne(LIGNE_DU_POSTE[j.poste], d.tit ? -3.2 : -.8);
+    perdu = cDepart(j.poste, d.tit);
     if (d.tit) S.liens.supporters = clamp(S.liens.supporters - 4);
     /* Le plancher du groupe : sous vingt, le centre fait monter quelqu'un. */
     const e = monClub();
@@ -5422,7 +5459,7 @@ function cDemandeVendre(d, t){
   cRecordArgent('recVente', d.nom, d.prix);
   m.out.push({ nom:d.nom, poste:d.poste, age:d.age, niv:d.niv, prix:d.prix, net:credit, vers:d.vers, titulaire:d.tit });
   m.dit = t || `${d.nom} part ${d.vers ? `à ${d.vers}` : "à l'étranger"} pour ${sous(d.prix)} : ${sous(credit)} entrent dans ton budget.`;
-  jrn('mercato', m.dit);
+  jrn('mercato', m.dit); m.dit += perdu;
   m.deck.forEach(y => { y.faisable = y.prix <= m.budget && cMasse() + y.sal <= cPlafondDur(); });
 }
 function cDemandeRefuser(d, doux){

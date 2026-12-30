@@ -5634,6 +5634,17 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     La liste repart à zéro à chaque mercato. **« Signés pour juin »** a maintenant sa section : ceux-là n'apparaissaient nulle part.
   - Corrigé au passage : « 1000 k€ » s'écrit « 1.0 M€ » (`money()`).
   - Mesuré : 60 mercatos, 181 dossiers perdus, chacun une fois dans la liste, 0 texte cassé, 0 débordement. Aucune migration.
+- **CHANGER L'ÉQUIPE DÉFAIT LA COHÉSION** (le propriétaire, 30/12/2026 : « ramener un joueur qui devient titulaire ou qui rentre dans la
+  rotation, ça déstabilise, parce qu'il faut apprendre à jouer avec lui »). Mode entraîneur·euse. Vérifié : le chantier ne bougeait
+  jamais avec l'effectif, et une recrue coûtait la même entente à sa ligne, star ou gamin, sans que rien ne le dise.
+  - **`cArrivee(poste, role)`** et **`cDepart(poste, tit)`** (coach.js, `C_DERANGE`) sont les seules portes. Un titulaire garde 82 % du
+    chantier et coûte 15 % de l'entente de sa ligne au-dessus de 35 ; un joueur de rotation 92 % et 7 % ; une doublure presque rien. Un titulaire
+    vendu : 90 %. Les départs et les arrivées de juin comptent aussi. Le rôle (`cRoleRecrue()`) se lit sur ce que croit le recruteur, comme l'écran.
+  - **En échange**, un groupe qui ne change pas passe l'été à 90 % de sa cohésion (`C_COH_ETE`) au lieu de 75 %.
+  - **C'est dit avant de signer** (case « La cohésion », ▼▼ ou ▼, avec la raison) et après (« L'attaque doit apprendre à jouer avec lui »).
+  - Mesuré : à 80, un titulaire laisse la cohésion à 66, deux à 54 (plus en place) ; une ligne à 88 passe à 80. Quatre titulaires dans un été :
+    41 → 20, et le niveau revient vers 55 en vingt journées avec une séance sur quatre. Recruter reste payant (1,55 point par match à quatre
+    recrues, 1,39 sans, petits échantillons de huit parcours). 0 erreur, 0 texte cassé, sauvegardes reprises. Aucune migration.
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
