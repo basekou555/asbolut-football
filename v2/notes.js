@@ -82,6 +82,10 @@ function valeurButs(evs, bn, be){
   if (bn - be === 1 && dernier) val.set(dernier, { v:2, t:'le but de la victoire' });
   return val;
 }
+/* UN BUT RESTE UN BUT (le propriétaire, 30/12/2026 : « je mets 2 buts, une passe D et j'ai
+   7… même si c'est peut-être des buts faciles, je trouve que c'est peu »). Poussé au fond
+   quand vous meniez déjà, un but ne valait que 0,3, soit deux duels gagnés. */
+const BUT_MIN = .8, PASSE_MIN = .45;
 const partBut = (e, buteur) => {
   const p = (OCC[e.oc] || OCC.frappe).part, servi = !!(e.passe || e.passeMoi);
   return buteur ? servi ? p : p + (1 - p) * .4 : 1 - p;
@@ -109,7 +113,7 @@ function noterJoueur(j, c){
 
   /* 1. Les buts. Sans film (un match lu, pas joué), un but vaut son prix moyen. */
   const val = c.evs ? valeurButs(c.evs, c.bn, c.be) : null;
-  const paie = (k, buteur) => [...val].filter(([e]) => k(e)).map(([e, x]) => ({ v: x.v * partBut(e, buteur), t: `${x.t}${e.oc && OCC[e.oc] && !(e.oc === 'penalty' && !buteur) ? ', ' + OCC[e.oc].t : ''}` }));
+  const paie = (k, buteur) => [...val].filter(([e]) => k(e)).map(([e, x]) => ({ v: Math.max(x.v * partBut(e, buteur), buteur ? BUT_MIN : PASSE_MIN), t: `${x.t}${e.oc && OCC[e.oc] && !(e.oc === 'penalty' && !buteur) ? ', ' + OCC[e.oc].t : ''}` }));
   const buts = val ? paie(c.estBut, true) : Array.from({ length:c.buts || 0 }, () => ({ v:1, t:'' }));
   const pas = val ? paie(c.estPasse, false) : Array.from({ length:c.passes || 0 }, () => ({ v:.7, t:'' }));
   const dire = (x, un, plu) => {

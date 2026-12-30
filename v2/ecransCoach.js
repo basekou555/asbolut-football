@@ -27,7 +27,7 @@ const CLIEN_NOM = { president:"Le président", direction:"La direction",
   presse:"La presse", supporters:"Le stade" };
 function cSituation(){
   SIT_COLLECT = [];
-  const gens = CLIENS_VUS.map(k => celSit(CLIEN_ICO[k], CLIEN_NOM[k], cDire(k), k, cPourquoi(k))).join('');
+  const gens = CLIENS_VUS.map(k => celSit(CLIEN_ICO[k], CLIEN_NOM[k], cDire(k), k, cPourquoi(k), { v:S.liens[k] })).join('');
   const maLigne = k => `${LIGNE_NOM[k]} : ${minuscule(direLigne(k))} ${direTendance(k)}`;
   /* « LE VESTIAIRE » NE PEUT PAS ÊTRE DEUX CASES (le propriétaire, 05/10/2026 :
      « la ligne vestiaire dans l'entraîneur ne donne pas les bonnes infos »). Il y
@@ -52,11 +52,10 @@ function cSituation(){
      des trois lignes, là où les trois nombres sont. */
   const equipe = [
     celSit('🫁', "Les jambes", cDireJambes(), 'fit',
-      "C'est ce que l'équipe produira samedi — et ce qu'une semaine chargée coûte."),
-    celSit('🏥', "Le groupe", cDireInfirmerie(), 'grp', null),
-    celSit('📈', "La dynamique", direDynamique(S.club.nom), 'dyn', POURQUOI_DYN),
-    celSit('📋', "L'objectif", cDireObjectif(), 'obj',
-      cPourquoi('president')),
+      "C'est ce que l'équipe produira samedi — et ce qu'une semaine chargée coûte.", { v:S.grp.fr, ton: S.grp.fr >= 60 ? 'ok' : S.grp.fr >= 38 ? 'moy' : 'mal' }),
+    celSit('🏥', "Le groupe", cDireInfirmerie(), 'grp', null, motAbsents(S.equipe.filter(j => j.blesse > 0 || j.susp > 0).length)),
+    celSit('📈', "La dynamique", direDynamique(S.club.nom), 'dyn', POURQUOI_DYN, vDyn(S.club.nom)),
+    celSit('📋', "L'objectif", cDireObjectif(), 'obj', cPourquoi('president'), { mot:`${rangOrd(cPlace())} pour ${rangOrd(S.objectif)}`, ton: cPlace() <= S.objectif ? '' : cPlace() <= S.objectif + 2 ? 'moy' : 'mal' }),
   ].join('');
   /* EN DEHORS DU TERRAIN, PENDANT LA SAISON. Les écrans hors football arrivaient en
      juin puis disparaissaient : pendant les trente-quatre journées, le compte, le staff
@@ -69,36 +68,33 @@ function cSituation(){
     celSit('💰', "Ton compte", `${sous(S.argent || 0)} de côté${S.priseEnCharge && S.priseEnCharge === S.club.nom
       ? ' · ton club paie ton staff personnel' : (S.vie || {}).entretien
       ? ` · ${sous(S.vie.entretien)} par an pour ton staff` : ''}.`, 'arg',
-      "Il se dépense à la trêve d'hiver et en juin, et ce qu'on garde se paie chaque année."),
+      "Il se dépense à la trêve d'hiver et en juin, et ce qu'on garde se paie chaque année.", { mot:esc(sous(S.argent || 0)) }),
     celSit('🧑‍🏫', "Ton staff",
       C_STAFF.map(c => `${c.ico} ${cNivStaff(c.id)}★`).join(' · ') + C_STAFF.map(c => pers(c.id)).filter(q => q.absent || q.lien < G_SUIT).map(q => ` · ${q.prenom} ${q.absent ? 'est absent' : 'regarde ailleurs'}`).join(''), 'stf',
-      `Payé par le club, sur une enveloppe de ${sous(cEnveloppeStaff())} par an. Tu le revois à la préparation de l'été.`),
+      `Payé par le club, sur une enveloppe de ${sous(cEnveloppeStaff())} par an. Tu le revois à la préparation de l'été.`, { mot:`${Math.round(C_STAFF.reduce((a, x) => a + cNivStaff(x.id), 0) / C_STAFF.length * 10) / 10}`.replace('.', ',') + ' ★' }),
     st.length || pt.length ? celSit('🛎️', "Payé de ta poche",
       st.map(c => `${c.ico} ${minuscule(c.quoi)}`)
         .concat(pt.map(c => `${c.ico} ${minuscule(c.quoi)}`)).join(' · '), 'poche',
-      "Ce que tu t'offres à toi : l'attaché de presse, l'agent, et ce qui ne dure que six mois.") : '',
+      "Ce que tu t'offres à toi : l'attaché de presse, l'agent, et ce qui ne dure que six mois.", { mot:`${st.length + pt.length} chose${st.length + pt.length > 1 ? 's' : ''}` }) : '',
     celSit('✍️', "Ton contrat", cContratReste() > 1
       ? `${sous(S.salaire || 0)} par an, jusqu'en juin ${S.annee + cContratReste()}.`
       : `${sous(S.salaire || 0)} par an. Il finit en juin.`, 'ctr',
       cContratReste() > 1 ? "Viré avant la fin, le club te doit une indemnité ; un autre club devra te racheter."
-        : "Un an avant la fin, le club prolonge ou ne propose rien. Le président décide."),
+        : "Un an avant la fin, le club prolonge ou ne propose rien. Le président décide.", { mot: `juin ${S.annee + Math.max(1, cContratReste())}`, ton: cContratReste() > 1 ? '' : 'moy' }),
     tr.length ? celSit('🏗️', "Ce que tu as bâti", tr.map(x => x.nom).join(' · '), 'ch',
-      "C'est la seule chose du parcours qui te survit.") : '',
+      "C'est la seule chose du parcours qui te survit.", { mot:tr.map(x => x.ico || '').join(' ') || String(tr.length) }) : '',
   ].filter(Boolean).join('');
   const h = SENS_JAUGE("En hausse depuis la semaine dernière.", "En baisse depuis la semaine dernière.");
   CLIENS_VUS.forEach(k => chiffreSit(CLIEN_NOM[k], S.liens[k], 3, h, 20));
   chiffreSit("La dynamique", dynDe(S.club.nom) * 10, 5, () => ' ', 10);
   chiffreSit("Le groupe", S.equipe.filter(j => j.blesse > 0 || j.susp > 0).length, 1, () => ' ', 5, 'nombre');
+  const lignes = LIGNES.map(k => celSit({ def:'🛡️', mil:'🧭', att:'🎯' }[k], LIGNE_NOM[k], maLigne(k), k, ENJEU_LIGNE_COACH[k], { v:S.lignes[k] })).join('');
   LIGNES.forEach(k => chiffreSit(LIGNE_NOM[k], S.lignes[k], 4, SENS_JAUGE("L'entente a monté.", "L'entente a baissé."), 40));
   return sitCourte(`
     <p class="sub">${esc(S.moi.nom)}, ${S.moi.age} ans · saison ${S.annee}-${S.annee + 1}</p>
-    <div class="sitHead">Autour de toi</div><div class="sit">${gens}</div>
-    <div class="sitHead">Ton équipe</div><div class="sit">${equipe}</div>
-    <div class="sitHead">En dehors du terrain</div><div class="sit">${hors}</div>
-    <div class="lineHead">Les trois lignes<span>Leur moyenne est l'entente du vestiaire, et elle entre dans la force de l'équipe.</span></div>
-    <div class="sit">${LIGNES.map(k => celSit(
-      { def:'🛡️', mil:'🧭', att:'🎯' }[k], LIGNE_NOM[k], maLigne(k), k,
-      ENJEU_LIGNE_COACH[k])).join('')}</div>`, ['Les jambes', "L'objectif"]);
+    ${secSit("Ton équipe", equipe + lignes)}
+    ${secSit("Autour de toi", gens)}
+    ${secSit("En dehors du terrain", hors)}`, ['Les jambes', "L'objectif"]);
 }
 /* TON MÉTIER SE LIT EN JUIN (28/12/2026) : les quatre axes changent de phrase moins d'une
    fois toutes les deux saisons, donc ils étaient du bruit chaque semaine. Au bilan, ils
@@ -745,8 +741,7 @@ function cVendreHTML(){
     ? l.slice().sort((a, b) => (t.v(b) - t.v(a)) * -triVendre.sens).map(tuile).join('')
     : GROUPES.map(([po, nom, ico, k]) => {
         const j = l.filter(x => x.poste === po);
-        return j.length ? `<div class="lineHead">${ico} ${esc(nom)}<span>${k ? esc(direLigne(k)) : ''}</span></div>
-          ${j.map(tuile).join('')}` : '';
+        return j.length ? teteLigne(nom, ico, k) + j.map(tuile).join('') : '';
       }).join('');
   const filtres = [null, 'G', 'D', 'M', 'A'].map(po => `<button class="tri${filtreVendre === po ? ' on' : ''}" onclick="cFiltrerVendre(${po ? `'${po}'` : 'null'})">${po ? ({ G:'Gardiens', D:'Défenseurs', M:'Milieux', A:'Attaquants' })[po] : 'Tous'}</button>`).join('');
   const tris = TRIS_VENDRE.map(c => `<button class="tri${triVendre.cle === c.cle ? ' on' : ''}" onclick="cTrierVendre('${c.cle}')">${

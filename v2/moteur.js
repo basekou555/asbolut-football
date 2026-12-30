@@ -4074,7 +4074,9 @@ function choisirMoment(i){
   if (reussi) S.stats.faitsOk = (S.stats.faitsOk || 0) + 1;
   /* Et quand ça casse dans un moment chaud, on sort du match. Ça porte un nom,
      ça s'écrit dans le film, et ça coûte. Le mental décide si ça arrive. */
-  if (!reussi && f.chaud && !m.perduLeFil && Math.random() < .5 - encaisse() * .42){
+  // on ne perd pas le fil d'un match qu'on vient de quitter, ou qu'on quitte dans dix minutes
+  const reste = m.minutes ? (m.entree || 0) + m.minutes - f.min : 90 - f.min;
+  if (!reussi && f.chaud && !m.perduLeFil && reste >= 10 && !(r.ev || []).some(k => k === 'sortie' || k === 'bless') && Math.random() < .5 - encaisse() * .42){
     m.perduLeFil = f.min;
     jrn('moment', `${f.min}ᵉ — Tu as perdu le fil. ${90 - f.min >= 20 ? "Vingt minutes à côté de la partie." : "Tu finis le match à côté de la partie."}`);
     coutMental(2, "tu es sorti du match après cette action");

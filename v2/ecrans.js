@@ -116,6 +116,9 @@ function rendreSurPlace(){
   el.querySelectorAll('details[data-n]').forEach(d => { d.open = noms.has(d.dataset.n); });
   const ds = [...el.querySelectorAll('details:not([data-n])')];
   if (ds.length === ouverts.length) ds.forEach((d, i) => { d.open = ouverts[i]; });
+  /* Le titre d'un volet est caché : fermé, il ne se rouvrirait plus. En passant d'un onglet à
+     l'autre, l'effectif héritait de l'état du classement replié, et s'affichait vide. */
+  el.querySelectorAll('.volet > details.fold').forEach(d => { d.open = true; });
   const b1 = action ? [...el.querySelectorAll('button')].find(x => x.getAttribute('onclick') === action) : null;
   window.scrollTo(0, b1 ? window.scrollY + b1.getBoundingClientRect().top - haut : y);
 }
@@ -750,11 +753,21 @@ function rapportDetail(){
    chose qu'on laisse passer en HTML ici, et elle est construite par le moteur, pas
    par une saisie. Tout le reste est échappé comme avant. */
 let SIT_COLLECT = null;
-function celSit(ico, nom, txt, cle, pq){
+function celSit(ico, nom, txt, cle, pq, o = {}){
   if (SIT_COLLECT) SIT_COLLECT.push({ ico, nom, txt, cle });
-  return `<div${cle ? ' class="cle"' : ''}><span class="k">${ico} ${esc(nom)}</span>
-    <span class="v">${esc(txt)}${pq ? `<i class="pq">${esc(pq)}</i>` : ''}</span></div>`;
+  const v = o.v == null ? null : clamp(o.v, 0, 100), ton = o.ton || (v == null ? '' : v >= 55 ? 'ok' : v >= 35 ? 'moy' : 'mal');
+  return `<button class="ce" aria-expanded="false" onclick="direPuce(this)"><span class="k">${ico} ${esc(nom === "Les tiens" ? nom : maj1(nom.replace(/^(Le |La |L'|Les )/, "")))}<!--fl:${esc(nom)}--></span>${
+    v == null ? `<b class="${ton}">${o.mot || ''}</b>` : jaugeHTML(v, ton)}<template><b>${esc(nom)}.</b> ${esc(txt)}${pq ? `<i class="pq">${esc(pq)}</i>` : ''}${o.html || ''}</template></button>`;
 }
+/* Une section de « Situation » : des cases qui se lisent d'un coup d'œil, et la phrase dessous
+   quand on touche. Le propriétaire, 30/12/2026 : « un des trucs que j'ai bien aimé, c'est le
+   fait de cacher les informations sous un bouton ». */
+function secSit(titre, cases){
+  const id = 'pu' + (++PUCE_N);
+  return `<h3>${esc(titre)}</h3><div class="ces" data-d="${id}">${cases}</div><div class="dit" id="${id}" hidden></div>`;
+}
+const vDyn = nom => { const d = dynDe(nom); return { v: 50 + d * 22, ton: d >= .45 ? 'ok' : d > -1.2 ? 'moy' : 'mal' }; };
+const motAbsents = n => ({ mot: n ? `${n} absent${n > 1 ? 's' : ''}` : 'au complet', ton: n > 3 ? 'mal' : n > 1 ? 'moy' : '' });
 /* « TA SITUATION » NE MONTRE PLUS QUE CE QUI A BOUGÉ (le propriétaire, 19/12/2026 :
    « il faut absolument alléger cette page-là, la page d'accueil il y a beaucoup
    d'infos »). Mesuré sur un téléphone : seize cases et trois lignes, 1 460 px avant le
@@ -800,14 +813,20 @@ function sitCourte(complet, exclure){
     return { ico:c.ico, nom:c.nom, t:`${(c.sens || '').trim()} ${c.txt}`.trim(),
       et: c.aff === 'nombre' ? c.n : Math.abs(d) < .4 ? '' : (d > 0) !== (c.aff === 'inverse') ? '<i class="up">▲</i>' : '<i class="dn">▼</i>' };
   });
+  /* la flèche de chaque case : ce qui a bougé depuis la semaine dernière */
+  cases.forEach(c => {
+    const an = prec ? pn(prec[c.nom]) : null, d = c.n != null && an != null ? c.n - an : 0;
+    complet = complet.replace(`<!--fl:${esc(c.nom)}-->`, c.aff === 'nombre' || Math.abs(d) < Math.max(.4, (c.seuil || 1) * .5) ? ''
+      : (d > 0) !== (c.aff === 'inverse') ? '<i class="up">▲</i>' : '<i class="dn">▼</i>');
+  });
   return { puces, complet };
 }
 function situation(){
   SIT_COLLECT = [];
-  const gens = liensVus().map(k => celSit(LIEN_ICO[k], LIEN_NOM[k], dire(k), false, pourquoiLien(k))).join('')
+  const gens = liensVus().map(k => celSit(LIEN_ICO[k], LIEN_NOM[k], dire(k), false, pourquoiLien(k), k === 'coach' ? { v:(S.liens.coach - 25) * 1.8, ton: S.liens.coach >= 50 ? 'ok' : S.liens.coach >= 40 ? 'moy' : 'mal' } : { v:S.liens[k] })).join('')
     /* Les tiens : la seule case de cette section qui ne parle pas de football, et
        celle qui décide de ce que ta tête encaisse. */
-    + celSit('\u{1F3E1}', "Les tiens", direProches());
+    + celSit('\u{1F3E1}', "Les tiens", direProches(), false, null, { v:(S.vie || {}).proches });
   /* Une seule ligne ici : celle qui te sert, avec son enjeu. Les trois ententes
      sont avec les joueurs, dans l'effectif — c'est là qu'elles ont des noms. */
   /* Le propriétaire, 27/09/2026 : « il y a un onglet attaque à côté de le club,
@@ -816,21 +835,26 @@ function situation(){
      **ta ligne** qu'il faut annoncer, et la phrase dit laquelle. */
   const cle = LIGNE_CLE[S.moi.poste];
   const maLigne = celSit(LIEN_ICO[cle], "Ta ligne",
-    `Avec ${LIGNE_LA[cle]} : ${minuscule(direLigne(cle))}${direTendance(cle)} ${ENJEU_LIGNE[S.moi.poste]}`, true);
+    `Avec ${LIGNE_LA[cle]} : ${minuscule(direLigne(cle))}${direTendance(cle)} ${ENJEU_LIGNE[S.moi.poste]}`, true, null, { v:S.lignes[cle] });
   /* Les mots du joueur, pas les miens : blessure, corps, technique, mental.
      « Je comprends pas pourquoi on a des mots différents. » */
   /* Le groupe : c'est ce qui rend vingt-deux joueurs utiles plut\u00f4t que d\u00e9coratifs.
      Qui manque, et ce que \u00e7a co\u00fbte au onze de samedi. */
   // une seule case : qui manque, et ce que \u00e7a co\u00fbte au onze
-  const grp = celSit('\u{1F465}', "Le groupe", direGroupe());
+  const grp = celSit('\u{1F465}', "Le groupe", direGroupe(), false, null, motAbsents(S.equipe.filter(x => x.blesse > 0 || x.susp > 0).length));
   /* Le rang dans la hi\u00e9rarchie du poste, et la phrase qui nomme le levier le plus
      court : \u00ab je sais pas trop quoi faire pour entrer dedans \u00bb. */
-  const toi = celSit('\u{1FAC1}', "Fra\u00eecheur", direFraicheur() + " avant le match.")
-    + celSit('\u{1FA7C}', "Blessure", direCorps())
-    + celSit('\u{1F4AA}', "Ton corps", direFond())
-    + celSit('\u26bd', "Technique", direGeste())
-    + celSit('\u{1F9E0}', "Mental", direEncaisse())
-    + (direGestes() ? celSit('\u2728', "Tes gestes", direGestes()) : '');
+  const fr = S.etats.fraicheur, tete = S.moi.base.ment + S.moi.boost.ment - S.moi.pic.ment, cp = S.etats.corps, ax = k => S.moi.base[k] + S.moi.boost[k];
+  const rg = monPoste().length >= 2 ? monRang() : null;
+  const toi = (rg ? celSit('\u{1F3AF}', "Ta place", direRang(), false, null, { mot:`${rangOrd(rg.rang)} sur ${rg.sur}`, ton: rg.rang <= rg.places ? '' : rg.rang === rg.places + 1 ? 'moy' : 'mal', html:concurrenceHTML() }) : '')
+    + celSit('\u{1FAC1}', "Fra\u00eecheur", direFraicheur() + " avant le match.", false, null, { v:fr, ton: fr > 72 ? 'ok' : fr > 58 ? 'moy' : 'mal' })
+    + celSit('\u{1F9E0}', "Mental", direEncaisse(), false, null, { v:clamp(100 + tete * 5, 3, 100), ton: tete >= -7 ? 'ok' : tete >= -14 ? 'moy' : 'mal' })
+    + celSit('\u{1F4AA}', "Physique", direFond(), false, null, { v:ax('phys') })
+    + celSit('\u26bd', "Technique", direGeste(), false, null, { v:ax('tech') })
+    + celSit('\u{1FA7C}', "Blessure", direCorps(), false, null, S.etats.blessure > 0 ? { mot:`${S.etats.blessure} journée${S.etats.blessure > 1 ? 's' : ''}`, ton:'mal' }
+      : { mot: cp > 89 ? 'aucune' : cp > 80 ? 'des douleurs' : cp > 71 ? 'plus lent' : 'il lâche', ton: cp > 80 ? '' : cp > 71 ? 'moy' : 'mal' })
+    + celSit('\u{1F5E3}\ufe0f', "Le staff", direStaff(), false, null, { mot:'son avis' })
+    + (direGestes() ? celSit('\u2728', "Tes gestes", direGestes(), false, null, { mot:`${mesGestes().length} acquis` }) : '');
   /* ========== EN DEHORS DU TERRAIN ==========
      « Je ne vois pas les pages des temps hors football » (le propriétaire, 02/10/2026).
      Les trois écrans hors football existaient et sortaient bien — une fois par an, en
@@ -852,36 +876,27 @@ function situation(){
     SENS_JAUGE("Plus frais que la semaine dernière.", "Moins frais que la semaine dernière."), 10);
   chiffreSit("Mental", S.moi.base.ment, 1.5,
     SENS_JAUGE("Ta tête se recharge.", "Ta tête s'est entamée cette semaine."), 20);
-  /* Ta place au poste : la hiérarchie est affichée plus bas, mais elle n'était pas une
-     case, donc jamais comparée. Elle ne se rend pas dans la fiche (elle y est déjà en
-     entier) : elle n'existe que pour « ce qui a bougé ». */
-  if (SIT_COLLECT && monPoste().length >= 2){
-    const r = monRang();
-    SIT_COLLECT.push({ ico: '\u{1F3AF}', nom: "Ta place", txt: direRang(), n: r.rang, seuil: 1, prio: 0,
-      aff:'inverse', sens: (d, a, b) => d < 0 ? `Tu passes de ${rangOrd(a)} \u00e0 ${rangOrd(b)}.` : `Tu recules de ${rangOrd(a)} \u00e0 ${rangOrd(b)}.` });
-  }
+  // ton rang au poste : c'est lui qui remonte le premier dans « ce qui a bougé »
+  if (rg) chiffreSit("Ta place", rg.rang, 1, (d, a, b) => d < 0 ? `Tu passes de ${rangOrd(a)} \u00e0 ${rangOrd(b)}.` : `Tu recules de ${rangOrd(a)} \u00e0 ${rangOrd(b)}.`, 0, 'inverse');
   const hors = celSit('\u{1F4B0}', "Ton compte", `${sous(S.argent || 0)} de côté. `
       + (S.priseEnCharge && S.priseEnCharge === S.club.nom && ach.length ? `Ton club paie ton staff.`
         : S.vie && S.vie.entretien ? `Ton staff coûte ${sous(S.vie.entretien)} par an.`
-        : `La boutique ouvre à la trêve d'hiver et en juin.`))
+        : `La boutique ouvre à la trêve d'hiver et en juin.`), false, null, { mot:esc(sous(S.argent || 0)) })
     + (ach.length ? celSit('\u{1F6CE}\ufe0f', "Ton staff", ach.map(id => {
         const c = BOUTIQUE.find(x => x.id === id); return c ? `${c.ico} ${pers(id).nom}${pers(id).absent ? ' (absent)' : pers(id).lien < G_SUIT ? ' (regarde ailleurs)' : ''} — ${quoiStaff(c)}` : ''; })
-        .filter(Boolean).join(' · '), true) : '')
+        .filter(Boolean).join(' · '), true, null, { mot:`${ach.length} personne${ach.length > 1 ? 's' : ''}` }) : '')
     + (pet.length ? celSit('\u{1F5D3}\ufe0f', "Pour six mois", pet.map(id => {
         const c = PETITES.find(x => x.id === id); return c ? `${c.ico} ${c.nom.toLowerCase()} — ${c.quoi}` : ''; })
-        .filter(Boolean).join(' · '), true) : '')
+        .filter(Boolean).join(' · '), true, null, { mot:`${pet.length} en cours` }) : '')
     + (chs.length ? celSit('\u{1F3D7}\ufe0f', "Ce que tu as bâti", chs.map(x =>
-        `${x.nom.toLowerCase()} (${x.annee})`).join(' · '), true) : '');
-  chiffreSit("La dynamique", dynDe(S.club.nom) * 10, 5, () => ' ', 35);
+        `${x.nom.toLowerCase()} (${x.annee})`).join(' · '), true, null, { mot:chs.map(x => x.ico || '').join(' ') || String(chs.length) }) : '');
   chiffreSit("Le groupe", S.equipe.filter(x => x.blesse > 0 || x.susp > 0).length, 1, () => ' ', 38, 'nombre');
-  return sitCourte(`
-    <p class="sub">${esc(S.moi.nom)}, ${esc(S.moi.posteNom.toLowerCase())}, ${S.moi.age} ans · saison ${S.annee}-${S.annee + 1}</p>
-    <h3>Autour de toi</h3><div class="sit">${gens}${maLigne}${grp}${celSit('\u{1F4C8}', "La dynamique", direDynamique(S.club.nom), false, POURQUOI_DYN)}</div>
-    ${concurrenceHTML()}
-    <h3>Toi</h3><div class="sit">${toi}</div>
-    <h3>En dehors du terrain</h3><div class="sit">${hors}</div>
-    <p class="narr" style="margin-top:12px">${esc(direStaff())}</p>
-    <p class="sub">${S.stats.matchs} match${S.stats.matchs > 1 ? 's' : ''} jou\u00e9${S.stats.matchs > 1 ? 's' : ''}${S.stats.titus ? `, dont ${S.stats.titus} comme titulaire` : ''}${S.stats.buts ? ` \u00b7 ${S.stats.buts} but${S.stats.buts > 1 ? 's' : ''}` : ''}${S.stats.notes.length ? ` \u00b7 moyenne ${virg(moyenneNotes())}` : ''}.</p>`,
+  const dyn = celSit('\u{1F4C8}', "La dynamique", direDynamique(S.club.nom), false, POURQUOI_DYN, vDyn(S.club.nom));
+  chiffreSit("La dynamique", dynDe(S.club.nom) * 10, 5, () => ' ', 35);
+  return sitCourte(`<p class="sub">${esc(S.moi.nom)}, ${esc(S.moi.posteNom.toLowerCase())}, ${S.moi.age} ans · ${S.stats.matchs} match${S.stats.matchs > 1 ? 's' : ''}${S.stats.titus ? `, ${S.stats.titus} fois titulaire` : ''}${S.stats.buts ? ` · ${S.stats.buts} but${S.stats.buts > 1 ? 's' : ''}` : ''}${S.stats.notes.length ? ` · moyenne ${virg(moyenneNotes())}` : ''}</p>
+    ${secSit("Toi", toi)}
+    ${secSit("Autour de toi", gens + maLigne + grp + dyn)}
+    ${secSit("En dehors du terrain", hors)}`,
     ["Fra\u00eecheur", "Mental", "Ta place", LIEN_NOM.coach]);
 }
 
@@ -933,23 +948,42 @@ function effectifHTML(){
   /* La tuile est la même dans les deux lectures : par ligne, ou à plat une fois trié.
      Hors du rangement par ligne, elle porte son poste — sinon on ne sait plus qui est
      qui dans une liste de vingt-deux. */
-  const tuile = x => tuileEffHTML(x, { poste: triEff.cle !== 'ligne' });
+  const t = TRIS_EFF.find(x => x.cle === triEff.cle) || TRIS_EFF[0];
+  const tuile = x => ligneEffHTML(x, t.cle);
   const bloc = ([po, nom, ico, k]) => {
     const j = l.filter(x => x.poste === po);
-    if (!j.length) return '';
-    return `<div class="lineHead">${ico} ${esc(nom)}<span>${k ? esc(direLigne(k)) : ''}</span></div>
-      <div class="lineup">${j.map(tuile).join('')}</div>`;
+    return j.length ? `${teteLigne(nom, ico, k)}<div class="efs">${j.map(tuile).join('')}</div>` : '';
   };
-  const t = TRIS_EFF.find(x => x.cle === triEff.cle) || TRIS_EFF[0];
   const corps = t.cle === 'ligne' || (t.coach && S.mode !== 'coach')
     ? GROUPES.map(bloc).join('')
-    : `<div class="lineup">${l.slice().sort((a, b) => (t.v(b) - t.v(a)) * -triEff.sens)
-        .map(tuile).join('')}</div>`;
+    : `<div class="efs">${l.slice().sort((a, b) => (t.v(b) - t.v(a)) * -triEff.sens).map(tuile).join('')}</div>`;
   return `<details class="fold"${effOuvert ? ' open' : ''}><summary>L'effectif</summary>
     ${trisEffHTML()}
     ${corps}
     ${S.mode === 'coach' ? cPretesHTML() : ''}
   </details>`;
+}
+/* L'entente d'une ligne : une jauge, et la phrase quand on touche. */
+function teteLigne(nom, ico, k){
+  if (!k) return `<div class="lineHead">${ico} ${esc(nom)}</div>`;
+  const v = S.lignes[k], d = tendanceLigne(k);
+  return `<details class="lh" data-n="ligne-${k}"><summary>${ico} ${esc(nom)}${d > 1.6 ? '<i class="up">▲</i>' : d < -1.6 ? '<i class="dn">▼</i>' : ''}${jaugeHTML(v, v >= 55 ? 'ok' : v >= 35 ? 'moy' : 'mal')}</summary><p>${esc(direLigne(k) + direTendance(k))}</p></details>`;
+}
+/* UN JOUEUR, UNE LIGNE ; LE RESTE QUAND ON TOUCHE (le propriétaire, 30/12/2026 : « pour la page
+   effectif, tu peux faire un truc dans le même esprit »). À droite, ce qu'on a choisi de
+   comparer : la note, ou les buts, les minutes, l'âge, la valeur. */
+function ligneEffHTML(x, tri){
+  const ex = sansSaison(x), s = ex ? x.prev : x, note = ex ? x.prev.moy : x.moy;
+  const val = tri === 'buts' ? `${s.b ? `⚽ ${s.b}` : ''}${s.p ? ` 👟 ${s.p}` : ''}` || '0' : tri === 'min' ? `${Math.round(s.min || 0)}′` : tri === 'age' ? `${x.age} ans`
+    : tri === 'valeur' ? esc(sous(x.val || 0)) : note == null ? '—' : virg(note);
+  const j = x.moi ? null : jeuNom(x.nom), f = x.moi ? (S.etats.forme - 72) / 5.6 : j ? j.forme || 0 : 0;
+  const fin = S.mode === 'coach' && j && !j.pret && (j.retraite || cReste(j) <= 1);
+  const jg = (nom, v) => `<span>${nom}${jaugeHTML(v, v >= 55 ? 'ok' : v >= 35 ? 'moy' : 'mal')}</span>`;
+  return `<details class="ef${x.moi ? ' me' : ''}${x.blesse || x.susp ? ' out' : ''}" name="effectif" data-n="${esc(x.nom)}"><summary><span><b>${esc(x.moi ? 'Toi' : x.nom)}</b>${
+      x.blesse ? ' 🩼' : x.susp ? ' 🟥' : ''}${x.boude ? ' 😤' : ''}${x.cuit ? ' 🪫' : ''}${fin ? (j.retraite ? ' 🏁' : ' ⏳') : ''}${tri === 'ligne' ? '' : ` <i>${x.poste}</i>`}</span><strong class="${
+      ex ? 'ex' : note != null && note < 5 && (tri === 'ligne' || tri === 'note') ? 'bas' : ''}">${val}</strong></summary>
+    <div class="fj">${jg('Forme', 50 + f * 10)}${S.mode === 'coach' && j ? jg('Jambes', 100 - (j.charge || 0) * 18) : ''}</div>
+    <div class="lineup rangs">${tuileEffHTML(x, { ouvert:true, poste:true })}</div></details>`;
 }
 /* UNE TUILE EN TROIS LIGNES (le propriétaire, 21/12/2026 : « sur la même ligne, le nom
    du gars, le nombre de matchs joués et l'âge… on peut retirer le match en réserve,
@@ -1139,9 +1173,7 @@ function concurrenceHTML(){
     }</span><span>${esc(x.nom)}${x.moi ? ' <i>toi</i>' : ''}${
       !x.dispo ? ` <i>${esc(x.raison || '')}</i>` : dedans ? ' <i>dans le onze</i>' : ''}</span></div>`;
   }).join('');
-  return `<h3>Ta place</h3>
-    <p class="sub" style="margin:0 0 8px">${esc(direRang())} ${esc(direCommentMonter())}</p>
-    <div class="words">${lignes}</div>`;
+  return ` ${esc(direCommentMonter())}<div class="words" style="margin-top:8px">${lignes}</div>`;
 }
 
 /* ---------------- un arrêt ---------------- */

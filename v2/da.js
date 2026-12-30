@@ -85,6 +85,8 @@ function quatHTML(l){
 /* L'adversaire, l'effectif, la situation, le classement : un seul volet ouvert à la fois,
    sous la barre. Il vit hors de la sauvegarde et se referme quand on change d'écran. */
 let VOLET = null;
+const LARGE = matchMedia('(min-width:1000px)');
+if (LARGE.addEventListener) LARGE.addEventListener('change', () => { if (S) rendreSurPlace(); });   // on tourne la tablette
 const cleVolet = () => S.ecran + '-' + S.annee + '-' + S.journee;
 function ouvrirVolet(id){
   VOLET = VOLET && VOLET.id === id && VOLET.cle === cleVolet() ? null : { id, cle: cleVolet() };
@@ -92,9 +94,10 @@ function ouvrirVolet(id){
 }
 function barreHTML(l){
   l = l.filter(Boolean);
-  const ici = VOLET && VOLET.cle === cleVolet() ? l.find(x => x.id === VOLET.id) : null;
-  return `<nav class="barre">${l.map(x => `<button${ici === x ? ' class="on"' : ''} onclick="ouvrirVolet('${x.id}')"><b>${x.ico}</b>${esc(x.nom)}</button>`).join('')}<button onclick="ouvrirJournal()"><b>📓</b>Journal</button></nav>
-    ${ici ? `<div class="volet">${ici.html()}</div>` : ''}`;
+  /* Sur une tablette couchée, le volet a sa place à droite : il est toujours ouvert. */
+  const ici = VOLET && VOLET.cle === cleVolet() ? l.find(x => x.id === VOLET.id) : LARGE.matches ? l[0] : null;
+  return `<div class="cote"><nav class="barre">${l.map(x => `<button${ici === x ? ' class="on"' : ''} onclick="ouvrirVolet('${x.id}')"><b>${x.ico}</b>${esc(x.nom)}</button>`).join('')}<button onclick="ouvrirJournal()"><b>📓</b>Journal</button></nav>
+    ${ici ? `<div class="volet">${ici.html()}</div>` : ''}</div>`;
 }
 const voletAdv = (adv, extra) => ({ id:'adv', ico:'🆚', nom: nomCourt(adv.nom), html: () => ficheAdvHTML(adv, extra ? extra() : '') });
 /* Dans un volet, le titre du bloc est caché : il doit donc être déjà ouvert. */
@@ -159,7 +162,7 @@ function notesCourtesHTML(m){
   return `<div class="lgs">${moi ? ligne(moi, 'moi') : ''}${vus.map((j, i) => ligne(j, i === vus.length - 1 ? 'bas' : '')).join('')}</div>`;
 }
 function filmEtNotesHTML(m){
-  return `<details class="fold"><summary>Tout le film, toutes les notes</summary>
+  return `<details class="fold cote"${LARGE.matches ? ' open' : ''}><summary>Tout le film, toutes les notes</summary>
     <div class="tl">${filmHTML(m)}</div>
     ${m.jugement ? `<p class="sub">${esc(m.jugement)}</p>` : ''}
     ${m.notes && m.notes.length > 1 ? notesHTML(m) : ''}

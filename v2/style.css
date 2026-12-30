@@ -218,6 +218,7 @@ button.chip.on{border-color:var(--gold);color:var(--gold);background:color-mix(i
   font-size:13px;padding:5px 9px}
 .notes>div,.notes>details{border-radius:7px;background:var(--panel-2)}
 .notes summary{cursor:pointer;list-style:none}
+details.fold .notes summary{margin:0;color:var(--cream);font-weight:400}
 .notes summary::-webkit-details-marker{display:none}
 /* l'addition d'une note : 5 au départ, puis une ligne par chose faite */
 .add{padding:2px 9px 9px 40px;font-size:12.5px;display:grid;gap:3px}
@@ -497,3 +498,38 @@ details.lg{ display:block; padding:0; } .lg summary{ padding:9px 12px; cursor:po
 .jo summary strong{ min-width:66px; text-align:right; font-size:13.5px; }
 .jo[open]{ box-shadow:0 0 0 1px var(--gold-dim) inset; } .jo .lineup > div{ background:none; border:0; }
 .lg.or{ box-shadow:0 0 0 1px var(--gold-dim) inset; } .lg.or b{ color:var(--gold); }
+
+/* « Situation » : une case, un coup d'œil ; la phrase s'ouvre sous la section. */
+.ces{ display:flex; flex-wrap:wrap; gap:6px; margin:0 0 8px; }
+.ce{ flex:1 1 calc(33.3% - 6px); min-width:100px; font:inherit; text-align:left; color:var(--cream); background:var(--panel-2); border:1px solid var(--line); border-radius:12px; padding:8px 10px 9px; min-height:56px; cursor:pointer; display:flex; flex-direction:column; justify-content:space-between; gap:3px; }
+.ce[aria-expanded=true]{ border-color:var(--gold); } .ce .k{ font-size:12px; line-height:1.25; color:var(--muted); } .ce > b{ font-size:13.5px; line-height:1.25; }
+.ce > b.moy{ color:var(--amber); } .ce > b.mal{ color:var(--red); } .ce .jauge{ width:100%; margin:5px 0 3px; } .ce i{ font-style:normal; font-size:10.5px; margin-left:3px; }
+.dit .pq{ display:block; font-style:normal; font-size:12.5px; color:var(--muted); margin-top:4px; }
+/* « Effectif » : un joueur par case, son détail quand on touche. */
+.efs{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; margin:0 0 4px; }
+.ef{ background:var(--panel-2); border:1px solid transparent; border-radius:10px; } .ef.me{ border-color:var(--gold-dim); } .ef.out > summary{ opacity:.55; }
+.ef > summary,details.fold .ef > summary{ margin:0; color:var(--cream); font-weight:400; display:flex; justify-content:space-between; align-items:center; gap:8px; min-height:42px; padding:5px 10px; cursor:pointer; list-style:none; font-size:13px; line-height:1.25; }
+.ef > summary::-webkit-details-marker,.lh > summary::-webkit-details-marker{ display:none; } .ef > summary span{ min-width:0; overflow-wrap:anywhere; } .ef summary b{ font-weight:600; } .ef summary i{ font-style:normal; font-size:11.5px; color:var(--muted); }
+.ef strong{ flex:none; color:var(--gold); font-variant-numeric:tabular-nums; } .ef strong.bas{ color:var(--red); } .ef strong.ex{ font-style:italic; font-weight:400; color:var(--muted); }
+.ef[open]{ grid-column:1/-1; border-color:var(--gold); } .ef[open] summary b{ font-size:15px; }
+.ef .lineup > div{ background:none; padding:2px 11px 10px; } .ef .lineup .t,.ef .lineup .f,.ef .lineup .c,.ef .lineup .m{ font-size:13px; line-height:1.5; margin-top:0; } .ef .lineup .m b{ font-size:13px; } .ef .lineup .m{ margin-top:6px; padding-top:6px; }
+.fj{ display:flex; gap:14px; padding:2px 11px 4px; font-size:12px; color:var(--muted); } .fj > span{ flex:1; } .fj .jauge{ margin:4px 0; }
+.lh{ margin:12px 0 6px; } .lh > summary,details.fold .lh > summary{ margin:0; display:flex; align-items:center; gap:8px; min-height:30px; cursor:pointer; list-style:none; font-size:13px; font-weight:600; color:var(--gold); } .lh > summary i{ font-style:normal; font-size:10.5px; }
+.lh .jauge{ width:84px; margin:0 0 0 auto; } .lh p{ margin:2px 0 6px; font-size:13px; color:var(--muted); }
+
+/* ============ LES TABLETTES (30/12/2026) ============
+   Le jeu gardait la taille d'un téléphone au milieu d'un grand écran. Debout, tout grandit et
+   prend la largeur ; couchée, l'écran se coupe en deux : ce qu'on décide à gauche, ce qu'on
+   consulte à droite, toujours ouvert. */
+@media(min-width:740px){
+  .wrap{ zoom:1.28; max-width:620px; } .modal > .card{ zoom:1.2; }
+  .tuiles{ gap:10px; } .tu{ min-height:86px; }
+}
+@media(min-width:1000px){
+  .wrap{ zoom:1.14; max-width:640px; }
+  .wrap:has(#app > .cote){ max-width:1060px; }
+  #app:has(> .cote){ position:relative; padding-right:calc(50% + 12px); min-height:70vh; }
+  #app:has(> .cote) > .top{ margin-right:calc(-100% - 24px); }
+  #app > .cote{ position:absolute; right:0; top:46px; width:calc(50% - 12px); margin:0; }
+  #app > details.cote > summary{ pointer-events:none; } #app > details.cote > summary::marker{ content:""; }
+}

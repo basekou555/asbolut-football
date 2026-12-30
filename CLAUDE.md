@@ -5497,6 +5497,28 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     coach 0,96 contre 0,98 pour la version en ligne (68 parcours de deux saisons de chaque côté, ± 0,04) : égalité.
     Score = film, 0 but hors du terrain, 0 texte cassé, sauvegardes reprises. Aucune migration.
 
+- **UN BUT RESTE UN BUT** (le propriétaire, 30/12/2026 : « je mets 2 buts, une passe D et j'ai 7… même si c'est
+  peut-être des buts faciles, je trouve que c'est peu »). Un but poussé au fond quand on menait déjà valait 0,3, soit
+  deux duels gagnés. Plancher : **0,8 pour un but, 0,45 pour une passe décisive** (`BUT_MIN`, `PASSE_MIN`, notes.js),
+  pour toi comme pour tes coéquipiers. Son match passe d'environ 7 à 7,6. Mesuré, 60 débuts de saison de chaque côté :
+  la moyenne ne bouge pas (6,36 → 6,35 et 6,23), deux buts et une passe : le dixième centile passe de 6,8 à 7,0-7,5.
+- **« SITUATION » ET « EFFECTIF » : ON VOIT, ON TOUCHE POUR LIRE** (même jour : « un des trucs que j'ai bien aimé, c'est
+  le fait de cacher les informations sous un bouton… il y a peut-être un truc à faire un peu pareil pour l'effectif et pour
+  la situation »).
+  - **Situation** : `secSit()` et `celSit()` (sixième paramètre `o` : `v` une jauge, `mot` un mot, `ton`, `html`). Une case
+    par chose, une flèche si ça a bougé, la phrase sous la section quand on touche. « Ta place » devient une case, et la
+    hiérarchie du poste s'ouvre dessous.
+  - **Effectif** : `ligneEffHTML()`, un joueur par case (nom, alertes, et à droite **ce qu'on a choisi de trier**) ; le
+    détail s'ouvre quand on touche, un seul à la fois, avec sa forme en jauge (et ses jambes au coach). L'entente d'une
+    ligne est une jauge dans son titre (`teteLigne()`, aussi dans l'onglet Vendre).
+  - **Bug corrigé** : passer de l'onglet adversaire à l'onglet Effectif pouvait montrer un volet vide (il héritait de l'état
+    replié du classement dans `rendreSurPlace()`).
+- **LES TABLETTES** (« c'est pas optimisé pour les tablettes »). Le jeu restait à 560 px de large, en taille de téléphone. Au-delà
+  de 740 px, tout grandit (`zoom` sur `.wrap`) ; **au-delà de 1 000 px (tablette couchée, ordinateur), l'écran se coupe en deux** :
+  ce qu'on décide à gauche, le volet à droite, toujours ouvert (`.cote`, `LARGE` dans da.js) ; au résultat, le film et les
+  notes sont à droite. Un écran sans volet reste centré.
+- On ne « perd plus le fil » d'un match qu'on vient de quitter (vu : « tu sors à la 56ᵉ », puis « tu perds le fil à la 57ᵉ »).
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.
