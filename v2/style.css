@@ -533,3 +533,7 @@ details.lg{ display:block; padding:0; } .lg summary{ padding:9px 12px; cursor:po
   #app > .cote{ position:absolute; right:0; top:46px; width:calc(50% - 12px); margin:0; }
   #app > details.cote > summary{ pointer-events:none; } #app > details.cote > summary::marker{ content:""; }
 }
+
+/* janvier : ce que ton club a fait à ton poste, et ce qui s'est su */
+.ja .mvts{margin:6px 0}
+.ja-su{color:var(--red);font-size:14px;margin:4px 0 8px}

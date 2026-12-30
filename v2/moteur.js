@@ -1919,20 +1919,6 @@ const ARRETS = [
         coup:"ce que tu aurais pu faire avec cet argent",
         dit:[{c:'foot',t:"💰 ton compte, et un chantier plus tôt"},{c:'risk',t:"🏡 les tiens l'ont compris"},{c:'risk',t:"🧠 tu sais ce que tu aurais pu faire"}] },
     ] },
-  /* Les offres n'arrivaient qu'en été. Celle-ci arrive **au milieu de ta saison**,
-     quand elle coûte quelque chose. */
-  { id:'offreHiver',
-    quand: () => S.journee >= 18 && S.journee <= 22 && S.liens.agent >= 60
-      && !(S.vuArrets || {}).offreHiver,
-    titre:"L'offre d'hiver",
-    texte:"« Un club appelle. Maintenant, pas en juin. Tu joues tout de suite, mais tu pars au milieu de la saison. »",
-    options:[
-      { l:"Écouter", liens:{ agent:8, club:-8, coach:-5, vestiaire:-4 },
-        dit:[{c:'foot',t:"🤝 une bien meilleure offre en juin"},{c:'risk',t:"🏟️ le club le prend mal"},{c:'risk',t:"✊ ils savent"}] },
-      { l:"Fermer la porte", liens:{ club:8, coach:4, agent:-8 },
-        dit:[{c:'foot',t:"🏟️ le club te le rend"},{c:'foot',t:"🎽 le coach aussi"},{c:'risk',t:"🤝 il ne t'appellera plus pour rien"}] },
-    ] },
-
   /* ---- le football qui manquait à la semaine ---- */
   /* ELLE REMET LE CLASSEMENT DE TON POSTE À ZÉRO AU MILIEU D'UNE SAISON : la seule
      famille qui peut **sauver** une saison morte, ou tuer une saison réussie. La
@@ -4858,76 +4844,7 @@ function choisirTreve(id){
 }
 function finirTreve(){
   S.treveFaite = true; S.treve = null;
-  if (!SIM && tirerHiver()){ S.ecran = 'hiver'; sauver(); return rendre(); }
-  S.ecran = 'semaine'; sauver(); rendre();
-}
-/* ========== PARTIR EN JANVIER ==========
-   (le propriétaire, 29/12/2026 : « il y a le mercato d'hiver pour l'entraîneur, mais c'est
-   pas le cas pour le joueur ; à la mi-saison, il n'a pas de possibilité de départ »).
-   Un club de ton championnat, une seule offre, et seulement quand l'époque a un mercato
-   d'hiver. Deux raisons qu'on t'appelle : tu ne joues pas et quelqu'un te ferait jouer ;
-   tu marches fort et un plus grand a besoin de toi tout de suite. */
-function tirerHiver(){
-  if (typeof eraHasWinterMercato !== 'function' || !eraHasWinterMercato(S.annee + 1)) return false;
-  if (S.etats.blessure > 5 || !S.ligue.equipes) return false;
-  const n = niveau(), po = S.moi.poste, places = FORMATION[po];
-  const peu = S.stats.titus < S.journee * .35;
-  const haut = !peu && S.stats.notes.length >= 8 && moyenneNotes() >= 6;
-  const ch = (peu ? .75 : haut ? .4 : .14) + (S.liens.agent - 50) * .004;
-  if (Math.random() >= ch) return false;
-  // combien sont devant toi là-bas, à ton poste
-  const devant = e => (e.sq || []).filter(j => j.p === po && j.v > n).length;
-  const l = S.ligue.equipes.filter(e => e.nom !== S.club.nom && (peu ? devant(e) < places && e.force > S.club.force - 14
-    : haut ? e.force > S.club.force + 1.5 && devant(e) <= places : Math.abs(e.force - S.club.force) < 5 && devant(e) < places));
-  if (!l.length) return false;
-  const e = l.sort((a, b) => peu ? b.force - a.force : a.force - b.force)[Math.floor(Math.random() * Math.min(3, l.length))];
-  const d = devant(e);
-  S.hiver = { nom:e.nom, force:e.force, style: styleDe(cStyleClub(e.nom).adn), cas: peu ? 'peu' : haut ? 'haut' : 'lat', ans: ri(1, 3),
-    salaire: Math.round(Math.max((S.salaire || 0) * (peu ? .85 : 1.05), salaireDe(n, S.moi.age, e.force, S.division || 1) * rnd(.9, haut ? 1.45 : 1.2)) * 1000) / 1000,
-    place: d < places ? (d ? `Tu entres dans leur onze, ${d === 1 ? 'un seul est' : `${d} sont`} devant toi à ton poste.` : "Personne n'est devant toi à ton poste.")
-      : "Il y a déjà du monde à ton poste : il faudra prendre la place de quelqu'un.",
-    texte: peu ? `Ils ont compté tes minutes avant de t'appeler. « Ici, tu commences samedi. »`
-      : haut ? `Leur directeur sportif a vu tes derniers matchs. « On n'attend pas juin. »`
-      : `Un blessé pour six mois, et ton nom en haut de leur liste. Ils veulent une réponse avant la reprise.` };
-  jrn('offre', `${e.nom} t'appelle en plein hiver.`);
-  return true;
-}
-function signerHiver(){
-  const o = S.hiver; if (!o || S.ecran !== 'hiver') return;
-  const vieux = S.club.nom, avant = S.salaire || 0;
-  S.hiver = null;
-  const e = S.ligue.equipes.find(x => x.nom === o.nom); if (!e) return refuserHiver('taire');
-  rejoindre({ nom:e.nom, force:e.force });
-  poserSalaire(o.salaire); S.contrat = o.ans + 1;
-  // une moitié de saison à chaque prix : la première est déjà tombée à la trêve
-  S.avance = Math.round(((S.avance || 0) + (o.salaire - avant) / 2) * 1000) / 1000;
-  S.liens.coach = 58; S.liens.supporters = clamp(S.liens.supporters * .5 + 24);
-  bougerProches(-5);
-  S.brassard = 0; S.promesses = []; S.eqJour = null; S.planJ = null; S.sansJouer = 0; S.offreClub = null;
-  S.selecVue = null; S.advMer = null;
-  if (S.debut) S.debut.court = false;
-  /* Tu n'as pas joué leur automne : en coupe, ils y sont encore ou non ; en Europe, on ne
-     joue pas pour deux clubs la même saison. */
-  const k = J_COUPE.filter(j => j < S.journee).length; let la = true;
-  for (let t = 0; t < k && la; t++) la = Math.random() < (t < 2 ? .8 : .5);
-  S.coupe = { vivant: la, tour: k, hist: [], gagnee:false };
-  S.euro = { engage:false, vivant:false, tour:0, pts:0, hist:[], gagnee:false };
-  jrn('offre', `Tu quittes ${vieux} en janvier pour ${o.nom} : ${sous(o.salaire)} par an.`);
-  S.ecran = 'semaine'; sauver(); rendre();
-}
-function refuserHiver(quoi){
-  const o = S.hiver; if (!o) return; S.hiver = null;
-  if (quoi === 'dire'){
-    const tient = Math.random() < clamp(.35 + (S.liens.coach - 45) * .012, .12, .85);
-    S.liens.club = clamp(S.liens.club - 6);
-    S.liens.coach = clamp(S.liens.coach + (tient ? 9 : -5));
-    jrn('offre', tient ? `Tu dis non à ${o.nom}, et tu l'as dit au coach. « Je ne te laisse pas partir. »`
-      : `Tu dis non à ${o.nom}, et tu l'as dit au coach. « La porte était ouverte. »`);
-    S.semaineArret = { titre:`${o.nom} t'a appelé`, choix:"aller le dire au coach", suite: tient ? "Il a posé son stylo : « Je ne te laisse pas partir. »" : "Il n'a pas levé les yeux : « La porte était ouverte. »" };
-  } else {
-    S.liens.club = clamp(S.liens.club + 6); S.liens.supporters = clamp(S.liens.supporters + 3); S.liens.agent = clamp(S.liens.agent - 6);
-    jrn('offre', `Tu dis non à ${o.nom}, sans en parler.`);
-  }
+  if (!SIM && typeof ouvrirJanvier === 'function' && ouvrirJanvier()){ sauver(); return rendre(); }
   S.ecran = 'semaine'; sauver(); rendre();
 }
 function finSaison(){
@@ -6177,12 +6094,8 @@ function passerOffre(){
   if (S.offreIdx >= (S.offres || []).length && S.libre) return finCarriere("personne");
   sauver(); rendre();
 }
-function signerOffre(){
-  const o = offreCourante(); if (!o) return;
-  if (o.actuel) return resterAuClub();
-  S.offreClub = null; S.voirClub = false;
-  jrn('offre', `Tu signes à ${o.nom} : ${sous(o.salaire)} par an, ${o.ans} ans.`);
-  poserSalaire(o.salaire); S.contrat = o.ans;
+/* Poser ses valises : commun à l'été et à janvier. */
+function installer(o){
   /* CE QUE PARTIR COÛTE, et c'est ce qui en fait une décision plutôt qu'une promotion :
      changer de club éloigne les tiens, changer de **pays** les laisse derrière. Le public
      est à refaire entièrement, la première saison se joue dans une langue qu'on ne parle
@@ -6194,7 +6107,6 @@ function signerOffre(){
   const rentre = loin && o.pays === (S.natal || 'FR');
   bougerProches(rentre ? 10 : loin ? -12 : -4);
   rejoindre(o);
-  S.negoDit = null;
   if (loin){
     S.liens.supporters = 46;
     if (!rentre) coutMental(2.2, "une ville que tu ne connais pas, une langue que tu ne parles pas");
@@ -6213,6 +6125,14 @@ function signerOffre(){
       jrn('selection', `Partir à l'étranger, en ${S.annee} : le sélectionneur te verra moins.`);
     }
   }
+}
+function signerOffre(){
+  const o = offreCourante(); if (!o) return;
+  if (o.actuel) return resterAuClub();
+  S.offreClub = null; S.voirClub = false; S.negoDit = null;
+  jrn('offre', `Tu signes à ${o.nom} : ${sous(o.salaire)} par an, ${o.ans} ans.`);
+  poserSalaire(o.salaire); S.contrat = o.ans;
+  installer(o);
   /* La clause négociée : le coach sait qu'on t'a fait venir pour jouer. */
   if (o.clause === 'place') S.liens.coach = clamp(S.liens.coach + 10);
   /* Faire monter les enchères a un prix même quand ça marche : tu arrives comme celui

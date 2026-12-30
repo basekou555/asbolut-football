@@ -459,7 +459,11 @@ function aideEcran(){
     "Elles arrivent une à la fois. Refuser la fait disparaître : la suivante peut être pire, ou ne pas venir. L'onglet ✍️ est ce que ton club propose pour que tu restes.",
     "Négocier : une seule tentative par offre. Un autre club peut raccrocher ; le tien refuse, et s'en souvient.",
     "🤝 ou ❤️ en tête : l'offre que ton agent est allé chercher, là où tu lui as dit de chercher pendant la saison. Les autres arrivent comme d'habitude."] }];
-  if (e === 'hiver') return [{ t:"Partir en janvier", l:["Le club d'en face te veut tout de suite. Là-bas, tout est à refaire : le coach, le vestiaire, le stade.",
+  if (e === 'hiver') return [{ t:"Janvier", l:["Chaque hiver, à partir de janvier 2000 : avant, on ne changeait pas de club en cours de saison.",
+    "Ton club peut prendre quelqu'un à ton poste, ou laisser partir celui qui était devant toi. Ça compte dès samedi.",
+    "Trouve-moi un club : plus d'appels. Meilleur est ton agent, moins ça se sait. Écoute : seulement ceux qui viennent d'eux-mêmes."] },
+    { t:"Partir ou rester", l:["Là-bas, tout est à refaire : le coach, le vestiaire, le stade. Et tu ne joueras plus l'Europe cette saison : on ne la joue pas pour deux clubs.",
+    "« Sur le papier » : c'est un championnat que tu ne connais pas encore, ta place est une estimation.",
     "En parler à ton coach peut te faire jouer plus, s'il tient à toi. Ton club, lui, n'aime pas ça."] }, aideStyles()];
   if (e === 'cappel') return [{ t:"Un club appelle en pleine saison", l:["Accepter, c'est prendre leur banc tout de suite, à la place où ils en sont, avec leurs objectifs et leur effectif.",
     "Refuser ne coûte rien. Partir quand tu as déjà un club se paie dans la presse."] }];
@@ -737,6 +741,12 @@ function rapportDetail(){
   }
   /* LA TRÊVE ET LA BOUTIQUE : c'est là qu'un prix peut mentir, donc le rapport les
      décrit au centime, comme il le fait du mercato. */
+  else if (S.ecran === 'hiver'){
+    const J = S.janvier || {}, m = J.club;
+    l.push(`janvier : ${J.etape} · ${J.choix || 'rien choisi'}${J.su ? ' · su au club' : ''}${J.raison ? ` · « ${J.raison} »` : ''}`);
+    if (m) l.push(`  au club : arrive ${m.arrive.nom} (${m.arrive.de || 'ailleurs'}), part ${m.part.nom} (${m.part.vers || 'ailleurs'})`);
+    (J.offres || []).forEach((o, i) => l.push(`  ${i === J.idx ? '→' : ' '} ${o.nom} · force ${Math.round(o.force)} · ${o.pays || 'D' + o.div} · ${sous(o.salaire)} · ${o.devant} devant toi`));
+  }
   else if (S.ecran === 'treve'){
     const t = S.treve || {};
     l.push(`trêve : ${t.fait ? t.fait.id : 'pas encore choisi'} · ${S.journee}e journée`
@@ -1773,24 +1783,6 @@ function boutiqueHTML(){
    journées d'affilée et un seul bilan en juin. On y lit la demi-saison, la boutique
    ouvre, et on décide de quinze jours. */
 /* ---------------- un club appelle en janvier ---------------- */
-function ecranHiver(){
-  const o = S.hiver, t = classementTrie(), pl = n => rangOrd(t.findIndex(e => e.nom === n) + 1);
-  const r = S.salaire ? o.salaire / S.salaire : 1;
-  return `<div class="card">
-    <div class="step">Un club appelle, en plein hiver</div>
-    <div class="big-ico">📞</div>
-    <h2>${esc(o.nom)}</h2>
-    <p class="narr">${esc(o.texte)}</p>
-    ${quatHTML([{ k:'Salaire', v:`${esc(sous(o.salaire))}/an${r >= 1.06 ? ' ▲' : r <= .94 ? ' ▼' : ''}`, s:`${o.ans} ans et demi` }, { k:'Leur place', v:pl(o.nom), s:`vous êtes ${pl(S.club.nom)}` },
-      { k:'Ta place là-bas', v:`<span style="font-size:13px;font-weight:400">${esc(o.place)}</span>` }, { k:'Leur style', v:`${STYLES_ADV[o.style].ico} ${esc(maj1(STYLES_ADV[o.style].nom))}` }])}
-    ${optHTML('✍️', `Signer à ${o.nom}`, null,
-      [{ c:'foot', t:"🚪 un nouveau départ, tout de suite" }, { c:'risk', t:"🤝 tout est à refaire : le coach, le vestiaire, le stade" }, { c:'risk', t:"🏡 les tiens restent derrière" }], 'signerHiver()')}
-    ${optHTML('🗣️', "Aller le dire au coach", null,
-      [{ c:'foot', t:"🎽 il te fera plus jouer, s'il tient à toi" }, { c:'risk', t:"🏟️ le club n'aime pas le chantage" }], "refuserHiver('dire')")}
-    ${optHTML('🤐', "Dire non, et n'en parler à personne", null,
-      [{ c:'foot', t:"🏟️ le club s'en souviendra" }, { c:'risk', t:"📞 ton agent, un peu moins" }], "refuserHiver('taire')")}
-  </div>${liensJournal()}`;
-}
 function ecranTreve(){
   const t = S.treve || {};
   const fait = !!t.fait;

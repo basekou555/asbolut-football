@@ -5534,6 +5534,21 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     chantier à entretenir 🔁.
   - **La règle** : un écran qui change, ou un symbole nouveau, change son aide dans le même lot. Vérifié en jouant deux
     saisons par mode et en comparant les symboles affichés sur chaque écran à ceux que son aide explique.
+- **LE MOIS DE JANVIER DU JOUEUR·EUSE** (le propriétaire, 30/12/2026 : « T'es sûr d'avoir mis le mercato d'hiver
+  pour les joueurs ? », puis « oui, code le mois de janvier »). Il existait, mais invisible : mesuré, une offre un hiver
+  sur trois et **rien à l'écran** les autres années. Tout est dans **`v2/janvier.js`** (écran `hiver`, `S.janvier`).
+  - **Chaque hiver à partir de janvier 2000** (`eraHasWinterMercato`), après la trêve. D'abord ce que ton club a fait à ton
+    poste (`jaMouvement()`) : un vrai joueur d'un vrai club arrive et le moins fort s'en va chez lui, ou celui qui était devant
+    toi part. Mesuré : 10 à 17 % d'arrivées (plus si tu es blessé longtemps), 3 à 9 % de départs. Puis ton agent demande :
+    trouve-moi un club / écoute / je reste. Chercher peut se savoir (22 à 43 %, moins avec un bon agent) : −9 coach, −6 club.
+  - **Jusqu'à trois clubs**, à l'étranger ou dans l'autre division compris, en onglets. Personne n'appelle : l'écran dit la vraie raison.
+    Dans un championnat jamais vu, ta place est « sur le papier » ; annoncé dans leur onze, tu y es 94 % du temps.
+  - **Arriver en cours de saison** : `jaAutomne()` joue leurs dix-sept journées, `installer()` est commun avec l'été, plus
+    d'Europe cette saison.
+  - **Mesuré**, 60 carrières de douze ans par ligne : quand tu joues peu, partir donne **11,0 titularisations** sur la fin de saison contre
+    **6,3** en restant ; partir tous les hivers coûte des titres (0,19 par an contre 0,28 ± 0,02). 0 hiver muet, 0 joueur en double, 0 erreur ;
+    une partie arrêtée sur l'ancien écran garde son offre. Aucune migration.
+  - L'arrêt « L'offre d'hiver » est retiré : il faisait doublon, et il sortait même avant 2000, quand personne ne partait en janvier.
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
