@@ -1822,10 +1822,10 @@ const ARRETS = [
     titre:"L'école de foot",
     texte:"L'éducateur que tu payes a reçu une offre d'un club. Il part en juin, et les gamins l'appellent par son prénom. Il y a quarante inscriptions à traiter et personne pour le remplacer.",
     options:[
-      { l:"Y passer tes lundis", debours:.4, liens:{ supporters:7, proches:5 }, axes:{ spec:-.8 }, fit:-5,
+      { l:"Y passer tes lundis", frais:.1, liens:{ supporters:7, proches:5 }, axes:{ spec:-.8 }, fit:-5,
         dit:[{c:'vie',t:"⚽ l'école tient, et grandit"},{c:'foot',t:"📣 le quartier le sait"},{c:'risk',t:"🎯 tes lundis n'y sont plus"},{c:'risk',t:"💰 tu remets de l'argent"}] },
-      { l:"Déléguer et payer quelqu'un", debours:.9, liens:{ supporters:2 },
-        dit:[{c:'foot',t:"🫁 ta semaine est à toi"},{c:'risk',t:"💰 presque un mois de salaire"},{c:'risk',t:"🏡 ce n'est plus vraiment la tienne"}] },
+      { l:"Déléguer et payer quelqu'un", frais:.3, liens:{ supporters:2 },
+        dit:[{c:'foot',t:"🫁 ta semaine est à toi"},{c:'risk',t:"💰 trois fois plus cher"},{c:'risk',t:"🏡 ce n'est plus vraiment la tienne"}] },
     ] },
   /* UNE AFFAIRE NE S'AGRANDIT QU'UNE FOIS. `vuArrets` est remis à zéro chaque saison :
      le choix « remettre de l'argent et agrandir » multipliait donc le rendement par 1,6
@@ -1840,8 +1840,8 @@ const ARRETS = [
     titre:"L'affaire",
     texte:"Ton beau-frère appelle un mardi soir : il y a une ardoise, un fournisseur qui menace, et une occasion de reprendre le local d'à côté. Il te demande de trancher ce week-end.",
     options:[
-      { l:"Remettre de l'argent et agrandir", debours:1.3, affaire:'grandir', ment:-1.5,
-        dit:[{c:'foot',t:"💰 ça rapportera davantage"},{c:'risk',t:"💰 un mois et demi de salaire"},{c:'risk',t:"🧠 tu y penseras samedi"}] },
+      { l:"Remettre de l'argent et agrandir", frais:.3, affaire:'grandir', ment:-1.5,
+        dit:[{c:'foot',t:"💰 ça rapportera davantage"},{c:'risk',t:"💰 plus de la moitié de ce qu'elle t'a coûté"},{c:'risk',t:"🧠 tu y penseras samedi"}] },
       { l:"Lui dire d'arrêter les frais", affaire:'serrer', liens:{ proches:-8 },
         dit:[{c:'foot',t:"💰 tu ne remets rien"},{c:'foot',t:"🧠 la tête libre"},{c:'risk',t:"🏡 c'est ta famille, et elle l'entend mal"}] },
     ] },
@@ -1879,7 +1879,7 @@ const ARRETS = [
     sujet: () => propositionStaff(),
     titre: q => q && q.deja ? `Mieux ${gQue(pers(q.nom).prenom)} ?` : "Quelqu'un pour toi",
     texte: q => q ? (q.deja
-      ? `« J'ai trouvé mieux ${gQue(pers(q.nom).prenom)}. » ${q.x.nom}, pour ${sous(q.x.prix)} par an : ${q.x.quoi}. ${q.x.sub || ''} ${pers(q.nom).nom} travaille avec toi depuis ${gDuree(pers(q.nom))}, et il pourrait grandir aussi, d'un cran, si tu lui en donnais les moyens.`
+      ? `« J'ai trouvé mieux ${gQue(pers(q.nom).prenom)}. » ${q.x.nom}, pour ${sous(q.x.prix)} par an : ${q.x.quoi}. ${q.x.sub || ''} ${pers(q.nom).nom} travaille avec toi depuis ${gDuree(pers(q.nom))}, ${aGrandi(q.nom) ? `et il a déjà gagné une étoile cette année` : `et il pourrait grandir aussi, d'un cran, si tu lui en donnais les moyens`}.`
       : `Ton agent t'a fait passer un numéro. ${(BOUTIQUE.find(c => c.id === q.nom) || {}).sub || ''} ${q.x.nom}, pour ${sous(q.x.prix)} par an — ${q.x.quoi}.`) : '',
     options:[],
     /* MONTER, C'EST CHOISIR QUELQU'UN (28/12/2026) : l'autre est deux crans au-dessus et prêt
@@ -1891,8 +1891,8 @@ const ARRETS = [
         dit:[{c:'foot',t:"✨ ça change ta saison, et les suivantes"},{c:'risk',t:"💰 son salaire, chaque année"}] }, non];
       const p = pers(q.nom), y = q.y || q.x;
       return [
-        { l:`Donner ces moyens à ${p.prenom}`, gens:{ montee:{ id:q.nom }, lien:{ [q.nom]:12 } },
-          dit:[gDit(q.nom, 12),{c:'foot',t:"⬆️ un cran de plus"},{c:'risk',t:`💰 ${sous(y.prix)} par an`}] },
+        ...(aGrandi(q.nom) ? [] : [{ l:`Donner ces moyens à ${p.prenom}`, gens:{ montee:{ id:q.nom }, lien:{ [q.nom]:12 } },
+          dit:[gDit(q.nom, 12),{c:'foot',t:"⬆️ un cran de plus"},{c:'risk',t:`💰 ${sous(y.prix)} par an`}] }]),
         { l:"Prendre l'autre dès lundi", gens:{ prendre:q.nom },
           dit:[{c:'foot',t:"⬆️ deux crans de plus"},{c:'risk',t:`🚪 ${p.prenom} perd sa place`},{c:'risk',t:"👀 les autres ont vu"},{c:'risk',t:`💰 ${sous(q.x.prix)} par an`}] }, non];
     } },
@@ -2109,6 +2109,9 @@ function appliquer(o){
       + (mult > 1 ? ` Sans ton attaché de presse, c'était ${sous(q / mult)}.` : ''); }
   if (o.debours){ S.argent -= S.salaire * o.debours;
     suite = `Tu as sorti ${sous(S.salaire * o.debours)}. Tu ne le regrettes pas.`; }
+  /* Ce qu'un projet redemande se compte sur le prix du projet, pas sur ton salaire. */
+  if (o.frais){ const q = Math.round(Math.min(o.frais, Math.max(0, S.argent)) * 1000) / 1000; S.argent = Math.round((S.argent - q) * 1000) / 1000;
+    suite = `Tu as sorti ${sous(q)}. Tu ne le regrettes pas.`; }
   if (o.brassard){ S.brassard = o.brassard;
     suite = `Tu le porteras ${o.brassard} journées. Chaque mauvais soir pèsera double.`; }
   /* L'AFFAIRE GRANDIT OU SE SERRE, et c'est le chantier lui-même qui change : son
@@ -5102,34 +5105,30 @@ function direProches(){
    qui a épargné peut s'offrir. Les deux modes partagent les prix des prestations
    communes (la maison, l'attaché de presse, l'agent, l'analyste). */
 function prixFixe(c){ return c.prix; }
-/* LES CHANTIERS : ce qu'on construit avec l'argent, et qui reste après. Chacun coûte
-   un multiple de ton salaire du moment — donc un jeune n'achète rien, et une star ne
-   les achète pas tous. Chacun donne quelque chose pendant la carrière **et** une
+/* LES CHANTIERS : ce qu'on construit avec l'argent, et qui reste après. Les prix sont ceux
+   de la vraie vie (le propriétaire, 31/12/2026 : « baisse aussi ») : le diplôme coûtait
+   6,7 M€ et l'école de foot 112 M€ en 2025. Une échelle, du diplôme au rachat du club. Chacun donne quelque chose pendant la carrière **et** une
    ligne au bilan, qui est le seul endroit où une carrière se lit en entier. */
 const CHANTIERS = [
   { id:'maison', ico:'🏠', nom:"La maison des tiens",
     sub:"Celle où tu as grandi, rachetée et refaite. Ta mère n'a rien dit, elle a pleuré.",
-    prix:3, trace:"Tu as sorti les tiens de là où tu es né.",
+    prix:0.25, trace:"Tu as sorti les tiens de là où tu es né.",
     dit:[{c:'vie',t:"🏡 les tiens, pour toujours"},{c:'risk',t:"💰 un gros chèque"}] },
   { id:'diplome', ico:'🎓', nom:"Reprendre les études",
     sub:"Deux soirs par semaine, un dossier à rendre. Personne au club ne comprend.",
-    prix:1.2, trace:"Tu avais un métier le jour où le football s'est arrêté.",
+    prix:0.02, trace:"Tu avais un métier le jour où le football s'est arrêté.",
     dit:[{c:'vie',t:"🎓 quelque chose après"},{c:'risk',t:"🎯 tu as la tête ailleurs cette saison"}] },
   { id:'ecole', ico:'⚽', nom:"Une école de foot dans ton quartier",
     sub:"Deux terrains, un éducateur payé, et des gamins qui portent ton nom sur le dos.",
-    /* 6,5 fois le meilleur salaire : jamais construite une seule fois sur dix carrières,
-       parce que la boutique passait devant. À 5 elle reste la plus chère de loin, et elle
-       devient atteignable pour qui renonce à se payer un staff. */
-    prix:20, trace:"Des centaines de gamins ont appris à jouer là où tu as appris.",
+    prix:2.5, trace:"Des centaines de gamins ont appris à jouer là où tu as appris.",
     dit:[{c:'foot',t:"📣 ton nom, partout"},{c:'vie',t:"🏡 les tiens en sont fiers"},{c:'risk',t:"💰 très cher"}] },
   /* LE HAUT DE L'ÉCHELLE MANQUAIT AUSSI. Mesuré sans jamais rien dépenser : à partir
      de vingt-six ans **les neuf articles sont tous à portée** (compte médian 14,6 pour
      un plus cher à 10,4), donc la fin de carrière d'un joueur qui thésaurise n'avait
-     plus rien à viser. Neuf années de ton meilleur salaire : personne ne l'achète en
-     s'étant payé un staff, et c'est le seul moyen de s'en souvenir. */
+     plus rien à viser. Six fois l'école : il faut plusieurs grandes saisons. */
   { id:'club', ico:'🏟️', nom:"Racheter le club de tes débuts",
     sub:"Celui qui t'a formé. Il descend tous les trois ans et le président ne répond plus au téléphone.",
-    prix:40, trace:"Le club qui t'a appris à jouer existe encore, et c'est grâce à toi.",
+    prix:15, trace:"Le club qui t'a appris à jouer existe encore, et c'est grâce à toi.",
     dit:[{c:'vie',t:"🏡 les tiens y sont tous les dimanches"},{c:'foot',t:"📣 personne n'oubliera ton nom là-bas"},{c:'risk',t:"💰 le plus cher de tous"}] },
   /* DEUX ACHATS DE VIE DE PLUS (19/12/2026), chacun avec une conséquence : la voiture
      te ramène chez toi le dimanche, le club de ton enfant te met au bord d'un terrain
@@ -5137,15 +5136,15 @@ const CHANTIERS = [
      tête encaisse. */
   { id:'voiture', ico:'🚗', nom:"La voiture dont tu rêvais à seize ans",
     sub:"Tu avais sa photo au-dessus du lit. Tu la conduis toi-même, le dimanche, pour rentrer.",
-    prix:0.3, trace:"Elle ne roule presque plus, et tu ne la vendras jamais.",
+    prix:0.06, trace:"Elle ne roule presque plus, et tu ne la vendras jamais.",
     dit:[{c:'vie',t:"🏡 tu rentres chez toi plus souvent"},{c:'risk',t:"💰 l'achat d'une vie"}] },
   { id:'clubEnfant', ico:'🧒', nom:"Le club de ton enfant",
     sub:"Des maillots neufs, un minibus, un vrai terrain. Ton enfant ne sait pas que c'est toi.",
-    prix:1.5, trace:"Le club où ton enfant a joué porte encore les maillots que tu as payés.",
+    prix:0.1, trace:"Le club où ton enfant a joué porte encore les maillots que tu as payés.",
     dit:[{c:'vie',t:"🏡 tu es au bord du terrain le samedi matin"},{c:'risk',t:"💰 un bel effort"}] },
   { id:'commerce', ico:'🏪', nom:"Monter une affaire",
     sub:"Un restaurant, une salle, une concession. Ton beau-frère dit que c'est béton.",
-    prix:6, trace:"Ton affaire tournait encore quand tu as raccroché.",
+    prix:0.5, trace:"Ton affaire tournait encore quand tu as raccroché.",
     dit:[{c:'foot',t:"💰 ça rapporte chaque année"},{c:'risk',t:"🎲 un jour, peut-être, ça coulera"}] },
 ];
 /* Le prix se compte en années de ton **meilleur** salaire, pas de celui du moment :
@@ -5307,19 +5306,19 @@ const fxStaff = id => STAFF_FX[id][nivActif(id)] || STAFF_FX[id][0];
 const PETITES = [
   { id:'tiensLa', ico:'✈️', nom:"Faire venir les tiens à chaque match",
     sub:"Le train, l'hôtel, les places. Ta mère n'a jamais vu ce stade.",
-    prix:0.015, quoi:"les tiens sont là pendant six mois",
+    prix:0.006, quoi:"les tiens sont là pendant six mois",
     dit:[{c:'vie',t:"🏡 ils se rapprochent"},{c:'vie',t:"🏡 la saison ne les éloigne pas"},{c:'risk',t:"⏳ six mois"}] },
   { id:'logement', ico:'🚗', nom:"Un logement à côté du centre",
     sub:"Dix minutes à pied, au lieu d'une heure de route deux fois par jour.",
-    prix:0.03, quoi:"tu récupères mieux entre deux journées",
+    prix:0.008, quoi:"tu récupères mieux entre deux journées",
     dit:[{c:'foot',t:"🫁 récupération"},{c:'risk',t:"⏳ six mois"}] },
   { id:'tete', ico:'🧠', nom:"Un préparateur mental pour six mois",
     sub:"Une heure le mardi, à parler de ce dont on ne parle pas au vestiaire.",
-    prix:0.05, quoi:"ta tête se recharge deux fois plus vite",
+    prix:0.01, quoi:"ta tête se recharge deux fois plus vite",
     dit:[{c:'foot',t:"🧠 la réserve remonte"},{c:'risk',t:"⏳ six mois"}] },
   { id:'images', ico:'🎬', nom:"Les images de l'adversaire, chaque semaine",
     sub:"Un étudiant te monte vingt minutes sur celui qui te marquera samedi.",
-    prix:0.01, quoi:"tu fais un peu plus souvent le bon geste",
+    prix:0.005, quoi:"tu fais un peu plus souvent le bon geste",
     dit:[{c:'foot',t:"⚽ les faits de match"},{c:'risk',t:"⏳ six mois"}] },
 ];
 function aPetite(id){ return !!(S.vie && (S.vie.petites || []).includes(id)); }
@@ -5392,15 +5391,20 @@ function coutMonter(id, k){
 }
 function nomStaff(c){ const x = niveauDe(c, nivStaff(c.id)); return x ? x.nom : c.nom; }
 function quoiStaff(c){ const x = niveauDe(c, nivStaff(c.id)); return x ? x.quoi : c.quoi; }
+/* UNE ÉTOILE PAR PERSONNE ET PAR AN, comme côté entraîneur·euse (le propriétaire, 31/12/2026).
+   Quelqu'un qui vient d'arriver attend l'été aussi. Seul un autre, deux crans au-dessus, va
+   plus vite (`staffUp`) : il prend la place. `S.annee` change en juin. */
+const aGrandi = id => (S.staffCran || {})[id] === S.annee;
 /* Monter d'un cran. Rend la phrase à afficher, ou '' si ce n'est pas possible. */
 /* `cible` : le cran où l'on arrive (le suivant, sauf quand on prend quelqu'un de bien meilleur). */
 function monterStaff(id, cible){
   const c = BOUTIQUE.find(x => x.id === id); if (!c || !c.niv) return '';
   if (!S.vie) S.vie = { proches: 50, chantiers: [], achats: [], petites: [], gagne: 0 };
-  const n = nivStaff(id), k = cible || n + 1, x = niveauDe(c, k), q = coutMonter(id, k); if (!x || q > S.argent) return '';
+  const n = nivStaff(id), k = cible || n + 1, x = niveauDe(c, k), q = coutMonter(id, k); if (!x || q > S.argent || (!cible && n && aGrandi(id))) return '';
   S.argent = Math.round((S.argent - q) * 1000) / 1000;
   if (!n) S.vie.achats = (S.vie.achats || []).concat(id);
   S.vie.niv = { ...(S.vie.niv || {}), [id]: k };
+  S.staffCran = { ...(S.staffCran || {}), [id]: S.annee };
   majEntretien();
   if (n) gLien(id, 8);   // tu lui donnes des moyens, il le retient
   jrn('vie', `${x.nom} — ${sous(x.prix)} par an.`);
@@ -5420,7 +5424,7 @@ function monterStaffBoutique(id){
 /* Ce que l'arrêt `staffUp` propose : un métier dont le cran suivant est à ta portée. */
 function propositionStaff(){
   if (!S.vie) return null;
-  /* Quelqu'un que tu as déjà, tu peux l'aider à grandir n'importe quand (« Ton staff ») : ce que
+  /* Quelqu'un que tu as déjà, tu peux l'aider à grandir une fois par an (« Ton staff ») : ce que
      l'agent t'apporte, c'est quelqu'un de deux crans au-dessus, et l'autre s'en va. */
   const l = BOUTIQUE.filter(c => c.niv).map(c => ({ c, n: nivStaff(c.id) ? nivStaff(c.id) + 2 : 1 }))
     .filter(o => niveauDe(o.c, o.n) && coutMonter(o.c.id, o.n) <= S.argent);

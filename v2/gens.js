@@ -175,7 +175,7 @@ function gensAppliquer(g){
   }
   if (g.prendre && gNiv(g.prendre)){
     const c = BOUTIQUE.find(x => x.id === g.prendre), p = pers(c.id);
-    const n = gNiv(c.id), t = monterStaff(c.id, n + 2) || monterStaff(c.id);
+    const n = gNiv(c.id), t = monterStaff(c.id, n + 2) || monterStaff(c.id, n + 1);
     if (t){ gArchiver(c.id, false, "remplacé"); S.gens[c.id] = gNouveau(50); gAutres(c.id, -8);
       suite = `${t} ${S.gens[c.id].nom} commence lundi. ${p.prenom} a vidé son bureau dimanche soir.`; }
   }

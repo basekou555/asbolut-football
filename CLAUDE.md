@@ -5715,8 +5715,20 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   - **Mesuré**, 40 carrières en achetant tout ce qu'on peut, avant puis après : tout le staff au maximum **vers 23 ans** (17 à 19 étoiles sur 35 au
     mieux avant), infirmerie 11,2 → 7,8 % des semaines, matchs par saison 32,6 → 33,6, titres par saison 0,29 → 0,35 (à la limite du
     hasard). Le tout au maximum coûte 2,7, soit environ les trois quarts de ce que gagne une bonne saison.
-  - **À lui de dire** : limiter à un cran par personne et par an, comme côté entraîneur·euse ; et les chantiers (diplôme 4,8 M€, école 80 M€,
-    club 160 M€ en 2018) ont gardé leurs prix. Aucune migration.
+  - Aucune migration.
+- **UNE ÉTOILE PAR PERSONNE ET PAR AN, ET DES GROS ACHATS AU PRIX DE LA VRAIE VIE** (le propriétaire, 31/12/2026 : « Oui et
+  oui baisse aussi »).
+  - **Le staff du joueur·euse** suit la règle de l'entraîneur·euse : `aGrandi()` et `S.staffCran`. Quelqu'un qui arrive ou qui progresse
+    attend l'été suivant ; l'écran dit « une étoile par an ». Seul un autre, deux crans au-dessus (`staffUp`), va plus vite, et il prend la place.
+  - **Les prix**, en 2025 : reprendre les études 6,7 M€ → 112 k€, la voiture 1,7 M€ → 336 k€, le club de ton enfant 560 k€, la maison 17 → 1,4 M€,
+    l'affaire 34 → 2,8 M€, l'école de foot 112 → 14 M€, racheter le club de tes débuts 224 → 84 M€. Côté entraîneur·euse : la méthode 112 k€, la maison à la mer 2,2 M€,
+    la fondation 3,4 M€, le club de quartier 4,5 M€, le centre 14 M€. Même chose, même prix dans les deux modes.
+  - **Suivent la baisse** : les petites choses pour six mois (divisées par deux à cinq, sinon six mois de préparateur mental coûtaient plus qu'un an du
+    premier), et ce que l'école ou l'affaire redemandent (`frais`, compté sur le prix de la chose et non sur ton salaire). L'affaire rapporte toujours
+    16 % de son prix : sa rente baisse donc aussi. Ceux qui en ont déjà une gardent la leur.
+  - **Mesuré**, 32 carrières de joueur·euse : tout le staff au maximum vers 25 ans (23 avant la limite), les six premiers achats entre 21 et 25 ans, le club vers
+    **28 ans**, 24 carrières sur 32. Titres par saison 0,25 à 0,33 : pas de changement visible. Entraîneur·euse, 8 parcours de dix-huit ans : de petits achats dès la première
+    année, le centre ou le club entre la huitième et la seizième. 0 erreur, 0 texte cassé, anciennes parties reprises. Aucune migration.
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
