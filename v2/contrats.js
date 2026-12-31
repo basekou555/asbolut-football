@@ -109,9 +109,11 @@ function cFinirContrats(){
   return restes;
 }
 /* Ce que les départs sous contrat ont rapporté : l'argent entre dans la fenêtre d'été. */
+/* `prixJuin` : la part de sa valeur quand le départ a été décidé avec toi (gendarme.js, manager.js). */
+const cMotJuin = j => !j.prixJuin ? '' : j.prixJuin >= .9 ? 'il cherchait un club, avec ton accord' : 'vendu pour les comptes';
 function cEncaisserJuin(j){
   if (cReste(j) <= 1) return 0;
-  const brut = ct3(cValeurMarche(j) * .5), t = S.transfJuin && S.transfJuin.club === S.club.nom ? S.transfJuin : { club:S.club.nom, brut:0 };
+  const brut = ct3(cValeurMarche(j) * (j.prixJuin || .5)), t = S.transfJuin && S.transfJuin.club === S.club.nom ? S.transfJuin : { club:S.club.nom, brut:0 };
   t.brut = ct3(t.brut + brut); S.transfJuin = t;
   return brut;
 }
@@ -260,7 +262,7 @@ function cAugmenter(j, a){
 /* Tirée une fois par an, avant le mercato : on ne paie plus une prime à quelqu'un qui arrête. */
 function cTirerRetraites(){
   if (S.retAn === S.annee) return; S.retAn = S.annee;
-  const l = (S.equipe || []).filter(j => !j.partJuin && !j.pret && !j.recrue && (j.age >= 36 || j.age >= 32 && cReste(j) <= 1 && Math.random() < .35));
+  const l = (S.equipe || []).filter(j => !j.partJuin && !j.pret && !j.recrue && (j.age >= 36 || j.age >= 32 && !j.recul && cReste(j) <= 1 && Math.random() < .35));
   l.forEach(j => { j.retraite = S.annee; });
   if (l.length) jrn('vestiaire', `${etListe(l.map(j => `${j.nom} (${j.age} ans)`))} ${l.length > 1 ? 'annoncent que ce sera leur' : 'annonce que ce sera sa'} dernière saison.`);
 }

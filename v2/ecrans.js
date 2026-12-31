@@ -91,7 +91,7 @@ function rendre(){
        commun (le classement, l'effectif, le film du match, les notes, le journal)
        est appelé par eux. */
     hiver:ecranHiver, cstrat:ecranCStrat, csemaine:ecranCSemaine, csamedi:ecranCSamedi, carret:ecranCArret, cmoment:ecranCMoment, cconsigne:ecranCConsigne,
-    cresultat:ecranCResultat, cbilan:ecranCBilan, cvire:ecranCVire,
+    cresultat:ecranCResultat, cbilan:ecranCBilan, cvire:ecranCVire, cgendarme:ecranCGendarme,
     coffres:ecranCOffres, cmercato:ecranCMercato, cvie:ecranCVie,
     cprepa:ecranCPrepa, ctreve:ecranCTreve, ccarriere:ecranCCarriere, cappel:ecranCAppel }[S.ecran];
   PUCE_N = 0;
@@ -468,7 +468,8 @@ function aideEcran(){
   if (e === 'carret') return [aideChoix(["Une parole donnée à un joueur se suit sur l'écran de la semaine, match après match."]), aideEffectif()];
   if (e === 'bilan') return [{ t:"Le bilan", l:["Touche une puce : ✅ ce que tu as gagné, ⚠️ ce que ça t'a coûté, 🎯 ton ambition (✅ tenue, ➖ presque, ❌ ratée), 📊 ce que tu as fait sur le terrain."] }, aideRecords(), aideEffectif()];
   if (e === 'cbilan') return [{ t:"Le bilan", l:["Touche une puce : 🏛️ ce que pense le président, 🎯 ton ambition (✅ tenue, ➖ presque, ❌ ratée), 👋 ceux qui partent en juin.",
-      "💼 L'argent de l'an prochain suit tes objectifs. Le championnat décide de la masse salariale ; le championnat, la coupe et l'Europe décident du budget de transferts. Une moitié tenue, une moitié ratée : l'un monte, l'autre baisse."] }, aideRecords(), aideEffectif()];
+      "💼 L'argent de l'an prochain suit tes objectifs. Le championnat décide de la masse salariale ; le championnat, la coupe et l'Europe décident du budget de transferts. Une moitié tenue, une moitié ratée : l'un monte, l'autre baisse."] }, aideGendarme(), aideRecords(), aideEffectif()];
+  if (e === 'cgendarme') return [aideGendarme()];
   if (e === 'moment') return [{ t:"Les faits de match", l:[
     "📋 Suivre le plan du coach : il aime, et ça passe mieux quand le plan est clair et juste.",
     "⭐ Pour toi : le stade et ton agent aiment. Le coach, beaucoup moins, surtout si tu rates.",
@@ -767,6 +768,7 @@ function rapportDetail(){
       if (x) l.push(`  cible : ${x.nom} (${x.cle}) ${x.poste} ${x.age} ans · niv ${Math.round(x.niv)}`
         + ` · prix ${x.prix} · salaire ${x.sal}${x.faisable ? '' : ' · PAS FAISABLE'}`);
       const mq = x ? cManque(x) : null;
+      l.push(`  comptes : en trop ${rgExces()} · hérité ${rgEtat().herit} · aide ${rgEtat().aide} · passé ${JSON.stringify(rgEtat().hist)} · ${rgBan() || 'pas d\'interdiction'}`);
       if (mq) l.push(`  ce qui bloque : argent ${mq.argent} · masse ${mq.sal} · place ${mq.place ? 'oui' : 'non'}`);
       l.push(`  fenêtre : ${(m.in || []).length} arrivée(s), ${(m.out || []).length} départ(s)`);
     } else l.push(`mercato : ${(S.mercatoVu || []).length} mouvement(s) dans le monde`);
@@ -793,6 +795,7 @@ function rapportDetail(){
     l.push(`  chantiers : ${((S.vie || {}).chantiers || []).map(x => x.id).join(', ') || 'rien'}`
       + ` · prix : ${CHANTIERS.map(c => `${c.id} ${coutChantier(c)}`).join(', ')}`);
   }
+  else if (S.ecran === 'cgendarme'){ l.push(`comptes : ${JSON.stringify((S.regul || {}).dossier)}`); }
   else if (S.ecran === 'cprepa'){
     l.push(`préparation : ${S.prepa ? S.prepa.id : 'pas encore choisie'} · staff du club : ${cStaff().map(id => `${id} ${cNivStaff(id)}/5`).join(', ')}`
       + ` · enveloppe ${cEnveloppeStaff()} · engagé ${cMasseStaff()} · ${S.staffNote || ''}`);
@@ -931,7 +934,8 @@ function situation(){
      court : \u00ab je sais pas trop quoi faire pour entrer dedans \u00bb. */
   const fr = S.etats.fraicheur, tete = S.moi.base.ment + S.moi.boost.ment - S.moi.pic.ment, cp = S.etats.corps, ax = k => S.moi.base[k] + S.moi.boost[k];
   const rg = monPoste().length >= 2 ? monRang() : null;
-  const toi = (rg ? celSit('\u{1F3AF}', "Ta place", direRang(), false, null, { mot:`${rangOrd(rg.rang)} sur ${rg.sur}`, ton: rg.rang <= rg.places ? '' : rg.rang === rg.places + 1 ? 'moy' : 'mal', html:concurrenceHTML() }) : '')
+  const toi = (mgrNumero() ? celSit('\u{1F455}', "Ton numéro", `Le ${mgrNumero()} de ${S.club.nom}. Le stade te pardonne moins les mauvais soirs.`, false, null, { mot:`le ${mgrNumero()}` }) : '')
+    + (rg ? celSit('\u{1F3AF}', "Ta place", direRang(), false, null, { mot:`${rangOrd(rg.rang)} sur ${rg.sur}`, ton: rg.rang <= rg.places ? '' : rg.rang === rg.places + 1 ? 'moy' : 'mal', html:concurrenceHTML() }) : '')
     + celSit('\u{1FAC1}', "Fra\u00eecheur", direFraicheur() + " avant le match.", false, null, { v:fr, ton: fr > 72 ? 'ok' : fr > 58 ? 'moy' : 'mal' })
     + celSit('\u{1F9E0}', "Mental", direEncaisse(), false, null, { v:clamp(100 + tete * 5, 3, 100), ton: tete >= -7 ? 'ok' : tete >= -14 ? 'moy' : 'mal' })
     + celSit('\u{1F4AA}', "Physique", direFond(), false, null, { v:ax('phys') })
@@ -1156,7 +1160,7 @@ function classementHTML(){
   return `<details class="fold"><summary>Le classement · ${esc(nomDivision())}</summary><div class="rank">
     ${t.map((e, i) => `<div${e.nom === S.club.nom ? ' style="border-color:var(--gold-dim)"' : ''}>
       <span class="m">${i + 1}</span><span>${esc(e.nom)}${formeHTML(e.f)}</span>
-      <span class="tag">${e.pts} pts · ${e.j} j · ${e.v || 0}V ${e.n || 0}N ${e.d || 0}D · ${e.bp - e.bc > 0 ? '+' : ''}${e.bp - e.bc}</span></div>`).join('')}
+      <span class="tag">${e.mal ? `<b class="mal">⚖️ −${e.mal}</b> ` : ''}${e.pts} pts · ${e.j} j · ${e.v || 0}V ${e.n || 0}N ${e.d || 0}D · ${e.bp - e.bc > 0 ? '+' : ''}${e.bp - e.bc}</span></div>`).join('')}
   </div><p class="sub">${(S.pays || 'FR') !== 'FR'
     ? `Les ${MONTEES} derniers quittent l'élite. Si c'est ton club, il n'y a pas de division en dessous pour toi.`
     : (S.division || 1) === 1
@@ -1198,7 +1202,7 @@ function ficheAdvHTML(adv, extra){
   const forts = onze.sort((a, b) => b.v - a.v).slice(0, 3);
   const ligne = (x, k) => `<div${x.nom === S.club.nom ? ' class="nous"' : x.nom === adv.nom ? ' class="eux"' : ''}>
       <span class="m">${k + 1}</span><span>${esc(x.nom)}${formeHTML(x.f)}</span>
-      <span class="tag">${x.pts} pts · ${x.bp - x.bc > 0 ? '+' : ''}${x.bp - x.bc}</span></div>`;
+      <span class="tag">${x.mal ? `⚖️ −${x.mal} ` : ''}${x.pts} pts · ${x.bp - x.bc > 0 ? '+' : ''}${x.bp - x.bc}</span></div>`;
   const idx = [...new Set([i - 1, i, i + 1, moi].filter(k => k >= 0 && k < t.length))].sort((a, b) => a - b);
   let bout = '', prec = -1;
   idx.forEach(k => { if (prec >= 0 && k > prec + 1) bout += `<div class="saut">…</div>`; bout += ligne(t[k], k); prec = k; });

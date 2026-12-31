@@ -5747,6 +5747,34 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   - **`cReparerJuin()`**, une fois au chargement : le club reçoit l'autre moitié si le journal montre la prolongation puis la
     signature ailleurs. Sur sa partie : +45,8 M€ de budget. Une partie en cours de saison garde son joueur.
   - Le vrai départ à moitié prix (parole trahie, augmentation refusée) existe toujours : l'écran et l'aide disent maintenant pourquoi.
+- **LE GENDARME DES COMPTES : ON EST JUGÉ EN JUIN** (le propriétaire, 31/12/2026 : « t'es pas censé dépasser. Si tu dépasses, soit
+  tu dois verser de l'argent, soit tu es sanctionné dans les points… on peut te refuser de prendre des joueurs. Comme ce que vit
+  Marseille… Si t'as dépassé au mois de janvier, mais qu'au mois de juin t'as régularisé, ça va… juste montrer qu'elles s'appliquent »).
+  Mode entraîneur·euse, dans **`v2/gendarme.js`**. Avant, dépasser n'ôtait que sept points à la direction, écrits dans un volet replié.
+  - **Un seul jugement, au bilan de juin** (`rgJuin()`, écran `cgendarme`, avant l'été), par la DNCG en France et son équivalent
+    ailleurs (`rgNom()`). `rgExces()` compte les salaires de ceux qui restent : ni ceux qui partent en juin, ni ceux qu'on te prête, ni ce
+    que tu as trouvé en arrivant (`S.regul.herit`). Pendant la saison, on peut toujours monter à 14 % au-dessus.
+  - **Trois issues, chacune écrite avant le clic** : vendre un ou deux joueurs nommés à 70 % de leur prix ; payer une amende (1,5 à 3 fois
+    le dépassement) sur le mercato d'été ; se défendre. Si ça rate, selon la gravité (3 et 8 % du plafond) et la récidive (trois ans) : un
+    départ pour chaque recrue, aucune recrue, ou 3 ou 6 points en moins. Un sursis rend la suivante plus lourde.
+  - **Un avertissement au printemps** (arrêt `salaires`) : vendre quelqu'un en juin (80 %), prendre une étoile à ton staff, ou attendre.
+  - **Ça se voit** : bandeau et encadré au-dessus de « Fermer le mercato » avec ce qu'on risque, puce ⚖️ sur la semaine, « Situation »,
+    bilan (✅ quand c'est rentré dans l'ordre), ⚖️ −3 dans le classement. Les points restent au club si tu pars (`S.malus`), et un autre club
+    est puni de temps en temps (16 % des étés).
+  - **Mesuré** : un coach qui recrute jusqu'à la limite est averti dans 13 % des saisons et jugé dans 3 à 7 % ; un coach qui ne
+    recrute pas, presque jamais (1 fois sur 260).
+- **NEUF SITUATIONS DE PLUS, VENUES DE FOOTBALL MANAGER** (même jour : « code les deux avec tous les arrêts sauf… » celui que j'aimais
+  le moins, compris comme **la taille du terrain** : non codé). Dans **`v2/manager.js`**, commun aux deux modes ; leur porte est `mgr`.
+  - **Coach** : `chance` (tu gagnes en ayant moins d'occasions qu'eux, comptées sur quatre matchs), `vingt3` (à la fermeture du mercato, une
+    fois et demie le prix d'un titulaire ; l'argent attend le mercato suivant et le marché est fermé derrière, `S.marche.clos`),
+    `europePart` (« sans l'Europe, je m'en vais » : jugé fin mai), `greve` (celui dont tu as refusé le départ), `reculer` (un milieu ou un
+    attaquant de 29 ans ou plus change de poste et vieillit moins vite).
+  - **Joueur·euse** : `numero` (le numéro d'un vrai partant ; ou « au premier qui marque »), `record` (à un, deux ou trois buts du record, le
+    coach veut te reposer avant la coupe ou l'Europe), `accompagner` (aller voir le coach avec un coéquipier), `joueurAdjoint` (33 ans et plus).
+  - Ce qu'on a promis (l'Europe, un départ) et l'argent gardé se lisent dans « Situation » (`mgrCases()`).
+  - **Mesuré**, par saison : `vingt3` et `greve` 0,3 · `europePart` et `reculer` 0,2 · `chance` 0,15 ; joueur·euse `accompagner` 0,1 · `record` 0,07 ·
+    `numero` 0,04 · `joueurAdjoint` une fois par carrière. Points par match du coach 1,00 contre 1,00 avant (± 0,02, 520 parcours de chaque côté),
+    renvois 220 contre 201 : dans le hasard. 0 texte cassé, 0 page qui saute, sauvegardes de la version en ligne reprises. Aucune migration.
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).

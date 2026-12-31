@@ -11,7 +11,7 @@
 function cTopHTML(){
   const hors = { cbilan:"Le bilan", cvire:"La porte", coffres:"Les offres",
     cmercato: S.marche && S.marche.hiver ? "Mercato d'hiver" : "Mercato", cvie:"La vie", cprepa:"Prépa",
-    ccarriere:"La fin", cappel:"Un appel" }[S.ecran];
+    ccarriere:"La fin", cappel:"Un appel", cgendarme:"Les comptes" }[S.ecran];
   return hautHTML({ titre: nomCourt(S.club.nom), sous: hors ? `${S.moi.age} ans` : `${placeHTML(cPlace())}, objectif ${cOrd(S.objectif)}`,
     droite: hors ? `${hors} ${S.annee}` : `J${Math.min(S.journee + 1, JOURNEES)}` });
 }
@@ -54,6 +54,7 @@ function cSituation(){
     celSit('🫁', "Les jambes", cDireJambes(), 'fit',
       "C'est ce que l'équipe produira samedi — et ce qu'une semaine chargée coûte.", { v:S.grp.fr, ton: S.grp.fr >= 60 ? 'ok' : S.grp.fr >= 38 ? 'moy' : 'mal' }),
     celSit('🏥', "Le groupe", cDireInfirmerie(), 'grp', null, avecAbsents(null, S.equipe.filter(j => j.blesse > 0 || j.susp > 0).length)),
+    rgCase(), mgrCases(),
     fyLa() ? celSit('🔥', "Le vestiaire", fyPuce().t, 'feu', fyPuce().pq, { mot:fyPuce().mot, ton:'mal' }) : '',
     celSit('📈', "La dynamique", direDynamique(S.club.nom), 'dyn', POURQUOI_DYN, vDyn(S.club.nom)),
     celSit('📋', "L'objectif", cDireObjectif(), 'obj', cPourquoi('president'), { mot:`${rangOrd(cPlace())} pour ${rangOrd(S.objectif)}`, ton: cPlace() <= S.objectif ? '' : cPlace() <= S.objectif + 2 ? 'moy' : 'mal' }),
@@ -207,7 +208,7 @@ function ecranCSemaine(){
   return `${afficheHTML({ feu:!!feuAffiche(adv), rdv:rdvs(adv), cases:cCases(adv, vise), pied: feuAffiche(adv) ? esc(feuAffiche(adv).pied) : '' })}
     ${S.tribune ? `<div class="lack"><b>Tu es suspendu de banc.</b> Depuis la tribune, tes choix passeront moins bien.</div>` : ''}
     ${gensMotHTML()}
-    ${pucesHTML([fyPuce(), ...sit.puces, mots && { ico:'🗣️', et:'avis', nom:'Ton staff', html:mots }])}
+    ${pucesHTML([fyPuce(), rgPuceSem(), ...sit.puces.filter(x => x && !/salaires|points retirés/.test(x.nom || '')), mots && { ico:'🗣️', et:'avis', nom:'Ton staff', html:mots }])}
     ${cCompoHTML(merc)}
     ${teteHTML('🎯', merc ? 'Préparer un match' : 'Préparer samedi', merc ? 'un seul des deux' : 'ce match seulement', pipsHTML(3))}
     ${merc ? segHTML([true, false].map(k => ({ on:vise === k, onclick:`cViserMatch(${k})`, t:k ? 'Mercredi' : 'Samedi' }))) : ''}
@@ -435,10 +436,10 @@ function ecranCBilan(){
     ${pucesHTML([{ ico:'🏛️', et: b.atteint ? '<i class="up">▲</i>' : '<i class="dn">▼</i>', nom:'Le président', t:`${b.phrase} ${cDire('president')}` },
       b.ambition && { ico:'🎯', et: b.ambition.ok === true ? '✅' : b.ambition.ok === false ? '❌' : '➖', nom:'Ce que tu étais venu chercher', t:b.ambition.t },
       f && f.lignes && { ico:'💼', et: f.budF >= 1.02 ? '<i class="up">▲</i>' : f.budF <= .98 ? '<i class="dn">▼</i>' : '', nom:"L'argent de l'an prochain", html:cFinancesBilanHTML(f) },
-      b.grand && { ico:'⭐', mot:'le grand soir', nom:'Le grand soir', t:b.grand }, b.oubli && { ico:'🌧️', mot:'le pire soir', nom:"Le soir qu'on oublie", t:b.oubli },
+      rgPuce(), b.grand && { ico:'⭐', mot:'le grand soir', nom:'Le grand soir', t:b.grand }, b.oubli && { ico:'🌧️', mot:'le pire soir', nom:"Le soir qu'on oublie", t:b.oubli },
       v.grandi && { ico:'🌱', mot:'grandi', nom:'Il a grandi', t:joueur(v.grandi) }, v.reste && { ico:'⚓', mot:'pilier', nom:'Celui sur qui tu as construit', t:joueur(v.reste) },
       v.part && { ico:'🚪', mot:'départ', nom:'Celui qui veut partir', t:joueur(v.part) },
-      fyBilan(), partent.length && { ico:'👋', et:partent.length, nom:"Ils s'en vont en juin", t:etListe(partent.map(j => `${j.nom} (${cReste(j) <= 1 ? 'libre' : 'à moitié prix'})`)) + '.' },
+      fyBilan(), partent.length && { ico:'👋', et:partent.length, nom:"Ils s'en vont en juin", t:etListe(partent.map(j => `${j.nom} (${cReste(j) <= 1 ? 'libre' : j.prixJuin ? 'vendu' : 'à moitié prix'})`)) + '.' },
       { ico:'🏡', mot:'chez toi', nom:'En dehors du terrain', t:`${((S.vie || {}).chantiers || []).map(x => x.nom + (x.coule ? ' (a coulé)' : '')).join(', ')}${((S.vie || {}).chantiers || []).length ? '. ' : ''}${direProches()}` }])}
     ${(t => t ? `<details class="fold"><summary>Ce que ton travail a donné</summary>${secSit("Cette saison", t)}</details>` : '')(cTravailCases())}
     <details class="fold"><summary>Ton métier</summary>${cMetierHTML()}</details>
@@ -725,7 +726,7 @@ function cDossierHTML(){
       { k:'Salaire', v:`${esc(sous(x.sal))}/an`, s: cTend(x).long }, k,
       cCaseDerange(x), cCaseAnPasse(x), miens && { k:'À son poste', v:miens }, cCaseQualite(x)])}
     ${blo.length ? `<div class="lack">⛔ <b style="display:inline">${esc(blo.join(' '))}</b>${ventes.length ? `<span class="mventes">${ventes.map(v => `<button class="mini" onclick="cVendre('${v.j.nom.replace(/'/g, "\\'")}')">Vendre ${esc(v.j.nom)} · + ${esc(sous(v.prix))}</button>`).join('')}</span>`
-        : `<span class="sub">Aucune vente ne suffirait.</span>`}<button class="lien" onclick="cAllerVendre('${x.poste}')">Ton effectif à ce poste →</button></div>` : ''}
+        : cManque(x) && !rgBloque(x) ? `<span class="sub">Aucune vente ne suffirait.</span>` : ''}<button class="lien" onclick="cAllerVendre('${x.poste}')">Ton effectif à ce poste →</button></div>` : ''}
     ${nego.length ? `<div class="dit">${lisHTML(nego.map(n => ({ ico:'🤝', s:n.t })))}</div>` : ''}
     ${bt ? `<div class="deux">${bt}</div>` : ''}
     ${cSignerHTML(x, blo.length > 0)}`;
@@ -793,6 +794,7 @@ function cAideMercato(){
       "L'envoyer revoir un joueur raccourcit la bande. Trois voyages par mercato, et pendant ce temps un autre club peut signer.",
       "Le prix suit ce que tout le monde croit, pas la vérité. Au bout de cinq matchs, tu sauras ce que tu as acheté."] },
     ...cAideContrats(),
+    aideGendarme(),
     { t:"Les demandes des autres clubs", l:["Tu réponds avant de fermer le mercato. Sans réponse, c'est non."] },
     { t:"Ça n'a pas abouti", l:["Dans « Mouvements » : ceux que tu voulais et qui ne viendront pas, avec la raison. Touche un nom pour revoir son dossier. La liste repart à zéro au mercato suivant."] },
     { t:"Ne rien faire", l:["C'est une décision aussi — mais on te la reprochera si le groupe ne tient pas."] },
@@ -893,7 +895,7 @@ function ecranCMercato(){
   const autres = (S.mercatoVu || []).filter(x => !x.centre && x.de !== S.club.nom && x.vers !== S.club.nom);
   const cs = (k, v, s, c) => `<span class="mcase"><i class="ml">${k}</i><span${c ? ` style="color:var(--${c})"` : ''}>${v}</span>${s ? `<i class="ml">${s}</i>` : ''}</span>`;
   const bandeau = `<div class="mbandeau">${cs('Transferts', esc(sous(m.budget)))}${reste >= 0 ? cs('Salaires libres', esc(sous(reste)))
-      : marge >= 0 ? cs('Salaires', `+${esc(sous(-reste))}`, `encore ${esc(sous(marge))} toléré`, 'amber') : cs('Salaires', `+${esc(sous(-marge))}`, 'au-delà de la limite', 'red')}${cs('Effectif', `${(S.equipe || []).length}/${C_CAP_EFFECTIF}`)}</div>`;
+      : marge >= 0 ? cs('Salaires', `+${esc(sous(-reste))}`, rgExces() ? 'jugé en juin' : 'déjà là, ou bientôt parti', 'amber') : cs('Salaires', `+${esc(sous(-marge))}`, 'au-delà de la limite', 'red')}${cs('Effectif', `${(S.equipe || []).length}/${C_CAP_EFFECTIF}`)}</div>`;
   const detail = `
     <details class="fold mdetail"><summary>Le détail du budget</summary>
       <div class="sheet" style="margin-top:6px">
@@ -903,7 +905,7 @@ function ecranCMercato(){
           esc(sous(Math.round((m.venduBrut - m.vendu) * 1000) / 1000))} <i class="sub">sur ${esc(sous(m.venduBrut))}</i></span></div>` : ''}
         <div><span class="l">Masse salariale</span><span class="v">${reste > 0
           ? `il te reste ${esc(sous(reste))} avant le plafond, et tu peux le dépasser de ${esc(sous(tolere))}`
-          : `${esc(sous(-reste))} au-dessus du plafond — si tu fermes comme ça, la direction le notera`}<i class="sub" style="display:block">Le budget de transfert paie l'achat, une fois. La masse salariale, ce sont les salaires de tout le groupe, chaque année.</i></span></div>
+          : `${esc(sous(-reste))} au-dessus du plafond. Tu peux monter encore de ${esc(sous(Math.max(0, marge)))}, pas plus`}<i class="sub" style="display:block">Le budget de transfert paie l'achat, une fois. La masse salariale, ce sont les salaires de tout le groupe, chaque année.</i></span></div>
         <div><span class="l">Ce que le club gagne</span><span class="v">${esc(cMotRecettes())}<i class="sub" style="display:block">C'est ça qui fixe le plafond et le budget, pas la valeur de ton équipe : une équipe plus chère que ses recettes, il faut la financer en vendant.</i></span></div>
 ${(() => { const f = S.finances; if (!f || f.club !== S.club.nom || !f.vu) return '';
           return `<div><span class="l">Ce que la saison passée a rapporté</span><span class="v">${f.vu.tenus} objectif${
@@ -925,8 +927,8 @@ ${(() => { const f = S.finances; if (!f || f.club !== S.club.nom || !f.vu) retur
     const pre = cPrecontrats();
     const rien = !ete && !mien.length && !duCentre.length && !(m.centre || []).length
       && !(m.in || []).length && !(m.out || []).length && !(m.rate || []).length && !pre.length && !autres.length;
-    corps = `${ete ? `<h3>Pendant l'été</h3>
-      ${ete.partis.length ? mvtHTML(ete.partis.map(x => ({ ...x, somme: x.brut ? `${sous(x.brut)}${x.plein ? '' : ', moitié prix : il avait demandé son départ'}` : x.libre ? 'parti libre, sans indemnité' : x.age >= 33 ? '' : 'fin de contrat, sans indemnité' })), 'out') : ''}
+    corps = `${m.dit ? `<div class="mdit">${noteHTML('🤝 ' + m.dit)}</div>` : ''}${ete ? `<h3>Pendant l'été</h3>
+      ${ete.partis.length ? mvtHTML(ete.partis.map(x => ({ ...x, somme: x.brut ? `${sous(x.brut)}${x.mot ? `, ${x.mot}` : x.plein ? '' : ', moitié prix : il avait demandé son départ'}` : x.libre ? 'parti libre, sans indemnité' : x.age >= 33 ? '' : 'fin de contrat, sans indemnité' })), 'out') : ''}
       ${ete.arrivees.length ? mvtHTML(ete.arrivees, 'in') : ''}
       ${cPretsEteHTML(ete.prets)}
       ${(ete.restes || []).length ? `<p class="sub">✍️ ${esc(etListe(ete.restes))} ${ete.restes.length > 1 ? 'arrivaient au bout de leur contrat et ont' : 'arrivait au bout de son contrat et a'} prolongé.</p>` : ''}` : ''}
@@ -958,6 +960,7 @@ ${(() => { const f = S.finances; if (!f || f.club !== S.club.nom || !f.vu) retur
     ${onglets}
     ${corps}
     ${vue === 'bouge' ? detail : ''}
+    ${rgAlerteHTML()}
     <div class="mfin"><span class="sub">${esc(resume)}</span>
       <button class="btn ghost" onclick="cFermerMercato()">Fermer le mercato →</button></div>
   </div>`;

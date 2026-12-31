@@ -819,7 +819,7 @@ function cForce(ecart, fo, af){
   return S.club.force + (ecart || 0) + (fo || 0) + (af || 0)
     + (vestiaire() - 50) * .04
     + (cAxe('jeu') - 50) * C_JEU
-    + (S.grp.plan || 0)
+    + (S.grp.plan || 0) + mgrForce()
     + cJambes();
 }
 /* DES JAMBES VIDES COÛTENT PLUS QUE LA PRÉPARATION NE RAPPORTE : sous 40, chaque point
@@ -841,6 +841,7 @@ function cDetailForce(ecart, fo, af, duel){
     { k:'groupe', t:"Le vestiaire", v: (vestiaire() - 50) * .04 },
     { k:'jeu', t:"Ton jeu", v: (cAxe('jeu') - 50) * C_JEU },
     { k:'plan', t:"La préparation de samedi", v: S.grp.plan || 0 },
+    { k:'bases', t:"Les bases reprises à temps", v: mgrForce() },
     { k:'jambes', t:"Les jambes du groupe", v: cJambes() },
     { k:'infirmerie', t:"Qui joue, qui manque", v: ecart || 0 },
     { k:'forme', t:"La forme du onze", v: fo || 0 },
@@ -1087,7 +1088,7 @@ function cPartirLibres(){
     const e = j.versJuin !== undefined ? toutesLesEquipes().find(x => x.nom === j.versJuin) || null
       : l.length && Math.random() < .7 ? pick(l) : null;
     if (e){ e.sq.push({ n:j.nom, p:j.poste, a:j.age, v:j.niv, t:j.pot || potDe(j.niv, j.age) }); e.force = forceEffectif(e.sq); }
-    vers[j.nom] = { vers: e ? e.nom : null, brut: cEncaisserJuin(j) };
+    vers[j.nom] = { vers: e ? e.nom : null, brut: cEncaisserJuin(j), mot: cMotJuin(j) };
   });
   if (Object.keys(vers).length){ S.equipe = S.equipe.filter(j => !j.partJuin); cSyncEffectif(); }
   return vers;
@@ -2456,7 +2457,7 @@ function cFinirMatch(){
   apres.forEach(x => mot('vestiaire', x.up, x.t));
   LIGNES.forEach(k => { if (Math.abs(S.lignes[k] - l0[k]) >= 1.4)
     mot('vestiaire', S.lignes[k] > l0[k], `${LIGNE_NOM[k]} : ${minuscule(direLigne(k))}`); });
-  noterTranches(m); userFuite(m); vecuMatch(m, mot);
+  noterTranches(m); userFuite(m); vecuMatch(m, mot); mgrMatch(m, res, mot);
   reglerFeu(m, res, mot);
   gensMatch(m, (up, t) => mot('gens', up, t));
   cVerdictRecrues(mot);
@@ -2516,7 +2517,7 @@ function cApresMatch(){
   if (aCPetite('seminaires')) cBougerAxe('jeu', .12);
   userPetites(CPETITES);
   gensSemaine(); debutSemaine();
-  vivreEquipe(); vecuSemaine();
+  vivreEquipe(); vecuSemaine(); mgrSemaine();
   filsSemaine();
   S.equipe.forEach(j => { if (!j.casse) return; delete j.casse; if (dispoDe(j)) j.blesse = ri(1, 3); });
   cVivreCompo(S.semaine === 'repos');
@@ -3069,13 +3070,18 @@ function cOuvrirArrets(){
   S.vuArrets[a.id] = (S.vuArrets[a.id] || 0) + 1;
   S.recentArrets = [a.id, ...recents].slice(0, 3);
   S.arrets++;
-  const sujet = a.sujet ? a.sujet() : null;
+  cPoserArret(a);
+}
+/* L'écran d'un arrêt. Appelé aussi hors de la semaine, quand le mercato ferme (`manager.js`) :
+   le sujet et la cible sont alors déjà connus. */
+function cPoserArret(a, qui, quoi){
+  const sujet = qui || (a.sujet ? a.sujet() : null);
   /* Une famille peut avoir besoin de **quelqu'un qui n'est pas dans ton effectif** :
      le dossier du directeur sportif parle d'un joueur d'ailleurs, et le texte doit le
      nommer avant le clic pour qu'on le reconnaisse quand il arrive sur la table.
      `cible()` le fabrique une fois, et il est rangé en objet simple dans la
      sauvegarde — jamais un pointeur. */
-  const cible = a.cible ? a.cible() : null;
+  const cible = quoi || (a.cible ? a.cible() : null);
   S.arret = { id:a.id, titre: typeof a.titre === 'function' ? a.titre(sujet, cible) : a.titre, texte:a.texte(sujet, cible), sujet, cible,
     /* Une famille aux options calculées (`opts`) les range entières : elles sont des
        données, et le clic relit celle qu'on a vue. */
@@ -3131,6 +3137,7 @@ function cChoisirArret(i){
   S.semaineArret = { titre: S.arret.titre, choix: lib, suite: suite || null, feu: /^feu/.test(a.id) ? (fyLa() ? 'dure' : 'eteint') : undefined };
   S.stats.decisions++;
   jrn('arret', `${S.arret.titre} — « ${lib} ».`);
+  if (a.apres) return a.apres();
   cLancerMatch();
 }
 function cAppliquer(o, sujet, cible, cle){
@@ -3193,6 +3200,7 @@ function cAppliquer(o, sujet, cible, cle){
   if (o.fil) suite = filAppliquer(o.fil) || suite;
   if (o.terrain) suite = terrainAppliquer(o.terrain, sujet, cible) || suite;
   if (o.vecu) suite = vecuAppliquer(o.vecu, sujet, cible) || suite;
+  if (o.mgr) suite = mgrAppliquer(o.mgr, sujet, cible) || suite;
   if (o.br) suite = fyAppliquer(o.br, sujet, cible) || suite;
   if (o.envelopper && cible){
     const k = cHorsCible(cible), n = cNivStaff(k.id);
@@ -3229,6 +3237,7 @@ function cFinSaison(){
   cSolderParoles();
   const pos = cPlace(), N = S.ligue.equipes.length, div = S.division || 1;
   const atteint = pos <= S.objectif;
+  mgrFinSaison(pos, div);
   /* Le verdict du président, en une seule formule pour qu'aucun écran ne puisse en
      raconter une autre : la place contre l'objectif, le podium, la zone rouge, et
      son humeur de l'année. */
@@ -3905,6 +3914,7 @@ function cOuvrirEte(){
   /* L'ordre est celui du mode joueur·euse, et pour la même raison : on note les
      rangs, les divisions s'échangent, les deux championnats vieillissent, **puis**
      les offres — donc un club t'appelle avec la force qu'il a vraiment cet été. */
+  if (rgJuin()) return;   // les comptes d'abord : l'audience ramène ici (gendarme.js)
   cEncaisserLaSaison();
   /* Une saison de contrat de moins, une seule fois par été. */
   if (S.ccVu !== S.annee){ S.ccVu = S.annee; S.ccontrat = cContratReste() - 1;
@@ -4438,7 +4448,7 @@ function cDemarrerSaison(){
   /* Les demandes se tirent sur l'année qui commence : le prix du marché d'un joueur
      dépend de l'année, et une demande tirée la veille pouvait tomber sous lui. */
   cOuvrirContrats();
-  S.demandes = debutDemande(cTirerDemandes());
+  S.demandes = mgrDemandes(debutDemande(cTirerDemandes()));
   S.venduPart = cPartVente();
   const juin = cSoldeJuin();
   S.venduAuto = Math.round((brut + juin) * S.venduPart * 1000) / 1000;
@@ -4480,6 +4490,7 @@ function cDemarrerSaison(){
   S.bilan = null;
   cPoserObjectif();
   cPoserPlafond();
+  rgAppliquer();
   jrn('saison', `${S.annee}-${S.annee + 1} à ${S.club.nom} : ${cObjectifsTexte()}, en ${nomDivision()}.`);
   /* Et c'est ici que tu prends la main : le marché a tourné sans recruter pour toi,
      il t'a peut-être pris des joueurs, et la fenêtre s'ouvre sur ce qu'il en reste. */
@@ -4714,6 +4725,7 @@ function cPoserPlafond(){
   /* Les contrats signés courent encore quand l'argent du club baisse : la direction laisse le
      temps de redescendre. Sous sa propre masse, le plafond ne permet pas de surenchérir. */
   S.plafondMasse = Math.max(base * S.finances.capR, cMasse() * .9);
+  rgSaison();
 }
 function cPlafond(){
   /* Une sauvegarde d'avant ce lot (ou un club qu'on vient de rejoindre) n'a pas encore
@@ -4723,7 +4735,7 @@ function cPlafond(){
 }
 /* LA LIMITE DURE : on peut dépasser le plafond de 14 %, pas plus. Au-delà, la recrue est
    bloquée. Entre les deux, c'est permis, et ça se paie à la fermeture de la fenêtre
-   (la direction, −7). Une seule définition, lue par le blocage, la table et le bandeau. */
+   (la direction, −7), puis en juin devant le gendarme. Une seule définition, lue par le blocage, la table et le bandeau. */
 const C_TOLERANCE_MASSE = 1.14;
 function cPlafondDur(){ return cPlafond() * C_TOLERANCE_MASSE; }
 /* Ce que vaut un joueur sur le marché. Adossé au salaire pour hériter de l'échelle
@@ -5200,8 +5212,8 @@ function cOuvrirMercato(hiver){
      pas (une sauvegarde d'avant le lot du mercato), et sans cette remise à zéro il
      recréditerait l'indemnité de l'été passé. */
   S.venduAuto = 0; S.venduBrut = 0;
-  const b = Math.round((cBudget(hiver) + vendu + debutCagnotte(hiver) + vecuCagnotte()) * 1000) / 1000;
-  const demandes = hiver ? cTirerPrecontrats() : (S.demandes || []);
+  const b = rgBudget(Math.round((cBudget(hiver) + vendu + debutCagnotte(hiver) + vecuCagnotte() + mgrCagnotte()) * 1000) / 1000, hiver);
+  const demandes = hiver ? mgrDemandes(cTirerPrecontrats()) : (S.demandes || []);
   S.demandes = null;
   S.marche = { hiver: !!hiver, budget: b, budget0: b, idx: 0, vendu, venduBrut, venduPart,
     deck: cCibles(b, hiver), in: [], out: [], fini: false, demandes };
@@ -5334,8 +5346,9 @@ function cVentesQuiSuffisent(x){
     .slice(0, 3);
 }
 function cBlocages(x){
-  const m = cManque(x); if (!m) return [];
-  const b = [];
+  const m = cManque(x), non = x && rgBloque(x); if (!m && !non) return [];
+  const b = non ? [non] : [];
+  if (!m) return b;
   if (m.argent) b.push(`Il te manque ${sous(m.argent)} de budget de transfert.`);
   if (m.sal) b.push(`Et ${sous(m.sal)} de salaires au-delà de ce que la direction tolère.`);
   if (m.place) b.push(`Ton effectif est au complet : il faut vendre quelqu'un d'abord.`);
@@ -5394,7 +5407,7 @@ function cRecruter(role){
   sauver(); rendreSurPlace('.mdit, .gens');
 }
 function cVendre(nom){
-  const m = S.marche; if (!m) return;
+  const m = S.marche; if (!m || m.clos) return;
   const j = (S.equipe || []).find(x => x.nom === nom); if (!j || j.pret) return;
   if ((S.equipe || []).filter(x => x.poste === j.poste).length <= FORMATION[j.poste]) return;
   const prix = cPrixVente(j);
@@ -5496,7 +5509,7 @@ function cDemandeRefuser(d, doux){
   if (d.pre) return cLaisserPre(d);
   if (d.promis) t = debutPromesseTrahie(d);
   else if (d.veut){
-    if (j){ j.frustre = doux ? 6 : 12; j.rancune = Math.max(j.rancune || 0, 2); }
+    if (j){ j.frustre = doux ? 6 : 12; j.rancune = Math.max(j.rancune || 0, 2); if (!doux && Math.random() < .6) j.greve = true; }
     if (!doux) cBougerLigne(LIGNE_DU_POSTE[d.poste], -1.5);
     t = `${d.nom} voulait partir. Il reste, et il te le fera sentir quelques semaines.`;
   } else {
@@ -5528,6 +5541,7 @@ function cDemande(i, act){
   sauver(); rendreSurPlace('.mdit');
 }
 function cFermerMercato(){
+  if (mgrDernierAppel()) return;   // 23 h : un dernier appel (manager.js)
   S.bonusDossiers = 0;
   /* Les demandes laissées sans réponse valent un refus : on n'a pas rappelé. */
   if (S.marche && (S.marche.demandes || []).length){
@@ -5540,10 +5554,12 @@ function cFermerMercato(){
   S.dossierDS = null;
   const m = S.marche;
   if (m){
-    S.surMasse = cMasse() > cPlafond();
-    if (S.surMasse){
+    /* Le dépassement se juge en juin (gendarme.js). D'ici là, la direction le sait déjà. */
+    const trop = rgExces();
+    if (trop){
+      S.regul.vu = S.annee;
       S.liens.direction = clamp(S.liens.direction - 7);
-      jrn('mercato', `La masse salariale dépasse le plafond. La direction l'a noté.`);
+      jrn('mercato', `${sous(trop)} de salaires en trop. La direction l'a noté, et ${rgNom()} regardera en juin.`);
     }
     /* NE RIEN FAIRE EST AUSSI UNE DÉCISION, et elle a son coût quand le groupe ne
        tient pas : on te reprochera de ne pas avoir bougé. */

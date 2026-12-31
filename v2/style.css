@@ -138,6 +138,7 @@ button.lien{ font:inherit; font-size:inherit; background:none; border:0; padding
 .mfin .sub{ text-align:center; }
 /* chaque phrase sur sa ligne : deux .sub d'affilée se collaient (« → l'étranger<b>P. Moulin</b> ») */
 .lack b, .lack .sub{ display:block; }
+.rank .tag .mal{ color:var(--red); }
 table.sq{ width:100%; border-collapse:collapse; font-size:12.5px; }
 table.sq th{ text-align:left; font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); font-weight:600; padding:5px 6px; border-bottom:1px solid var(--line); }
 table.sq td{ padding:6px; border-bottom:1px solid var(--line); vertical-align:middle; }

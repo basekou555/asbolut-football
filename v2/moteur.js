@@ -532,6 +532,7 @@ function anneeDe(e, j){
     const x = (S.equipe || []).find(y => y.nom === j.n);
     const part = clamp(((x && x.sMin) || 0) / (34 * 90 * .8), 0, 1);
     if (j.a <= 26){ rien = .35 - part * .25; plus = .1 + part * .15; }
+    if (x && x.recul && j.a >= 29) rien = .55;   // il a changé de poste : il vieillit moins vite (manager.js)
   }
   const r = Math.random();
   return r < rien ? 0 : r > 1 - plus ? 2 : 1;
@@ -2160,6 +2161,7 @@ function appliquer(o){
   if (o.fil) suite = filAppliquer(o.fil) || suite;
   if (o.terrain) suite = terrainAppliquer(o.terrain, S.arret && S.arret.sujet) || suite;
   if (o.vecu) suite = vecuAppliquer(o.vecu, S.arret && S.arret.sujet) || suite;
+  if (o.mgr) suite = mgrAppliquer(o.mgr, S.arret && S.arret.sujet) || suite;
   if (o.staffUp && S.arret && S.arret.sujet)
     suite = monterStaff(S.arret.sujet) || `Le temps de te décider, il avait dit oui à quelqu'un d'autre.`;
   if (o.coach50){ S.liens.coach = 50; }
@@ -2212,6 +2214,7 @@ function changerPoste(vers){
    fois : être juste à son poste, c'est exactement ce qu'il regarde. */
 function valeurAuPoste(){
   return niveauCoach() + (S.moi.base.spec + S.moi.boost.spec - 50) * .09
+    - (S.joueurAdjoint && S.joueurAdjoint === S.club.nom ? 2.5 : 0)   // joueur-adjoint (manager.js)
     + (S.liens.coach - 50) * .16
     /* L'âge pèse : depuis que ta place se décide dans le classement de tout
        l'effectif, c'est le principal frein d'un débutant, et un coach ne donne pas
@@ -4384,7 +4387,7 @@ function finirMatch(){
      d'abord : `m.mvt` est ce que l'écran de résultat affiche, or `apresMatch()`
      tourne **après** cet écran. Le joueur n'aurait donc jamais vu une promesse se
      tenir ou se retourner contre lui — une conséquence invisible n'existe pas. */
-  vecuMatchJ(m);
+  vecuMatchJ(m); mgrMatchJ(m);
   if (!mer){ reglerPromesses(m); reglerFeu(m, res, (k, up, mot) => m.mvt.push({ k, up, mot })); gensMatch(m, (up, mot) => m.mvt.push({ k:'gens', up, mot })); }
   if (m.blessure) m.mvt.push({ k:'blessure', up:false,
     mot:`${m.pourquoi || ''} ${m.blessure} journée${m.blessure > 1 ? 's' : ''} d'absence.`.trim() });
@@ -4749,7 +4752,7 @@ function apresMatch(){
   if (S.etats.suspension > 0) S.etats.suspension--;
   if (d && d.blessure) S.etats.blessure = d.blessure;
   if (d && d.suspendu) S.etats.suspension = d.suspendu;
-  gensSemaine(); debutSemaine(); enjeuxSemaine(); filsSemaine();
+  gensSemaine(); debutSemaine(); enjeuxSemaine(); filsSemaine(); mgrSemaineJ();
   /* Une semaine passe, on digère : le temps répare une part de ce qu'on a pris,
      jamais au-delà de ce qu'on avait. Sans ça, seule la séance mentale répare et
      elle devient obligatoire — mesuré, elle écrasait toutes les autres. */
@@ -6570,6 +6573,7 @@ function demarrerSaison(club, reste){
   S.journee = 0; S.arrets = 0; S.sansJouer = 0; S.cartons = 0;
   S.semaine = null; S.seance = null; S.match = null; S.dernier = null; S.arret = null;
   S.eqJour = null; S.bilan = null; S.offres = null; S.vuArrets = {}; S.vuFaits = {}; S.recentArrets = [];
+  S.partisEte = { club:S.club.nom, an:S.annee, l: S.mercato && S.mercato.reste ? S.mercato.partis || [] : [] };   // un numéro libre (manager.js)
   S.mercato = null; S.mouvDiv = null;
   debutEte();
   jrn('debut', `${S.annee}-${S.annee + 1}, ${S.moi.age} ans, ${S.club.nom}, ${nomDivision()}.`);
