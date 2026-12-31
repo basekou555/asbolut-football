@@ -5737,6 +5737,17 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     il va retomber). Le style s'écrit « Notre style : le pressing », pour ne plus passer pour une préparation contre l'adversaire.
   - `teteHTML()` (da.js) est le titre d'une famille de choix. Hauteur médiane de la page : 914 px, 870 avant. Aucune règle du jeu ne change.
 
+- **UN JOUEUR PROLONGÉ PARTAIT QUAND MÊME, À MOITIÉ PRIX** (le propriétaire, 31/12/2026, sauvegarde à l'appui :
+  « pourquoi mon joueur part à moitié prix ? »). Mode entraîneur·euse. E. Pascal avait prolongé jusqu'en 2046 par le
+  bouton de sa tuile (onglet Vendre) ; la demande du club qui le voulait pour juin restait affichée, et **une demande sans
+  réponse vaut un refus** à la fermeture : il « signait ailleurs », et comme son contrat courait, il partait à moitié prix.
+  - **`cOublierDemande(nom)`** (contrats.js) : la demande tombe dès qu'on prolonge, vend ou prête le joueur. Même trou l'été :
+    on pouvait vendre un joueur puis accepter la demande, et être payé deux fois. Mesuré, 60 essais chacun : **60 et 60 avant, 0 et 0 après**.
+  - **Un seul prix pour prolonger un joueur convoité** (`cConvoite()`) : la tuile était moins chère que la réponse au club.
+  - **`cReparerJuin()`**, une fois au chargement : le club reçoit l'autre moitié si le journal montre la prolongation puis la
+    signature ailleurs. Sur sa partie : +45,8 M€ de budget. Une partie en cours de saison garde son joueur.
+  - Le vrai départ à moitié prix (parole trahie, augmentation refusée) existe toujours : l'écran et l'aide disent maintenant pourquoi.
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.

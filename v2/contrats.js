@@ -48,6 +48,13 @@ function cEnvie(j){
 function cMotEnvie(e){ return e >= .75 ? "il veut rester" : e >= .5 ? "il devrait rester" : e >= .3 ? "il hésite" : "il veut partir"; }
 
 /* ---------------- prolonger ---------------- */
+/* UN JOUEUR N'A QU'UNE RÉPONSE. Un autre club le demande, et tu décides à côté (le prolonger, le
+   vendre, le prêter) : la demande tombe avec ta décision. Elle restait affichée, et une demande
+   sans réponse vaut un refus : E. Pascal, prolongé jusqu'en 2046, était parti quand même, à
+   moitié prix (le propriétaire, 31/12/2026). */
+function cOublierDemande(nom){ const m = S.marche; if (m && m.demandes) m.demandes = m.demandes.filter(d => d.nom !== nom); }
+/* Un autre club est déjà sur lui pour juin : le prix de la prolongation est le même partout. */
+const cConvoite = j => !!(S.marche && (S.marche.demandes || []).some(d => d.pre && d.nom === j.nom));
 /* Ce que ça coûte : plus il hésite, plus il faut payer. `force` : un autre club est déjà sur lui. */
 function cPrixProlonger(j, force){
   const e = cEnvie(j), h = force ? .35 : e >= .75 ? .08 : e >= .5 ? .18 : .32;
@@ -71,14 +78,15 @@ function cSignerProlongation(j, force){
   m.budget = ct3(m.budget - p.prime);
   j.salV = p.sal; delete j.vexeSal;
   j.fin = p.fin; delete j.partJuin; delete j.versJuin;
+  cOublierDemande(j.nom);
   bougerForme(j, 1);
   if (p.h >= .3) cBougerLigne(LIGNE_DU_POSTE[j.poste], -1.6);   // le vestiaire apprend le chiffre
   m.deck.forEach(y => { y.faisable = y.prix <= m.budget && cMasse() + y.sal <= cPlafondDur(); });
   return `${j.nom} prolonge jusqu'en ${cMotFinContrat(j.fin)} : ${sous(cSalDe(j))} par an, et ${sous(p.prime)} de prime.`;
 }
 function cProlonger(nom){
-  const m = S.marche, j = cJoueur(nom); if (!m || !j || cReste(j) > 2 || j.recrue || cPourquoiPasProlonger(j)) return;
-  m.dit = cSignerProlongation(j); jrn('mercato', m.dit);
+  const m = S.marche, j = cJoueur(nom), f = !!j && cConvoite(j); if (!m || !j || cReste(j) > 2 || j.recrue || cPourquoiPasProlonger(j, f)) return;
+  m.dit = cSignerProlongation(j, f); jrn('mercato', m.dit);
   cSyncEffectif(); sauver(); rendreSurPlace();
 }
 
@@ -106,6 +114,25 @@ function cEncaisserJuin(j){
   const brut = ct3(cValeurMarche(j) * .5), t = S.transfJuin && S.transfJuin.club === S.club.nom ? S.transfJuin : { club:S.club.nom, brut:0 };
   t.brut = ct3(t.brut + brut); S.transfJuin = t;
   return brut;
+}
+/* Les parties d'avant le 31/12/2026. Un contrat qui court encore ne peut pas avoir été signé
+   ailleurs « pour juin » ; et celui qui est déjà parti comme ça a rapporté la moitié de sa
+   valeur : le club reçoit l'autre moitié, une fois. */
+function cReparerJuin(){
+  (S.equipe || []).forEach(j => { if (j.versJuin !== undefined && cReste(j) > 1){ delete j.partJuin; delete j.versJuin; } });
+  if (S.juinRepare) return; S.juinRepare = true;
+  const e = S.eteClub, an = S.annee - 1; if (!e || e.club !== S.club.nom) return;
+  const dit = (nom, mot) => (S.journal || []).findIndex(x => x.annee === an && x.type === 'mercato' && x.txt.startsWith(`${nom} ${mot}`));
+  (e.partis || []).filter(x => x.libre && x.brut).forEach(x => {
+    const p = dit(x.nom, 'prolonge jusqu'), s = dit(x.nom, 'a signé '); if (p < 0 || s < p) return;
+    const du = x.brut, m = S.ecran === 'cmercato' && S.marche && !S.marche.hiver && !S.marche.fini ? S.marche : null;
+    x.brut = ct3(du * 2); x.plein = true;
+    const t = `${x.nom} avait prolongé : il est payé à son vrai prix, ${sous(x.brut)}.`;
+    if (m){ const c = cEncaisserVente(du); m.dit = `${t} ${sous(c)} de plus dans ton budget.`; jrn('mercato', m.dit);
+      m.deck.forEach(y => { y.faisable = y.prix <= m.budget && cMasse() + y.sal <= cPlafondDur(); }); }
+    else { S.transfJuin = { club:S.club.nom, brut: ct3((S.transfJuin && S.transfJuin.club === S.club.nom ? S.transfJuin.brut : 0) + du) };
+      jrn('mercato', `${t} Le reste entre au prochain mercato d'été.`); }
+  });
 }
 function cSoldeJuin(){ const t = S.transfJuin; S.transfJuin = null; return t && t.club === S.club.nom ? t.brut : 0; }
 
@@ -314,8 +341,8 @@ function cProlongerHTML(j){
   const r = cReste(j);
   if (r > 2 || j.recrue || j.retraite || j.pret) return '';
   if (j.partJuin) return `<span class="m"><span class="sub">🚪 ${j.versJuin !== undefined ? `Il a signé ${j.versJuin ? `à ${esc(j.versJuin)}` : "à l'étranger"} : il part libre en juin` : r <= 1 ? 'Il a décidé de partir : libre en juin' : 'Il a demandé son départ : il part en juin, à moitié prix'}</span></span>`;
-  const p = cPrixProlonger(j), non = cPourquoiPasProlonger(j);
-  const sans = r <= 1 ? `<b>Sans rien faire</b>, en juin : ${cMotEnvie(p.e)}.` : p.e < .5 ? `Pour la suite, ${cMotEnvie(p.e)}.` : '';
+  const f = cConvoite(j), p = cPrixProlonger(j, f), non = cPourquoiPasProlonger(j, f);
+  const sans = f ? `<b>Sans rien faire</b>, il signe ailleurs pour juin.` : r <= 1 ? `<b>Sans rien faire</b>, en juin : ${cMotEnvie(p.e)}.` : p.e < .5 ? `Pour la suite, ${cMotEnvie(p.e)}.` : '';
   const refus = non === "il ne veut pas prolonger";
   return `<span class="m"><span class="sub">${sans ? sans + '<br>' : ''}${refus ? 'Il refuse de prolonger : le vendre, ou le perdre libre.'
     : `<b>Prolonger jusqu'en ${cMotFinContrat(p.fin)}</b> : ${esc(sous(p.avant))} → ${esc(sous(p.sal))} par an, et ${esc(sous(p.prime))} de prime.${non ? ` <span class="court">⛔ ${esc(non)}</span>` : ''}`}</span>${non ? '' :
@@ -362,7 +389,8 @@ function cAideContrats(){
       "📄 dit ce qu'il reste du contrat, et quand il finit. Un contrat court se vend moins cher : un peu moins à deux ans, nettement moins la dernière saison, presque la moitié en janvier.",
       "Tu peux prolonger ceux qui ont deux saisons ou moins : un salaire plus haut et une prime prise sur ton budget. Plus il hésite, plus c'est cher.",
       "Sans prolongation, il décide seul en juin : ce qu'il joue, le niveau du club, l'entente de sa ligne. Il reste, ou il part libre.",
-      "En janvier, un joueur à six mois de la fin peut signer ailleurs pour juin. Tu peux faire pareil chez les autres clubs."] },
+      "En janvier, un joueur à six mois de la fin peut signer ailleurs pour juin. Tu peux faire pareil chez les autres clubs. Si tu le prolonges, il reste, c'est réglé.",
+      "Un joueur sous contrat qui demande son départ (une parole trahie, une augmentation refusée) s'en va en juin pour la moitié de sa valeur. Le vendre avant rapporte plus."] },
     { t:"La place d'une recrue", l:["Un bon joueur veut savoir s'il vient pour jouer. Lui promettre le onze t'engage comme n'importe quelle parole, et celui dont il prend la place l'apprend. Refuser de promettre coûte un salaire plus haut, et il peut dire non.",
       "🧭 : certaines recrues mettent quelques semaines à s'adapter, surtout quand elles viennent d'un autre pays. Elles jouent un peu en dessous de leur niveau. Les faire jouer et « Intégrer les nouveaux » vont plus vite."] },
     { t:"📈 ➡️ 📉", l:["Une tendance, jamais une garantie. « Peut progresser », « peut décliner » : ce que son âge et sa marge laissent attendre. « Progresse », « stagne », « moins performant » : ce qu'on a vu depuis un an.",

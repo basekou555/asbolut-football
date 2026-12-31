@@ -926,7 +926,7 @@ ${(() => { const f = S.finances; if (!f || f.club !== S.club.nom || !f.vu) retur
     const rien = !ete && !mien.length && !duCentre.length && !(m.centre || []).length
       && !(m.in || []).length && !(m.out || []).length && !(m.rate || []).length && !pre.length && !autres.length;
     corps = `${ete ? `<h3>Pendant l'été</h3>
-      ${ete.partis.length ? mvtHTML(ete.partis.map(x => ({ ...x, somme: x.brut ? `parti pour ${sous(x.brut)}` : x.libre ? 'parti libre, sans indemnité' : x.age >= 33 ? '' : 'fin de contrat, sans indemnité' })), 'out') : ''}
+      ${ete.partis.length ? mvtHTML(ete.partis.map(x => ({ ...x, somme: x.brut ? `${sous(x.brut)}${x.plein ? '' : ', moitié prix : il avait demandé son départ'}` : x.libre ? 'parti libre, sans indemnité' : x.age >= 33 ? '' : 'fin de contrat, sans indemnité' })), 'out') : ''}
       ${ete.arrivees.length ? mvtHTML(ete.arrivees, 'in') : ''}
       ${cPretsEteHTML(ete.prets)}
       ${(ete.restes || []).length ? `<p class="sub">✍️ ${esc(etListe(ete.restes))} ${ete.restes.length > 1 ? 'arrivaient au bout de leur contrat et ont' : 'arrivait au bout de son contrat et a'} prolongé.</p>` : ''}` : ''}

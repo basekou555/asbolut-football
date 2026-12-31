@@ -37,7 +37,7 @@ function cPreter(nom){
   e.sq.push({ n:j.nom, p:j.poste, a:j.age, v:j.niv, t:j.pot || potDe(j.niv, j.age), pr:S.club.nom });
   e.force = forceEffectif(e.sq);
   S.equipe.splice(S.equipe.indexOf(j), 1);
-  if (m.demandes) m.demandes = m.demandes.filter(d => d.nom !== nom);
+  cOublierDemande(nom);
   cSyncEffectif(); cLireEffectif(false);
   m.dit = `${nom} part en prêt à ${e.nom} jusqu'en juin. ${e.nom} paie son salaire.`;
   jrn('mercato', m.dit);

@@ -2066,6 +2066,7 @@ function demarrer(){
       if (!S.salaire) poserSalaire(cSalaire());
       if (S.objectif == null) cPoserObjectif();
       if (S.vie) cMajEntretien();
+      cReparerJuin();
     } else {
       if (S.ecran === 'journal') S.ecran = 'semaine';
       /* Ton club n'a qu'un effectif : le tien. Une sauvegarde d'avant le mercato en

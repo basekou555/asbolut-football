@@ -517,7 +517,7 @@ function debutAppliquer(o){
   if (o.posteVers){ changerPoste(o.posteVers); remplacerGestes(S); }
   if (o.cap){ dBrassard(o.cap); dForme(o.cap, 2); d.attend = null; }
   if (o.fache) dForme(o.fache, -2);
-  if (o.fidele){ const j = cJoueur(o.fidele); if (j){ delete j.partJuin; j.fidele = S.annee; bougerForme(j, 2.5); } }
+  if (o.fidele){ const j = cJoueur(o.fidele); if (j){ delete j.partJuin; delete j.versJuin; j.fidele = S.annee; bougerForme(j, 2.5); } }
   if (o.part){ const j = cJoueur(o.part); if (j){ j.partJuin = S.annee; bougerForme(j, -2); } }
   if (o.dossier){ S.dossierDS = o.dossier; t += ` Il sera sur la table ${cMotFenetre()}.`; }
   if (o.credit) cBougerCredit(o.credit);

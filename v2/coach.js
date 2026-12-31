@@ -1056,7 +1056,7 @@ function cReglerParole(p, tenue){
   S.paroles = cParoles().filter(x => x !== p);
   if (!j) return dit;
   if (tenue){
-    j.fidele = S.annee; delete j.partJuin; cFin(j); bougerForme(j, 1.5); cBougerVestiaire(.8); cBougerCredit(10);
+    j.fidele = S.annee; delete j.partJuin; delete j.versJuin; cFin(j); bougerForme(j, 1.5); cBougerVestiaire(.8); cBougerCredit(10);
     dit.push({ up:true, t:`Parole tenue : ${p.nom} a ses ${p.but} titularisations. Il prolonge.` });
   } else {
     const mot = cPartEnJuin(j); bougerForme(j, -3); cBougerVestiaire(-2.6); cBougerCredit(-22);
@@ -5410,7 +5410,7 @@ function cVendre(nom){
     vers.force = forceEffectif(vers.sq);
   }
   const titulaire = cMonOnze(j.poste) <= j.niv;
-  S.equipe.splice(S.equipe.indexOf(j), 1);
+  S.equipe.splice(S.equipe.indexOf(j), 1); cOublierDemande(j.nom);
   const credit = cEncaisserVente(prix);
   cRecordArgent('recVente', j.nom, prix);
   m.out.push({ nom:j.nom, poste:j.poste, age:j.age, niv:j.niv, prix, net:credit, vers: vers ? vers.nom : null, titulaire });
