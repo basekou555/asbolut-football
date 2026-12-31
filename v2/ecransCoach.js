@@ -185,12 +185,16 @@ function ecranCSemaine(){
   /* UN CHOIX, CE QU'IL RAPPORTE, CE QU'IL COÛTE. Ce qui explique une règle est derrière le « ? ». */
   const pips = c => c >= 6 ? 3 : c >= 4 ? 2 : 1;
   const sam = cOnzeCompo(cCompoDe(merc).id, merc);
-  const prep = st.rep.map((r, k) => tuileHTML({ nom:r.l, coin:cQuiConseille('prep' + k), ton:'neutre', bas:esc(r.s), pips:3, onclick:`cChoisirSemaine('prep${k}')` })).join('');
-  const carteCh = (c, i, t) => {
-    const l = ch[c.id] || 0, seul = t.length % 2 && i === t.length - 1 ? c : null, vide = c.id === 'jeune' && !jeunes.length, d = chantierDit(l, c.id);
-    return tuileHTML({ large: c === seul, nom: c.id === 'style' ? maj1(STYLES_ADV[cStrat().s].nom) : c.id === 'jeune' && jeunes.length ? `Installer ${jeunes.length > 2 ? `${jeunes[0].nom} et ${jeunes.length - 1} autres` : etListe(jeunes.map(j => j.nom))}` : c.nom,
-      coin:cQuiConseille('ch:' + c.id), ton: d.c === 'foot' ? '' : d.c, bas: vide ? 'tout le monde est installé' : d.t,
-      pips:pips(cCoutCh(c.id)), off:vide, onclick:`cChoisirSemaine('ch:${c.id}')` });
+  const prep = st.rep.map((r, k) => tuileHTML({ nom:r.l, coin:cQuiConseille('prep' + k), ton:'neutre', bas:esc(r.s), onclick:`cChoisirSemaine('prep${k}')` })).join('');
+  /* DEUX FAMILLES, DEUX FORMES (31/12/2026) : deux cartes pour un seul match, une liste avec
+     sa barre pour ce qui se construit. La barre est pleine quand le chantier est en place. */
+  const carteCh = c => {
+    const l = ch[c.id] || 0, vide = c.id === 'jeune' && !jeunes.length, d = chantierDit(l, c.id);
+    const nom = c.id === 'style' ? `Notre style : ${STYLES_ADV[cStrat().s].nom}` : c.id === 'jeune' && jeunes.length ? `Installer ${jeunes.length > 2 ? `${jeunes[0].nom} et ${jeunes.length - 1} autres` : etListe(jeunes.map(j => j.nom))}` : c.nom;
+    const plein = vide ? 0 : clamp(Math.round(l / C_CH_PALIER * 100), 0, 100), qui = cQuiConseille('ch:' + c.id);
+    return `<button class="chr${vide ? ' off' : ''}"${vide ? ' disabled' : ` onclick="cChoisirSemaine('ch:${c.id}')"`}>
+      <b>${esc(nom)}${qui ? ` <em>${qui}</em>` : ''}</b><span class="b ${d.c === 'foot' ? '' : d.c}">${vide ? 'tout le monde est installé' : d.t}</span>${pipsHTML(pips(cCoutCh(c.id)))}
+      <s class="${d.c === 'risk' ? 'moy' : ''}" style="width:${plein}%"></s></button>`;
   };
   /* ON NE MONTRE QUE CE QUI DEMANDE UNE SÉANCE (28/12/2026) : les deux chantiers en cours
      les plus avancés, ceux qui vont retomber, et ceux que ton staff conseille. */
@@ -205,10 +209,13 @@ function ecranCSemaine(){
     ${gensMotHTML()}
     ${pucesHTML([fyPuce(), ...sit.puces, mots && { ico:'🗣️', et:'avis', nom:'Ton staff', html:mots }])}
     ${cCompoHTML(merc)}
-    ${merc ? segHTML([true, false].map(k => ({ on:vise === k, onclick:`cViserMatch(${k})`, t:`🎯 Préparer ${k ? 'mercredi' : 'samedi'}` }))) : ''}
-    <div class="tuiles">${prep}${montres.map(carteCh).join('')}
-      ${plies.length ? `<details class="fold"><summary>${plies.length} autre${plies.length > 1 ? 's' : ''} chantier${plies.length > 1 ? 's' : ''}${tiennent ? ` <i>${tiennent} en place</i>` : ''}</summary><div class="tuiles">${plies.map(carteCh).join('')}</div></details>` : ''}
-      ${tuileHTML({ large:true, ico:'🧊', nom:'Récupérer', bas:'les jambes reviennent', coin:cQuiConseille('repos'), onclick:"cChoisirSemaine('repos')" })}</div>
+    ${teteHTML('🎯', merc ? 'Préparer un match' : 'Préparer samedi', merc ? 'un seul des deux' : 'ce match seulement', pipsHTML(3))}
+    ${merc ? segHTML([true, false].map(k => ({ on:vise === k, onclick:`cViserMatch(${k})`, t:k ? 'Mercredi' : 'Samedi' }))) : ''}
+    <div class="tuiles prep">${prep}</div>
+    ${teteHTML('🔧', 'Avancer un chantier', 'pour tous les matchs suivants')}
+    <div class="chl">${montres.map(carteCh).join('')}
+      ${plies.length ? `<details class="fold"><summary>${plies.length} autre${plies.length > 1 ? 's' : ''} chantier${plies.length > 1 ? 's' : ''}${tiennent ? ` <i>${tiennent} en place</i>` : ''}</summary>${plies.map(carteCh).join('')}</details>` : ''}</div>
+    <div class="tuiles">${tuileHTML({ large:true, ico:'🧊', nom:'Récupérer', bas:'les jambes reviennent', coin:cQuiConseille('repos'), onclick:"cChoisirSemaine('repos')" })}</div>
     ${barreHTML([voletAdv(adv, () => cConnaitreAdvHTML(adv.nom)), voletEff(), voletSit(sit.complet)])}`;
 }
 /* Ce qu'une pastille de chantier dit : où il en est, et la seule chose utile à savoir

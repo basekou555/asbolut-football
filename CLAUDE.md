@@ -5729,6 +5729,13 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   - **Mesuré**, 32 carrières de joueur·euse : tout le staff au maximum vers 25 ans (23 avant la limite), les six premiers achats entre 21 et 25 ans, le club vers
     **28 ans**, 24 carrières sur 32. Titres par saison 0,25 à 0,33 : pas de changement visible. Entraîneur·euse, 8 parcours de dix-huit ans : de petits achats dès la première
     année, le centre ou le club entre la huitième et la seizième. 0 erreur, 0 texte cassé, anciennes parties reprises. Aucune migration.
+- **PRÉPARER ET CONSTRUIRE NE SE RESSEMBLENT PLUS** (le propriétaire, 31/12/2026 : « il faut bien faire la différence sur la page
+  semaine entre préparation et les chantiers »). Mode entraîneur·euse. Les deux étaient des tuiles identiques dans la même grille, sans titre.
+  - **🎯 Préparer samedi** (« ce match seulement ») : deux cartes au bord doré, le coût en jambes une fois dans le titre puisqu'il est le même.
+    Une semaine à deux matchs, « Préparer un match », puis mercredi ou samedi.
+  - **🔧 Avancer un chantier** (« pour tous les matchs suivants ») : une liste (`.chl`), un chantier par ligne, avec sa barre (pleine = en place, orange =
+    il va retomber). Le style s'écrit « Notre style : le pressing », pour ne plus passer pour une préparation contre l'adversaire.
+  - `teteHTML()` (da.js) est le titre d'une famille de choix. Hauteur médiane de la page : 914 px, 870 avant. Aucune règle du jeu ne change.
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).

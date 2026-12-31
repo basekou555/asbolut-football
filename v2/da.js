@@ -71,6 +71,10 @@ function tuileHTML(o){
     <b${[...(o.coin || '')].length > 1 && !o.large ? ` style="padding-right:${[...o.coin].length * 18}px"` : ''}>${o.ico ? `${o.ico} ` : ''}${esc(o.nom)}</b>${o.coin ? `<em>${o.coin}</em>` : ''}
     <span class="b ${o.ton || ''}"><span>${o.bas || ''}</span>${pipsHTML(o.pips)}</span></button>`;
 }
+/* Le titre d'une famille de choix : son nom, à quoi elle sert, et son coût s'il est commun. */
+function teteHTML(ico, nom, quoi, droite){
+  return `<div class="tet"><b>${ico} ${esc(nom)}</b><span>${esc(quoi)}</span>${droite || ''}</div>`;
+}
 /* Un réglage : on est dans l'un ou dans l'autre, et il reste. */
 function segHTML(l){
   return `<div class="seg">${l.map(x => `<button aria-pressed="${!!x.on}" onclick="${x.onclick}">${x.t}</button>`).join('')}</div>`;

@@ -437,6 +437,15 @@ details.fold .notes summary{margin:0;color:var(--cream);font-weight:400}
 .tu .b{ display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12.5px; line-height:1.25; color:var(--sage); }
 .tu .b.risk{ color:var(--amber); } .tu .b.neutre{ color:var(--muted); }
 .tu.large{ grid-column:1/-1; min-height:46px; flex-direction:row; align-items:center; } .tu.large > b{ padding:0; } .tu.large em{ position:static; order:3; }
+.tet{ display:flex; align-items:baseline; gap:8px; margin:14px 2px 7px; font-size:12.5px; color:var(--muted); } .tet b{ font-size:15px; color:var(--cream); white-space:nowrap; } .tet .pip{ margin-left:auto; }
+.prep .tu{ background:color-mix(in srgb,var(--gold) 5%,var(--panel-2)); border-color:color-mix(in srgb,var(--gold) 60%,var(--line)); min-height:70px; }
+.chl{ background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden; margin:0 0 10px; }
+.chr{ position:relative; display:flex; align-items:center; gap:9px; width:100%; min-height:48px; padding:9px 12px 11px; font:inherit; color:var(--cream); text-align:left; background:none; border:0; border-bottom:1px solid var(--line); cursor:pointer; }
+.chr:hover{ background:var(--panel-2); } .chr.off{ opacity:.5; cursor:default; } .chl > .chr:last-child,.chl details > .chr:last-child{ border-bottom:0; }
+.chr b{ flex:1; font-size:14px; line-height:1.25; } .chr em{ font-style:normal; font-size:14px; letter-spacing:-1px; }
+.chr .b{ font-size:12.5px; color:var(--sage); text-align:right; } .chr .b.risk{ color:var(--amber); } .chr .b.neutre{ color:var(--muted); }
+.chr s{ position:absolute; left:0; bottom:-1px; height:3px; background:var(--sage); } .chr s.moy{ background:var(--amber); }
+.chl > details.fold{ margin:0; border:0; border-radius:0; background:none; padding:0; } .chl > details.fold > summary{ margin:0; padding:11px 12px; } .chl > details[open] > summary{ border-bottom:1px solid var(--line); }
 .pip{ flex:none; letter-spacing:1px; font-size:11px; color:var(--red); white-space:nowrap; } .pip u{ text-decoration:none; color:#4a527a; }
 
 .seg{ display:flex; border:1px solid var(--line); border-radius:12px; overflow:hidden; margin:0 0 8px; }
