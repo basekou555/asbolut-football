@@ -5702,6 +5702,22 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     39,9 → 44,4 de niveau ; un plus grand club appelle 141 fois sur 150 avec la clause, 108 sans rien signer, 35 sans clause. Points par match du coach
     1,01 contre 1,03 (± 0,02) : égalité. Sauvegardes de la version en ligne reprises. Aucune migration.
 
+- **LE STAFF SE PAIE À L'ANNÉE, UN SEUL PRIX, DIX À VINGT FOIS PLUS BAS** (le propriétaire, 31/12/2026 : « les montants
+  du staff pour le joueur, ils montent extrêmement haut. Je sais pas si on les paye qu'une fois ou tous les ans, mais je
+  vois des 30 millions d'euros. L'agent ou le préparateur physique, c'est abusé »). On payait les deux : un prix d'entrée, puis
+  12 % de tout ce qu'on avait payé, chaque année. Le dernier kiné, en 2018 : 40 M€, puis 10,5 M€ par an.
+  - **`prix` est un salaire d'un an** (`BOUTIQUE[].niv`, `CBOUTIQUE`) : 2 M€ par an pour ce kiné, 80 k€ pour le premier. On paie
+    jusqu'en juin en le prenant (`resteAnnee()`), la différence pour un cran de plus (`coutMonter()`, `cCoutGens()`), puis chaque
+    juin (`majEntretien()`, `cMajEntretien()`). `ENTRETIEN` et `C_ENTRETIEN` disparaissent. L'écran dit « par an » partout, et ce
+    qu'on paie aujourd'hui. Une partie en cours passe au nouveau tarif au chargement ; ce qui a été payé n'est pas rendu.
+  - **L'attaché de presse rapportait trois salaires par an** au dernier niveau : invisible tant qu'il coûtait des millions. Ses contrats
+    paient ×1,15 à ×1,6 (au lieu de 1,5 à 2,5), et la grande marque deux mois et demi de salaire (au lieu de treize).
+  - **Mesuré**, 40 carrières en achetant tout ce qu'on peut, avant puis après : tout le staff au maximum **vers 23 ans** (17 à 19 étoiles sur 35 au
+    mieux avant), infirmerie 11,2 → 7,8 % des semaines, matchs par saison 32,6 → 33,6, titres par saison 0,29 → 0,35 (à la limite du
+    hasard). Le tout au maximum coûte 2,7, soit environ les trois quarts de ce que gagne une bonne saison.
+  - **À lui de dire** : limiter à un cran par personne et par an, comme côté entraîneur·euse ; et les chantiers (diplôme 4,8 M€, école 80 M€,
+    club 160 M€ en 2018) ont gardé leurs prix. Aucune migration.
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.

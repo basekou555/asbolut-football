@@ -77,6 +77,7 @@ function gPoserNiv(id, n){
   if (gDuClub(id)){ cPoserNivStaff(id, n);   // aucun poste du club n'est jamais vide
   } else if (!n){ S.vie.achats = (S.vie.achats || []).filter(x => x !== id); if (S.vie.niv) delete S.vie.niv[id]; }
   else S.vie.niv = { ...(S.vie.niv || {}), [id]: n };
+  if (S.vie && !gDuClub(id)) gCoach() ? cMajEntretien() : majEntretien();
 }
 function gNouveau(lien){
   const pris = Object.values(S.gens || {}).concat(S.gensAnciens || []);

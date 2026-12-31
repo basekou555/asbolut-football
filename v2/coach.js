@@ -2961,10 +2961,10 @@ const CARRETS = [
     titre:"Quelqu'un pour toi",
     cible: () => cAchatPropose(),
     texte: (s, c) => { const x = CBOUTIQUE.find(y => y.id === (c || {}).id) || CBOUTIQUE[0];
-      return `On t'a donné un numéro. ${x.sub} ${x.nom}, pour ${sous(cCout(x))} — et ${x.quoi}.`; },
+      return `On t'a donné un numéro. ${x.sub} ${x.nom}, pour ${sous(x.prix)} par an — et ${x.quoi}.`; },
     options:[
       { l:"L'appeler, et le prendre", achat:true,
-        dits:[{c:'foot', t:"✨ ça change ta saison, et les suivantes"}, {c:'risk', t:"💰 de ta poche, et chaque année"}] },
+        dits:[{c:'foot', t:"✨ ça change ta saison, et les suivantes"}, {c:'risk', t:"💰 de ta poche, chaque année"}] },
       { l:"Pas cette année",
         dits:[{c:'foot', t:"💰 l'argent reste sur ton compte"}, {c:'risk', t:"⏳ il travaillera pour un autre"}] },
     ] },
@@ -3185,7 +3185,7 @@ function cAppliquer(o, sujet, cible, cle){
       : `« Compris. En juin, tu en auras au moins une de ce côté-là. »`; }
   if (o.achat && cible){
     const c = CBOUTIQUE.find(x => x.id === cible.id);
-    suite = c && cCout(c) <= (S.argent || 0) ? cAcheterSans(c.id)
+    suite = c && cCoutGens(c) <= (S.argent || 0) ? cAcheterSans(c.id)
       : `Le temps de te décider, il avait dit oui à quelqu'un d'autre.`;
   }
   if (o.gens) suite = gensAppliquer(o.gens) || suite;
@@ -3413,14 +3413,13 @@ function cEncaisserLaSaison(){
   const paye = !!(S.priseEnCharge && S.club && S.priseEnCharge === S.club.nom);
   (S.vie.achats || []).forEach(id => {
     const c = CBOUTIQUE.find(x => x.id === id); if (!c) return;
-    const q = paye ? 0 : Math.round(cCout(c) * C_ENTRETIEN * 1000) / 1000;
+    const q = paye ? 0 : c.prix;
     if (q <= S.argent){ S.argent = Math.round((S.argent - q) * 1000) / 1000; garde.push(id); }
     else jrn('argent', `Tu n'as plus de quoi payer ${c.nom.toLowerCase()}. Il est parti ailleurs.`);
   });
   S.vie.achats = garde;
   gensEte();
-  S.vie.entretien = paye ? 0 : Math.round(S.vie.achats.reduce((a, id) => {
-    const c = CBOUTIQUE.find(x => x.id === id); return a + (c ? cCout(c) * C_ENTRETIEN : 0); }, 0) * 1000) / 1000;
+  cMajEntretien();
   if (paye && garde.length) jrn('argent', `${S.club.nom} a payé ton staff personnel cette année, comme convenu.`);
   jrn('argent', `La saison a rapporté ${sous(S.vie.gagne)}.`);
   /* Le club de tes débuts est l'endroit où les tiens se retrouvent : il rend chaque
@@ -3512,9 +3511,8 @@ const CCHANTIERS = [
    Même forme que côté joueur·euse, et la même règle : chaque ligne branche une
    mécanique **qui existe déjà** en mode entraîneur·euse, et rien ne s'achète sans se
    payer. Les petites choses valent six mois de championnat ; le staff se garde toute la
-   carrière mais se paie chaque année (`C_ENTRETIEN`) ; les chantiers ne coûtent rien
+   carrière mais se paie chaque année ; les chantiers ne coûtent rien
    après, et c'est ce qui les distingue. */
-const C_ENTRETIEN = .12;
 const CPETITES = [
   { id:'familles', ico:'🏡', nom:"Faire venir les familles aux déplacements",
     sub:"Le car des femmes et des gamins derrière le bus de l'équipe. Ça change un vestiaire.",
@@ -3690,7 +3688,7 @@ function cHorsCible(c){
 }
 /* Ce que l'arrêt `achat` peut proposer : quelqu'un pour toi, à ta portée. */
 function cAchatPropose(){
-  const l = CBOUTIQUE.filter(c => !aCAchat(c.id) && cCout(c) <= (S.argent || 0));
+  const l = CBOUTIQUE.filter(c => !aCAchat(c.id) && cCoutGens(c) <= (S.argent || 0));
   return l.length ? { id: pick(l).id } : null;
 }
 function cMasseStaff(){ cStaff(); return cSommeStaff(S.cstaffNiv || {}); }
@@ -3754,33 +3752,34 @@ function cRevoirStaff(){
   restes.forEach(n => jrn('club', `${n} ne t'a pas suivi.`));
   baisses.forEach(n => jrn('club', `${n} : l'enveloppe du staff a baissé.`));
 }
+/* `prix` est un salaire d'un an, comme côté joueur·euse (31/12/2026). */
 const CBOUTIQUE = [
   { id:'presse', ico:'📣', nom:"Un attaché de presse",
     sub:"Il choisit ce qui sort de toi, et il place ton nom là où on cherche un entraîneur.",
-    prix:0.6, quoi:"plus de clubs t'appellent en juin",
+    prix:0.08, quoi:"plus de clubs t'appellent en juin",
     dit:[{c:'foot',t:"📞 les propositions d'été"},{c:'risk',t:"💰 et son salaire, chaque année"}] },
   { id:'agentPro', ico:'🤝', nom:"L'agent qui compte",
     sub:"Celui dont les présidents prennent les appels. Il ne travaille pas pour rien.",
-    prix:1, quoi:"les clubs te regardent de plus haut en juin",
+    prix:0.12, quoi:"les clubs te regardent de plus haut en juin",
     dit:[{c:'foot',t:"📈 ta cote aux offres"},{c:'risk',t:"💰 et son salaire, chaque année"}] },
   /* QUATRE DE PLUS (21/12/2026), chacun branché sur une mécanique qui existe : les
      séances, l'usure du métier sur les tiens, la presse après une défaite, le salaire
      des offres. */
   { id:'mentor', ico:'🧓', nom:"Un mentor",
     sub:"Un ancien entraîneur qui a tout gagné. Il t'appelle le dimanche soir et pose une seule question.",
-    prix:0.5, quoi:"chaque match t'apprend davantage",
+    prix:0.06, quoi:"chaque match t'apprend davantage",
     dit:[{c:'foot',t:"🧠 ton métier avance plus vite"},{c:'risk',t:"💰 et ses honoraires, chaque année"}] },
   { id:'mental', ico:'🧘', nom:"Un préparateur mental pour toi",
     sub:"Une heure le jeudi. Il t'apprend à laisser le club au club en rentrant.",
-    prix:0.8, quoi:"le métier use moins les tiens",
+    prix:0.05, quoi:"le métier use moins les tiens",
     dit:[{c:'vie',t:"🏡 les tiens s'éloignent moitié moins vite"},{c:'risk',t:"💰 et son salaire, chaque année"}] },
   { id:'communicant', ico:'🎙️', nom:"Un conseiller en communication",
     sub:"Il prépare chaque conférence avec toi, et il sait ce qu'il ne faut pas dire un soir de défaite.",
-    prix:0.7, quoi:"une défaite te coûte moitié moins avec la presse",
+    prix:0.06, quoi:"une défaite te coûte moitié moins avec la presse",
     dit:[{c:'foot',t:"📰 la presse te pardonne plus"},{c:'risk',t:"💰 et son salaire, chaque année"}] },
   { id:'avocat', ico:'⚖️', nom:"Un avocat qui lit tes contrats",
     sub:"Il ne parle jamais de football. Il parle de clauses, et il les gagne.",
-    prix:0.9, quoi:"chaque offre te paie un dixième de plus",
+    prix:0.08, quoi:"chaque offre te paie un dixième de plus",
     dit:[{c:'foot',t:"💼 le salaire des offres"},{c:'risk',t:"💰 et ses honoraires, chaque année"}] },
 ];
 function aCPetite(id){ return !!(S.vie && (S.vie.petites || []).includes(id)); }
@@ -3807,14 +3806,20 @@ function cAcheterPetite(id){
   jrn('vie', `${c.nom} — ${sous(q)}.`);
   sauver(); rendreSurPlace();
 }
+/* Quelqu'un pour toi se paie à l'année : en cours de saison, on ne doit que ce qui reste. */
+function cCoutGens(c){ return Math.round(c.prix * resteAnnee() * 1000) / 1000; }
+function cMajEntretien(){
+  S.vie.entretien = clubPaieStaff() ? 0 : Math.round((S.vie.achats || []).reduce((a, id) => a + ((CBOUTIQUE.find(x => x.id === id) || {}).prix || 0), 0) * 1000) / 1000;
+}
 /* Acheter sans rendre l'écran : c'est la porte de l'arrêt `achat`. */
 function cAcheterSans(id){
   const c = CBOUTIQUE.find(x => x.id === id); if (!c || aCAchat(id)) return '';
-  const q = cCout(c); if (q > (S.argent || 0)) return '';
+  const q = cCoutGens(c); if (q > (S.argent || 0)) return '';
   S.argent = Math.round((S.argent - q) * 1000) / 1000;
   S.vie.achats = (S.vie.achats || []).concat(id);
-  jrn('vie', `${c.nom} — ${sous(q)}.`);
-  return `${c.nom} : ${sous(q)}. Désormais, ${c.quoi}.`;
+  cMajEntretien();
+  jrn('vie', `${c.nom} — ${sous(c.prix)} par an.`);
+  return `${c.nom} : ${sous(c.prix)} par an, dont ${sous(q)} payés aujourd'hui. Désormais, ${c.quoi}.`;
 }
 function cAcheter(id){
   const t = cAcheterSans(id); if (!t) return;

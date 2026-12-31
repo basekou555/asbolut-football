@@ -515,7 +515,7 @@ function aideEcran(){
     "Ce sont les chiffres d'avant le marché d'été, qui peut les déplacer un peu. « Environ » : un club étranger que tu ne connais pas encore."] }];
   if (e === 'treve' || e === 'vie') return [{ t:"La boutique", l:["Elle ouvre à la trêve d'hiver et en juin. La moitié de ton salaire tombe à la trêve, l'autre en juin.",
     "Pour six mois : dix-sept journées, quel que soit le moment où tu l'achètes.",
-    "Tes gens : tu les paies à l'arrivée, puis chaque année. De ★ à ★★★★★ : touche quelqu'un pour voir le cran suivant et son prix.",
+    "Tes gens : le prix affiché est leur salaire d'un an. Tu les paies jusqu'en juin en les prenant, puis chaque mois de juin. Pour un cran de plus, tu ne paies que la différence.",
     "Tu peux aussi le faire pendant la saison, dans « Situation », case Ton staff. Si l'argent manque en juin, ils perdent des étoiles avant de partir.",
     "Ce qui restera après : tu ne le paies qu'une fois, et ça compte à la fin de ta carrière."] }, aideGens()];
   if (e === 'cprepa') return [{ t:"Ton staff", l:[
@@ -1778,11 +1778,12 @@ function vieBandeauJoueur(saison, label){
 /* LA BOUTIQUE EN RAYONS (29/12/2026) : mille mots à l'écran, deux fois par saison. Trois
    blocs repliés, avec ce qui est à ta portée écrit dessus ; un article dit son prix et ce
    qu'il change. */
-function articleHTML(c, q, prise, onclick, suffixe){
+/* `prix` : ce qu'on affiche quand ce n'est pas la somme à payer tout de suite (un salaire). */
+function articleHTML(c, q, prise, onclick, suffixe, prix){
   const peut = q <= (S.argent || 0);
   return prise ? `<div class="mvts" data-a="${esc(c.nom)}"><div class="in"><span class="i">${esc(c.ico)}</span>
       <span><b>${esc(c.nom)}</b> <i>${esc(suffixe || c.quoi || '')}</i></span></div></div>`
-    : `<div data-a="${esc(c.nom)}">` + optHTML(c.ico, c.nom, sous(q), c.dit, peut ? onclick : null,
+    : `<div data-a="${esc(c.nom)}">` + optHTML(c.ico, c.nom, prix || sous(q), c.dit, peut ? onclick : null,
         peut ? '' : `Il te manque ${sous(Math.round((q - (S.argent || 0)) * 1000) / 1000)}.`) + '</div>';
 }
 function rayonHTML(titre, l){
@@ -1796,14 +1797,16 @@ function rayonHTML(titre, l){
 function staffJoueurHTML(){
   const paye = clubPaieStaff();
   const rang = c => {
-    const n = nivStaff(c.id), x = niveauDe(c, n + 1), p = n ? pers(c.id) : null, ok = x && x.prix <= (S.argent || 0);
+    const n = nivStaff(c.id), x = niveauDe(c, n + 1), p = n ? pers(c.id) : null, q = x ? coutMonter(c.id, n + 1) : 0, ok = x && q <= (S.argent || 0);
     const mal = p && (p.absent || p.lien < G_SUIT);
     return `<button class="li${mal ? ' mal' : ''}${n ? '' : ' vide'}" data-staff="${c.id}" aria-expanded="false" onclick="direStaffPlus(this)"><span class="i">${c.ico}</span><span>${
       p ? `<b>${esc(p.nom)}</b> <u>${esc(gMeta(c.id).m)}</u><small>${esc(p.absent ? "absent en ce moment" : maj1(quoiStaff(c)) + (p.lien < G_SUIT ? ", mais il regarde ailleurs" : ''))}</small>`
         : `<b>${esc(maj1(gMeta(c.id).m))}</b><small>Personne pour l'instant</small>`}</span><em>${n ? '★'.repeat(n) + '☆'.repeat(c.niv.length - n) : '☆'.repeat(c.niv.length)}<span class="cran${ok ? ' ok' : ''}">${
-      x ? `${n ? '⬆️' : '＋'} ${esc(sous(x.prix))}` : 'au maximum'}</span></em></button><div class="plus" hidden>${
+      x ? `${n ? '⬆️' : '＋'} ${esc(sous(x.prix))} par an` : 'au maximum'}</span></em></button><div class="plus" hidden>${
       x ? articleHTML({ ico: n ? '⬆️' : c.ico, nom:x.nom, dit:[{ c:'foot', t:`✨ ${x.quoi}` },
-        paye ? { c:'foot', t:"🏟️ ton club paie l'année" } : { c:'risk', t:`💰 ${sous(x.prix * ENTRETIEN)} de plus chaque année` }] }, x.prix, false, `monterStaffBoutique('${c.id}')`)
+        ...(n ? [{ c:'neutre', t:`💶 au lieu de ${sous(salaireStaff(c))} par an` }] : []),
+        ...(paye ? [{ c:'foot', t:"🏟️ ton club prend la suite en juin" }] : []),
+        { c:'risk', t:`💰 ${sous(q)} aujourd'hui, jusqu'en juin` }] }, q, false, `monterStaffBoutique('${c.id}')`, null, `${sous(x.prix)} par an`)
         : `<p class="sub">Il n'y a pas mieux.</p>`}</div>`;
   };
   const a = BOUTIQUE.filter(c => nivStaff(c.id)), b = BOUTIQUE.filter(c => !nivStaff(c.id));
@@ -1830,7 +1833,7 @@ function boutiqueHTML(){
     ${rayonHTML("Pour six mois", PETITES.map(c => art(c, coutPetite(c), aPetite(c.id), `acheterPetite('${c.id}')`,
       aPetite(c.id) ? `${c.quoi} — ${motReste(c.id)}` : null)))}
     ${rayonHTML("Tes gens, payés chaque année", BOUTIQUE.map((c, i) => { const x = niveauDe(c, nivStaff(c.id) + 1);
-      return { pris: nivStaff(c.id) > 0, ok: !!x && x.prix <= (S.argent || 0), html: i ? '' : staffJoueurHTML() }; }))}
+      return { pris: nivStaff(c.id) > 0, ok: !!x && coutMonter(c.id, nivStaff(c.id) + 1) <= (S.argent || 0), html: i ? '' : staffJoueurHTML() }; }))}
     ${rayonHTML("Ce qui restera après", CHANTIERS.map(c => { const d = ch.find(x => x.id === c.id);
       return art(c, coutChantier(c), !!d, `choisirVie('${c.id}')`,
         d ? `depuis ${d.annee}${d.coule ? ' — a coulé' : ''}` : null); }))}`;
@@ -2062,6 +2065,7 @@ function demarrer(){
       cLireEffectif();
       if (!S.salaire) poserSalaire(cSalaire());
       if (S.objectif == null) cPoserObjectif();
+      if (S.vie) cMajEntretien();
     } else {
       if (S.ecran === 'journal') S.ecran = 'semaine';
       /* Ton club n'a qu'un effectif : le tien. Une sauvegarde d'avant le mercato en
@@ -2069,6 +2073,7 @@ function demarrer(){
       if (S.equipe && S.equipe.length) syncClubSq();
       /* Le salaire d'une carrière d'avant l'argent : ce qu'elle vaudrait aujourd'hui. */
       if (!S.salaire) poserSalaire(salaireDe(niveau(), S.moi.age, S.club.force, S.division || 1));
+      if (S.vie) majEntretien();   // le staff se paie au salaire depuis le 31/12/2026
     } }
   /* Une création abandonnée, ou une partie illisible : on montre les autres plutôt que
      l'écran vide d'une première fois. */

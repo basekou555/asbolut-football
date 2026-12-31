@@ -1864,7 +1864,7 @@ const ARRETS = [
     titre:"Ton attaché de presse",
     texte:"« J'ai une grande marque, sur un an. Beaucoup d'argent. Mais ils veulent un personnage : le gamin du quartier qui a réussi, et ils écriront l'histoire à leur façon. »",
     options:[
-      { l:"Signer et jouer le personnage", prime:1.1, presse:1.5, liens:{ supporters:12, proches:-9 }, ment:-1.4,
+      { l:"Signer et jouer le personnage", prime:.2, presse:1.5, liens:{ supporters:12, proches:-9 }, ment:-1.4,
         dit:[{c:'foot',t:"💰 beaucoup d'argent"},{c:'foot',t:"📣 le stade t'adore"},{c:'risk',t:"🏡 chez toi on ne se reconnaît pas"},{c:'risk',t:"🧠 ce n'est pas toi"}] },
       { l:"Refuser cette histoire-là", liens:{ supporters:-4, proches:6 },
         dit:[{c:'vie',t:"🏡 tu restes celui qu'ils connaissent"},{c:'risk',t:"📣 le stade n'en saura rien"},{c:'risk',t:"💰 l'argent part ailleurs"}] },
@@ -1879,8 +1879,8 @@ const ARRETS = [
     sujet: () => propositionStaff(),
     titre: q => q && q.deja ? `Mieux ${gQue(pers(q.nom).prenom)} ?` : "Quelqu'un pour toi",
     texte: q => q ? (q.deja
-      ? `« J'ai trouvé mieux ${gQue(pers(q.nom).prenom)}. » ${q.x.nom}, pour ${sous(q.x.prix)} : ${q.x.quoi}. ${q.x.sub || ''} ${pers(q.nom).nom} travaille avec toi depuis ${gDuree(pers(q.nom))}, et il pourrait grandir aussi, d'un cran, si tu lui en donnais les moyens.`
-      : `Ton agent t'a fait passer un numéro. ${(BOUTIQUE.find(c => c.id === q.nom) || {}).sub || ''} ${q.x.nom}, pour ${sous(q.x.prix)} — ${q.x.quoi}.`) : '',
+      ? `« J'ai trouvé mieux ${gQue(pers(q.nom).prenom)}. » ${q.x.nom}, pour ${sous(q.x.prix)} par an : ${q.x.quoi}. ${q.x.sub || ''} ${pers(q.nom).nom} travaille avec toi depuis ${gDuree(pers(q.nom))}, et il pourrait grandir aussi, d'un cran, si tu lui en donnais les moyens.`
+      : `Ton agent t'a fait passer un numéro. ${(BOUTIQUE.find(c => c.id === q.nom) || {}).sub || ''} ${q.x.nom}, pour ${sous(q.x.prix)} par an — ${q.x.quoi}.`) : '',
     options:[],
     /* MONTER, C'EST CHOISIR QUELQU'UN (28/12/2026) : l'autre est deux crans au-dessus et prêt
        lundi ; celui que tu as depuis des années peut en gagner un. */
@@ -1888,17 +1888,17 @@ const ARRETS = [
       const non = { l:"Pas cette année",
         dit:[{c:'foot',t:"💰 l'argent reste sur ton compte"},{c:'risk',t:"⏳ l'occasion ne reviendra pas avant l'an prochain"}] };
       if (!q.deja) return [{ l:"Dire oui", staffUp:true,
-        dit:[{c:'foot',t:"✨ ça change ta saison, et les suivantes"},{c:'risk',t:"💰 le prix, et un entretien plus lourd chaque année"}] }, non];
+        dit:[{c:'foot',t:"✨ ça change ta saison, et les suivantes"},{c:'risk',t:"💰 son salaire, chaque année"}] }, non];
       const p = pers(q.nom), y = q.y || q.x;
       return [
         { l:`Donner ces moyens à ${p.prenom}`, gens:{ montee:{ id:q.nom }, lien:{ [q.nom]:12 } },
-          dit:[gDit(q.nom, 12),{c:'foot',t:"⬆️ un cran de plus"},{c:'risk',t:`💰 ${sous(y.prix)}`}] },
+          dit:[gDit(q.nom, 12),{c:'foot',t:"⬆️ un cran de plus"},{c:'risk',t:`💰 ${sous(y.prix)} par an`}] },
         { l:"Prendre l'autre dès lundi", gens:{ prendre:q.nom },
-          dit:[{c:'foot',t:"⬆️ deux crans de plus"},{c:'risk',t:`🚪 ${p.prenom} perd sa place`},{c:'risk',t:"👀 les autres ont vu"},{c:'risk',t:`💰 ${sous(q.x.prix)}`}] }, non];
+          dit:[{c:'foot',t:"⬆️ deux crans de plus"},{c:'risk',t:`🚪 ${p.prenom} perd sa place`},{c:'risk',t:"👀 les autres ont vu"},{c:'risk',t:`💰 ${sous(q.x.prix)} par an`}] }, non];
     } },
   /* 4/5 : avec un attaché de presse, les marques viennent **plus souvent** (trois fois
-     par saison au lieu de deux, et sans attendre d'être connu) et elles paient la moitié
-     de plus. C'est le seul achat qui se rembourse. */
+     par saison au lieu de deux, et sans attendre d'être connu) et elles paient mieux.
+     C'est le seul achat qui se rembourse. */
   { id:'sponsor',
     quand: () => S.journee >= 5 && ((S.vuArrets || {}).sponsor || 0) < (aAchat('presse') ? 3 : 2)
       && (aAchat('presse') || S.liens.supporters >= 55 || niveau() >= S.club.force + 4),
@@ -5168,7 +5168,7 @@ function chantierFait(id){ return (S.vie && S.vie.chantiers || []).some(x => x.i
    parmi d'autres. Il n'y avait donc pas de **lieu** où dépenser, et rien qui transforme
    un compte en football.
    Ce qui est en vente ici n'est pas décoratif : chaque ligne branche une mécanique qui
-   existait déjà, et chacune se paie une fois, cher. **L'arbitrage est entre le football
+   existait déjà. Le staff se paie à l'année, les chantiers une seule fois. **L'arbitrage est entre le football
    et la trace** : deux achats valent une maison, trois valent une école de foot. On ne
    peut pas avoir les deux, et c'est le sujet du jeu.
    `S.vie.achats` est la liste des identifiants possédés ; `aAchat(id)` est la seule porte
@@ -5176,114 +5176,111 @@ function chantierFait(id){ return (S.vie && S.vie.chantiers || []).some(x => x.i
 /* LE STAFF PAR NIVEAUX (le propriétaire, 19/12/2026 : « améliorer son kiné perso…
    chef cuistot, diététicien… préparateur physique personnel, préparateur mental »).
    Quatre métiers ont trois niveaux : on commence par une personne, on finit avec un
-   cabinet. Le prix monte avec la qualité et jamais avec ton salaire ; l'entretien
-   annuel se compte sur tout ce qu'on a payé pour en arriver là. Pendant la saison,
+   cabinet. Le salaire monte avec la qualité et jamais avec le tien. Pendant la saison,
    l'arrêt `staffUp` te propose de monter d'un cran — c'est lui qui fait vivre la
    boutique entre deux trêves. */
+/* `prix` EST UN SALAIRE D'UN AN (le propriétaire, 31/12/2026 : « les montants du staff, ils
+   montent extrêmement haut… je sais pas si on les paye qu'une fois ou tous les ans… 30
+   millions, l'agent ou le préparateur physique, c'est abusé »). On payait un prix d'entrée,
+   puis 12 % de tout ce qu'on avait payé, chaque année : 56 M€ d'un coup pour le dernier kiné,
+   et l'écran ne disait pas les deux. Un seul chiffre maintenant, par an. */
 const BOUTIQUE = [
   { id:'kine', ico:'🩹', nom:"Un kiné à toi",
     sub:"Il te suit, il te connaît, il te voit avant que ça casse.",
-    prix:0.8, quoi:"tu te blesses beaucoup moins",
+    prix:0.02, quoi:"tu te blesses beaucoup moins",
     dit:[{c:'foot',t:"🩼 un tiers de blessures en moins"},{c:'risk',t:"💰 et son salaire, chaque année"}],
-    niv:[ { nom:"Un kiné à toi", prix:0.8, quoi:"un tiers de blessures en moins" },
+    niv:[ { nom:"Un kiné à toi", prix:0.02, quoi:"un tiers de blessures en moins" },
       { nom:"Un cabinet à toi", sub:"Deux kinés, une cuve de cryothérapie, et quelqu'un qui décroche la nuit.",
-        prix:1.6, quoi:"presque moitié moins de blessures" },
+        prix:0.05, quoi:"presque moitié moins de blessures" },
       { nom:"Le cabinet des internationaux", sub:"Ceux qui soignent les sélections. Ils ont une machine pour chaque muscle.",
-        prix:3.5, quoi:"plus de moitié moins de blessures" },
+        prix:0.12, quoi:"plus de moitié moins de blessures" },
       { nom:"Une clinique à deux rues", sub:"Un scanner le lundi matin, et le chirurgien des champions au bout du fil.",
-        prix:6, quoi:"trois blessures sur cinq évitées" },
+        prix:0.26, quoi:"trois blessures sur cinq évitées" },
       { nom:"Ton institut du sport", sub:"Il porte ton nom. Des joueurs d'autres clubs demandent s'ils peuvent venir.",
-        prix:10, quoi:"deux blessures sur trois évitées" } ] },
+        prix:0.5, quoi:"deux blessures sur trois évitées" } ] },
   { id:'prepa', ico:'💪', nom:"Un préparateur personnel",
     sub:"Il vient chez toi le dimanche, et il ne parle que de récupération.",
-    prix:0.6, quoi:"tu récupères plus vite entre deux journées",
+    prix:0.015, quoi:"tu récupères plus vite entre deux journées",
     dit:[{c:'foot',t:"🫁 récupération d'un cran"},{c:'risk',t:"💰 et son salaire, chaque année"}],
-    niv:[ { nom:"Un préparateur personnel", prix:0.6, quoi:"récupération d'un cran" },
+    niv:[ { nom:"Un préparateur personnel", prix:0.015, quoi:"récupération d'un cran" },
       { nom:"Une salle chez toi", sub:"Le préparateur, et tout son matériel dans ton garage.",
-        prix:1.3, quoi:"récupération de deux crans" },
+        prix:0.04, quoi:"récupération de deux crans" },
       { nom:"Une cellule de performance", sub:"Trois personnes, des capteurs, et un tableau de ta semaine au quart d'heure.",
-        prix:3, quoi:"récupération de trois crans" },
+        prix:0.1, quoi:"récupération de trois crans" },
       { nom:"Un centre pour toi seul", sub:"Une piscine, une chambre en altitude, et un terrain qui n'appartient qu'à toi.",
-        prix:5, quoi:"récupération de quatre crans" },
+        prix:0.22, quoi:"récupération de quatre crans" },
       { nom:"L'équipe des champions olympiques", sub:"Ils ont préparé des finales du cent mètres. Ils trouvent que tu dors mal.",
-        prix:8.5, quoi:"récupération de cinq crans" } ] },
+        prix:0.42, quoi:"récupération de cinq crans" } ] },
   { id:'mental', ico:'🧠', nom:"Un préparateur mental",
     sub:"Une heure par semaine, toute l'année, à parler de ce dont on ne parle pas au vestiaire.",
-    prix:0.5, quoi:"ta tête se recharge plus vite",
+    prix:0.015, quoi:"ta tête se recharge plus vite",
     dit:[{c:'foot',t:"🧠 la réserve remonte plus vite"},{c:'risk',t:"💰 et son salaire, chaque année"}],
-    niv:[ { nom:"Un préparateur mental", prix:0.5, quoi:"ta tête se recharge moitié plus vite" },
+    niv:[ { nom:"Un préparateur mental", prix:0.015, quoi:"ta tête se recharge moitié plus vite" },
       { nom:"Un préparateur mental à plein temps", sub:"Il voyage avec toi, et il est là le soir des mauvais matchs.",
-        prix:1.2, quoi:"ta tête se recharge presque deux fois plus vite" },
+        prix:0.04, quoi:"ta tête se recharge presque deux fois plus vite" },
       { nom:"Une psychologue du sport et son équipe", sub:"Celle des athlètes olympiques. Elle ne te dit jamais ce que tu veux entendre.",
-        prix:2.8, quoi:"ta tête se recharge plus de deux fois plus vite" },
+        prix:0.09, quoi:"ta tête se recharge plus de deux fois plus vite" },
       { nom:"Celle qui suit les capitaines", sub:"Trois ballons d'or l'appellent avant leurs finales. Maintenant, toi aussi.",
-        prix:4.6, quoi:"ta tête se recharge presque trois fois plus vite" },
+        prix:0.19, quoi:"ta tête se recharge presque trois fois plus vite" },
       { nom:"Une maison au calme, et son équipe", sub:"Pas de réseau, pas de journaux. Tu y passes tes lundis, et tu en reviens neuf.",
-        prix:7.5, quoi:"ta tête se recharge trois fois plus vite" } ] },
+        prix:0.36, quoi:"ta tête se recharge trois fois plus vite" } ] },
   { id:'chef', ico:'🥗', nom:"Un diététicien",
     sub:"Il refait ton frigo, et il t'appelle quand il voit une photo de toi au restaurant.",
-    prix:0.4, quoi:"ton corps vieillit moins vite",
+    prix:0.012, quoi:"ton corps vieillit moins vite",
     dit:[{c:'foot',t:"🩺 ton corps tient mieux avec l'âge"},{c:'risk',t:"💰 et son salaire, chaque année"}],
-    niv:[ { nom:"Un diététicien", prix:0.4, quoi:"ton corps vieillit un peu moins vite" },
+    niv:[ { nom:"Un diététicien", prix:0.012, quoi:"ton corps vieillit un peu moins vite" },
       { nom:"Un chef à domicile", sub:"Il cuisine ce que le diététicien a écrit, et ça a du goût.",
-        prix:1, quoi:"ton corps vieillit moins vite" },
+        prix:0.03, quoi:"ton corps vieillit moins vite" },
       { nom:"Un chef et un nutritionniste", sub:"Ta cuisine est un laboratoire. Tes enfants mangent des pâtes chez leur grand-mère.",
-        prix:2.4, quoi:"ton corps vieillit beaucoup moins vite" },
+        prix:0.08, quoi:"ton corps vieillit beaucoup moins vite" },
       { nom:"Un médecin du sommeil et sa cuisine", sub:"Il règle tes repas sur tes nuits, et tes nuits sur le calendrier.",
-        prix:4, quoi:"ton corps a trois ans de moins que toi" },
+        prix:0.17, quoi:"ton corps a trois ans de moins que toi" },
       { nom:"Un laboratoire rien que pour toi", sub:"Ils prennent ton sang le mardi et changent ton menu le mercredi.",
-        prix:6.5, quoi:"ton corps a presque quatre ans de moins que toi" } ] },
+        prix:0.32, quoi:"ton corps a presque quatre ans de moins que toi" } ] },
   { id:'video', ico:'🎥', nom:"Ton analyste vidéo",
     sub:"Il découpe tes matchs image par image et t'attend le lundi avec trois séquences.",
-    prix:0.5, quoi:"tu fais plus souvent le bon geste au bon moment",
+    prix:0.012, quoi:"tu fais plus souvent le bon geste au bon moment",
     dit:[{c:'foot',t:"⚽ les faits de match réussissent plus"},{c:'risk',t:"💰 et son salaire, chaque année"}],
-    niv:[ { nom:"Ton analyste vidéo", prix:0.5, quoi:"tu fais plus souvent le bon geste au bon moment" },
+    niv:[ { nom:"Ton analyste vidéo", prix:0.012, quoi:"tu fais plus souvent le bon geste au bon moment" },
       { nom:"Un analyste et sa salle", sub:"Un mur d'écrans, et ton prochain adversaire sous tous les angles.",
-        prix:1.1, quoi:"tu reconnais les situations plus vite" },
+        prix:0.035, quoi:"tu reconnais les situations plus vite" },
       { nom:"Une cellule d'analyse", sub:"Trois personnes. L'une ne regarde que les gardiens.",
-        prix:2.6, quoi:"tu sais souvent où ira le ballon" },
+        prix:0.09, quoi:"tu sais souvent où ira le ballon" },
       { nom:"L'homme des sélections", sub:"Il a préparé deux Coupes du monde. Il parle peu, et il a raison.",
-        prix:4.4, quoi:"tu as presque toujours une demi-seconde d'avance" },
+        prix:0.19, quoi:"tu as presque toujours une demi-seconde d'avance" },
       { nom:"Un laboratoire du jeu", sub:"Tu rejoues le match de samedi dans un casque, le jeudi.",
-        prix:7, quoi:"tu as déjà joué le match avant d'y entrer" } ] },
+        prix:0.35, quoi:"tu as déjà joué le match avant d'y entrer" } ] },
   { id:'presse', ico:'📣', nom:"Un attaché de presse",
     sub:"Il choisit ce qui sort de toi, et il décroche ce que ton agent n'ose pas demander.",
-    prix:0.6, quoi:"les marques viennent plus souvent, et elles paient mieux",
+    prix:0.015, quoi:"les marques viennent plus souvent, et elles paient mieux",
     dit:[{c:'foot',t:"📣 le stade et les sponsors"},{c:'risk',t:"💰 et son salaire, chaque année"}],
-    niv:[ { nom:"Un attaché de presse", prix:0.6, quoi:"les marques viennent plus souvent et paient la moitié de plus" },
+    niv:[ { nom:"Un attaché de presse", prix:0.015, quoi:"les marques viennent plus souvent, et elles paient un peu mieux" },
       { nom:"Une agence à ton service", sub:"Deux personnes qui ne dorment pas les soirs de match.",
-        prix:1.2, quoi:"les marques paient sept dixièmes de plus" },
+        prix:0.04, quoi:"les marques paient un tiers de plus" },
       { nom:"L'agence des acteurs", sub:"Ils t'ont mis en couverture d'un magazine que ta mère achète.",
-        prix:2.5, quoi:"les marques paient presque le double" },
+        prix:0.08, quoi:"les marques paient presque la moitié de plus" },
       { nom:"Ta propre maison d'image", sub:"Un studio, deux photographes, et une ligne de chaussures en discussion.",
-        prix:4, quoi:"les marques paient plus du double" },
+        prix:0.17, quoi:"les marques paient la moitié de plus" },
       { nom:"Ta marque, dans le monde entier", sub:"Ton prénom suffit. Même là où l'on ne regarde pas le football.",
-        prix:6, quoi:"les marques paient deux fois et demie" } ] },
+        prix:0.3, quoi:"les marques paient bien plus de la moitié en plus" } ] },
   { id:'agentPro', ico:'🤝', nom:"L'agent qui compte",
     sub:"Celui dont les présidents prennent les appels. Il ne travaille pas pour rien.",
-    prix:1, quoi:"les clubs te regardent de plus haut en juin",
+    prix:0.025, quoi:"les clubs te regardent de plus haut en juin",
     dit:[{c:'foot',t:"📞 ta cote aux offres"},{c:'risk',t:"💰 et son salaire, chaque année"}],
-    niv:[ { nom:"L'agent qui compte", prix:1, quoi:"les clubs te regardent de plus haut en juin" },
+    niv:[ { nom:"L'agent qui compte", prix:0.025, quoi:"les clubs te regardent de plus haut en juin" },
       { nom:"Un agent et son avocat", sub:"L'un parle, l'autre lit les petites lignes.",
-        prix:1.8, quoi:"de meilleurs clubs, et il lit mieux leur jeu" },
+        prix:0.06, quoi:"de meilleurs clubs, et il lit mieux leur jeu" },
       { nom:"L'agence des internationaux", sub:"Ils ont placé la moitié de l'équipe de France.",
-        prix:3.5, quoi:"de meilleurs clubs encore, et peu lui échappe" },
+        prix:0.13, quoi:"de meilleurs clubs encore, et peu lui échappe" },
       { nom:"Celui qui dîne avec les présidents", sub:"Il ne téléphone pas. On l'invite.",
-        prix:6, quoi:"les grands clubs l'écoutent, et il sait ce qu'ils pensent" },
+        prix:0.27, quoi:"les grands clubs l'écoutent, et il sait ce qu'ils pensent" },
       { nom:"L'homme qui fait les mercatos", sub:"Quand il bouge, trois championnats bougent.",
-        prix:9, quoi:"tous les clubs décrochent quand il appelle" } ] },
+        prix:0.45, quoi:"tous les clubs décrochent quand il appelle" } ] },
 ];
-/* L'ENTRETIEN, CALIBRÉ EN DEUX PASSES. À 30 % du prix par an, **plus rien ne tenait** :
-   mesuré sur dix carrières, zéro achat possédé à la fin, le compte à sec et aucun
-   chantier construit — les cinq achats valaient trois fois un salaire annuel d'entretien.
-   À 12 %, garder les cinq coûte encore plus que ce qu'une saison rapporte (1,2 fois),
-   mais **un ou deux se tiennent** pour le prix d'un demi-chantier par an. C'est la bande
-   qu'on veut : on s'offre un staff, pas tout un staff. */
-const ENTRETIEN = .12;
 /* CINQ CRANS PARTOUT (le propriétaire, 30/12/2026 : « je ne peux pas améliorer mon staff en
    mode joueur »). Quatre métiers s'arrêtaient à trois, trois n'en avaient aucun, et rien ne le
    disait : dans sa partie, tout était au maximum depuis longtemps. Les trois premiers crans
-   n'ont pas bougé ; les deux d'après coûtent cher et aident un peu plus. Ce que chacun change,
+   n'ont pas bougé ; les deux d'après aident un peu plus. Ce que chacun change,
    de zéro (personne) à cinq. */
 const STAFF_FX = {
   kine:     [1, .66, .55, .46, .39, .33],
@@ -5291,7 +5288,7 @@ const STAFF_FX = {
   mental:   [1, 1.5, 1.9, 2.3, 2.7, 3.1],
   chef:     [0, 1.6, 3, 4.4, 5.6, 6.8],
   video:    [0, .06, .075, .088, .1, .11],
-  presse:   [1, 1.5, 1.7, 1.9, 2.2, 2.5],
+  presse:   [1, 1.15, 1.3, 1.4, 1.5, 1.6],   // à 2,5, il rapportait trois salaires par an
   agentPro: [0, 3, 3.5, 4, 4.5, 5],
 };
 const fxStaff = id => STAFF_FX[id][nivActif(id)] || STAFF_FX[id][0];
@@ -5383,10 +5380,15 @@ function aAchat(id){ return !!(S.vie && (S.vie.achats || []).includes(id)); }
    niveaux (une sauvegarde qui a un kiné a un kiné de niveau 1). */
 function nivStaff(id){ return aAchat(id) ? ((S.vie.niv || {})[id] || 1) : 0; }
 function niveauDe(c, n){ return (c.niv || [])[n - 1] || null; }
-/* Ce qu'on a payé pour en arriver là : c'est sur ça que l'entretien se compte. */
-function coutTenu(c){
-  const n = nivStaff(c.id); if (!c.niv) return coutAchat(c);
-  return c.niv.slice(0, Math.max(1, n)).reduce((a, x) => a + x.prix, 0);
+/* Ce qu'il gagne en un an, au cran où il est. */
+function salaireStaff(c){ return (niveauDe(c, nivStaff(c.id)) || c).prix; }
+/* LE STAFF SE PAIE À L'ANNÉE, de juin à juin. En cours de saison on ne doit que les journées
+   qui restent ; pour un cran de plus, que la différence. Si ton club paie ton staff, la
+   première année entière reste à ta charge. */
+function resteAnnee(){ const j = S.journee || 0; return clubPaieStaff() || j >= 34 ? 1 : (34 - j) / 34; }
+function coutMonter(id, k){
+  const c = BOUTIQUE.find(x => x.id === id), n = nivStaff(id), x = niveauDe(c, k);
+  return x ? Math.round(Math.max(0, x.prix - (n ? salaireStaff(c) : 0)) * resteAnnee() * 1000) / 1000 : Infinity;
 }
 function nomStaff(c){ const x = niveauDe(c, nivStaff(c.id)); return x ? x.nom : c.nom; }
 function quoiStaff(c){ const x = niveauDe(c, nivStaff(c.id)); return x ? x.quoi : c.quoi; }
@@ -5395,21 +5397,21 @@ function quoiStaff(c){ const x = niveauDe(c, nivStaff(c.id)); return x ? x.quoi 
 function monterStaff(id, cible){
   const c = BOUTIQUE.find(x => x.id === id); if (!c || !c.niv) return '';
   if (!S.vie) S.vie = { proches: 50, chantiers: [], achats: [], petites: [], gagne: 0 };
-  const n = nivStaff(id), k = cible || n + 1, x = niveauDe(c, k); if (!x || x.prix > S.argent) return '';
-  S.argent = Math.round((S.argent - x.prix) * 1000) / 1000;
+  const n = nivStaff(id), k = cible || n + 1, x = niveauDe(c, k), q = coutMonter(id, k); if (!x || q > S.argent) return '';
+  S.argent = Math.round((S.argent - q) * 1000) / 1000;
   if (!n) S.vie.achats = (S.vie.achats || []).concat(id);
   S.vie.niv = { ...(S.vie.niv || {}), [id]: k };
   majEntretien();
   if (n) gLien(id, 8);   // tu lui donnes des moyens, il le retient
-  jrn('vie', `${x.nom} — ${sous(x.prix)}.`);
-  return `${x.nom} : ${sous(x.prix)}. Désormais, ${x.quoi}.`;
+  jrn('vie', `${x.nom} — ${sous(x.prix)} par an.`);
+  return `${x.nom} : ${sous(x.prix)} par an, dont ${sous(q)} payés aujourd'hui. Désormais, ${x.quoi}.`;
 }
 /* Ce que le staff coûtera en juin : recompté à chaque achat, sinon l'écran garde le chiffre
    de l'été dernier. Zéro quand ton club paie. */
 const clubPaieStaff = () => !!(S.priseEnCharge && S.club && S.priseEnCharge === S.club.nom);
 function majEntretien(){
   S.vie.entretien = clubPaieStaff() ? 0 : Math.round((S.vie.achats || []).reduce((a, id) => {
-    const c = BOUTIQUE.find(x => x.id === id); return a + (c ? coutTenu(c) * ENTRETIEN : 0); }, 0) * 1000) / 1000;
+    const c = BOUTIQUE.find(x => x.id === id); return a + (c ? salaireStaff(c) : 0); }, 0) * 1000) / 1000;
 }
 function monterStaffBoutique(id){
   const t = monterStaff(id); if (!t) return;
@@ -5421,7 +5423,7 @@ function propositionStaff(){
   /* Quelqu'un que tu as déjà, tu peux l'aider à grandir n'importe quand (« Ton staff ») : ce que
      l'agent t'apporte, c'est quelqu'un de deux crans au-dessus, et l'autre s'en va. */
   const l = BOUTIQUE.filter(c => c.niv).map(c => ({ c, n: nivStaff(c.id) ? nivStaff(c.id) + 2 : 1 }))
-    .filter(o => niveauDe(o.c, o.n) && niveauDe(o.c, o.n).prix <= S.argent);
+    .filter(o => niveauDe(o.c, o.n) && coutMonter(o.c.id, o.n) <= S.argent);
   if (!l.length) return null;
   const o = pick(l), x = niveauDe(o.c, o.n);
   return { nom: o.c.id, n: o.n, x, y: o.n > 1 ? niveauDe(o.c, o.n - 1) : null, deja: o.n > 1 ? nomStaff(o.c) : null };
@@ -5632,7 +5634,7 @@ function encaisserLaSaison(){
      Quelqu'un ne s'en va que quand tout le monde est déjà au premier. */
   if (!paye){
     const l = (S.vie.achats || []).map(id => BOUTIQUE.find(x => x.id === id)).filter(Boolean), avant = l.map(c => nivStaff(c.id));
-    const du = c => Math.round(coutTenu(c) * ENTRETIEN * 1000) / 1000;
+    const du = salaireStaff;
     while (l.reduce((a, c) => a + du(c), 0) > S.argent){
       const c = l.filter(x => nivStaff(x.id) > 1).sort((a, b) => du(b) - du(a))[0]; if (!c) break;
       S.vie.niv[c.id] = nivStaff(c.id) - 1;
@@ -5642,7 +5644,7 @@ function encaisserLaSaison(){
   }
   (S.vie.achats || []).forEach(id => {
     const c = BOUTIQUE.find(x => x.id === id); if (!c) return;
-    const q = paye ? 0 : Math.round(coutTenu(c) * ENTRETIEN * 1000) / 1000;
+    const q = paye ? 0 : salaireStaff(c);
     if (q <= S.argent){ S.argent = Math.round((S.argent - q) * 1000) / 1000; garde.push(id); }
     else { jrn('argent', `Tu n'as plus de quoi payer ${nomStaff(c).toLowerCase()}. Il est parti ailleurs.`);
       if (S.vie.niv) delete S.vie.niv[id]; }

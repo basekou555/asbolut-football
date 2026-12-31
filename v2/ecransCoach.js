@@ -1021,7 +1021,8 @@ function cBoutiqueHTML(){
       aCPetite(c.id) ? `${c.quoi} — ${motReste(c.id)}` : null)))}
     ${rayonHTML("Tes gens à toi, payés chaque année", CBOUTIQUE.map(c => aCAchat(c.id)
       ? art({ ico:c.ico, nom:pers(c.id).nom }, 0, true, null, `${gFiche(c.id)} — ${c.quoi}`)
-      : art(c, cCout(c), false, `cAcheter('${c.id}')`)))}
+      : { pris:false, ok: cCoutGens(c) <= (S.argent || 0), html: articleHTML({ ...c, dit: c.dit.filter(d => d.c !== 'risk').concat({ c:'risk', t:`💰 ${sous(cCoutGens(c))} aujourd'hui, jusqu'en juin` }) },
+          cCoutGens(c), false, `cAcheter('${c.id}')`, null, `${sous(c.prix)} par an`) }))}
     ${rayonHTML("Ce qui restera après", CCHANTIERS.map(c => { const d = ch.find(x => x.id === c.id);
       return art(c, coutChantier(c), !!d, `cChoisirVie('${c.id}')`,
         d ? `depuis ${d.annee}${d.coule ? ' — a coulé' : ''}` : null); }))}`;
