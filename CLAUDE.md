@@ -5833,6 +5833,24 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     joueur vidé ne commence plus que si personne n'est plus frais à son poste, et l'écran le dit. Points par match, 60 saisons par ligne
     (± 0,05) : plus fort 0,91, en forme 0,97, tourner 0,96, suivre l'adjoint 1,04 ; avant, 0,97 / 0,99 / 0,94 / 1,03 : dans le hasard.
   - **Aucune migration** : une partie prise pendant les poules garde les adversaires déjà joués et ses points.
+- **LA COUPE A UN VRAI TIRAGE, ET LE ONZE PRÉVU EST ENTOURÉ EN VERT** (le propriétaire, 01/01/2027 : « pour la coupe, il faut un
+  équivalent, même si c'est pas des poules, faut les infos » ; « dans l'effectif on pourrait entourer en vert le 11 titulaire prévu si on met
+  l'équipe la plus forte ou la plus en forme ou celle qui tourne »).
+  - **Tout est dans `v2/tableau.js`**, commun aux deux modes, pour la coupe et pour les tours finaux d'Europe (`S.coupe.tab`, `S.euro.tab`). L'adversaire était
+    tiré la semaine du match. Il y a maintenant trente-deux clubs des deux divisions et de plus petits ; les autres matchs se jouent le même soir
+    (`avancerTab()`), et le tour suivant est connu dès qu'on passe. Un club sorti ne revient pas (avant, on pouvait le rejouer).
+  - **À l'écran** : la puce 🏅 (ton parcours, le prochain match, les clubs encore en course, une surprise du tour), la même chose dans la fiche de l'adversaire
+    de mercredi et sous le score quand on passe. ⭐ fait pareil après les poules.
+  - **Deux défauts trouvés** : on recevait à chaque tour (les jours de coupe étaient tous pairs), et une finale de coupe se jouait à l'extérieur, celle d'Europe à domicile.
+    Le tirage décide, et une finale est sur terrain neutre (`avantageTerrain()`). Un club de D2 croise l'élite : avant, il ne jouait que des clubs de D2. On lui demande un
+    tour de moins (`cPoserObjectif()`, `cObjectifsOffre()`).
+  - **Mesuré** (chances de gagner la coupe, avant puis après) : trois plus forts de l'élite 21 → 25 %, milieu 5 → 4 à 5, bas 1 → 1 ; quarts atteints au milieu 78 → 57 %
+    (les huitièmes ne sont plus toujours contre un petit). Les plus forts de D2 24 → 5 %.
+  - **Le vert** (`onzePrevu()`, `.ef.onze`) : onglet Effectif de la semaine, du samedi et des arrêts de l'entraîneur·euse. Les trois idées sont au-dessus (`cCompoSegHTML()`) : on en change, le vert
+    se déplace ; cachées sur tablette couchée, où elles sont déjà à côté.
+  - **Tourner fait jouer et progresser**, mesuré sur 60 saisons par ligne : un remplaçant d'août commence 14,5 matchs contre 12,6 avec « Plus fort », et un jeune de 24 ans ou moins gagne
+    4,5 de niveau dans l'année contre 3,5. Le nombre de matchs était le même avant (14,3) : ce qui a changé, c'est qui joue.
+  - Vérifié : 0 club joué deux fois, 35 000 sauvegardes relues, 56 parties de la version en ligne arrêtées en semaine de coupe reprises (l'adversaire annoncé est gardé). Aucune migration.
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).

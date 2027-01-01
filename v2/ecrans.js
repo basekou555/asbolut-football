@@ -376,6 +376,7 @@ function aideEffectif(){
   const c = S.mode === 'coach';
   return { t:"L'effectif", l:[
     "Une case par joueur. À droite, ce que tu as choisi de trier : sa moyenne au départ, ou ses buts, ses minutes, son âge" + (c ? ", sa valeur." : "."),
+    ...(c ? ["Entouré en vert : le onze prévu pour le prochain match. Change l'idée (Plus fort, En forme, Tourner) et le vert se déplace."] : []),
     `Touche un joueur pour voir le reste : sa forme${c ? ', ses jambes, sa qualité, où il va (📈 ➡️ 📉), son contrat, sa valeur et son salaire' : ''}, et sa saison (⚽ buts · 👟 passes décisives · 🟨 🟥 cartons · minutes).`,
     "La jauge à côté d'une ligne, c'est son entente. Touche le nom de la ligne pour la lire.",
     `À côté d'un nom : 🩼 blessé · 🟥 suspendu${c ? ' · 🪫 il enchaîne les matchs · 😤 il t\'en veut · 📄 son contrat finit en juin · 🏁 il arrête en juin · 📝 pas inscrit pour l\'Europe · 🏡 rentré chez lui quelques jours' : ' · 😤 il en veut au coach'}.`,
@@ -1037,6 +1038,18 @@ function trierEff(cle){
   else triEff = { cle, sens:-1 };
   effOuvert = true; rendreSurPlace();
 }
+/* LE ONZE PRÉVU, ENTOURÉ EN VERT (le propriétaire, 01/01/2027 : « dans l'effectif on pourrait
+   entourer en vert le 11 titulaire prévu si on met l'équipe la plus forte, la plus en forme ou
+   celle qui tourne »). Seulement quand un match se prépare. Les trois choix sont au-dessus : on
+   en change, et le vert se déplace. Sur une tablette couchée ils sont déjà à côté. */
+function onzePrevu(){
+  if (S.mode !== 'coach') return null;
+  const e = S.ecran;
+  if (e === 'carret') return S.eqJour && (S.eqJour.onze || []).length ? { noms:S.eqJour.onze, t:'Ton onze de samedi' } : null;
+  if (e !== 'csemaine' && e !== 'csamedi') return null;
+  const mer = e === 'csemaine' && !!matchAnnexe(S.journee), c = cCompoDe(mer);
+  return { noms: cOnzeCompo(c.id, mer).onze.map(x => x.nom), t:`Ton onze de ${mer ? 'mercredi' : 'samedi'}`, seg:`<div class="segonz">${cCompoSegHTML(mer)}</div>` };
+}
 function effectifHTML(){
   if (!S.equipe || !S.equipe.length) return '';
   const l = effectifTrie();
@@ -1047,7 +1060,8 @@ function effectifHTML(){
      Hors du rangement par ligne, elle porte son poste — sinon on ne sait plus qui est
      qui dans une liste de vingt-deux. */
   const t = TRIS_EFF.find(x => x.cle === triEff.cle) || TRIS_EFF[0];
-  const tuile = x => ligneEffHTML(x, t.cle);
+  const vu = onzePrevu(), dedans = vu && new Set(vu.noms);
+  const tuile = x => ligneEffHTML(x, t.cle, dedans && dedans.has(x.nom));
   const bloc = ([po, nom, ico, k]) => {
     const j = l.filter(x => x.poste === po);
     return j.length ? `${teteLigne(nom, ico, k)}<div class="efs">${j.map(tuile).join('')}</div>` : '';
@@ -1056,6 +1070,7 @@ function effectifHTML(){
     ? GROUPES.map(bloc).join('')
     : `<div class="efs">${l.slice().sort((a, b) => (t.v(b) - t.v(a)) * -triEff.sens).map(tuile).join('')}</div>`;
   return `<details class="fold"${effOuvert ? ' open' : ''}><summary>L'effectif</summary>
+    ${vu ? `<p class="sub onz"><i></i>${esc(vu.t)}</p>${vu.seg || ''}` : ''}
     ${trisEffHTML()}
     ${corps}
     ${S.mode === 'coach' ? cPretesHTML() : ''}
@@ -1070,14 +1085,14 @@ function teteLigne(nom, ico, k){
 /* UN JOUEUR, UNE LIGNE ; LE RESTE QUAND ON TOUCHE (le propriétaire, 30/12/2026 : « pour la page
    effectif, tu peux faire un truc dans le même esprit »). À droite, ce qu'on a choisi de
    comparer : la note, ou les buts, les minutes, l'âge, la valeur. */
-function ligneEffHTML(x, tri){
+function ligneEffHTML(x, tri, onze){
   const ex = sansSaison(x), s = ex ? x.prev : x, note = ex ? x.prev.moy : x.moy;
   const jg = (nom, v) => `<span>${nom}${jaugeHTML(v, v >= 55 ? 'ok' : v >= 35 ? 'moy' : 'mal')}</span>`;
   const val = tri === 'forme' ? `<u class="jt">${jg('', cFormeDe(jeuNom(x.nom)))}</u>` : tri === 'jambes' ? `<u class="jt">${jg('', cJambesDe(jeuNom(x.nom)))}</u>` : tri === 'buts' ? `${s.b ? `⚽ ${s.b}` : ''}${s.p ? ` 👟 ${s.p}` : ''}` || '0' : tri === 'min' ? `${Math.round(s.min || 0)}′` : tri === 'age' ? `${x.age} ans`
     : tri === 'valeur' ? esc(sous(x.val || 0)) : note == null ? '—' : virg(note);
   const j = x.moi ? null : jeuNom(x.nom), f = x.moi ? (S.etats.forme - 72) / 5.6 : j ? j.forme || 0 : 0;
   const fin = S.mode === 'coach' && j && !j.pret && (j.retraite || cReste(j) <= 1);
-  return `<details class="ef${x.moi ? ' me' : ''}${x.blesse || x.susp ? ' out' : ''}" name="effectif" data-n="${esc(x.nom)}"><summary><span><b>${esc(x.moi ? 'Toi' : x.nom)}</b>${
+  return `<details class="ef${x.moi ? ' me' : ''}${x.blesse || x.susp ? ' out' : ''}${onze ? ' onze' : ''}" name="effectif" data-n="${esc(x.nom)}"><summary><span><b>${esc(x.moi ? 'Toi' : x.nom)}</b>${
       j && j.conge ? ' 🏡' : x.blesse ? ' 🩼' : x.susp ? ' 🟥' : ''}${x.boude ? ' 😤' : ''}${x.cuit ? ' 🪫' : ''}${j && estHorsEurope(j) ? ' 📝' : ''}${fin ? (j.retraite ? ' 🏁' : ' 📄') : ''}${tri === 'ligne' ? '' : ` <i>${x.poste}</i>`}</span><strong class="${
       ex ? 'ex' : note != null && note < 5 && (tri === 'ligne' || tri === 'note') ? 'bas' : ''}">${val}</strong></summary>
     <div class="fj">${jg('Forme', 50 + f * 10)}${S.mode === 'coach' && j ? jg('Jambes', cJambesDe(j)) : ''}</div>
@@ -1217,13 +1232,13 @@ function ficheAdvHTML(adv, extra, info){
   let bout = '', prec = -1;
   idx.forEach(k => { if (prec >= 0 && k > prec + 1) bout += `<div class="saut">…</div>`; bout += ligne(t[k], k); prec = k; });
   const ent = t[i] || {}, elan = direElanAdv(adv.nom);
-  return `<div class="fiche"><p style="margin:0 0 8px"><b>${esc(adv.nom)}</b> <span class="sub">${i >= 0 && ent.j ? `${ordinal(i + 1)} · ${ent.pts} pts` : adv.petit ? "un club de l'échelon inférieur" : adv.euro ? `${esc(NOM_PAYS_EU[adv.pays] || '')}${adv.pays ? ', ' : ''}${esc(vautEuro(adv))}` : ''}</span>${formeHTML(ent.f)}</p>
+  return `<div class="fiche"><p style="margin:0 0 8px"><b>${esc(adv.nom)}</b> <span class="sub">${i >= 0 && ent.j ? `${ordinal(i + 1)} · ${ent.pts} pts` : adv.petit ? (adv.div === 2 ? 'un club de D2' : 'un petit club') : adv.div === 1 ? "un club de l'élite" : adv.euro ? `${esc(NOM_PAYS_EU[adv.pays] || '')}${adv.pays ? ', ' : ''}${esc(vautEuro(adv))}` : ''}</span>${formeHTML(ent.f)}</p>
     ${elan && i >= 0 ? `<p class="narr" style="margin:0 0 8px">${esc(elan)}</p>` : ''}
     ${poule && dejaJoue(adv.nom) ? `<p class="narr" style="margin:0 0 8px">${esc(dejaJoue(adv.nom))}</p>` : ''}
     ${duelHTML(adv, !!info)}${extra || ''}
     ${forts.length ? `<h3>Leurs hommes forts</h3><p class="sub" style="margin:-2px 0 10px">${forts.map(j => `<b>${esc(j.n)}</b>, ${POSTE_MOT[j.p] || ''}`).join(' · ')}</p>` : ''}
-    ${poule ? `<h3>Le groupe</h3>${groupeHTML(adv.nom)}` : i >= 0 ? `<div class="rank mini">${bout}</div>` : ''}
-    ${info && i < 0 ? '' : classementHTML()}
+    ${poule ? `<h3>Le groupe</h3>${groupeHTML(adv.nom)}` : info ? `<h3>${info.c === 'euro' ? "L'Europe" : 'La coupe'}</h3>${tableauHTML(info.c)}` : i >= 0 ? `<div class="rank mini">${bout}</div>` : ''}
+    ${info ? '' : classementHTML()}
   </div>`;
 }
 function liensJournal(){ return barreHTML([voletEff(), voletClas()]); }
@@ -1240,7 +1255,7 @@ function rdvs(adv){
   const m = direMercredi(); if (!m) return [rdvSamedi(adv)];
   if (m.ico === '🇫🇷') return [{ quand:'Avant samedi', droite:'loin de chez toi', titre:'🌍 Deux matchs en sélection' }, rdvSamedi(adv)];
   const info = matchAnnexe(S.journee), a = advMer(info), s = m.sous.split(' · ');
-  const vaut = a.petit ? 'un petit club' : esc(String(s[1] || '').replace('de votre championnat', `de ${abrDivision()}`));
+  const vaut = esc(String(s[1] || '').replace('de votre championnat', `de ${abrDivision()}`));
   return [{ quand:`Mercredi, ${info.finale ? 'la finale' : esc(info.c === 'euro' ? s[0] : minuscule(s[0]).replace(',', ''))} ${m.ico}`, droite:vaut, titre:titreMatch(info.dom, a.nom) }, rdvSamedi(adv)];
 }
 /* ---------------- la semaine ---------------- */
@@ -1251,7 +1266,7 @@ function ecranSemaine(){
   return `${afficheHTML({ feu:!!f, rdv:rdvs(adv), cases:casesJoueur(), pied: f ? esc(f.pied) : '' })}
     ${abs ? `<div class="lack">${abs}</div>` : ''}
     ${gensMotHTML()}
-    ${pucesHTML([groupePuce(), ...sit.puces.slice(0, 3), pl && direPlan(pl) && { ico:'📋', et:'plan', nom:'Le plan du coach', t:direPlan(pl) },
+    ${pucesHTML([...pucesCoupes(), ...sit.puces.slice(0, 3), pl && direPlan(pl) && { ico:'📋', et:'plan', nom:'Le plan du coach', t:direPlan(pl) },
       av.length && { ico:'🗣️', et:'avis', nom:'Les avis', html:avisHTML(av) }])}
     <div class="tuiles">${SEMAINES.map(s => tuileHTML({ ico:s.ico, nom:s.court, bas:s.bas, pips:s.pips, ton:s.axe ? '' : 'neutre',
       coin: av.filter(x => x.id === s.id).map(x => x.ico).join(''), onclick:`choisirSemaine('${s.id}')` })).join('')}</div>
@@ -1390,7 +1405,7 @@ function ecranResultat(){
     : m.noteReserve != null ? `Hors du groupe. Avec la réserve, note ${virg(m.noteReserve)}.` : "Hors du groupe";
   return `${scoreHTML(m, { feu:!!f, quand: mer ? `${COMP_NOM[m.mer.c]}, ${esc(tours[m.mer.t])}` : f ? esc(f) : '', droite:motScore(m), pied: [mer ? merBlocHTML(m) : '', ou].filter(Boolean).join('<br>') })}
     ${mer ? '' : annexeHTML(m.annexe) + selecHTML(m.selec)}
-    ${mer ? groupeSoirHTML(m) : ''}
+    ${mer ? tableauSoirHTML(m) : ''}
     ${axeHTML(m)}
     ${notesCourtesHTML(m)}
     ${filmEtNotesHTML(m)}

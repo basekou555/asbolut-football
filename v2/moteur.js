@@ -2531,21 +2531,21 @@ const ROTATION_COUPE = 7;
 const PENTE_EURO = 4.2;   // un grand d'Europe est au-dessus d'un grand de France
 
 function matchAnnexe(j){
-  /* `dom` est déterministe sur la journée : `matchAnnexe()` est appelé deux fois
-     de suite dans `choisirSemaine()`, un tirage rendrait deux matchs différents. */
+  /* Qui reçoit : le tirage le dit (tableau.js). Les jours de coupe étaient tous pairs, donc on
+     recevait à chaque tour. */
   let i = J_COUPE.indexOf(j);
   if (i >= 0 && S.coupe && S.coupe.vivant)
-    return { c:'coupe', t:i, dom: j % 2 === 0, finale: i === TOURS_COUPE.length - 1 };
+    return { c:'coupe', t:i, dom: (affTab('coupe', i) || { dom: j % 2 === 0 }).dom, finale: i === TOURS_COUPE.length - 1 };
   i = J_EURO.indexOf(j);
   if (i >= 0 && S.euro && S.euro.engage && S.euro.vivant)
     // en poules, chaque club est joué une fois chez toi, une fois chez lui (europe.js)
-    return { c:'euro', t:i, dom: i < J_GROUPE ? i % 2 === 0 : j % 2 === 1, finale: i === J_EURO.length - 1 };
+    return { c:'euro', t:i, dom: i < J_GROUPE ? i % 2 === 0 : (affTab('euro', i) || { dom: j % 2 === 1 }).dom, finale: i === J_EURO.length - 1 };
   return null;
 }
-/* Qui on affronte. En coupe, les premiers tours sont contre un petit club de
-   division inférieure — c'est là que les surprises arrivent ; à partir des quarts
-   c'est un club du championnat. En Europe, un club européen de l'époque. */
+/* Qui on affronte : le tirage de la coupe et des tours finaux d'Europe (tableau.js), le groupe
+   d'Europe (europe.js). Le reste de cette fonction ne sert que si le tirage n'existe pas. */
 function advAnnexe(info){
+  const tab = affTab(info.c, info.t); if (tab) return tab.adv;
   if (info.c === 'coupe'){
     if (info.t <= 1){
       const dedans = toutesLesEquipes().map(e => e.nom);
@@ -2575,10 +2575,10 @@ function advAnnexe(info){
    affiché »). Il était tiré au coup d'envoi, donc aucun écran ne pouvait le nommer. Tiré
    une fois pour la semaine, puis relu partout : l'écran et le match parlent du même club. */
 function advMer(info){
-  const cle = `${S.annee}/${S.journee}/${S.club.nom}`, poule = info.c === 'euro' && info.t < J_GROUPE && euroGroupe();
-  if (!S.advMer || S.advMer.cle !== cle || poule && S.advMer.a.nom !== poule.adv[info.t % 3].nom){ S.advMer = { cle, a: advAnnexe(info) }; sauver(); }
+  const cle = `${S.annee}/${S.journee}/${S.club.nom}`, poule = info.c === 'euro' && info.t < J_GROUPE && euroGroupe(), tab = affTab(info.c, info.t);
+  if (!S.advMer || S.advMer.cle !== cle || poule && S.advMer.a.nom !== poule.adv[info.t % 3].nom || tab && S.advMer.a.nom !== tab.adv.nom){ S.advMer = { cle, a: advAnnexe(info) }; sauver(); }
   if (!toutesLesEquipes().some(x => x.nom === S.advMer.a.nom)) effectifHors(S.advMer.a.nom, S.advMer.a.force);
-  return { ...S.advMer.a };
+  return { ...S.advMer.a, neutre: !!info.finale };
 }
 /* Le match de mercredi : on le joue, on ne l'opère pas. Même moteur de score,
    même sélection (avec plus de rotation en coupe), mais pas de fait de match —
@@ -2681,6 +2681,7 @@ function suiteAnnexe(info, m){
         m.suite = `🏆 Vous gagnez la Coupe${motDepart(m)}.`;
         jrn('trophee', `🏆 Vous gagnez la Coupe, ${m.bn}-${m.be} contre ${m.adv}.`);
       } else {
+        avancerTab('coupe');
         m.suite = `Qualifiés${motDepart(m)} pour ${APRES_COUPE[info.t]}.`;
         jrn('coupe', `Coupe ${TOURS_COUPE[info.t]} : ${m.bn}-${m.be} contre ${m.adv}. Ça continue.`);
       }
@@ -2724,6 +2725,7 @@ function suiteAnnexe(info, m){
       m.suite = `🏆 Vous gagnez l'Europe${motDepart(m)}.`;
       jrn('trophee', `🏆 Vous gagnez l'Europe, ${m.bn}-${m.be} contre ${m.adv}.`);
     } else {
+      avancerTab('euro');
       m.suite = `Qualifiés${motDepart(m)} pour ${APRES_EURO[info.t]}.`;
       jrn('euro', `Europe ${TOURS_EURO[info.t]} : ${m.bn}-${m.be} contre ${m.adv}. Ça continue.`);
     }
@@ -2887,9 +2889,9 @@ function direMercredi(){
   if (!info) return null;
   const a = advMer(info), coupe = info.c === 'coupe';
   const place = classementTrie().findIndex(e => e.nom === a.nom) + 1;
-  const vaut = a.petit ? "un club de l'échelon inférieur"
+  const vaut = a.petit ? (a.div === 2 ? 'un club de D2' : "un petit club")
     : place ? `${rangOrd(place)} de votre championnat`
-    : a.euro ? vautEuro(a) : '';
+    : a.euro ? vautEuro(a) : a.div === 1 ? "un club de l'élite" : '';
   return { ico: coupe ? '🏅' : '⭐',
     titre: info.finale ? `Finale contre ${a.nom}` : info.dom ? `${a.nom} vient chez vous` : `Vous allez chez ${a.nom}`,
     sous: `${coupe ? `Coupe, ${TOURS_COUPE[info.t]}` : `Europe, ${TOURS_EURO[info.t]}`}${vaut ? ` · ${vaut}` : ''}` };
@@ -3177,7 +3179,7 @@ function lancerMatch(info){
   /* Le mercredi garde le +1,2 de l'ancien chemin : c'est sur lui que les tours de
      coupe et d'Europe avaient été calibrés (une coupe une saison sur sept). */
   const jeuN = notreJeu(), jeuE = jeuAdverse(adv, !!info);     // style contre style (jeu.js)
-  const diff = nous - eux + (adv.dom ? 2.4 : -2.4) + porte + dyn + (info ? 1.2 : 0) + effetStyles(jeuN, jeuE);
+  const diff = nous - eux + avantageTerrain(adv) + porte + dyn + (info ? 1.2 : 0) + effetStyles(jeuN, jeuE);
   /* L'ENTENTE DE TA LIGNE CHANGE TON FOOTBALL, pas seulement une jauge — c'est la
      condition que posait le propriétaire, et sans elle la ligne ne serait qu'un
      nombre de plus. Derrière (gardien, défenseur) : on encaisse moins quand on se
@@ -3987,7 +3989,7 @@ function momentSemaine(info, m){
   if (haut <= bas) return null;
   const sac = MOMENTS_CE.filter(f =>
     (!f.ou || f.ou === ou) && !(f.pasG && gard) && !(f.gOnly && !gard)
-    && !(f.tour && (info.t == null || info.t >= f.tour))
+    && !(f.tour && !advMer(info).petit)
     && !(f.dehors && info.dom) && !(f.finale && !info.finale)
     && !(f.titu && !titu) && !(f.tab && sor < 90)
     // les tirs au but ne se tirent que s'il y a vraiment une séance de tirs au but

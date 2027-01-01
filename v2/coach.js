@@ -743,7 +743,8 @@ function cPoserObjectif(){
      dans le championnat, comme l'objectif de place, et ce sont eux qui disent en juin ce
      que la saison a rapporté au club. La coupe se compte en tours franchis
      (`S.coupe.tour`), l'Europe en paliers (`cNiveauEuro()`). */
-  S.objCoupe = r <= 2 ? 3 : r <= 5 ? 2 : 1;
+  // un club de deuxième division croise ceux de l'élite : on lui en demande un tour de moins
+  S.objCoupe = Math.max(1, (r <= 2 ? 3 : r <= 5 ? 2 : 1) - ((S.division || 1) > 1 ? 1 : 0));
   S.objEuro = (S.euro && S.euro.engage) ? (r <= 2 ? 2 : 1) : null;
 }
 const C_MOT_COUPE = ["les seizièmes", "les huitièmes", "les quarts", "les demi-finales", "la finale", "le trophée"];
@@ -1622,7 +1623,7 @@ function cLancerMatch(info){
   const porte = adv.dom && !info ? clamp((S.liens.supporters - 50) * .034, -1.2, 1.2) : 0;
   const dyn = info ? 0 : dynMatch(S.club.nom, adv.nom);
   const jeuN = notreJeu(), jeuE = jeuAdverse(adv, !!info), duel = effetStyles(jeuN, jeuE), ter = terrainForce(adv, eq.onze, jeuN.s, jeuE.s);
-  const diff = nous - adv.force + (adv.dom ? 2.4 : -2.4) + porte + dyn + (info ? 1.2 : 0) + duel + ter;
+  const diff = nous - adv.force + avantageTerrain(adv) + porte + dyn + (info ? 1.2 : 0) + duel + ter;
   const vol = volStyles(jeuN.s, jeuE.s);
   const lamN = tameXG(1.35 * Math.exp(diff / 19)) * vol;
   /* « Les laisser venir et frapper dans le dos » ouvre vraiment des espaces : sans
@@ -2213,7 +2214,7 @@ function cChoisirConsigne(id){
 // sur le papier, sans un chiffre : qui vaut plus, samedi (ou mercredi : les mêmes termes que `cLancerMatch`)
 function cEcartFavori(adv, mer){
   const onze = cOnzeCompo(cCompoDe(mer).id, !!mer).onze, n = notreJeu(), eux = jeuAdverse(adv, !!mer);
-  return cForce(cEcartCompo(mer), cFormeOnze(onze), affinite(onze, cStrat().s)) - adv.force + (adv.dom ? 2.4 : -2.4)
+  return cForce(cEcartCompo(mer), cFormeOnze(onze), affinite(onze, cStrat().s)) - adv.force + avantageTerrain(adv)
     + (mer ? 1.2 : dynMatch(S.club.nom, adv.nom)) + effetStyles(n, eux) + terrainForce(adv, onze, n.s, eux.s);
 }
 /* L'ISSUE N'ÉCRIT JAMAIS LE SCORE : elle crée un événement, et le score se recompte
@@ -4128,7 +4129,7 @@ function cGenererOffres(){
        effectifs d'un championnat étranger (on ne simule pas leur saison). Un promu ne
        la joue pas. */
     const europe = e.pays ? rang <= 4 : (d2 === 1 && (S.podiumPasse || []).includes(e.nom));
-    l.push({ ...cObjectifsOffre(rang, europe), nom:e.nom, force:e.force, division:d2, rang, pays: e.pays || null,
+    l.push({ ...cObjectifsOffre(rang, europe, d2), nom:e.nom, force:e.force, division:d2, rang, pays: e.pays || null,
       envie: Math.round(envie * 100) / 100, promesse, bruit: Math.round(rnd(-.35, .35) * 100) / 100,
       objectif: clamp(rang - 2 + (promesse === 'jeunes' ? 3 : 0), 1, Math.max(1, nDiv - MONTEES)),
       salaire: Math.round(cSalaireDe(e.force, d2, S.liens.presse, e.pays)
@@ -4213,10 +4214,10 @@ function cOffreActuelle(){
     salaire: garde && S.salaire ? S.salaire : cSalaireRester(),
     ans: garde ? Math.max(1, cContratReste()) : ri(2, 3),
     ...cObjectifsOffre(cRangEffectif(), (S.division || 1) === 1
-      && ((S.podiumPasse || []).includes(S.club.nom) || !!(S.coupe && S.coupe.gagnee))) };
+      && ((S.podiumPasse || []).includes(S.club.nom) || !!(S.coupe && S.coupe.gagnee)), S.division) };
 }
-function cObjectifsOffre(rang, europe){
-  return { europe: !!europe, objCoupe: rang <= 2 ? 3 : rang <= 5 ? 2 : 1, objEuro: europe ? (rang <= 2 ? 2 : 1) : null };
+function cObjectifsOffre(rang, europe, div){
+  return { europe: !!europe, objCoupe: Math.max(1, (rang <= 2 ? 3 : rang <= 5 ? 2 : 1) - ((div || 1) > 1 ? 1 : 0)), objEuro: europe ? (rang <= 2 ? 2 : 1) : null };
 }
 /* Une partie arrêtée sur cet écran avant que l'onglet existe : on le pose une fois. */
 function cAssurerActuelle(){

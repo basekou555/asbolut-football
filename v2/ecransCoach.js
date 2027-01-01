@@ -209,7 +209,7 @@ function ecranCSemaine(){
   return `${afficheHTML({ feu:!!feuAffiche(adv), rdv:rdvs(adv), cases:cCases(adv, vise), pied: feuAffiche(adv) ? esc(feuAffiche(adv).pied) : '' })}
     ${S.tribune ? `<div class="lack"><b>Tu es suspendu de banc.</b> Depuis la tribune, tes choix passeront moins bien.</div>` : ''}
     ${gensMotHTML()}
-    ${pucesHTML([groupePuce(), fyPuce(), rgPuceSem(), ...sit.puces.filter(x => x && !/salaires|points retirés/.test(x.nom || '')), mots && { ico:'🗣️', et:'avis', nom:'Ton staff', html:mots }])}
+    ${pucesHTML([...pucesCoupes(), fyPuce(), rgPuceSem(), ...sit.puces.filter(x => x && !/salaires|points retirés/.test(x.nom || '')), mots && { ico:'🗣️', et:'avis', nom:'Ton staff', html:mots }])}
     ${cCompoHTML(merc)}
     ${teteHTML('🎯', merc ? 'Préparer un match' : 'Préparer samedi', merc ? 'un seul des deux' : 'ce match seulement', pipsHTML(3))}
     ${merc ? segHTML([true, false].map(k => ({ on:vise === k, onclick:`cViserMatch(${k})`, t:k ? 'Mercredi' : 'Samedi' }))) : ''}
@@ -272,17 +272,21 @@ function cParolesHTML(sam){
       ${dispoDe(j) ? `<div class="tris" style="margin:4px 0 0"><button class="tri${p.pause ? '' : ' on'}" onclick="cParoleSamedi(${i}, true)">Il joue samedi</button><button class="tri${p.pause ? ' on' : ''}" onclick="cParoleSamedi(${i}, false)">Pas samedi</button></div>` : ''}</div>`;
   }).join('');
 }
+const COURT_COMPO = { mieux:'Plus fort', forme:'En forme', attente:'Tourner' };
+function cCompoSegHTML(mer){
+  const c = cCompoDe(mer), conseil = (cConseil() || {}).onze;
+  return segHTML(CCOMPOS.map(x => ({ on:x.id === c.id, onclick:`cChoisirCompo('${x.id}', ${!!mer})`, t:`${COURT_COMPO[x.id] || esc(x.nom)}${x.id === conseil ? ' 🧢' : ''}` })));
+}
 function cCompoHTML(mer){
   const c = cCompoDe(mer);
   const noms = l => etListe(l.map(x => x.nom)), sam = cOnzeCompo(c.id, !!mer), cuits = cCuits(sam.onze);
   const attend = S.equipe.filter(j => j.poste !== 'G' && dispoDe(j) && cAttend(j) >= C_ATT_MIN && !sam.onze.some(x => x.nom === j.nom)).sort((x, y) => cAttend(y) - cAttend(x));
   const rien = sam.inn.length ? '' : c.id === 'attente' ? "Tout le monde a encore des jambes." : c.id === 'forme' ? "Les plus en forme sont déjà les plus forts." : '';
-  const conseil = (cConseil() || {}).onze, COURT = { mieux:'Plus fort', forme:'En forme', attente:'Tourner' };
   const l = [sam.inn.length ? `🔄 ${esc(noms(sam.inn))} pour ${esc(noms(sam.out))}` : rien,
     sam.onze.length < 11 ? "Il te manque un homme : un autre dépannera." : '',
     [attend.length ? `⏳ ${attend.slice(0, 3).map(j => `${esc(j.nom)} (${cAttend(j)})`).join(', ')}${attend.length > 3 ? `, +${attend.length - 3}` : ''}` : '',
       cuits.length ? `🪫 ${esc(cuits.slice(0, 3).map(x => x.nom).join(', '))}${cuits.length > 3 ? `, +${cuits.length - 3}` : ''}${c.id === 'attente' ? ' : personne de plus frais à ce poste' : ''}` : ''].filter(Boolean).join(' · ')].filter(Boolean);
-  return `${segHTML(CCOMPOS.map(x => ({ on:x.id === c.id, onclick:`cChoisirCompo('${x.id}', ${!!mer})`, t:`${COURT[x.id] || esc(x.nom)}${x.id === conseil ? ' 🧢' : ''}` })))}
+  return `${cCompoSegHTML(mer)}
   <div class="lignes">${l.map(x => `<div>${x}</div>`).join('')}${mer ? '' : cParolesHTML(sam)}</div>`;
 }
 /* ---------------- comment on joue ---------------- */
@@ -313,7 +317,7 @@ function ecranCSamedi(){
   const adv = adversaire(S.journee), f = feuAffiche(adv), sit = cSituation(), p = S.prep && !S.prep.mer ? STYLES_ADV[S.prep.style] : null;
   const absents = groupe().filter(x => !x.dispo).map(x => x.nom), mots = cStaffMotsHTML(cOnzeCompo(cCompoDe().id, false).onze);
   return `${afficheHTML({ feu:!!f, rdv:[rdvSamedi(adv)], cases:cCases(adv, false), pied: f ? esc(f.pied) : '' })}
-    ${pucesHTML([groupePuce(), absents.length && { ico:'🩹', et:absents.length, nom:'Absents', t:etListe(absents) + '.' }, ...sit.puces.filter(x => x && x.nom !== 'Le groupe').slice(0, 3),
+    ${pucesHTML([...pucesCoupes(), absents.length && { ico:'🩹', et:absents.length, nom:'Absents', t:etListe(absents) + '.' }, ...sit.puces.filter(x => x && x.nom !== 'Le groupe').slice(0, 3),
       mots && { ico:'🗣️', et:'avis', nom:'Ton staff', html:mots }])}
     ${cCompoHTML(false)}
     ${teteHTML('🎯', p ? 'Samedi est préparé' : 'Ta semaine est faite', p ? minuscule(p.rep[S.prep.k].l) : minuscule((S.seance || {}).nom || ''))}
@@ -413,7 +417,7 @@ function ecranCResultat(){
   const mot = `${motScore(m)}${m.tab ? ', tirs au but' : m.prolong ? ', prolongation' : ''}`;
   return `${scoreHTML(m, { feu:!!f, quand: mer ? `${COMP_NOM[m.mer.c]}, ${esc(tours[m.mer.t])}` : f ? esc(f) : '', droite: mot,
       pied: mer ? cAnnexeHTML(m.slim ? { ...m.slim, joue: true } : null) : '' })}
-    ${mer ? groupeSoirHTML(m) : cAnnexeHTML(m.annexe)}
+    ${mer ? tableauSoirHTML(m) : cAnnexeHTML(m.annexe)}
     ${cTravailSoirHTML(m)}
     ${axeHTML(m)}
     ${notesCourtesHTML(m)}

@@ -583,6 +583,10 @@ details.lg{ display:block; padding:0; } .lg summary{ padding:9px 12px; cursor:po
 .ra small{ display:block; font-size:12.5px; color:var(--amber); margin-top:2px; } .ra strong{ flex:none; color:var(--gold); font-weight:600; font-variant-numeric:tabular-nums; }
 .ra .md{ flex:0 0 100%; margin:7px 0 3px; } .ra .repdou{ margin:0 11px 8px; } .ra .quat{ padding:0 11px; } .ra .quat > div{ background:var(--panel); }
 /* la jauge à la place de la note, quand on trie l'effectif par forme ou par jambes */
+.ef.onze,.ef.onze[open]{ border-color:var(--green); }
+.onz{ display:flex; align-items:center; gap:7px; margin:0 0 6px; } .onz i{ width:16px; height:12px; border:1px solid var(--green); border-radius:4px; }
+@media (min-width:1000px){ .cote .segonz{ display:none; } }
+.rank.tabl{ margin:4px 0 8px; gap:5px; } #app .rank.tabl{ border:0; padding:0; background:none; } .rank.tabl > div:not(.saut){ grid-template-columns:1fr auto; } .rank.tabl .saut{ line-height:1.5; }
 .ef .jt{ display:inline-block; width:54px; text-decoration:none; } .ef .jt .jauge{ width:54px; }
 #app .rank.poule{ border:0; padding:0; background:none; }
 .rank.poule i{ color:var(--muted); font-style:normal; font-size:11.5px; }

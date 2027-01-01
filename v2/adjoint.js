@@ -20,7 +20,7 @@ function cTireRang(n, nb){
 function cJugerOnze(id, mer){
   const o = cOnzeCompo(id, mer), info = matchAnnexe(S.journee);
   const adv = mer ? { ...advMer(info), dom: info.dom } : adversaire(S.journee), eux = jeuAdverse(adv, !!mer);
-  const ecart = cForce(cEcartCompo(mer, id), cFormeOnze(o.onze), affinite(o.onze, cStrat().s)) - adv.force + (adv.dom ? 2.4 : -2.4)
+  const ecart = cForce(cEcartCompo(mer, id), cFormeOnze(o.onze), affinite(o.onze, cStrat().s)) - adv.force + avantageTerrain(adv)
     + effetStyles(notreJeu(), eux) + terrainForce(adv, o.onze, cStrat().s, eux.s);
   const cuits = o.onze.filter(x => x.poste !== 'G' && (x.ref.charge || 0) >= C_CUIT - .5);
   const att = o.inn.filter(x => cAttend(x.ref) >= C_ATT_MIN);

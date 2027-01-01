@@ -98,7 +98,8 @@ function groupeSoirHTML(m){
 }
 const vautEuro = a => a.force >= 72 ? "un géant d'Europe" : a.force >= 68 ? "un grand d'Europe" : "un habitué de l'Europe";
 const aideEurope = () => ({ t:"L'Europe et la coupe", l:["⭐ Quatre clubs par groupe, chacun joué à l'aller puis au retour. Les deux premiers vont en quarts ; à égalité de points, c'est la différence de buts.",
-  "Le tableau est dans la puce ⭐, et sous le score les soirs d'Europe.", "Une semaine à deux matchs, l'adversaire de mercredi a sa fiche en bas de l'écran, à côté de celle de samedi."] });
+  "🏅 La coupe : trente-deux clubs au départ, un seul match par tour. Le tirage est connu dès qu'on passe. La puce montre ton parcours, le prochain match et les clubs encore en course.",
+  "Les deux tableaux sont aussi sous le score, les soirs où l'on joue. Une finale se joue sur terrain neutre.", "Une semaine à deux matchs, l'adversaire de mercredi a sa fiche en bas de l'écran, à côté de celle de samedi."] });
 /* ---------------- l'adversaire du mercredi ---------------- */
 /* Aller et retour contre le même club : ce qui s'est passé la première fois. */
 function dejaJoue(nom){
