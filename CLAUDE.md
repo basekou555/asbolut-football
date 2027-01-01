@@ -5866,6 +5866,24 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   - **Les buts** (`minuteBut()`, jeu.js) : cinq minutes d'écart au moins, sauf une fois sur douze. Deux buts en deux minutes ou moins : **20 % des matchs → 2 à 3 %** ; trois
     en quatre minutes 2 à 4 % → 0,1 % ; même nombre de buts, et 0 but d'un joueur sorti.
   - **Aucune migration** : une campagne commencée avant finit en poules, quelle que soit l'année (vérifié en 1985, 2018 et 2026).
+- **LE MERCATO ET UN VESTIAIRE EN FEU SE RESSENTENT, ET LE BILAN DIT CE QUI S'EST PASSÉ** (le propriétaire, 01/01/2027 :
+  « dans mon récap de l'année, mon vestiaire il avait pris feu, alors que toute la saison la cohésion elle était au maximum » ; « le mercato
+  il impacte encore trop légèrement la cohésion »). Mode entraîneur·euse. Vérifié sur sa sauvegarde : une bagarre à la 23ᵉ journée, éteinte le
+  jour même, et le bilan écrivait « il a pris feu ».
+  - **La cause commune** : dans un club qui gagne, les ententes remontaient plus vite que ce qu'on leur enlevait, et tout ce qui dépassait 70
+    affichait la même phrase et la même jauge pleine. Mesuré sur sa partie : cinq titulaires changés en un été, jamais sous 81 ; un vestiaire
+    qui brûle douze semaines, 80 au plus bas.
+  - **`cPlafondLigne(k)`** (coach.js) est ce qu'une ligne peut atteindre. Une recrue a des **repères** à prendre (`j.rep` : 1 pour un titulaire, .5 en
+    rotation) : tant qu'elle ne les a pas, sa ligne reste en dessous. Une dizaine de matchs, moins avec « Intégrer les nouveaux » et « La cohésion ».
+    Arrivées et départs coûtent plus (`C_DERANGE`, `C_PART_LIGNE`), ceux de l'été aussi. L'écran nomme qui cherche encore ses repères.
+  - **Le feu** (`fyPrendre()`, `FY_PLAF`) prend une part de ce qu'on avait, et les victoires ne le cachent plus. Éteindre une étincelle du premier coup
+    ne rapporte plus rien (avant, une bagarre améliorait l'entente).
+  - **Le bilan raconte** : « J. Fabre et S. Dubois se sont battus. Réglé tout de suite. » 🧯 ; « il a pris feu » 🔥 seulement si ça s'est propagé.
+  - **Deux phrases de plus en haut de chaque ligne** (`BANDES_LIGNE`, les deux modes) et `cranLigne()` : la jauge bouge entre 50 et 100.
+  - **Mesuré**, sa partie (ententes en août, puis au plus bas, puis en fin de saison) : un titulaire changé 90 · 89 · 94, trois **76 · 76 · 89**, cinq
+    **70 · 69 · 91** ; un feu qui se voit dehors 96 → 69, un feu qui brûle 96 → 52. Recruter reste payant, dans des clubs de toutes tailles (24
+    parcours de quatre ans par ligne) : 1,42 point par match à trois ou quatre recrues contre 1,21 sans (± 0,07) ; avant, 1,36 et 1,18. 0 erreur, 0 texte cassé. Aucune migration : une
+    recrue d'avant est déjà installée.
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).

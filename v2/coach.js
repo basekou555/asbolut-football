@@ -329,11 +329,33 @@ const C_CH_ETE = .75, C_COH_ETE = .9;
    prend. Le chantier garde une part de ce qu'il valait (`ch`) ; sa ligne en perd une aussi,
    mesurée depuis 35 (`l`) : plus on se trouvait, plus on y perd. En échange, un groupe qui ne
    change pas garde sa cohésion l'été (`C_COH_ETE`). */
+/* ENCORE PLUS, ET PLUS LONGTEMPS (le propriétaire, 01/01/2027 : « le mercato, il impacte encore
+   trop légèrement la cohésion »). Mesuré sur sa partie : cinq titulaires changés dans l'été, et
+   les ententes ne passaient jamais sous 81. Un club qui gagne les remontait en quelques
+   semaines. Une recrue a maintenant des REPÈRES à prendre (`j.rep`, 1 pour un titulaire, .5 pour
+   un joueur de rotation) : tant qu'elle ne les a pas, sa ligne ne peut pas remonter tout en
+   haut (`cPlafondLigne()`). Elle les prend en commençant des matchs, et plus vite avec les
+   chantiers « Intégrer les nouveaux » et « La cohésion ». */
+const C_REP_PLAF = 22, C_REP_MATCH = .075, C_REP_SEM = .025, C_TIRE = .12;
+const cRepDe = k => (S.equipe || []).filter(j => j.rep > 0 && LIGNE_DU_POSTE[j.poste] === k);
+function cPlafondLigne(k){
+  return Math.min(100 - clamp(cRepDe(k).reduce((a, j) => a + j.rep, 0) * C_REP_PLAF, 0, 45), fyPlafond());
+}
+function cPrendreReperes(j, v){
+  if (!j.rep) return;
+  j.rep = Math.round((j.rep - v) * 1000) / 1000;
+  if (j.rep <= 0) delete j.rep;
+}
+/* Ce que la ligne attend encore, en une phrase, ou rien. */
+function cMotReperes(k){
+  const l = cRepDe(k).filter(j => j.rep >= .15).sort((a, b) => b.rep - a.rep).map(j => j.nom);
+  return !l.length ? '' : ` ${etListe(l.slice(0, 2))}${l.length > 2 ? ' et les autres nouveaux' : ''} ${l.length > 1 ? 'cherchent' : 'cherche'} encore ${l.length > 1 ? 'leurs' : 'ses'} repères.`;
+}
 const C_DERANGE = {
-  titulaire:{ ch:.82, l:.15, fl:'▼▼', mot:"il entre dans le onze" },
-  rotation:{ ch:.92, l:.07, fl:'▼', mot:"il entre dans la rotation" },
-  doublure:{ ch:1, l:.015, fl:'', mot:'' } };
-const C_PART_CH = { tit:.9, autre:.98 };
+  titulaire:{ ch:.7, l:.25, rep:1, fl:'▼▼', mot:"il entre dans le onze" },
+  rotation:{ ch:.86, l:.12, rep:.5, fl:'▼', mot:"il entre dans la rotation" },
+  doublure:{ ch:1, l:.02, rep:0, fl:'', mot:'' } };
+const C_PART_CH = { tit:.82, autre:.97 }, C_PART_LIGNE = { tit:.12, autre:.02 };
 const LIGNE_DOIT = { def:"la défense", mil:"le milieu", att:"l'attaque" };
 function cRoleRecrue(x){
   const g = cVu(x) - cMonOnze(x.poste);
@@ -344,14 +366,16 @@ function cPerdreCohesion(part){
   return l >= C_CH_PALIER && ch.cohesion < C_CH_PALIER ? " La cohésion n'est plus en place : il faudra la retravailler." : '';
 }
 /* Rend la phrase qui le dit, vide pour une doublure. */
-function cArrivee(poste, role){
-  const d = C_DERANGE[role], k = LIGNE_DU_POSTE[poste];
-  S.lignes[k] = clamp(S.lignes[k] - Math.max(0, S.lignes[k] - 35) * d.l);
+const cCasserLigne = (k, part) => S.lignes[k] = clamp(S.lignes[k] - Math.max(0, S.lignes[k] - 35) * part);
+function cArrivee(poste, role, nom){
+  const d = C_DERANGE[role], k = LIGNE_DU_POSTE[poste], j = nom && cJoueur(nom);
+  cCasserLigne(k, d.l);
+  if (j && d.rep) j.rep = d.rep;
   const p = cPerdreCohesion(d.ch);
   return role === 'doublure' ? '' : ` ${maj1(LIGNE_DOIT[k])} doit apprendre à jouer avec lui.${p}`;
 }
 function cDepart(poste, tit){
-  cBougerLigne(LIGNE_DU_POSTE[poste], tit ? -3.2 : -.8);
+  cCasserLigne(LIGNE_DU_POSTE[poste], tit ? C_PART_LIGNE.tit : C_PART_LIGNE.autre);
   const p = cPerdreCohesion(tit ? C_PART_CH.tit : C_PART_CH.autre);
   return tit ? ` ${maj1(LIGNE_DOIT[LIGNE_DU_POSTE[poste]])} perd un titulaire et ses repères.${p}` : p;
 }
@@ -1142,7 +1166,7 @@ function cNoterCompo(m){
   const sorti = new Map((m.chg || []).filter(c => c.sortant).map(c => [c.sortant.nom, c.min]));
   (m.onze || []).forEach(x => { const j = x.ref; if (!j) return;
     if (j.poste !== 'G') j.charge = Math.min(C_CHARGE_MAX, (j.charge || 0) + (sorti.get(x.nom) || 90) / 90);
-    j.attente = 0; j.tc = cTitus(j) + 1; if (j.adapt) j.adapt = Math.max(.01, j.adapt - .3);
+    j.attente = 0; j.tc = cTitus(j) + 1; cPrendreReperes(j, C_REP_MATCH); if (j.adapt) j.adapt = Math.max(.01, j.adapt - .3);
     if (S.compoSem && (S.compoSem.lances || []).includes(x.nom)){ if (j.age <= 26 && cTitus(j) <= C_INSTALLE) cGrandir(j, C_JEUNE_MATCH); bougerForme(j, .4); } });
   (m.chg || []).forEach(c => { const j = c.entrant && c.entrant.ref;
     if (j && j.poste !== 'G') j.charge = Math.min(C_CHARGE_MAX, (j.charge || 0) + (90 - c.min) / 90); });
@@ -1162,7 +1186,7 @@ function cVivreCompo(repos){
   let bons = 0;
   const seuil = S.club.force - 3;
   S.equipe.forEach(j => {
-    cVivreAdaptation(j);
+    cVivreAdaptation(j); cPrendreReperes(j, C_REP_SEM + .05 * chEff(cCh().jeune) + .03 * chEff(cCh().cohesion));
     // qui n'a commencé aucun match de la semaine récupère vraiment (`attente` est à zéro sinon)
     j.charge = Math.max(0, (j.charge || 0) - r - (j.attente > 0 ? C_CHARGE_PAUSE : 0));
     if (!dispoDe(j)) return;
@@ -2513,6 +2537,7 @@ function cApresMatch(){
   cExperience();
   LIGNES.forEach(k => S.lignes[k] = clamp(S.lignes[k] * .99
     + (aCPetite('familles') ? .95 : .5) + rnd(-1.8, 1.8)));
+  LIGNES.forEach(k => S.lignes[k] -= Math.max(0, S.lignes[k] - cPlafondLigne(k)) * C_TIRE);
   S.ligneRef = S.ligneRef || { ...S.lignes };
   LIGNES.forEach(k => S.ligneRef[k] = S.ligneRef[k] * .82 + S.lignes[k] * .18);
   /* LE RAPPEL DES TIENS, et une correction à ce que j'avais écrit plus haut dans ce
@@ -3934,8 +3959,8 @@ function cNoterEte(avant, libres = {}, venus = [], restes = []){
     .map(j => ({ nom:j.nom, poste:j.poste, age:j.age, ...(venus.find(v => v.nom === j.nom) ? { pre:true, de: venus.find(v => v.nom === j.nom).de } : {}) }));
   arrivees.forEach(a => { const j = cJoueur(a.nom); j.arr = S.annee + 1; j.tc = 0; });
   /* L'été défait et refait l'équipe aussi : un titulaire qui s'en va, celui qui avait signé pour juin. */
-  partis.forEach(j => cPerdreCohesion(j.tit ? C_PART_CH.tit : C_PART_CH.autre));
-  arrivees.filter(a => a.pre).forEach(a => cArrivee(a.poste, cDuOnze(cJoueur(a.nom)) ? 'titulaire' : 'rotation'));
+  partis.forEach(j => cDepart(j.poste, j.tit));
+  arrivees.filter(a => a.pre).forEach(a => cArrivee(a.poste, cDuOnze(cJoueur(a.nom)) ? 'titulaire' : 'rotation', a.nom));
   restes = restes.filter(n => ici.has(n));
   S.eteClub = { club: S.club.nom, partis, arrivees, restes };
   if (restes.length) jrn('mercato', `${etListe(restes)} ${restes.length > 1 ? 'prolongent' : 'prolonge'} avec le club.`);
@@ -5365,7 +5390,7 @@ function cRecruter(role){
   if (m.idx >= m.deck.length) m.idx = Math.max(0, m.deck.length - 1);
   /* UNE RECRUE DÉRANGE LA LIGNE OÙ ELLE ARRIVE, et la cohésion du groupe : c'est la troisième
      monnaie, celle qui empêche de recruter cinq fois sans rien payer. */
-  const derange = cArrivee(x.poste, prend);
+  const derange = cArrivee(x.poste, prend, x.nom);
   S.liens.presse = clamp(S.liens.presse + 2.5);
   S.liens.supporters = clamp(S.liens.supporters + (x.gain >= 4 ? 3 : 1));
   cSyncEffectif();

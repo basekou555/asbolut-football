@@ -191,17 +191,22 @@ const MOTS_LIGNE = {
   def: ["Derrière, chacun joue pour soi.", "On se marche dessus.",
     "Chacun défend son bout.", "Ça tient un match sur deux.",
     "On commence à se couvrir.", "On se couvre.",
-    "On défend à quatre, jamais à un.", "Personne ne passe entre nous."],
+    "On défend à quatre, jamais à un.", "Chacun sait où est l'autre.",
+    "On se couvre sans se parler.", "Personne ne passe entre nous."],
   mil: ["Au milieu, personne ne lève la tête.", "On joue les uns à côté des autres.",
     "On se trouve une fois sur trois.", "Un ballon sur deux se trouve.",
     "Ça commence à circuler.", "On se trouve.",
-    "Trois passes et on est de l'autre côté.", "On joue les yeux fermés."],
+    "Trois passes et on est de l'autre côté.", "Le ballon circule tout seul.",
+    "On se trouve sans se regarder.", "On joue les yeux fermés."],
   att: ["Devant, on se gêne.", "On se cherche encore.",
     "Un centre sur trois arrive.", "Un centre sur deux arrive.",
     "On se regarde un peu moins.", "On commence à se trouver.",
-    "Un appel, un ballon.", "On sait où l'autre va avant lui."],
+    "Un appel, un ballon.", "On se trouve même de dos.",
+    "Une touche, et l'autre est déjà parti.", "On sait où l'autre va avant lui."],
 };
-const BANDES_LIGNE = [30, 38, 45, 51, 57, 63, 70];
+/* Deux paliers de plus en haut (01/01/2027) : tout ce qui dépassait 70 disait la même phrase,
+   donc une entente qui passait de 97 à 78 ne se voyait nulle part. */
+const BANDES_LIGNE = [30, 38, 45, 51, 57, 63, 70, 80, 90];
 function bandeLigne(v){
   for (let i = 0; i < BANDES_LIGNE.length; i++) if (v < BANDES_LIGNE[i]) return i;
   return BANDES_LIGNE.length;
@@ -223,9 +228,12 @@ function vestiaire(){ return (S.lignes.def + S.lignes.mil + S.lignes.att) / 3; }
 /* Au coach, plus une ligne est haute, moins elle monte : elle restait à cent toute une carrière
    (30/12/2026). Ce qui éloigne garde son poids. */
 function bougerLigne(k, v){
-  if (v > 0 && S.mode === 'coach') v *= clamp((104 - S.lignes[k]) / 34, .12, 1);
+  if (v > 0 && S.mode === 'coach'){ const p = cPlafondLigne(k);
+    v *= p < 100 ? clamp((p + 4 - S.lignes[k]) / 34, 0, 1) : clamp((104 - S.lignes[k]) / 34, .12, 1); }
   if (v) S.lignes[k] = clamp(S.lignes[k] + v);
 }
+/* Cinq crans qui bougent là où une entente vit vraiment (entre 50 et 100). */
+const cranLigne = v => v < 35 ? 20 : v < 55 ? 40 : v < 72 ? 60 : v < 86 ? 80 : 100;
 function bougerVestiaire(v){ LIGNES.forEach(k => bougerLigne(k, v)); }
 function direLigne(k){ return MOTS_LIGNE[k][bandeLigne(S.lignes[k])]; }
 function ligneFaible(){
@@ -2939,7 +2947,7 @@ function planInfo(p){
 /* Ce que tu sais du plan dépend de ce que le coach pense de toi. */
 // « de le pressing » → « du pressing », « de les » → « des »
 /* Ici et non dans les écrans : le moteur et le banc d'essai s'en servent aussi. */
-const minuscule = t => t ? t.charAt(0).toLowerCase() + t.slice(1) : t;
+const minuscule = t => t && !/^[A-ZÀ-Ý]\. /.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t;
 const deNom = s => /^le /i.test(s) ? 'du ' + s.slice(3) : /^les /i.test(s) ? 'des ' + s.slice(4) : 'de ' + s;
 function direPlan(p){
   const i = planInfo(p); if (!i) return null;

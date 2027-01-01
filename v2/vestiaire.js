@@ -10,6 +10,19 @@
    cohésion en place) s'enflamme deux fois moins et s'éteint plus vite. Au coach seulement. */
 const FY_P = .055, FY_ECART = 7, FY_MAX = 2;       // par semaine, semaines entre deux, feux par saison
 const fyLa = () => S.foyer && S.foyer.an === S.annee && S.foyer.club === S.club.nom ? S.foyer : null;
+/* UN FEU DOIT SE SENTIR (le propriétaire, 01/01/2027 : « toute la saison, la cohésion elle était au
+   maximum… si c'était le cas, ça s'est pas ressenti »). Mesuré sur sa partie : un vestiaire qui
+   brûle douze semaines laissait les ententes à 80, parce que les victoires les remontaient
+   aussitôt. Ce que le feu prend se compte maintenant sur ce qu'on avait (`fyPrendre`), et tant
+   qu'il est là, les lignes ne peuvent plus remonter au-dessus de `FY_PLAF`. Une étincelle éteinte
+   tout de suite reste une étincelle : elle coûte peu, et le bilan ne dit pas que ça a brûlé. */
+const FY_PLAF = [100, 92, 68, 50], FY_PRIS = [0, .06, .2, .28], FY_COH = [1, 1, .8, .7];
+const fyPlafond = () => { const F = fyLa(); return F ? FY_PLAF[F.niv] : 100; };
+function fyPrendre(niv){
+  const p = FY_PRIS[niv] / (1 + chEff(cCh().cohesion) * .3);
+  LIGNES.forEach(k => cCasserLigne(k, p));
+  if (FY_COH[niv] < 1) cPerdreCohesion(FY_COH[niv]);
+}
 const fyStable = j => j && !j.pret && !j.partJuin && dispoDe(j);
 const fyDuOnze = () => cBase().onze.map(x => x.ref).filter(j => fyStable(j) && j.poste !== 'G');
 function fyChef(sauf){
@@ -158,8 +171,10 @@ const fyChance = p => clamp(p - .05 + (cAxe('groupe') - 50) * .003 + chEff(cCh()
 function fyEteindre(t, seul){
   const F = S.foyer; S.foyer = null; if (!F) return;
   const h = (S.fyHist || [])[(S.fyHist || []).length - 1]; if (h) h.fin = 'eteint';
-  cBougerVestiaire(seul ? 1 : 3);
-  jrn('vestiaire', `Le feu est éteint : ${minuscule(FY_NOM[F.id](F.c))}.`);
+  /* Réglé du premier coup, ça ne rapporte rien : on a seulement évité le pire. */
+  const grave = h && h.niv > 1;
+  if (grave) cBougerVestiaire(seul ? 1.5 : 4);
+  jrn('vestiaire', grave ? `Le vestiaire s'est calmé : ${minuscule(FY_NOM[F.id](F.c))}.` : `${FY_QUOI[F.id](F.c)}. Réglé tout de suite.`);
   if (seul) S.fyNote = { cle:`${S.annee}/${S.journee}`, t };
 }
 /* Ce qu'une option fait, puis si ça suffit. Rend la phrase qu'on lira sous le choix. */
@@ -167,7 +182,8 @@ function fyAppliquer(b, sujet, cible){
   let F = fyLa();
   if (!F){
     F = S.foyer = { id: S.fyTir.id, c: cible, niv:1, an:S.annee, club:S.club.nom, j:S.journee };
-    S.fyHist = (S.fyHist || []).concat({ id:F.id, an:S.annee, j:S.journee, niv:1 }).slice(-24);
+    S.fyHist = (S.fyHist || []).concat({ id:F.id, an:S.annee, j:S.journee, niv:1, t:FY_QUOI[F.id](cible) }).slice(-24);
+    fyPrendre(1);
   }
   const h = S.fyHist[S.fyHist.length - 1];
   (b.pe || []).forEach(([n, f, r]) => { const j = cJoueur(n); if (!j) return; bougerForme(j, f); if (r) j.rancune = Math.min(6, (j.rancune || 0) + r); });
@@ -186,14 +202,13 @@ function fyAppliquer(b, sujet, cible){
   }
   if (Math.random() < fyChance(b.p)){ fyEteindre(''); return b.ok + plus; }
   F.niv++; h.niv = F.niv; F.proch = S.journee + ri(2, 4);
-  cBougerVestiaire(F.niv === 2 ? -4 : -7);
+  fyPrendre(F.niv);
   return b.ko + plus;
 }
 /* Chaque semaine qu'il brûle, les lignes s'éloignent ; il peut s'éteindre seul, rarement. */
 function fySemaine(){
   const F = fyLa(); if (!F){ S.foyer = null; return; }
   if (!cJoueur(F.c.x)) return fyEteindre(`${F.c.x} n'est plus là. Le vestiaire respire.`, true);
-  cBougerVestiaire([0, -.8, -1.8, -2.6][F.niv]);
   if (F.niv === 3){ S.liens.presse = clamp(S.liens.presse - 1.5); cCoutPresident(1, null); }
   if (F.fige) return;
   const v = (S.serie || [])[0] === 'V';
@@ -234,11 +249,23 @@ const FY_MOT = { 1:"ça chauffe", 2:"ça se voit dehors", 3:"ça brûle" };
 function fyPuce(){
   const F = fyLa();
   if (F) return { ico:'🔥', ton:'mal', mot:FY_MOT[F.niv], nom:'Le vestiaire', t:`${FY_NOM[F.id](F.c)}. ${F.fige ? "Tu as laissé faire : ça durera jusqu'en juin." : F.niv === 3 ? "Il faudra trancher." : "Ça peut s'éteindre, ou prendre."}`,
-    pq:"Tant que ça dure, les trois lignes s'éloignent chaque semaine." };
+    pq:"Tant que ça dure, les trois lignes s'éloignent, même quand on gagne." };
   const n = S.fyNote; return n && n.cle === `${S.annee}/${S.journee}` ? { ico:'🧯', mot:'éteint', nom:'Le vestiaire', t:n.t } : null;
 }
 function fyBilan(){
   const l = (S.fyHist || []).filter(x => x.an === S.annee); if (!l.length) return null;
-  const x = l[l.length - 1];
-  return { ico:'🔥', mot:'vestiaire', nom:'Le vestiaire', t:`${l.length > 1 ? 'Il a pris feu deux fois.' : 'Il a pris feu.'} ${x.fin === 'eteint' ? (x.niv > 1 ? "Tu l'as éteint, mais ça s'est vu dehors." : "Tu l'as éteint avant que ça se sache.") : "Il brûlait encore en juin."}` };
+  /* On raconte ce qui s'est passé, et le mot « feu » est réservé à ce qui a vraiment pris. */
+  const x = l.slice().sort((a, b) => b.niv - a.niv)[0], t = x.t || FY_QUOI[x.id]();
+  if (x.niv < 2) return { ico:'🧯', mot:'vestiaire', nom:'Le vestiaire', t:`${t}. Réglé tout de suite.${l.length > 1 ? ' Une autre alerte aussi.' : ''}` };
+  return { ico:'🔥', mot:'vestiaire', nom:'Le vestiaire', t:`Il a pris feu. ${t}. ${x.fin === 'eteint' ? "Tu as fini par l'éteindre, et ça s'est vu dehors." : "Il brûlait encore en juin."}` };
 }
+/* En une phrase, avec les noms. Une saison commencée avant le 01/01/2027 n'a pas gardé les
+   noms : elle dit seulement la sorte d'histoire. */
+const FY_QUOI = {
+  bagarre: c => c ? `${c.x} et ${c.y} se sont battus` : "Une bagarre à l'entraînement",
+  clan: c => c ? `Ceux qui ne jouaient plus mangeaient à part, avec ${c.x}` : "Ceux qui ne jouaient plus mangeaient à part",
+  fuite: () => "Ta causerie est sortie dans le journal",
+  salaire: c => c ? `Le salaire de ${c.y} est sorti, et ${c.x} l'a mal pris` : "Un salaire est sorti dans le vestiaire",
+  serie: () => "Après quatre matchs sans gagner, plus personne n'y croyait",
+  gloire: c => c ? `${c.x} et ${c.y} voulaient la même place au soleil` : "Deux vedettes pour un seul ballon",
+  recrue: c => c ? `${c.x} s'était mis les anciens à dos` : "Une recrue et un ancien ne se supportaient pas" };

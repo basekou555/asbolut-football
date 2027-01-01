@@ -929,7 +929,7 @@ function situation(){
      **ta ligne** qu'il faut annoncer, et la phrase dit laquelle. */
   const cle = LIGNE_CLE[S.moi.poste];
   const maLigne = celSit(LIEN_ICO[cle], "Ta ligne",
-    `Avec ${LIGNE_LA[cle]} : ${minuscule(direLigne(cle))}${direTendance(cle)} ${ENJEU_LIGNE[S.moi.poste]}`, true, null, { v:S.lignes[cle] });
+    `Avec ${LIGNE_LA[cle]} : ${minuscule(direLigne(cle))}${direTendance(cle)} ${ENJEU_LIGNE[S.moi.poste]}`, true, null, { v:cranLigne(S.lignes[cle]) });
   /* Les mots du joueur, pas les miens : blessure, corps, technique, mental.
      « Je comprends pas pourquoi on a des mots différents. » */
   /* Le groupe : c'est ce qui rend vingt-deux joueurs utiles plut\u00f4t que d\u00e9coratifs.
@@ -1080,7 +1080,7 @@ function effectifHTML(){
 function teteLigne(nom, ico, k){
   if (!k) return `<div class="lineHead">${ico} ${esc(nom)}</div>`;
   const v = S.lignes[k], d = tendanceLigne(k);
-  return `<details class="lh" data-n="ligne-${k}"><summary>${ico} ${esc(nom)}${d > 1.6 ? '<i class="up">▲</i>' : d < -1.6 ? '<i class="dn">▼</i>' : ''}${jaugeHTML(v, v >= 55 ? 'ok' : v >= 35 ? 'moy' : 'mal')}</summary><p>${esc(direLigne(k) + direTendance(k))}</p></details>`;
+  return `<details class="lh" data-n="ligne-${k}"><summary>${ico} ${esc(nom)}${d > 1.6 ? '<i class="up">▲</i>' : d < -1.6 ? '<i class="dn">▼</i>' : ''}${jaugeHTML(cranLigne(v), v >= 55 ? 'ok' : v >= 35 ? 'moy' : 'mal')}</summary><p>${esc(direLigne(k) + direTendance(k) + (S.mode === 'coach' ? cMotReperes(k) : ''))}</p></details>`;
 }
 /* UN JOUEUR, UNE LIGNE ; LE RESTE QUAND ON TOUCHE (le propriétaire, 30/12/2026 : « pour la page
    effectif, tu peux faire un truc dans le même esprit »). À droite, ce qu'on a choisi de

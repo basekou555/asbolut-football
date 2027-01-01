@@ -28,7 +28,7 @@ const CLIEN_NOM = { president:"Le président", direction:"La direction",
 function cSituation(){
   SIT_COLLECT = [];
   const gens = CLIENS_VUS.map(k => celSit(CLIEN_ICO[k], CLIEN_NOM[k], cDire(k), k, cPourquoi(k), { v:S.liens[k] })).join('');
-  const maLigne = k => `${LIGNE_NOM[k]} : ${minuscule(direLigne(k))} ${direTendance(k)}`;
+  const maLigne = k => `${LIGNE_NOM[k]} : ${minuscule(direLigne(k))}${direTendance(k)}${cMotReperes(k)}`;
   /* « LE VESTIAIRE » NE PEUT PAS ÊTRE DEUX CASES (le propriétaire, 05/10/2026 :
      « la ligne vestiaire dans l'entraîneur ne donne pas les bonnes infos »). Il y
      en avait deux, **même nom et même icône ✊**, à une section d'écart : celle-ci
@@ -91,7 +91,7 @@ function cSituation(){
   CLIENS_VUS.forEach(k => chiffreSit(CLIEN_NOM[k], S.liens[k], 3, h, 20));
   chiffreSit("La dynamique", dynDe(S.club.nom) * 10, 5, () => ' ', 10);
   chiffreSit("Le groupe", S.equipe.filter(j => j.blesse > 0 || j.susp > 0).length, 1, () => ' ', 5, 'nombre');
-  const lignes = LIGNES.map(k => celSit({ def:'🛡️', mil:'🧭', att:'🎯' }[k], LIGNE_NOM[k], maLigne(k), k, ENJEU_LIGNE_COACH[k], { v:S.lignes[k] })).join('');
+  const lignes = LIGNES.map(k => celSit({ def:'🛡️', mil:'🧭', att:'🎯' }[k], LIGNE_NOM[k], maLigne(k), k, ENJEU_LIGNE_COACH[k], { v:cranLigne(S.lignes[k]) })).join('');
   LIGNES.forEach(k => chiffreSit(LIGNE_NOM[k], S.lignes[k], 4, SENS_JAUGE("L'entente a monté.", "L'entente a baissé."), 40));
   return sitCourte(`
     <p class="sub">${esc(S.moi.nom)}, ${S.moi.age} ans · saison ${S.annee}-${S.annee + 1}</p>
@@ -795,7 +795,8 @@ function cAideMercato(){
       "Sur un dossier, son club demande souvent plus que la valeur : c'est écrit sous la valeur.",
       `Vendu par toi, un joueur part à sa valeur, et le club garde un pourcentage : ${Math.round(cGardeVente() * 100)} % aujourd'hui, entre 5 et 15 % selon le club, le président et la direction. Tout le reste va dans ton budget de transferts.`,
       "Vendre un titulaire casse sa ligne et fait redescendre la cohésion — un remplaçant, presque pas."] },
-    { t:"La cohésion", l:["Il faut apprendre à jouer avec un nouveau. ▼▼ : il entre dans le onze, sa ligne et la cohésion redescendent nettement. ▼ : il entre dans la rotation, elles redescendent un peu. Une doublure ou un gamin ne change presque rien.",
+    { t:"La cohésion", l:["Il faut apprendre à jouer avec un nouveau. ▼▼ : il entre dans le onze, sa ligne et la cohésion redescendent nettement. ▼ : il entre dans la rotation, elles redescendent moins. Une doublure ou un gamin ne change presque rien.",
+      "Tant qu'une recrue n'a pas ses repères, sa ligne ne peut pas retrouver son meilleur niveau. Il lui faut une dizaine de matchs. « Intégrer les nouveaux » et « La cohésion » vont plus vite.",
       "Plus l'équipe se trouvait, plus elle y perd. Ça se refait en travaillant la cohésion et en jouant. Un groupe qui ne change pas garde presque toute sa cohésion d'une saison à l'autre."] },
     { t:"La bande dorée", l:["Ce que ton recruteur croit : le joueur est quelque part dans la bande. À droite du trait blanc, il est meilleur que le dernier titulaire de ton onze à ce poste ; à gauche, il ne l'est pas.",
       "Un bon recruteur se trompe moins, donc la bande est plus courte. Tu connais tes anciens joueurs, et presque tout de ceux du centre.",
