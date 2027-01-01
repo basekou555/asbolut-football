@@ -515,7 +515,7 @@ function aideEcran(){
       "Négocier : une seule tentative par offre.",
       "Un contrat dure un à trois ans. Partir avant la fin, c'est être racheté ; être viré avant la fin, c'est toucher une indemnité.",
       "🤝 ou ❤️ : l'offre que ton agent est allé chercher, là où tu lui as dit de chercher pendant la saison.",
-      "⚖️ Le président a lu ton dossier : tu as quitté un club en lui laissant trop de salaires ou une sanction. 💢 Un club qui t'en veut n'appelle plus."] },
+      "🗞️ Ton nom est sali : tu as laissé un club dans le rouge. Pendant trois ans, moins de clubs appellent et les grands hésitent. 💢 Ce club-là n'appelle plus. Sa dette, elle, reste chez lui."] },
     { t:"Les moyens d'un club", l:[
     "Pour recruter : l'argent qu'il te donnerait cet été, avec le président et la direction que tu trouverais en arrivant.",
     "Salaires libres : ce qui reste sous le plafond qu'on te fixerait. En arrivant dans un club, il n'y a souvent rien : pour recruter, il faudra vendre.",
@@ -1544,7 +1544,7 @@ function ligneSaison(a){
   const coach = S.mode === 'coach';
   const place = a.pos ? rangOrd(a.pos) + (a.div === 2 ? ' D2' : '') : '';
   const dit = coach
-    ? [`${a.v}V ${a.n}N ${a.d}D`, `objectif ${rangOrd(a.objectif)}`, a.vire ? `remercié en route${arListe().some(x => x.club === a.club && x.an === a.annee) ? ' 💢' : ''}` : a.parti ? `parti à la ${a.journee}ᵉ journée` : '']
+    ? [`${a.v}V ${a.n}N ${a.d}D`, `objectif ${rangOrd(a.objectif)}`, a.vire ? 'remercié en route' : a.parti ? `parti à la ${a.journee}ᵉ journée` : '', arSaison(a) ? '💢 laissé dans le rouge' : '']
     : [place, `${a.matchs} match${a.matchs > 1 ? 's' : ''}`, a.be != null ? `${a.be} encaissé${a.be > 1 ? 's' : ''}` : '', a.buts ? `${a.buts} but${a.buts > 1 ? 's' : ''}` : ''];
   return `<div><span class="p">${saisonCourte(a.annee)}</span>
     <span>${drapeauDe(a)}${esc(a.club)}${trophees(a)} <i>${dit.filter(Boolean).join(' · ')}</i></span>

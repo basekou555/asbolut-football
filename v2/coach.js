@@ -2667,7 +2667,7 @@ const C_SEUIL_PORTE = 28, C_ROUGE_PATIENCE = 10;
 function cDoitPartir(){
   /* Des salaires en trop, et le président attend des résultats tout de suite : c'est ce qui
      relie le mercato, le renvoi et l'ardoise (ardoise.js). Écrit avant de fermer le marché. */
-  if (S.liens.president >= C_SEUIL_PORTE + (rgExces() > 0 ? C_ROUGE_PATIENCE : 0)) return false;
+  if (S.liens.president >= C_SEUIL_PORTE + (rgExces() > 0 ? C_ROUGE_PATIENCE : arDossier() ? AR_PATIENCE : 0)) return false;
   // la direction peut te protéger une fois : c'est ce que vaut le réseau
   return !(S.liens.direction > 62 && Math.random() < .45);
 }
@@ -2730,7 +2730,7 @@ function cTirerAppel(libre){
     return pl > N / 2 && pl - rg >= (libre ? 3 : 4) && Math.random() < .3 + (pl - rg) * .03;
   });
   if (!crise.length) return null;
-  const sommet = Math.max(...eq.map(e => e.force)), ref = Math.min(cCote(), sommet - 1);
+  const sommet = Math.max(...eq.map(e => e.force)), ref = Math.min(cCote(), sommet - 1) - arSale();
   const p = crise.map(e => { const d = e.force - ref; return d <= 0 ? Math.exp(-Math.abs(d) / 7) : Math.exp(-d / 3.2); });
   let r = Math.random() * p.reduce((a, b) => a + b, 0), e = crise[0];
   for (let i = 0; i < crise.length; i++){ r -= p[i]; if (r <= 0){ e = crise[i]; break; } }
@@ -4075,7 +4075,7 @@ function cGenererOffres(){
      de l'échelle du monde. C'est le défaut corrigé le 01/10 côté joueur·euse, repris
      ici par le même correctif : on se compare au sommet quand on est au-dessus de lui. */
   const sommet = Math.max(...tous.map(e => e.force));
-  const ref = Math.min(cote, sommet - 1);
+  const propre = Math.min(cote, sommet - 1), ref = propre - arSale();   // un nom sali (ardoise.js)
   const poids = e => {
     const d = e.force - ref;
     return d <= 0 ? Math.exp(-Math.abs(d) / 7) : Math.exp(-d / 3.2);
@@ -4105,7 +4105,7 @@ function cGenererOffres(){
      en début de parcours et 24 % ensuite, parce que la fenêtre punit tout ce qui est
      au-dessus de ta cote. Quand tu as tenu ton objectif et qu'aucune offre ne monte
      d'un cran, un club entre trois et dix points au-dessus du tien appelle en plus. */
-  const promo = !!S.bilan && cSurperf() > 0;
+  const promo = !!S.bilan && cSurperf() > 0 && !arDossier();
   /* L'offre que ton agent est allé chercher (voir `CIBLES_AGENT`, moteur.js) : elle passe
      en tête et s'ajoute aux autres, qui sont tirées comme avant. */
   const voulu = S.cibleAgent;
@@ -4193,6 +4193,7 @@ function cGenererOffres(){
     }
     l.unshift(a); }
   else if (voulu === 'rester') noterEchecAgent(`Ton agent avait demandé à ${S.club.nom} de te garder mieux payé. Ils ne t'ont pas gardé.`);;
+  arHesite(tous, l, propre, ref);
   S.offres = l; S.offreIdx = 0; S.libre = libre; S.bonusOffres = 0;
 }
 /* Ce que ton club met sur la table pour que tu restes : la renégociation que
@@ -4750,7 +4751,7 @@ function cPlafond(){
    bloquée. Entre les deux, c'est permis, et ça se paie à la fermeture de la fenêtre
    (la direction, −7), puis en juin devant le gendarme. Une seule définition, lue par le blocage, la table et le bandeau. */
 const C_TOLERANCE_MASSE = 1.14;
-function cPlafondDur(){ return cPlafond() * (arDossier() ? 1 : C_TOLERANCE_MASSE); }   // surveillé, rien au-dessus (ardoise.js)
+function cPlafondDur(){ return cPlafond() * C_TOLERANCE_MASSE; }
 /* Ce que vaut un joueur sur le marché. Adossé au salaire pour hériter de l'échelle
    d'époque sans la recalculer, avec la courbe des valeurs : un jeune se paie cher
    parce qu'on achète ce qu'il sera, un trentenaire ne se paie presque plus. */
@@ -4891,7 +4892,7 @@ function cMotRelais(){
    vivent dans la même bande. */
 function cAppel(){
   return clamp((((S.liens.presse || 50) - 50) * .6 + (cAxe('reseau') - 50) * .4) / 28
-    + (aCAchat('presse') ? .25 : 0), -1, 1);
+    + (aCAchat('presse') ? .25 : 0) - (arDossier() ? AR_APPEL : 0), -1, 1);
 }
 function cNbDossiers(hiver){
   const base = hiver ? 7 : 10, amp = hiver ? 2 : 3;

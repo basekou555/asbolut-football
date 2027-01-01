@@ -74,7 +74,7 @@ const VOIX = { banc:'🎽', coachTemps:'🎽', agentCible:'🤝', agentTemps:'�
   coachPlan:'🎽', capitaine:'🎖️', serie:'🌧️', famille:'🏡', supporters:'📣', corps:'🩹', contrat:'✍️', projetEcole:'🏫', projetAffaire:'🏪', projetDiplome:'🎓', projetImage:'📸',
   staffUp:'🛎️', sponsor:'📸', premierGros:'💰', nouveauCoach:'🎽', brassard:'🎖️', retour:'🩹', piqure:'💉', double:'🔁', pereStade:'🏟️', rumeur:'🗞️', selection:'🇫🇷', coachAvis:'🎽',
   gesteOubli:'😤', derbyJ:'🔥', derby:'🔥', ancienClub:'🏟️', soiree:'🌙', president:'🏛️', direction:'💼', achat:'🛎️', enveloppe:'🏛️', maison:'🏡', adversaire:'🎥', deplacement:'🚌',
-  photo:'📸', ardoise:'📞', fauxBillets:'💸', autreMaillot:'👕', cadre:'🟨', euroListe:'📝', adieu:'🏁', maladroit:'🎯', depayse:'🧳', unSeul:'🏗️', leurCoach:'🎙️', avisPres:'📞', arreteCa:'✋', clause:'🚪', ailleurs:'📞', augment:'💶', dBrassard:'🎖️', compte:'🎥', plaque:'🎯', courir:'😤', influence:'🌱', blesse:'🏥', gLever:'🩹', gMental:'🧠', gVideo:'🎥', gRepas:'🏡', feu2:'🔥', feu3:'🔥' };
+  photo:'📸', ardoise:'📞', nomSali:'🎙️', fauxBillets:'💸', autreMaillot:'👕', cadre:'🟨', euroListe:'📝', adieu:'🏁', maladroit:'🎯', depayse:'🧳', unSeul:'🏗️', leurCoach:'🎙️', avisPres:'📞', arreteCa:'✋', clause:'🚪', ailleurs:'📞', augment:'💶', dBrassard:'🎖️', compte:'🎥', plaque:'🎯', courir:'😤', influence:'🌱', blesse:'🏥', gLever:'🩹', gMental:'🧠', gVideo:'🎥', gRepas:'🏡', feu2:'🔥', feu3:'🔥' };
 const voixDe = a => a.id === 'feu1' && S.fyTir && FY_SCENES[S.fyTir.id] ? FY_SCENES[S.fyTir.id].ico : a.id === 'agent' ? (S.mode === 'coach' ? '🚪' : '🤝') : VOIX[a.id] || '💬';
 
 /* ---------- les listes de « Situation », communes aux deux modes ---------- */

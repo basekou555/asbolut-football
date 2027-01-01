@@ -5903,7 +5903,7 @@ function situationAgent(){
   const age = S.moi.age, saisons = annees.length;
   const phase = coach ? (saisons < 4 ? 'debut' : age >= 55 ? 'fin' : 'milieu')
     : (age < 22 ? 'debut' : age >= 30 ? 'fin' : 'milieu');
-  const vaut = coach ? (typeof cCote === 'function' ? cCote() : S.club.force) : niveau();
+  const vaut = coach ? (typeof cCote === 'function' ? cCote() - arSale() : S.club.force) : niveau();
   const sal = S.salaire || 0;
   return {
     coach, phase, anClub, saisons,

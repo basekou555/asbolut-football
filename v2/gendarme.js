@@ -40,7 +40,7 @@ function rgExces(){
 }
 function rgNiveau(e){
   const k = e / cPlafond(), r = rgEtat();
-  return Math.min(4, (k <= RG_SEUILS[0] ? 1 : k <= RG_SEUILS[1] ? 2 : 3) + (r.hist.some(h => h.an >= S.annee - 3) || arDossier() ? 1 : 0));
+  return Math.min(4, (k <= RG_SEUILS[0] ? 1 : k <= RG_SEUILS[1] ? 2 : 3) + (r.hist.some(h => h.an >= S.annee - 3) ? 1 : 0));
 }
 /* Qui vendre pour que les comptes tombent juste : le moins fort dont le salaire suffit, ou deux
    joueurs si un seul ne suffit pas. Jamais sous le onze à son poste. */

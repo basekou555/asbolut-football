@@ -3,18 +3,32 @@
    rouge avec les achats, que je suis puni par la DNCG, que ça me suive dans ma carrière… que le
    club il m'en veuille, que je sois un ennemi du club à présent ». Avant, l'ardoise disparaissait
    le jour où on rendait les clés. `S.ardoises` la garde : une par club, mode entraîneur·euse.
+   LA DETTE RESTE AU CLUB (le propriétaire, même jour : « faut pas que la dette elle suive
+   l'entraîneur… que le club m'en veuille, et que ça salisse mon nom, comme un coach qui a envoyé
+   le club dans le rouge et qui s'est taillé »). Ton nouveau club a ses comptes à lui, et rien ici
+   ne touche son argent. C'est ton nom qui paie.
    - le club est jugé sans toi, et il paie : des points, et son meilleur joueur bradé ;
    - il devient un ennemi dix ans (`arEnnemi`) : ni ventes, ni achats, ni appels, et un stade hostile ;
-   - trois ans, les autres présidents lisent ton dossier (`arDossier`) : chez eux, le plafond des
-     salaires ne se dépasse plus.
+   - trois ans, ton nom est sali (`arDossier`) : moins de clubs t'appellent, les grands hésitent
+     (`arSale`, `arHesite`), la presse te le rappelle, et un président te passe moins de choses.
    Leur porte dans une option est `ard`. */
-const AR_ENNEMI = 10, AR_SUIVI = 3, AR_STADE = .8;
+const AR_ENNEMI = 10, AR_SUIVI = 3, AR_STADE = .8, AR_NOM = 1.75, AR_APPEL = .5, AR_PRESSE = 8, AR_PATIENCE = 5;
 const arListe = () => S.mode === 'coach' ? S.ardoises || [] : [];
 const arDe = nom => arListe().find(a => a.club === nom);
 const arVivante = a => !a.solde && (a.jure || S.annee - a.an <= AR_ENNEMI);
 const arEnnemi = nom => arListe().some(a => a.club === nom && arVivante(a));
-/* Le dossier que les présidents ont lu : celui qui te suit le plus longtemps. */
+/* Ce qui salit ton nom en ce moment : l'histoire dont on se souviendra le plus longtemps. */
 const arDossier = () => arListe().filter(a => a.suivi >= S.annee).sort((a, b) => b.suivi - a.suivi)[0] || null;
+/* Ce que ça coûte à ta cote, en points de club : sept au départ, puis ça s'efface. */
+const arSale = () => { const d = arDossier(); return d ? clamp(d.suivi - S.annee + 1, 1, AR_SUIVI + 1) * AR_NOM : 0; };
+const arFaute = a => a.vire ? `le coach qui a mis ${a.club} dans le rouge` : `le coach qui a mis ${a.club} dans le rouge et qui est parti`;
+/* Un club que ta cote d'avant aurait fait appeler, et qui ne le fera pas. Il a un nom. */
+function arHesite(tous, offres, propre, ref){
+  S.arRefus = null;
+  if (!arDossier()) return;
+  const l = tous.filter(e => e.force > Math.max(ref + 1, S.club.force) && e.force <= propre + 1 && !offres.some(o => o.nom === e.nom)).sort((a, b) => b.force - a.force);
+  if (l.length) S.arRefus = l[0].nom;
+}
 
 /* Ce qu'on laisse en partant : des salaires que personne n'a encore jugés (en cours de saison),
    ou une sanction que le club finira de payer sans toi. Rien sinon. */
@@ -28,6 +42,7 @@ function arNoter(vire, indemnite){
   const l = arLaisse(vire); if (!l) return null;
   const a = { club:S.club.nom, pays:S.pays || 'FR', an:S.annee, vire:!!vire, ind:indemnite || 0, nom:rgNom(), suivi:S.annee + AR_SUIVI, ...l };
   S.ardoises = (S.ardoises || []).filter(x => x.club !== a.club).concat(a).slice(-6);
+  S.liens.presse = clamp(S.liens.presse - AR_PRESSE);
   return a;
 }
 /* Le club a été jugé en juin, sans toi. Appelé quand la saison d'après commence, avant que les
@@ -66,9 +81,18 @@ CARRETS.unshift(
       (S.argent || 0) >= c.cout && { l: c.ind ? "Rendre ton indemnité" : "Leur envoyer six mois de salaire", ard:{ k:'payer' },
         dits:[{ c:'vie', t:"🤝 là-bas, on ne t'en voudra plus" }, { c:'risk', t:`💰 ${sous(c.cout)} de ta poche` }] },
       { l:"Dire dans le journal que c'est ta faute", ard:{ k:'assumer' },
-        dits:[{ c:'vie', t:"🤝 là-bas, la colère retombera" }, { c:'risk', t:"⚖️ trois ans de plus à être surveillé, où que tu ailles" }] },
+        dits:[{ c:'vie', t:"🤝 là-bas, la colère retombera" }, { c:'risk', t:"🗞️ ailleurs, on ne parlera plus que de ça" }] },
       { l:"« C'est le président qui signait »", ard:{ k:'accuser' },
-        dits:[{ c:'foot', t:"⚖️ les autres présidents fermeront ton dossier" }, { c:'risk', t:"💢 là-bas, on ne te le pardonnera jamais" }] } ].filter(Boolean) },
+        dits:[{ c:'foot', t:"🗞️ ailleurs, on te croira" }, { c:'risk', t:"💢 là-bas, on ne te le pardonnera jamais" }] } ].filter(Boolean) },
+  { id:'nomSali', quand: () => { const d = arDossier(); return !S.vire && !!d && !d.conf && d.club !== S.club.nom && (S.saisonsClub || 0) === 0; }, prio: () => true,
+    cible: () => { const d = arDossier(); return { club:d.club, vire:!!d.vire }; },
+    titre: "La première question",
+    texte: (s, c) => `Ta présentation, trente journalistes. Le premier n'a pas parlé de football. « À ${c.club}, vous avez vidé la caisse${c.vire ? '' : ' et vous êtes parti'}. Et ici, ce sera pareil ? »`,
+    options:[
+      { l:"« Oui, je me suis trompé là-bas »", liens:{ presse:5, president:-4 }, ard:{ k:'avouer' },
+        dits:[{ c:'foot', t:"📰 la presse aime qu'on réponde" }, { c:'risk', t:"🏛️ ton président aurait préféré du silence" }] },
+      { l:"« Question suivante »", liens:{ presse:-5, president:3 }, ard:{ k:'esquiver' },
+        dits:[{ c:'foot', t:"🏛️ ton président n'aime pas les histoires" }, { c:'risk', t:"📰 ils te la reposeront" }] } ] },
   { id:'fauxBillets', quand: () => !S.vire && !!arRetour(), prio: () => true,
     cible: () => ({ club:arRetour().club }),
     titre: "Des billets avec ta tête dessus",
@@ -81,6 +105,8 @@ CARRETS.unshift(
 
 function ardAppliquer(v, sujet, c){
   const a = arDe((c || {}).club); if (!a) return '';
+  if (v.k === 'avouer'){ a.conf = true; return `Il y a eu un silence, puis des stylos. Le titre du lendemain tient en trois mots, et ce n'est pas le pire.`; }
+  if (v.k === 'esquiver'){ a.conf = true; return `Le deuxième journaliste a posé la même question.`; }
   if (v.k === 'face'){ a.vu = true; return `Tu es descendu, et tu as marché. Un billet s'est collé à ton manteau. Ton capitaine l'a gardé.`; }
   if (v.k === 'derriere'){ a.vu = true; return `Le car est passé par les cuisines. Dans le fond, personne ne parlait.`; }
   a.dit = v.k;
@@ -92,7 +118,7 @@ function ardAppliquer(v, sujet, c){
   if (v.k === 'assumer'){
     a.solde = true; a.suivi = Math.max(a.suivi, S.annee) + AR_SUIVI;
     jrn('club', `🤝 « J'ai signé trop de contrats à ${a.club}. » Tu l'as dit toi-même.`);
-    return `« J'ai voulu gagner trop vite, et d'autres ont payé. » À ${a.club}, l'article est affiché à la buvette. Ailleurs, des présidents l'ont découpé aussi.`;
+    return `« J'ai voulu gagner trop vite, et d'autres ont payé. » À ${a.club}, l'article est affiché à la buvette. Ailleurs aussi, on l'a découpé.`;
   }
   a.jure = true; a.suivi = S.annee - 1;
   jrn('club', `💢 « C'est le président qui signait. » À ${a.club}, on ne te le pardonnera pas.`);
@@ -105,22 +131,26 @@ const arMotPts = a => a.pts ? `${a.pts} points en moins` : "une sanction sur les
 function arVireHTML(){
   const a = S.vire && arDe(S.vire.club); if (!a || a.an !== S.annee) return '';
   return `<div class="bloc perdu"><span class="i">⚖️</span><div><h4>Ce que tu laisses</h4>
-    <p class="narr" style="margin:0">${a.e ? `${esc(sous(a.e))} de salaires en trop. En juin, ${esc(a.nom)} jugera ${esc(a.club)} sans toi.` : `Un club sanctionné par ${esc(a.nom)}.`} Ici, personne n'oubliera qui a signé.</p></div></div>`;
+    <p class="narr" style="margin:0">${a.e ? `${esc(sous(a.e))} de salaires en trop. En juin, ${esc(a.nom)} jugera ${esc(a.club)} sans toi.` : `Un club sanctionné par ${esc(a.nom)}.`} La dette reste ici, et on saura partout qui a signé.</p></div></div>`;
 }
-/* Sur une offre : ce que ton dossier y change, et qui paiera si tu pars. */
+/* Sur une offre : ce que ton nom y change, et qui paiera si tu pars. */
 function arOffreHTML(o){
-  if (S.mode !== 'coach' || o && o.actuel) return '';
-  const d = arDossier(), l = S.vire || S.libre ? null : arLaisse(false);
-  const fin = Math.max(d ? d.suivi : 0, l ? S.annee + AR_SUIVI : 0);
-  return (l ? noteHTML(`💢 Si tu pars, tu laisses ${esc(S.club.nom)} avec ${l.e ? `${esc(sous(l.e))} de salaires en trop` : arMotPts(l)}. Ils t'en voudront longtemps.`) : '')
-    + (fin ? noteHTML(`⚖️ Le président a lu ton dossier. Chez lui, tu ne pourras pas dépasser le plafond des salaires avant ${fin + 1}.`) : '');
+  if (S.mode !== 'coach') return '';
+  const d = arDossier(), l = S.vire || S.libre || o && o.actuel ? null : arLaisse(false);
+  return (l ? noteHTML(`💢 Si tu pars, tu laisses ${esc(S.club.nom)} avec ${l.e ? `${esc(sous(l.e))} de salaires en trop` : arMotPts(l)}. C'est eux qui paieront. Ils t'en voudront, et ça se saura.`) : '')
+    + (d ? noteHTML(`🗞️ ${S.arRefus && !S.appel ? `${esc(S.arRefus)} voulait t'appeler, et a renoncé. ` : ''}On te connaît comme ${esc(arFaute(d))}.`) : '');
 }
 /* « Situation ». */
 function arCases(){
   const l = arListe().filter(arVivante), d = arDossier();
   return (l.length ? celSit('💢', "Ceux qui t'en veulent", `${etListe(l.map(a => a.club))} ne t'${l.length > 1 ? 'ont' : 'a'} pas pardonné l'argent que tu as dépensé là-bas.`, 'ardoise',
       "Ils ne t'appelleront pas, ne te vendront personne et n'achèteront rien chez toi. Dans leur stade, tu pars de plus loin.", { mot: l.length > 1 ? `${l.length} clubs` : l[0].club, ton:'mal' }) : '')
-    + (d ? celSit('⚖️', "Ton dossier", `Ton club l'a lu : aucun dépassement du plafond des salaires jusqu'en juin ${d.suivi + 1}.`, 'dossier', `À cause de ce que tu as laissé à ${d.club}.`, { mot:'surveillé', ton:'mal' }) : '');
+    + (d ? celSit('🗞️', "Ton nom", `On te connaît comme ${arFaute(d)}.`, 'dossier', `Moins de clubs t'appellent, et un président te passera moins de choses. Ça s'oubliera vers ${d.suivi + 1}.`, { mot:'sali', ton:'mal' }) : '');
+}
+/* Dans le parcours : la dernière saison passée dans ce club avant de le laisser comme ça. */
+function arSaison(a){
+  const x = arDe(a.club); if (!x || a.annee > x.an) return false;
+  return !((S.carriere || {}).annees || []).some(y => y.club === a.club && y.annee > a.annee && y.annee <= x.an);
 }
 /* Ce qu'il en reste quand tout est fini. */
 function arFinalHTML(){

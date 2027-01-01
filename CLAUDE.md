@@ -5917,7 +5917,7 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   - `cDe()` met l'article d'un nom de club (« du Paris Saint-Germain », « de l'Olympique Lyonnais »).
   - **Mesuré**, 108 saisons de coach dans des clubs à rival : un dossier à détour dans 36 mercatos sur 250 ; 0 transfert direct entre rivaux sur 2 850, 11 détours chez les autres clubs en 252 saisons. Points par match 1,57 contre 1,42
     avant, petits échantillons : rien à en conclure. 0 doublon de nom, 7 Ko de plus dans une longue sauvegarde, 0 texte cassé. Aucune migration.
-- **L'ARDOISE TE SUIT** (le propriétaire, 01/01/2027 : « si je me fais virer du club et que j'ai mis le club dans le rouge avec les
+- **LA DETTE RESTE AU CLUB, TON NOM EST SALI** (le propriétaire, 01/01/2027 : « si je me fais virer du club et que j'ai mis le club dans le rouge avec les
   achats, que je suis puni par la DNCG, que ça me suive dans ma carrière… que le club il m'en veuille, que je sois un ennemi du club à
   présent »). Mode entraîneur·euse, dans **`v2/ardoise.js`** (`S.ardoises`, une par club). Avant, tout s'effaçait en rendant les clés.
   - **Elle naît** (`arLaisse()`, `arNoter()`) quand on est viré ou qu'on part en cours de saison avec des salaires en trop, ou en laissant une sanction
@@ -5925,13 +5925,18 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   - **Le club est jugé sans toi** (`arJuger()`, avant `rgAppliquer()`) : des points, et son meilleur joueur, un vrai, bradé à l'étranger.
   - **Il t'en veut dix ans** (`arEnnemi()`) : ni ventes, ni achats, ni appels (`sansRival()` le filtre aussi), 💢 sur l'affiche, et son stade pèse un
     tiers de plus (`AR_STADE`).
-  - **Trois ans, les présidents ont lu ton dossier** (`arDossier()`) : plus de tolérance de 14 % sur les salaires, et la DNCG te juge comme un récidiviste.
-  - **Deux arrêts** : « Un numéro de là-bas » (rendre ton indemnité, dire que c'est ta faute, ou accuser le président : l'argent, ta réputation, ou ce
-    club pour toujours) et « Des billets avec ta tête dessus » (le premier retour chez eux).
+  - **La première version te punissait aussi chez ton club suivant** (plafond des salaires plus strict, DNCG plus sévère) : **retiré** (le propriétaire,
+    même jour : « faut pas que la dette elle suive l'entraîneur… que le club m'en veuille, et que ça salisse mon nom, comme un coach qui a envoyé le club dans
+    le rouge et qui s'est taillé »). Rien de ce qui te suit ne touche l'argent de ton nouveau club.
+  - **Trois ans, ton nom est sali** (`arDossier()`) : des clubs moins forts et moins nombreux (`arSale()`, `AR_APPEL`), la presse (−8), et un président qui perd
+    patience un peu plus tôt (`AR_PATIENCE`). L'écran des offres nomme un club qui a renoncé (`arHesite()`), « Situation » a une case Ton nom, le parcours écrit « laissé dans le rouge ».
+  - **Trois arrêts** : « La première question » (ta présentation au club suivant), « Un numéro de là-bas » (rendre ton indemnité, dire que c'est ta faute, ou
+    accuser le président : l'argent, ta réputation, ou ce club pour toujours) et « Des billets avec ta tête dessus » (le premier retour chez eux).
   - **Dans le rouge, le président perd patience plus tôt** (`C_ROUGE_PATIENCE`) : sans ce lien la scène était presque invisible. Écrit au-dessus de
     « Fermer le mercato ».
   - **Mesuré** : un coach qui recrute jusqu'à la limite y a droit dans une carrière de dix ans sur quatre (une sur seize avant), 89 renvois contre 82
-    sur 480 saisons. Un coach qui ne dépasse jamais ne voit rien changer. 0 offre, appel ou dossier d'un club ennemi, 0 dépassement sous surveillance.
+    sur 480 saisons. Un coach qui ne dépasse jamais ne voit rien changer. 0 offre, appel ou dossier d'un club ennemi. Même été
+    rejoué avec et sans le nom sali, 1 200 fois chacun : 1,4 offre au lieu de 1,8, et la meilleure vient d'un club trois à quatre points moins fort.
   - **Trouvé au passage** : un joueur des rivaux promis par son agent, parti ailleurs entre-temps, s'affichait « 🔥 null, vos rivaux ».
   - Aucune migration.
 - **LES STATS D'UN GARDIEN** (le propriétaire, 01/01/2027 : « pour les gardiens on peut leur mettre des stats genre buts encaissés et

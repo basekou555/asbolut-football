@@ -535,7 +535,7 @@ function ecranCOffres(){
     <div class="big-ico">✍️</div>
     <h2>Ton club · ${esc(o.nom)}</h2>
     ${negoDitHTML()}${agentEchecHTML()}
-    ${cibleHTML(o)}
+    ${cibleHTML(o)}${arOffreHTML(o)}
     <p class="narr">${o.mode === 'agent' ? `${esc(o.nom)} te propose de prolonger : ${o.ans} ans${o.cible === 'rester' ? ', mieux payé' : ", au même salaire, avec ce que ton agent a obtenu"}.`
       : o.mode === 'cours' ? `Tu es sous contrat : encore ${o.ans} saisons ici, au même salaire. Tu peux tenter de le renégocier.`
       : o.mode === 'fin' ? `Il te reste une saison de contrat, et le président ne propose pas de prolonger. Si tu restes, c'est ta dernière année ici — l'été prochain, tu seras libre.`
