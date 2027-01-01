@@ -2900,9 +2900,9 @@ const CARRETS = [
     options:[],
     opts: (s, c) => { const n = (cJoueur(s) || {}).attendu || 0; return [
       { l:`Le lancer samedi à la place ${cDe(c.contre)}`, onze:true, essai:true, jeune:1, liens:{ presse:3 },
-        dits:[{c:'foot', t:"🌱 s'il tient, il franchit un palier"}, {c:'risk', t:`🪑 ${c.contre} n'a rien fait pour sortir, et il t'en voudra`}] },
+        dits:[{c:'foot', t:"🌱 s'il tient, il franchit un palier"}, {c:'risk', t:"🪑 l'autre n'a rien fait pour sortir, et il t'en voudra"}] },
       { l:"Lui demander d'attendre", attendre:true, jeune:-2.5, ligne:1,
-        dits:[{c:'foot', t:`✊ ${c.contre} garde sa place, et la hiérarchie tient`},
+        dits:[{c:'foot', t:"✊ personne ne perd sa place"},
           {c:'risk', t: n >= 2 ? "🚪 cette fois, il partira en juin" : n ? "🌱 il commence à regarder ailleurs" : "🌱 il doutera de toi"}] },
     ]; } },
   { id:'blesse', quand: () => S.equipe.some(j => j.blesse > 0),
@@ -2974,7 +2974,7 @@ const CARRETS = [
     titre:"Le président et ton staff",
     cible: () => cStaffHorsEnveloppe(),
     texte: (s, k) => { const c = cHorsCible(k);
-      return `${c.nom} est libre, et il est plus fort que ${c.vieux}, ton ${gMeta(c.id).m}. « Je veux bien. Mais je le prends sur ton salaire : ${sous(c.prix)} par an. »`; },
+      return `${c.nom} est libre, et il est plus fort ${gQue(c.vieux)}, ton ${gMeta(c.id).m}. « Je veux bien. Mais je le prends sur ton salaire : ${sous(c.prix)} par an. »`; },
     options:[],
     opts: (s, k) => { const c = cHorsCible(k); return [
       { l:`Prendre ${c.prenom}, sur ton salaire`, envelopper:true, liens:{ president:3 },

@@ -129,14 +129,14 @@ CARRETS.push(
       { l:"Changer plus tôt, six matchs de suite", terrain:{ k:'fuite', fin:true, e:.62, tot:1 }, ligne:-1.6,
         dits:[{ c:'foot', t:"🔄 des jambes neuves à la 60ᵉ" }, { c:'risk', t:"😤 les titulaires détestent sortir à l'heure de jeu" }] },
       { l:"Le dire devant tout le groupe", terrain:{ k:'fuite', fin:true, e:.62, honte:1 },
-        dits:[{ c:'foot', t:"👀 plus personne ne lâchera à la 80ᵉ" }, { c:'risk', t:`😶 ${s} sait que tu parles de lui` }] } ]
+        dits:[{ c:'foot', t:"👀 plus personne ne lâchera à la 80ᵉ" }, { c:'risk', t:"😶 un des tiens sait que tu parles de lui" }] } ]
     : [
       { l:"Doubler l'échauffement", terrain:{ k:'fuite', fin:false, e:.62 }, fit:-6,
         dits:[{ c:'foot', t:"🔥 on entre dans le match avant eux" }, { c:'risk', t:"🫁 des jambes en moins à la fin" }] },
       { l:"Commencer bas, un quart d'heure", terrain:{ k:'fuite', fin:false, e:.5, n:.5 }, liens:{ supporters:-4 },
         dits:[{ c:'foot', t:"🧱 on laisse passer l'orage" }, { c:'risk', t:"📣 le stade n'aime pas qu'on attende" }] },
       { l:"Le dire devant tout le groupe", terrain:{ k:'fuite', fin:false, e:.6, honte:1 },
-        dits:[{ c:'foot', t:"👀 ils seront réveillés" }, { c:'risk', t:`😶 ${s} sait que tu parles de lui` }] } ] },
+        dits:[{ c:'foot', t:"👀 ils seront réveillés" }, { c:'risk', t:"😶 un des tiens sait que tu parles de lui" }] } ] },
   { id:'plaque', quand: () => S.journee >= 11 && vuT('plaque') < 1 && !!cPlaque(),
     cible: () => cPlaque(), sujet: () => (cPlaque() || {}).nom || null,
     titre: s => `Tout passe par ${s}`,

@@ -5805,9 +5805,14 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     de chiffres pour être intéressant, c'est l'idée qui est à revoir.** Et si une crainte d'« évidence » apparaît, on ne la règle pas en ajoutant des données.
   - 140 options coupées à deux lignes, dans les deux modes (arrêts, situations de match, trêve, été, vie, scènes du début). En match, « ici, un résultat
     tenu se fête » ne s'affiche plus ; dans un grand club, « reculer se paie » prend la place du coût habituel (`cOptsVues()`).
-  - Le terrain : deux choix, quatre lignes, un texte sans compte (50 mots → 24). Le calcul de `terrainForce()` n'a pas changé. Textes raccourcis : le staff
+  - **Un nom seulement quand il compte** (le propriétaire, même jour : « j'aurais pas forcément mis des noms… plutôt tes joueurs rapides… il faut un
+    peu de tout. C'est bien qu'il y ait du contexte quand il y a plusieurs personnes qui rentrent en compte, ou quand c'est en lien avec des trucs qui
+    datent de plusieurs saisons. Mais faut pas le faire partout, tout le temps »). Nommer quand la scène porte sur cette personne, qu'on tranche entre deux
+    gens, ou qu'un vieux choix revient. Sinon, un groupe (« tes joueurs rapides »). **Varier : une scène courte entre deux scènes chargées.**
+  - Le terrain : deux choix, quatre lignes, aucun nom, un texte sans compte (50 mots → 24). Étroit rend 1,5 de jambes par match chez toi (« moins d'espace à
+    couvrir ») et coûte 0,8 au stade. Textes raccourcis : le staff
     qu'on te propose, le président et ton staff, l'agent, la liste pour l'Europe.
-  - **Aucun effet du jeu ne change.** Exception voulue : au mercato, les prix restent tous affichés.
+  - **Aucun autre effet du jeu ne change.** Exception voulue : au mercato, les prix restent tous affichés.
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).

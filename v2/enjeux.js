@@ -200,7 +200,7 @@ const C_PLUS = {
     ok:{ t:"Ils n'ont pas passé le milieu du terrain. Le ballon récupéré à trente mètres, et c'est fini.", but:1, ligne:{ mil:1.4 }, liens:{ supporters:5 } },
     ko:{ t:"Tout le monde est sorti sauf un. Ils sont passés par là.", butEux:1, ligne:{ mil:-1 } } }],
   montre:[{ ch:'style', style:'pressing', genre:'monter', l:"Tous sur leur gardien, dès la relance", p:.52, ligneCle:'mil', fitO:-5, qui: cx => cx.meilleurNom, chargeO:1.4,
-    dits: cx => [{ c:'foot', t:"🔥 il n'aura plus le temps d'attendre" }, { c:'risk', t:`🪫 ${cx.meilleurNom} court pour les autres, et il finira vidé` }],
+    dits: cx => [{ c:'foot', t:"🔥 il n'aura plus le temps d'attendre" }, { c:'risk', t:"🪫 ton meilleur joueur finira vidé" }],
     ok:{ t:"Il a voulu gagner dix secondes, il a perdu le ballon.", but:1, liens:{ supporters:5 } },
     ko:{ t:"Un long ballon par-dessus tout le monde, et plus personne derrière.", butEux:1 } }],
   trois_devant:[{ ch:'style', style:'pressing', genre:'monter', l:"Aller les chercher dans leur camp", p:.52, ligneCle:'mil', fitO:-5, qui: cx => cx.meilleurNom, chargeO:1.2,
@@ -237,7 +237,7 @@ const ENJEU_ARRETS = { joueur:['presse', 'supporters', 'rumeur', 'sponsor', 'pro
 function poserEnjeuArret(a){
   if (!ENJEU_ARRETS[S.mode === 'coach' ? 'coach' : 'joueur'].includes(a.id)) return;
   const r = rangClub();
-  if (r === 'grand'){ a.mult = 1.5; a.ici = "Dans un club comme celui-ci, une phrase fait trois jours de journaux. Ce que ça coûte coûtera plus."; }
-  if (r === 'petit'){ a.mult = .6; a.ici = "Ici, ça ne sortira pas de la ville. Ce que ça coûte coûtera moins."; }
+  if (r === 'grand'){ a.mult = 1.5; a.ici = "Dans un club comme celui-ci, une phrase fait trois jours de journaux."; }
+  if (r === 'petit'){ a.mult = .6; a.ici = "Ici, ça ne sortira pas de la ville."; }
 }
 const multArret = v => v < 0 && S.arret && S.arret.mult ? v * S.arret.mult : v;

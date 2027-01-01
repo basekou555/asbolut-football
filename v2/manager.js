@@ -32,11 +32,7 @@ function terrainForce(adv, onze, nous, eux){
   const t = cTerrain(); if (!t || !adv || !adv.dom) return 0;
   return t.t * clamp(C_TER * (TER_STYLE[nous] - TER_STYLE[eux]) + C_TER_J * (onze || []).reduce((a, x) => a + (x.poste === 'G' ? 0 : TER_JOUEUR[qualiteDe(x.nom).id] || 0), 0), -C_TER_MAX, C_TER_MAX);
 }
-function cLignes(){
-  const onze = cBase().onze.map(x => x.ref).filter(j => j && j.poste !== 'G').sort((a, b) => b.niv - a.niv), q = j => qualiteDe(j.nom).id;
-  const vite = onze.find(j => q(j) === 'rapide') || onze.find(j => q(j) === 'technicien'), lent = onze.find(j => q(j) === 'solide' && j.poste === 'D') || onze.find(j => q(j) === 'solide');
-  return { nom:(vite || lent || onze[0]).nom, vite: vite ? vite.nom : null, lent: lent ? lent.nom : null };
-}
+const cRapides = () => cBase().onze.some(x => x.poste !== 'G' && ['rapide', 'technicien'].includes(qualiteDe(x.nom).id));
 
 /* ---------- 23 h, dernier jour ---------- */
 /* Quand on ferme le mercato : un club met une fois et demie son prix sur un titulaire. */
@@ -120,18 +116,18 @@ CARRETS.push(
     texte: (s, c) => `${pers('analyste').prenom} a attendu que tout le monde soit sorti. « ${c.v === 4 ? 'Quatre victoires de suite' : 'Trois victoires sur quatre'}, coach. Et sur ces quatre matchs, ${c.e} occasions pour eux, ${c.n} pour nous. Ça ne durera pas. »`,
     opts: (s, c) => [
       { l:"Corriger maintenant", plan:-1.1, formeSujet:-2.5, mgr:{ k:'corriger' },
-        dits:[{ c:'foot', t:"🧱 dans une semaine, on sera plus solides" }, { c:'risk', t:`😤 ${s}, ${c.b} buts, doit courir en arrière` }] },
+        dits:[{ c:'foot', t:"🧱 dans une semaine, on sera plus solides" }, { c:'risk', t:"😤 ton buteur va devoir courir en arrière" }] },
       { l:"Ne rien dire à personne", ligne:1.8, mgr:{ k:'taire' },
         dits:[{ c:'foot', t:"✊ ils se croient imbattables, et ça aide" }, { c:'risk', t:"🎲 si ça tourne, on saura que tu savais" }] } ] },
   { id:'terrain', quand: () => S.journee <= 3 && !cTerrain() && vecuFrais('terrain', 2), prio: () => Math.random() < .5,
-    cible: () => { vecuNoter('terrain'); return cLignes(); }, sujet: () => cLignes().nom,
+    cible: () => { vecuNoter('terrain'); return { vite: cRapides() }; },
     titre: "Le jardinier attend",
     texte: () => `Il a sorti la machine à tracer, et il te regarde. « Large ou étroit, coach ? Après, les lignes ne bougent plus jusqu'en mai. »`,
     opts: (s, c) => [
       { l:"Large", mgr:{ k:'terrain', t:1 },
-        dits:[{ c:'foot', t: c.vite ? `⚡ de l'espace pour ${c.vite}` : "⚡ de l'espace pour attaquer" }, { c:'risk', t:"🫁 plus à courir, à chaque match ici" }] },
+        dits:[{ c:'foot', t: (c || {}).vite ? "⚡ de l'espace pour tes joueurs rapides" : "⚡ de l'espace pour attaquer" }, { c:'risk', t:"🫁 plus à courir, à chaque match chez nous" }] },
       { l:"Étroit", mgr:{ k:'terrain', t:-1 },
-        dits:[{ c:'foot', t: c.lent ? `🧱 moins à courir pour ${c.lent}` : "🧱 plus facile à défendre" }, { c:'risk', t:"📣 le stade va s'ennuyer" }] } ] },
+        dits:[{ c:'foot', t:"🧱 moins d'espace à couvrir, pour tout le monde" }, { c:'risk', t:"📣 le stade va s'ennuyer" }] } ] },
   { id:'vingt3', quand: () => false, apres: () => mgrFinDernier(),
     titre: "23 h, dernier jour du mercato",
     texte: (s, c) => `${c.vers || 'Un club étranger'} vient d'appeler. ${sous(c.prix)} pour ${s} : une fois et demie son prix. Il est déjà au courant, il est assis dans le couloir avec son agent. Et toi, tu n'as plus le temps de trouver quelqu'un.`,
@@ -139,9 +135,9 @@ CARRETS.push(
       { l:`Le vendre`, mgr:{ k:'vendre23' },
         dits:[{ c:'foot', t:`💰 ${sous(cNetVente(c.prix))} pour ton budget, ${c.quand}` }, { c:'risk', t:`🎽 d'ici là, c'est ${c.autre} qui joue` }] },
       { l:"« C'est trop tard. »", mgr:{ k:'non23' },
-        dits:[{ c:'foot', t:"⚽ ton équipe ne bouge pas" }, { c:'risk', t:`💔 ${s} rate le contrat de sa vie, et il le sait` }] },
+        dits:[{ c:'foot', t:"⚽ ton équipe ne bouge pas" }, { c:'risk', t:"💔 il rate le contrat de sa vie, et il le sait" }] },
       !c.trop && { l:"Refuser, et l'augmenter ce soir", mgr:{ k:'plus23' },
-        dits:[{ c:'foot', t:`🤝 ${s} reste, et il a été entendu` }, { c:'risk', t:`🧾 ${sous(ct3(c.plus - c.sal))} de salaires en plus, chaque année` }] } ].filter(Boolean) },
+        dits:[{ c:'foot', t:"🤝 il reste, et il a été entendu" }, { c:'risk', t:`🧾 ${sous(ct3(c.plus - c.sal))} de salaires en plus, chaque année` }] } ].filter(Boolean) },
   { id:'europePart', quand: () => vuV('europePart') < 1 && vecuFrais('europePart', 2) && !!cSansEurope(), prio: () => Math.random() < .3,
     cible: () => { vecuNoter('europePart'); return cSansEurope(); }, sujet: () => (cSansEurope() || {}).nom || null,
     titre: "« Sans l'Europe, je m'en vais »",
@@ -284,7 +280,7 @@ function mgrAppliquer(v, sujet, c){
     if (!v.t) return `Il a tracé les mêmes lignes qu'hier, au centimètre. « Comme ça, au moins, je ne me trompe pas. »`;
     S.terrain = { club:S.club.nom, an:S.annee, t:v.t, r:[0, 0, 0] };
     jrn('vestiaire', `Tu fais tracer un terrain ${v.t > 0 ? 'large' : 'étroit'} jusqu'en mai.`);
-    return v.t > 0 ? `Il a reculé les lignes jusqu'aux panneaux. ${c.vite || sujet} est venu marcher le long de la touche, et il a souri.` : `Il a rapproché les lignes de trois mètres de chaque côté. ${c.vite || sujet} a demandé où était passé le reste.`;
+    return v.t > 0 ? `Il a reculé les lignes jusqu'aux panneaux. Tes ailiers sont venus marcher le long de la touche, et ils ont souri.` : `Il a rapproché les lignes de trois mètres de chaque côté. Au premier toro, quelqu'un a demandé où était passé le reste.`;
   }
   if (v.k === 'corriger'){ S.mgrF = { club:S.club.nom, v:1, n:6, des:S.journee + 1 }; return `Tu as repris les bases dès le lendemain. ${sujet} a demandé ce qu'il avait fait de mal.`; }
   if (v.k === 'taire'){ S.taire = { club:S.club.nom, an:S.annee, j:S.journee + 5 }; return `${pers('analyste').prenom} a rangé ses chiffres. « Alors on ne s'est rien dit. »`; }
@@ -340,7 +336,7 @@ function mgrAppliquer(v, sujet, c){
 function mgrMatch(m, res, mot){
   mgrNoterOcc(m, res);
   const te = cTerrain();
-  if (te && m.adv && m.adv.dom){ te.r[res === 'V' ? 0 : res === 'N' ? 1 : 2]++; if (te.t > 0) S.grp.fr = clamp(S.grp.fr - C_TER_FR); else S.liens.supporters = clamp(S.liens.supporters - .6); }
+  if (te && m.adv && m.adv.dom){ te.r[res === 'V' ? 0 : res === 'N' ? 1 : 2]++; if (te.t > 0) S.grp.fr = clamp(S.grp.fr - C_TER_FR); else { S.grp.fr = clamp(S.grp.fr + C_TER_FR / 2); S.liens.supporters = clamp(S.liens.supporters - .8); } }
   const t = S.taire;
   if (t){
     if (t.club !== S.club.nom || t.an !== S.annee) S.taire = null;
@@ -383,6 +379,6 @@ function mgrCases(){
   if (v && v.club === S.club.nom) l.push({ ico:'🚪', t:`Un départ, à ${v.nom}`, s:"Au prochain mercato, un club viendra pour lui." });
   if (k && k.club === S.club.nom) l.push({ ico:'💰', t:`${sous(k.v)} de côté`, s:"La vente de dernière minute. Pour le prochain mercato." });
   const te = cTerrain(), n = te ? te.r[0] + te.r[1] + te.r[2] : 0;
-  const ter = te ? celSit('📏', "Ton terrain", `${n ? `Chez toi : ${te.r[0]} victoire${te.r[0] > 1 ? 's' : ''}, ${te.r[1]} nul${te.r[1] > 1 ? 's' : ''}, ${te.r[2]} défaite${te.r[2] > 1 ? 's' : ''}.` : "Aucun match ici pour l'instant."}`, 'ter', te.t > 0 ? "Jusqu'en mai. Chaque match à domicile fatigue un peu plus." : "Jusqu'en mai. Le stade s'ennuie un peu à chaque match.", { mot: te.t > 0 ? 'large' : 'étroit' }) : '';
+  const ter = te ? celSit('📏', "Ton terrain", `${n ? `Chez toi : ${te.r[0]} victoire${te.r[0] > 1 ? 's' : ''}, ${te.r[1]} nul${te.r[1] > 1 ? 's' : ''}, ${te.r[2]} défaite${te.r[2] > 1 ? 's' : ''}.` : "Aucun match ici pour l'instant."}`, 'ter', te.t > 0 ? "Jusqu'en mai. Chaque match à domicile fatigue un peu plus." : "Jusqu'en mai. On court un peu moins, et le stade s'ennuie.", { mot: te.t > 0 ? 'large' : 'étroit' }) : '';
   return ter + (l.length ? celSit('✍️', "Ce que tu as promis", l.map(x => x.t).join(' · '), 'mgr', null, { mot:`${l.length} en cours`, lis:l, nu:true }) : '');
 }
