@@ -1096,7 +1096,7 @@ function cSolderParoles(){
 function cPartirLibres(){
   const vers = {};
   (S.equipe || []).filter(j => j.partJuin).forEach(j => {
-    const l = toutesLesEquipes().filter(e => e.nom !== S.club.nom
+    const l = sansRival(toutesLesEquipes()).filter(e => e.nom !== S.club.nom
       && j.niv > (e.sq.filter(y => y.p === j.poste).sort((a, b) => b.v - a.v)[FORMATION[j.poste] - 1] || { v:99 }).v);
     // il avait signé en janvier : il va là où il l'a dit
     const e = j.versJuin !== undefined ? toutesLesEquipes().find(x => x.nom === j.versJuin) || null
@@ -3202,6 +3202,7 @@ function cAppliquer(o, sujet, cible, cle){
   if (o.terrain) suite = terrainAppliquer(o.terrain, sujet, cible) || suite;
   if (o.vecu) suite = vecuAppliquer(o.vecu, sujet, cible) || suite;
   if (o.mgr) suite = mgrAppliquer(o.mgr, sujet, cible) || suite;
+  if (o.riv) suite = rivAppliquer(o.riv, sujet, cible) || suite;
   if (o.br) suite = fyAppliquer(o.br, sujet, cible) || suite;
   if (o.envelopper && cible){
     const k = cHorsCible(cible), n = cNivStaff(k.id);
@@ -4922,7 +4923,7 @@ function cBandePrix(x, budget){
   return 'cher';
 }
 function cComposerDeck(l, n, budget){
-  const pris = [], dedans = new Set(), cnt = {};
+  const pris = [], dedans = new Set(), cnt = {}, clubs = {};
   /* LE PLAFOND PAR POSTE S'APPLIQUE AUX GARANTIES AUSSI, et c'est la mesure qui l'a
      dit : une première version ne le posait qu'au remplissage final, donc les
      garanties de famille et de bande de prix pouvaient prendre quatre fois le même
@@ -4935,8 +4936,11 @@ function cComposerDeck(l, n, budget){
     if (!x || dedans.has(x) || pris.length >= n) return;
     if (!fort && (cnt[x.poste] || 0) >= cap) return;
     pris.push(x); dedans.add(x); cnt[x.poste] = (cnt[x.poste] || 0) + 1;
+    if (x.de) clubs[x.de] = (clubs[x.de] || 0) + 1;
   };
-  const libre = () => l.filter(x => !dedans.has(x));
+  /* Et deux joueurs d'un même club au plus : les remplaçants du plus riche remplissaient la
+     table (jusqu'à six dossiers sur dix, 01/01/2027). */
+  const libre = () => l.filter(x => !dedans.has(x) && !(x.de && clubs[x.de] >= 2 && x.cle !== 'ds'));
   const mieux = arr => arr.length ? arr[0] : null;       // l est déjà trié au mérite
   /* 1. le dossier promis : il passe devant tout, c'est ce qui le rend vrai */
   prendre(mieux(libre().filter(x => x.cle === 'ds')), true);
@@ -4964,7 +4968,8 @@ function cCibles(budget, hiver){
   const pris = nomsPris();
   const mien = monClub();
   const l = [];
-  toutesLesEquipes().forEach(e => {
+  /* Rien ne vient d'un grand rival : ça passe par un arrêt (`transfuge.js`). */
+  sansRival(toutesLesEquipes()).forEach(e => {
     if (e === mien) return;
     const d2 = (S.ligue.autre || []).some(x => x.nom === e.nom) ? (S.division === 1 ? 2 : 1) : (S.division || 1);
     Object.keys(EFFECTIF).forEach(po => {
@@ -4993,7 +4998,7 @@ function cCibles(budget, hiver){
   let nAnc = 0;
   (S.anciens || []).forEach(a => {
     if (nAnc >= 3 || miensNoms.has(a.nom)) return;
-    const e = toutesLesEquipes().find(y => y !== mien && y.sq.some(j => j.n === a.nom && !j.pr));
+    const e = sansRival(toutesLesEquipes()).find(y => y !== mien && y.sq.some(j => j.n === a.nom && !j.pr));
     if (!e) return;
     const j = e.sq.find(z => z.n === a.nom);
     const d2 = (S.ligue.autre || []).some(x => x.nom === e.nom) ? (S.division === 1 ? 2 : 1) : (S.division || 1);
@@ -5214,6 +5219,7 @@ function cOuvrirMercato(hiver){
   S.demandes = null;
   S.marche = { hiver: !!hiver, budget: b, budget0: b, idx: 0, vendu, venduBrut, venduPart,
     deck: cCibles(b, hiver), in: [], out: [], fini: false, demandes };
+  if (rivVendre()) S.marche.deck = cCibles(S.marche.budget, hiver);
   S.ecran = 'cmercato'; sauver(); rendre();
 }
 /* CE QUI N'A PAS ABOUTI (le propriétaire, 30/12/2026 : « on n'a pas le temps de lire la raison
@@ -5396,7 +5402,8 @@ function cRecruter(role){
      monnaie, celle qui empêche de recruter cinq fois sans rien payer. */
   const derange = cArrivee(x.poste, prend, x.nom);
   S.liens.presse = clamp(S.liens.presse + 2.5);
-  S.liens.supporters = clamp(S.liens.supporters + (x.gain >= 4 ? 3 : 1));
+  S.liens.supporters = clamp(S.liens.supporters + (x.rival ? -14 : x.gain >= 4 ? 3 : 1));
+  if (x.rival) j.exRival = x.de;       // le soir où il les retrouve (transfuge.js)
   cSyncEffectif();
   jrn('mercato', x.cle === 'pret' ? `${x.nom} arrive en prêt ${cDe(x.de)}, jusqu'en juin.` : `${x.nom} signe${x.de ? ` (de ${x.de})` : x.cle === 'centre' ? ' (du centre)' : " (de l'étranger)"}${x.prix ? ` pour ${sous(x.prix)}` : ', libre'}.`);
   m.dit = place && role === 'titulaire' ? cPromettre(x.nom, contre) + derange : `${x.nom} est à toi.${derange}`;
@@ -5411,7 +5418,7 @@ function cVendre(nom){
   /* Il va quelque part : un club qui a besoin de ce poste, sinon à l'étranger. Un
      départ sans destination, c'est un joueur qui s'évapore. */
   const pris = nomsPris();
-  const cand = toutesLesEquipes().filter(e => e.nom !== S.club.nom
+  const cand = sansRival(toutesLesEquipes()).filter(e => e.nom !== S.club.nom
     && e.sq.filter(y => y.p === j.poste).length < EFFECTIF[j.poste] + 1
     && j.niv > (e.sq.filter(y => y.p === j.poste).sort((a, b) => b.v - a.v)[FORMATION[j.poste] - 1] || { v:99 }).v);
   const vers = cand.length ? pick(cand) : null;
@@ -5448,7 +5455,7 @@ function cTirerDemandes(){
   if (S.mode !== 'coach') return [];
   const n = Math.random() < .6 ? (Math.random() < .55 ? 2 : 1) : 0;
   const out = [], pris = new Set();
-  const eqs = toutesLesEquipes().filter(e => e.nom !== S.club.nom);
+  const eqs = sansRival(toutesLesEquipes()).filter(e => e.nom !== S.club.nom);
   for (let k = 0; k < n; k++){
     const postes = Object.keys(EFFECTIF).filter(po =>
       (S.equipe || []).filter(j => j.poste === po && !pris.has(j.nom) && !j.retraite && !j.pret).length > FORMATION[po]);

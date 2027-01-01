@@ -51,7 +51,7 @@ function jaMouvement(){
   const pArr = (long ? .5 : cas === 'peu' ? .16 : cas === 'lat' ? .26 : .12) * moitie;
   const devant = l.filter(j => j.niv > n && !jaIntouchable(j.nom));
   const pDep = devant.length ? (cas === 'peu' ? .3 : .2) * moitie : 0;
-  const r = Math.random(), autres = S.ligue.equipes.filter(x => x.nom !== S.club.nom), pris = nomsPris();
+  const r = Math.random(), autres = sansRival(S.ligue.equipes).filter(x => x.nom !== S.club.nom), pris = nomsPris();
   let out = null;
   if (r < pArr){
     const sort = l.filter(j => !jaIntouchable(j.nom)).sort((a, b) => a.niv - b.niv)[0]; if (!sort) return null;
@@ -108,8 +108,8 @@ function jaDevant(e){
 function jaOffres(mode){
   const cas = jaCas(), places = FORMATION[S.moi.poste], F = S.club.force, cherche = mode === 'cherche';
   if (S.etats.blessure > 5) return { offres:[], raison:"Tu es à l'infirmerie. Personne ne signe un blessé en janvier." };
-  const ici = S.ligue.equipes.filter(e => e.nom !== S.club.nom).map(e => ({ nom:e.nom, force:e.force, sq:e.sq, div:S.division || 1 }));
-  if (cas === 'peu' || (S.division || 1) === 2) (S.ligue.autre || []).forEach(e =>
+  const ici = sansRival(S.ligue.equipes).filter(e => e.nom !== S.club.nom).map(e => ({ nom:e.nom, force:e.force, sq:e.sq, div:S.division || 1 }));
+  if (cas === 'peu' || (S.division || 1) === 2) sansRival(S.ligue.autre || []).forEach(e =>
     ici.push({ nom:e.nom, force:e.force, sq:e.sq, div:(S.division || 1) === 1 ? 2 : 1 }));
   const dk = typeof decadeKey === 'function' ? decadeKey(S.annee) : '10';
   const loin = candidatsEtrangers(dk).map(e => { const w = (S.mondes || {})[e.pays], v = w && (w.ligue.equipes || []).find(x => x.nom === e.nom);

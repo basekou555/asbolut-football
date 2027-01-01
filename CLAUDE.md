@@ -5890,6 +5890,16 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     janvier (55 % de sa valeur au lieu de 75) ; `S.journee` repasse à zéro avant. En janvier, un club qui voulait un joueur pour juin offrait 85 à 110 % du prix ; 108 à 130 maintenant.
   - **`cCalerDemandes()`** est la dernière porte : à l'ouverture du mercato et au chargement, aucune demande ne reste à moins de 5 % au-dessus.
   - Mesuré : sous le prix 25 fois sur 29 l'été (dernière année) et 105 sur 171 en janvier ; après, **0 sur 471**. Sur sa partie, E. Dabo passe de 0,87 à 1,11 fois le prix. Aucune migration.
+- **ON NE TRAVERSE PLUS UNE GRANDE RIVALITÉ, SAUF QUAND C'EST UNE AFFAIRE** (le propriétaire, 01/01/2027 : « moi étant entraîneur de l'OL, j'ai
+  beaucoup d'offres de joueurs du PSG, alors qu'il y a une grosse rivalité et que dans la vraie vie, c'est jamais le cas… ou que ça crée des arrêts un peu spéciaux »). Tout est dans **`v2/transfuge.js`**.
+  - **`sansRival()` et `estDerby()` ferment le marché ordinaire** entre deux grands rivaux, dans tous les sens : dossiers, prêts, ventes, demandes, départs libres, mercato des
+    autres clubs, offres au joueur·euse. Rivalités ajoutées : OL-PSG, OL-OM, Liverpool-Manchester United, Chelsea-Tottenham, Juventus-Napoli. Les pistes données à l'agent et les offres de banc au coach ne sont pas touchées.
+  - **Deux dossiers d'un même club au plus** : les remplaçants du plus riche remplissaient la table (jusqu'à six sur dix).
+  - **Trois arrêts d'entraîneur·euse** (porte `riv`), trois ans au moins entre deux fois le même : `transfuge` (un vrai joueur de chez eux veut venir, à portée de ta bourse ; le stade t'en voudra s'il signe),
+    `trahison` (ils offrent 1,8 fois le prix d'un titulaire : il y va vraiment au mercato suivant, `S.venteRival`), `retourRival` (la première fois qu'il rejoue contre eux, `j.exRival` ; s'il gagne, le stade l'adopte, s'il perd, « il l'a fait exprès »).
+    **Un de joueur·euse** : `rivalAppelle` (écouter amène une vraie offre en juin, au moins 1,4 fois le salaire, et ça se sait quatre fois sur dix).
+  - **Mesuré** : 0 transfert entre rivaux sur 3 429, 0 dossier du PSG en 70 mercatos de l'OL ; 108 saisons de coach : `transfuge` et `trahison` 10 à 16 fois chacun ; 144 de joueur·euse : 23 appels, 8 passages.
+    0 texte cassé, 0 erreur. Aucune migration : un mercato déjà ouvert perd ses dossiers de rivaux au chargement (`rivNettoyer()`).
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).

@@ -2096,7 +2096,7 @@ function demarrer(){
       if (S.objectif == null) cPoserObjectif();
       if (S.vie) cMajEntretien();
       cReparerJuin();
-      if (S.marche && !S.marche.fini) cCalerDemandes(S.marche.demandes);   // une offre tirée avant le 01/01/2027
+      if (S.marche && !S.marche.fini) { cCalerDemandes(S.marche.demandes); rivNettoyer(); }   // un mercato ouvert avant le 01/01/2027
     } else {
       if (S.ecran === 'journal') S.ecran = 'semaine';
       /* Ton club n'a qu'un effectif : le tien. Une sauvegarde d'avant le mercato en

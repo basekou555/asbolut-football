@@ -994,7 +994,7 @@ function mercato(){
     if (!j) continue;
     const titulaire = j === l[0];
     // un club qui en a besoin à ce poste se sert avant l'étranger
-    const preneurs = eqs.filter(e => e !== vend && !achetePasSeul(e) && e.vise - e.force > .8 && e.nIn < MOUV_PAR_CLUB
+    const preneurs = eqs.filter(e => e !== vend && !achetePasSeul(e) && !estDerby(e.nom, vend.nom) && e.vise - e.force > .8 && e.nIn < MOUV_PAR_CLUB
       && j.v > (e.sq.filter(x => x.p === po).sort((a, b) => b.v - a.v)[FORMATION[po] - 1] || { v:99 }).v);
     /* ET ON N'ARME PAS UN RIVAL DE SON CHAMPIONNAT AVEC SON MEILLEUR JOUEUR (même
        retour : « dans tes clubs concurrents au championnat, certains parmi les
@@ -1038,7 +1038,7 @@ function mercato(){
     // qui est sur le marché, et à qui
     const cand = [];
     eqs.forEach(vend => {
-      if (vend === ach || achetePasSeul(vend)) return;
+      if (vend === ach || achetePasSeul(vend) || estDerby(vend.nom, ach.nom)) return;
       if (vend.nOut >= MOUV_SORTIES) return;            // il a déjà fait son été
       const l = vend.sq.filter(j => j.p === po).sort((a, b) => b.v - a.v);
       if (l.length <= FORMATION[po]) return;            // il n'a personne à perdre
@@ -2170,6 +2170,7 @@ function appliquer(o){
   if (o.terrain) suite = terrainAppliquer(o.terrain, S.arret && S.arret.sujet) || suite;
   if (o.vecu) suite = vecuAppliquer(o.vecu, S.arret && S.arret.sujet) || suite;
   if (o.mgr) suite = mgrAppliquer(o.mgr, S.arret && S.arret.sujet) || suite;
+  if (o.riv) suite = rivAppliquer(o.riv) || suite;
   if (o.staffUp && S.arret && S.arret.sujet)
     suite = monterStaff(S.arret.sujet) || `Le temps de te décider, il avait dit oui à quelqu'un d'autre.`;
   if (o.coach50){ S.liens.coach = 50; }
@@ -5944,6 +5945,7 @@ function motCible(o){
   if (o.cible === 'rester') return `✍️ Ton agent est passé avant toi : « Ils ont lâché ce que je demandais. »`;
   if (o.cible === 'conditions') return `🤝 Ton agent : « Ils ne pouvaient pas monter ton salaire. Alors ils paient ${S.mode === 'coach'
     ? "ton staff personnel, et ils mettent plus dans l'enveloppe de ton staff" : "ton staff de la boutique"}, tant que tu restes. »`;
+  if (o.cible === 'rival') return `🔥 « On t'avait dit qu'on rappellerait. » Signer là-bas, ici, personne ne l'oubliera.`;
   if (o.cible === 'clause') return `🚪 Ton agent : « La clause. Ils ont mis l'argent, et ton club n'a rien pu dire. »`;
   if (o.cible === 'projet') return `🧱 Ton agent : « Ils te donnent trois ans, de la marge sur l'objectif, et la direction derrière toi. Construis. »`;
   return `🤝 Ton agent : « Celui-là, je suis allé le chercher : ${CIBLES_AGENT[o.cible].t.toLowerCase()}, comme tu me l'as demandé. »`;
@@ -5988,7 +5990,8 @@ function genererOffres(){
   const etr = candidatsEtrangers(dkO);
   const sommet = tous.concat(etr).reduce((a, e) => Math.max(a, e.force), 0);
   const ref = Math.min(cote, sommet);
-  const cand = tous.filter(e => e.force > ref - 14).map(e => ({ nom:e.nom, force:e.force }))
+  // un grand rival n'appelle que par son arrêt, ou par la piste donnée à ton agent
+  const cand = sansRival(tous).filter(e => e.force > ref - 14).map(e => ({ nom:e.nom, force:e.force }))
     .concat(etr.filter(e => e.force > ref - 10));
   /* Et la fenêtre est désormais à deux bords : un club **au-dessus** de toi appelle
      rarement (il a le choix), un club **loin en dessous** aussi (il n'a pas les
@@ -6025,6 +6028,7 @@ function genererOffres(){
     tires.unshift({ ...cib, cible: S.cibleAgent }); }
   S.cibleAgent = null;
   vecuOffres(tires, tous.map(e => ({ nom:e.nom, force:e.force })), etr, ref);   // la clause, ou son absence (vecu.js)
+  rivOffre(tires, tous);
   const d1 = (S.ligue.equipes || []);
   const maDiv = S.division || 1;
   S.offres = tires.map(e => {
@@ -6040,9 +6044,9 @@ function genererOffres(){
        chose vue de deux côtés. Un club en dessous de ta cote te veut davantage. C'est
        elle qui répond quand tu négocies. */
     /* Ton club de cœur ne peut pas te payer ce que tu vaux ; le gros contrat, si. */
-    const mult = e.cible === 'coeur' ? rnd(.55, .75) : e.cible === 'contrat' ? rnd(1.45, 1.75) : rnd(.8, 1.45);
+    const mult = e.cible === 'coeur' ? rnd(.55, .75) : e.cible === 'contrat' || e.cible === 'rival' ? rnd(1.45, 1.75) : rnd(.8, 1.45);
     return { nom:e.nom, force:e.force, div, pays: e.pays || null, cible: e.cible || null,
-      salaire: Math.round(salaireDe(n, S.moi.age, e.force, div, e.pays) * mult * 1000) / 1000,
+      salaire: Math.round(Math.max(salaireDe(n, S.moi.age, e.force, div, e.pays) * mult, e.cible === 'rival' ? (S.salaire || 0) * 1.4 : 0) * 1000) / 1000,
       envie: e.cible === 'coeur' ? 1 : Math.round(clamp((mult - .8) / .65 + (ref - e.force) * .022, 0, 1) * 100) / 100,
       bruit: Math.round(rnd(-.35, .35) * 100) / 100,
       ans: ri(2, 4) };
@@ -6256,6 +6260,10 @@ function signerOffre(){
     S.liens.supporters = Math.max(S.liens.supporters, 74); S.liens.club = Math.max(S.liens.club, 66);
     bougerProches(8); coutMental(-2, "rentrer");
     jrn('offre', `Tu rentres à ${o.nom}. Tu y gagneras moins, et tu le savais.`);
+  }
+  if (o.cible === 'rival'){
+    S.liens.supporters = 38; bougerProches(-4);
+    jrn('offre', `🔥 Tu passes chez les rivaux : ${o.nom}. On a brûlé ton maillot devant le stade.`);
   }
   ouvrirMercato(false);
 }

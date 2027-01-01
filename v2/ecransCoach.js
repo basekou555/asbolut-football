@@ -742,7 +742,7 @@ function cDossierHTML(){
 /* D'où il vient, en quelques mots. */
 function cProvenance(x){
   return x.cle === 'pret' ? `en prêt, ${x.de}` : x.cle === 'ancien' ? `${x.de}, il veut te suivre` : x.cle === 'centre' ? 'ton centre de formation'
-    : x.cle === 'libre' ? 'sans club' : x.cle === 'ds' ? (x.profil === 'retour' ? 'il avait gardé ton numéro' : 'le profil que tu as demandé')
+    : x.cle === 'libre' ? 'sans club' : x.cle === 'ds' ? (x.rival ? `🔥 ${x.de}, vos rivaux. Ton stade t'en voudra` : x.profil === 'retour' ? 'il avait gardé ton numéro' : 'le profil que tu as demandé')
     : x.de ? `${x.de}${x.div && x.div !== (S.division || 1) ? ` (${abrDivision(x.div)})` : ''}` : "à l'étranger";
 }
 /* L'effectif complet, pour vendre. C'est là qu'il choisit qui part (demande du
@@ -804,7 +804,8 @@ function cAideMercato(){
       "Le prix suit ce que tout le monde croit, pas la vérité. Au bout de cinq matchs, tu sauras ce que tu as acheté."] },
     ...cAideContrats(),
     aideGendarme(),
-    { t:"Les demandes des autres clubs", l:["Un club qui vient chercher un joueur paie toujours plus que ce que tu toucherais en le vendant toi-même.", "Tu réponds avant de fermer le mercato. Sans réponse, c'est non."] },
+    { t:"Les demandes des autres clubs", l:["Un club qui vient chercher un joueur paie toujours plus que ce que tu toucherais en le vendant toi-même.", "Tu réponds avant de fermer le mercato. Sans réponse, c'est non.",
+      "Un grand rival ne vend pas et n'achète pas chez toi. Quand ça arrive, c'est une affaire à part."] },
     { t:"Ça n'a pas abouti", l:["Dans « Mouvements » : ceux que tu voulais et qui ne viendront pas, avec la raison. Touche un nom pour revoir son dossier. La liste repart à zéro au mercato suivant."] },
     { t:"Ne rien faire", l:["C'est une décision aussi — mais on te la reprochera si le groupe ne tient pas."] },
     aideEffectif()];

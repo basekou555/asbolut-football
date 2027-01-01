@@ -319,7 +319,7 @@ function dFaireLeTrou(p){
 }
 const dMeilleur = () => S.equipe.filter(j => j.poste !== 'G' && S.equipe.filter(x => x.poste === j.poste).length > FORMATION[j.poste]).sort((a, b) => b.niv - a.niv)[0];
 function dClubPour(poste, niv, ici){
-  const l = (ici ? S.ligue.equipes : toutesLesEquipes()).filter(e => e.nom !== S.club.nom), rang = e => (e.sq.filter(y => y.p === poste).sort((a, b) => b.v - a.v)[FORMATION[poste] - 1] || { v:99 }).v;
+  const l = sansRival(ici ? S.ligue.equipes : toutesLesEquipes()).filter(e => e.nom !== S.club.nom), rang = e => (e.sq.filter(y => y.p === poste).sort((a, b) => b.v - a.v)[FORMATION[poste] - 1] || { v:99 }).v;
   const ok = l.filter(e => niv > rang(e));
   return ok.length ? pick(ok) : ici ? l.sort((a, b) => a.force - b.force)[0] : null;
 }

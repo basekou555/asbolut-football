@@ -141,7 +141,7 @@ function cSoldeJuin(){ const t = S.transfJuin; S.transfJuin = null; return t && 
 /* ---------------- janvier ---------------- */
 /* Un autre club approche ceux dont le contrat finit dans six mois. */
 function cTirerPrecontrats(){
-  const eqs = toutesLesEquipes().filter(e => e.nom !== S.club.nom);
+  const eqs = sansRival(toutesLesEquipes()).filter(e => e.nom !== S.club.nom);
   return (S.equipe || []).filter(j => !j.partJuin && !j.retraite && !j.pret && !j.recrue && j.age <= 33 && cReste(j) <= 1 && j.niv >= S.club.force - 6)
     .filter(j => Math.random() < clamp(1.25 - cEnvie(j), .15, .85))
     .sort((a, b) => b.niv - a.niv).slice(0, 2)

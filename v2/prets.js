@@ -19,7 +19,7 @@ const cSeuilOnze = (e, po) => (e.sq.filter(y => y.p === po).sort((a, b) => b.v -
 /* Le club qui le prendrait : moins fort que le tien, et il y serait titulaire. Le même tant
    que rien ne bouge, pour que le bouton tienne ce qu'il annonce. */
 function cClubPour(j){
-  const l = toutesLesEquipes().filter(e => e.nom !== S.club.nom && e.force <= S.club.force
+  const l = sansRival(toutesLesEquipes()).filter(e => e.nom !== S.club.nom && e.force <= S.club.force
     && j.niv > cSeuilOnze(e, j.poste) && !e.sq.some(y => y.pr)).sort((a, b) => b.force - a.force).slice(0, 5);
   return l.length ? l[ctHache(j.nom + S.annee) % l.length] : null;
 }
@@ -58,7 +58,7 @@ function cStatsPret(p, fini){
 function cDossiersPret(hiver){
   const place = Math.min(hiver ? 1 : 2, CT_PRET_MAX - cEmpruntes().length); if (place <= 0) return [];
   const l = [];
-  toutesLesEquipes().forEach(e => {
+  sansRival(toutesLesEquipes()).forEach(e => {
     if (e.nom === S.club.nom || e.force <= S.club.force) return;
     const d2 = (S.ligue.autre || []).some(x => x.nom === e.nom) ? (S.division === 1 ? 2 : 1) : (S.division || 1);
     ['D', 'M', 'A'].forEach(po => { const seuil = cMonOnze(po);

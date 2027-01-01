@@ -42,7 +42,7 @@ function cDernierJour(){
     .filter(j => S.equipe.filter(x => x.poste === j.poste).length > FORMATION[j.poste] + 1).sort((a, b) => b.niv - a.niv).slice(0, 5);
   const j = l.length ? pick(l) : null; if (!j) return null;
   const r = S.equipe.filter(x => x.poste === j.poste && !onze.includes(x) && dispoDe(x)).sort((a, b) => b.niv - a.niv)[0]; if (!r) return null;
-  const eqs = toutesLesEquipes().filter(e => e.nom !== S.club.nom && e.force > S.club.force
+  const eqs = sansRival(toutesLesEquipes()).filter(e => e.nom !== S.club.nom && e.force > S.club.force
     && j.niv > (e.sq.filter(y => y.p === j.poste).sort((a, b) => b.v - a.v)[FORMATION[j.poste] - 1] || { v:99 }).v);
   const vers = eqs.length && Math.random() < .5 ? pick(eqs).nom : null, plus = ct3(Math.max(cSalDe(j) * 1.3, cSalMarche(j)));
   return { nom:j.nom, poste:j.poste, age:j.age, niv:j.niv, vers, prix: ct3(cPrixVente(j) * 1.5), autre:r.nom, plus, sal:cSalDe(j),
@@ -378,6 +378,7 @@ function mgrCases(){
   if (p && p.club === S.club.nom) l.push({ ico:'🌍', t:`L'Europe, à ${p.nom}`, s:"Sur le podium, ou vainqueurs de la coupe. Sinon, il part en juin." });
   if (v && v.club === S.club.nom) l.push({ ico:'🚪', t:`Un départ, à ${v.nom}`, s:"Au prochain mercato, un club viendra pour lui." });
   if (k && k.club === S.club.nom) l.push({ ico:'💰', t:`${sous(k.v)} de côté`, s:"La vente de dernière minute. Pour le prochain mercato." });
+  l.push(...rivPromis());
   const te = cTerrain(), n = te ? te.r[0] + te.r[1] + te.r[2] : 0;
   const ter = te ? celSit('📏', "Ton terrain", `${n ? `Chez toi : ${te.r[0]} victoire${te.r[0] > 1 ? 's' : ''}, ${te.r[1]} nul${te.r[1] > 1 ? 's' : ''}, ${te.r[2]} défaite${te.r[2] > 1 ? 's' : ''}.` : "Aucun match ici pour l'instant."}`, 'ter', te.t > 0 ? "Jusqu'en mai. Chaque match à domicile fatigue un peu plus." : "Jusqu'en mai. On court un peu moins, et le stade s'ennuie.", { mot: te.t > 0 ? 'large' : 'étroit' }) : '';
   return ter + (l.length ? celSit('✍️', "Ce que tu as promis", l.map(x => x.t).join(' · '), 'mgr', null, { mot:`${l.length} en cours`, lis:l, nu:true }) : '');

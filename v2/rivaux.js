@@ -13,16 +13,17 @@
    L'affiche de la semaine le dit avant le choix, l'écran du résultat dit ce que ça a fait. */
 const DERBYS = [
   ['RC Lens', 'LOSC Lille'], ['Olympique Lyonnais', 'AS Saint-Étienne'], ['Paris Saint-Germain', 'Olympique de Marseille'],
+  ['Olympique Lyonnais', 'Paris Saint-Germain'], ['Olympique Lyonnais', 'Olympique de Marseille'],
   ['Stade Rennais', 'FC Nantes'], ['OGC Nice', 'AS Monaco'], ['Girondins de Bordeaux', 'Toulouse FC'], ['RC Strasbourg', 'FC Metz'],
   ['AS Nancy-Lorraine', 'FC Metz'], ['EA Guingamp', 'Stade Briochin'], ['Le Havre AC', 'SM Caen'], ['SC Bastia', 'AC Ajaccio'], ['AC Ajaccio', 'Gazélec Ajaccio'],
   ['Montpellier HSC', 'Nîmes Olympique'], ['USL Dunkerque', 'US Boulogne'], ['Valenciennes FC', 'LOSC Lille'], ['Stade de Reims', 'ES Troyes AC'],
   ['Paris FC', 'AS Red Star 93'], ['Angers SCO', 'Le Mans FC'], ['FC Sochaux', 'Besançon RC'], ['Stade Brestois', 'FC Lorient'],
-  ['Manchester United', 'Manchester City'], ['Liverpool FC', 'Everton'], ['Arsenal', 'Tottenham'], ['Chelsea', 'Fulham'], ['Newcastle United', 'Sunderland'],
+  ['Manchester United', 'Manchester City'], ['Liverpool FC', 'Everton'], ['Liverpool FC', 'Manchester United'], ['Arsenal', 'Tottenham'], ['Chelsea', 'Tottenham'], ['Chelsea', 'Fulham'], ['Newcastle United', 'Sunderland'],
   ['Aston Villa', 'Birmingham City'], ['Wolverhampton', 'West Bromwich'], ['Nottingham Forest', 'Derby County'], ['Portsmouth', 'Southampton'],
   ['Norwich City', 'Ipswich Town'], ['Leeds United', 'Manchester United'], ['Sheffield United', 'Sheffield Wednesday'], ['Leicester City', 'Coventry City'],
   ['Real Madrid', 'FC Barcelone'], ['Real Madrid', 'Atlético Madrid'], ['FC Barcelone', 'Espanyol'], ['FC Séville', 'Real Betis'], ['Athletic Bilbao', 'Real Sociedad'],
   ['Celta Vigo', 'Deportivo La Corogne'], ['Valence CF', 'Levante'], ['Real Oviedo', 'Sporting Gijón'], ['Getafe', 'Rayo Vallecano'],
-  ['Inter Milan', 'Milan AC'], ['Juventus', 'Torino'], ['AS Roma', 'Lazio'], ['Genoa', 'Sampdoria'], ['Pise', 'Fiorentina'], ['Hellas Vérone', 'Vicenza'], ['Juventus', 'Inter Milan'],
+  ['Inter Milan', 'Milan AC'], ['Juventus', 'Torino'], ['AS Roma', 'Lazio'], ['Genoa', 'Sampdoria'], ['Pise', 'Fiorentina'], ['Hellas Vérone', 'Vicenza'], ['Juventus', 'Inter Milan'], ['Juventus', 'Napoli'],
   ['Borussia Dortmund', 'Schalke 04'], ['Bayern Munich', 'Borussia Dortmund'], ['Bayern Munich', 'Nuremberg'], ['Hambourg SV', 'Werder Brême'], ['FC Cologne', 'Borussia Mönchengladbach'],
   ['VfB Stuttgart', 'Karlsruhe'], ['Nuremberg', 'SpVgg Fürth'], ['Eintracht Francfort', 'Mayence'], ['FC Cologne', 'Bayer Leverkusen'],
 ];
@@ -88,6 +89,7 @@ function reglerFeu(m, res, mot){
       mot('supporters', V, V ? `${m.adv.nom} battu. Demain, toute la ville le portera.` : "Perdre celui-là, le stade ne l'oubliera pas avant le retour.");
       jrn('trophee', V ? `🔥 Victoire contre les rivaux : ${m.adv.nom}.` : `🔥 Défaite contre les rivaux : ${m.adv.nom}.`);
     }
+    if (coach) rivSoir(m, res, mot);
     if (!coach && m.buts){ L('supporters', 4); mot('supporters', true, "Tu as marqué contre les rivaux. Ton nom restera sur un mur."); }
   } else if (f.type === 'homme'){
     m.feu = f.t;
