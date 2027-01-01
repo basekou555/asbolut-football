@@ -132,9 +132,17 @@ function occasionsArretees(lam, part){
   const l = []; for (let i = poissonN(lam / CPA_Q * part); i > 0; i--){ const s = pick(CPA_SORTE); l.push({ s, but: Math.random() < CPA_Q, cpa: quelCpa(s), trav: true }); }
   return l;
 }
+/* DEUX BUTS NE TOMBENT PAS À LA MÊME MINUTE (le propriétaire, 01/01/2027 : « 4 buts en 2 minutes,
+   c'est un peu bizarre quand même »). Les minutes étaient tirées sans regarder les autres buts :
+   un match sur cinq en avait deux en deux minutes. Un but tombe à cinq minutes au moins des autres ;
+   une fois sur douze, le coup double existe. Si la place manque, la minute la plus loin. */
+function minuteBut(m, a, b){
+  const buts = m.evs.filter(e => e.type === 'but').map(e => e.min), pris = new Set(m.evs.map(e => e.min)), ec = Math.random() < .08 ? 1 : 5;
+  const l = []; for (let x = Math.min(b, a + 1); x <= b; x++) l.push({ x, d: Math.min(ec, ...buts.map(y => Math.abs(y - x))) - (pris.has(x) ? .5 : 0) });
+  const d = Math.max(...l.map(o => o.d)); return pick(l.filter(o => o.d === d)).x;
+}
 function poserOccasions(m, segs){
-  const de0 = segs.length ? segs[0].de : 90, pris = new Set(m.evs.map(e => e.min));
-  const minute = (a, b) => { let x = 0; for (let k = 0; k < 30; k++){ x = ri(Math.min(b, a + 1), b); if (!pris.has(x)) break; } pris.add(x); return x; };
+  const de0 = segs.length ? segs[0].de : 90;
   m.occ = (m.occ || []).filter(o => o.min <= de0);
   segs.forEach(z => [[true, z.n, m.jeuN.s], [false, z.e, m.jeuE.s]].forEach(([nous, lam, style]) => {
     if (z.a <= z.de || lam <= 0) return;
@@ -142,7 +150,7 @@ function poserOccasions(m, segs){
     if (nous && z.cpa) l.push(...occasionsArretees(z.cpa, part));
     l.forEach(o => {
       if (!o.but) return m.occ.push({ min: ri(Math.min(z.a, z.de + 1), z.a), nous, s:o.s });
-      const e = { min: minute(z.de, z.a), type:'but', nous, oc:o.s };
+      const e = { min: minuteBut(m, z.de, z.a), type:'but', nous, oc:o.s };
       if (o.cpa){ e.cpa = o.cpa; e.note = `sur ${o.cpa}${o.trav ? ", travaillé à l'entraînement" : ''}`; if (o.trav) e.trav = true; }
       // la part des buts de fin de match qui n'existerait pas sans la condition
       else if (nous && z.tard && Math.random() < z.tard / (1 + z.tard)){ e.tard = true; e.note = "ils n'en pouvaient plus, vous si"; }

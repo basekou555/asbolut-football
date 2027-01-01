@@ -2525,8 +2525,6 @@ const J_COUPE = [8, 14, 20, 26, 31];
    « éliminés à les quarts » non. */
 const TOURS_COUPE = ["en seizièmes", "en huitièmes", "en quarts", "en demi-finale", "en finale"];
 const J_EURO = [3, 6, 10, 13, 17, 21, 24, 28, 33];
-const TOURS_EURO = ["1re journée", "2e journée", "3e journée", "4e journée", "5e journée",
-  "6e et dernière journée", "en quarts", "en demi-finale", "en finale"];
 const ROTATION_COUPE = 7;
 const PENTE_EURO = 4.2;   // un grand d'Europe est au-dessus d'un grand de France
 
@@ -2536,10 +2534,11 @@ function matchAnnexe(j){
   let i = J_COUPE.indexOf(j);
   if (i >= 0 && S.coupe && S.coupe.vivant)
     return { c:'coupe', t:i, dom: (affTab('coupe', i) || { dom: j % 2 === 0 }).dom, finale: i === TOURS_COUPE.length - 1 };
-  i = J_EURO.indexOf(j);
-  if (i >= 0 && S.euro && S.euro.engage && S.euro.vivant)
-    // en poules, chaque club est joué une fois chez toi, une fois chez lui (europe.js)
-    return { c:'euro', t:i, dom: i < J_GROUPE ? i % 2 === 0 : (affTab('euro', i) || { dom: j % 2 === 1 }).dom, finale: i === J_EURO.length - 1 };
+  /* L'Europe, au format de l'époque (europe.js). Les huit premiers du classement unique n'ont
+     pas de barrage : cette semaine-là, rien. */
+  const F = euroFmt(); i = F.j.indexOf(j);
+  if (i >= 0 && S.euro && S.euro.engage && S.euro.vivant && !(S.euro.direct && i === F.phase))
+    return { c:'euro', t:i, dom: ((i < F.phase ? advPhase(i) : affTab('euro', i)) || { dom: i % 2 === 0 }).dom, finale: i === F.j.length - 1 };
   return null;
 }
 /* Qui on affronte : le tirage de la coupe et des tours finaux d'Europe (tableau.js), le groupe
@@ -2562,21 +2561,18 @@ function advAnnexe(info){
   }
   /* On ne tire pas un club de son propre championnat en Europe : il est déjà au
      classement, et on le joue deux fois en championnat. */
-  const g = info.t < J_GROUPE ? euroGroupe() : null;
-  if (g){ const c = g.adv[info.t % 3]; return { nom:c.nom, force:c.force, pays:c.pays, euro:true }; }
+  const g = info.t < euroFmt().phase ? advPhase(info.t) : null; if (g) return g.adv;
   const eu = clubsEuro();
   if (!eu.length) return { nom:"un club européen", force: S.club.force };
-  // plus on avance, plus on tombe sur du lourd, et jamais en quarts sur un club de ton groupe
-  const deja = info.t === J_GROUPE && S.euro.groupe ? S.euro.groupe.adv.map(x => x.nom) : [];
-  return pick(info.t >= J_GROUPE ? eu.slice(0, 10).filter(c => !deja.includes(c.nom)) : eu);
+  return pick(info.t >= euroFmt().phase ? eu.slice(0, 10) : eu);
 }
 /* L'ADVERSAIRE DU MERCREDI EST CONNU DÈS LE LUNDI (le propriétaire, 28/12/2026 : « je
    sais jamais qui je vais affronter parce que c'est le nom du match du samedi qui est
    affiché »). Il était tiré au coup d'envoi, donc aucun écran ne pouvait le nommer. Tiré
    une fois pour la semaine, puis relu partout : l'écran et le match parlent du même club. */
 function advMer(info){
-  const cle = `${S.annee}/${S.journee}/${S.club.nom}`, poule = info.c === 'euro' && info.t < J_GROUPE && euroGroupe(), tab = affTab(info.c, info.t);
-  if (!S.advMer || S.advMer.cle !== cle || poule && S.advMer.a.nom !== poule.adv[info.t % 3].nom || tab && S.advMer.a.nom !== tab.adv.nom){ S.advMer = { cle, a: advAnnexe(info) }; sauver(); }
+  const cle = `${S.annee}/${S.journee}/${S.club.nom}`, prevu = info.c === 'euro' && info.t < euroFmt().phase ? advPhase(info.t) : affTab(info.c, info.t);
+  if (!S.advMer || S.advMer.cle !== cle || prevu && S.advMer.a.nom !== prevu.adv.nom){ S.advMer = { cle, a: advAnnexe(info) }; sauver(); }
   if (!toutesLesEquipes().some(x => x.nom === S.advMer.a.nom)) effectifHors(S.advMer.a.nom, S.advMer.a.force);
   return { ...S.advMer.a, neutre: !!info.finale };
 }
@@ -2596,8 +2592,7 @@ function jouerAnnexe(info){
     minutes: 0, note: null, buts: 0, passes: 0,
     ecartForce: (S.club.force + eq.ecart) - adv.force };
   // un match à élimination directe se décide, même mal
-  const groupe = info.c === 'euro' && info.t <= 5;
-  if (!groupe && bn === be){
+  if (!nulPermis(info) && !ecartTour(info, bn, be)){
     /* ET PARFOIS ÇA VA AUX TIRS AU BUT. Un nul était **toujours** tranché en
        prolongation, donc la séance de tirs au but n'existait pas — et les deux faits
        de match qui en parlent (le tireur, le gardien) pouvaient tomber sur un 3-0,
@@ -2662,7 +2657,6 @@ function finirAnnexe(info, m){
    `S.euro` ont déjà pu bouger — la même leçon que `m.fr` côté coach. Un seul
    endroit, donc les deux modes disent exactement la même chose. */
 const APRES_COUPE = ["les huitièmes", "les quarts", "la demi-finale", "la finale"];
-const APRES_EURO = { 6:"la demi-finale", 7:"la finale" };
 /* Comment on s'est départagés. Vide quand le match s'est joué en quatre-vingt-dix
    minutes : la phrase n'a alors rien à préciser. */
 function motDepart(m){
@@ -2694,46 +2688,53 @@ function suiteAnnexe(info, m){
     }
     return;
   }
-  S.euro.hist.push({ t:info.t, adv:m.adv, bn:m.bn, be:m.be, prolong:!!m.prolong, tab:!!m.tab, tabNous:!!m.tabNous });
-  if (info.t <= 5){
-    /* Le tableau du groupe (europe.js) : ton match, puis celui des deux autres. `euroGroupe()`
-       relit `hist`, où ce match vient d'être écrit : on ne le compte qu'une fois. */
-    const avant = !!S.euro.groupe, g = euroGroupe();
-    if (g && avant) jouerJourneeGroupe(info.t, m.bn, m.be);
-    if (!g) S.euro.pts += m.res === 'V' ? 3 : m.res === 'N' ? 1 : 0;
-    const rg = g ? rangGroupe() : 0, place = rg ? `${rangOrd(rg)} du groupe, ` : '';
-    if (info.t === 5){
-      S.euro.vivant = rg ? rg <= 2 : S.euro.pts >= 8;
-      const pt = `${S.euro.pts} point${S.euro.pts > 1 ? 's' : ''}`;
-      m.suite = S.euro.vivant
-        ? `Qualifiés pour les quarts : ${place}${pt}.`
-        : `Éliminés en phase de groupes : ${place}${pt}.`;
-      jrn('euro', S.euro.vivant
-        ? `Europe : qualifiés pour les quarts avec ${S.euro.pts} points.`
-        : `Europe : éliminés en phase de groupes avec ${S.euro.pts} points.`);
+  const F = euroFmt(), e = S.euro, lg = info.t < F.phase && euroLigue();
+  e.hist.push({ t:info.t, adv:m.adv, dom:!!info.dom, bn:m.bn, be:m.be, prolong:!!m.prolong, tab:!!m.tab, tabNous:!!m.tabNous });
+  const tour = tourEuro(info.t), sc = `${m.bn}-${m.be} contre ${m.adv}`;
+  if (info.t < F.phase){
+    /* Le tableau (europe.js) : ton match, puis les autres. `euroGroupe()` relit `hist`, où ce
+       match vient d'être écrit : on ne le compte qu'une fois. */
+    const avant = !!e.groupe, g = euroGroupe();
+    if (lg) jouerJourneeLigue(info.t, m.bn, m.be); else if (g && avant) jouerJourneeGroupe(info.t, m.bn, m.be);
+    if (!g && !lg) e.pts += m.res === 'V' ? 3 : m.res === 'N' ? 1 : 0;
+    const rg = g || lg ? rangGroupe() : 0, place = rg ? `${rangOrd(rg)} ${lg ? 'sur 36' : 'du groupe'}, ` : '', pt = `${e.pts} point${e.pts > 1 ? 's' : ''}`;
+    if (info.t === F.phase - 1){
+      e.vivant = lg ? rg <= 24 : rg ? rg <= 2 : e.pts >= 8;
+      if (lg && e.vivant) finirLigue();
+      const ou = lg ? e.direct ? 'Directement en huitièmes' : 'Un barrage pour les huitièmes' : 'Qualifiés pour les quarts';
+      m.suite = `${e.vivant ? ou : `Éliminés ${F.en}`} : ${place}${pt}.`;
+      jrn('euro', `Europe : ${minuscule(m.suite)}`);
     } else {
-      const pts = `${S.euro.pts} point${S.euro.pts > 1 ? 's' : ''} en ${info.t + 1} journée${info.t ? 's' : ''}`;
+      const pts = `${pt} en ${info.t + 1} journée${info.t ? 's' : ''}`;
       m.suite = place ? `${maj1(place)}${pts}.` : `${pts}.`;
-      jrn('euro', `Europe, ${TOURS_EURO[info.t]} : ${m.bn}-${m.be} contre ${m.adv}.${rg ? ` ${rangOrd(rg)} du groupe.` : ''}`);
+      jrn('euro', `Europe, ${tour} : ${sc}.${rg ? ` ${rangOrd(rg)} ${lg ? 'sur 36' : 'du groupe'}.` : ''}`);
     }
     return;
   }
-  const finE = info.t === J_EURO.length - 1;
-  if (m.res === 'V'){
+  /* L'aller : rien n'est joué, on dit ce qu'il faudra défendre ou remonter. */
+  if (estAller(info)){
+    const d = m.bn - m.be, b = n => `${n} but${n > 1 ? 's' : ''}`;
+    m.suite = `${d > 0 ? `${b(d)} d'avance` : d < 0 ? `${b(-d)} à remonter` : 'Tout reste à faire'} avant le retour ${info.dom ? 'chez eux' : 'chez vous'}.`;
+    jrn('euro', `Europe ${tour} : ${sc}.`);
+    return;
+  }
+  const finE = info.t === F.j.length - 1, r = rondeDe(info.t), al = matchAller(info), dep = motDepart(m);
+  const cumul = al ? `, ${al.bn + m.bn}–${al.be + m.be} sur les deux matchs${!dep && al.bn + m.bn === al.be + m.be ? ' et plus de buts ' + (passeTour(info, m) ? 'marqués chez eux' : 'pour eux à l\'extérieur') : ''}` : '';
+  if (passeTour(info, m)){
     if (finE){
-      S.euro.vivant = false; S.euro.gagnee = true;
-      m.suite = `🏆 Vous gagnez l'Europe${motDepart(m)}.`;
-      jrn('trophee', `🏆 Vous gagnez l'Europe, ${m.bn}-${m.be} contre ${m.adv}.`);
+      e.vivant = false; e.gagnee = true;
+      m.suite = `🏆 Vous gagnez l'Europe${dep}.`;
+      jrn('trophee', `🏆 Vous gagnez l'Europe, ${sc}.`);
     } else {
       avancerTab('euro');
-      m.suite = `Qualifiés${motDepart(m)} pour ${APRES_EURO[info.t]}.`;
-      jrn('euro', `Europe ${TOURS_EURO[info.t]} : ${m.bn}-${m.be} contre ${m.adv}. Ça continue.`);
+      m.suite = `Qualifiés${dep} pour ${F.rondes[F.rondes.indexOf(r) + 1].nom}${cumul}.`;
+      jrn('euro', `Europe ${tour} : ${sc}. Ça continue.`);
     }
   } else {
-    S.euro.vivant = false;
-    m.suite = finE ? `Battus en finale${motDepart(m)}. L'Europe vous échappe.`
-      : `Éliminés ${TOURS_EURO[info.t]}${motDepart(m)}. L'Europe s'arrête là.`;
-    jrn('euro', `Europe : éliminés ${TOURS_EURO[info.t]}, ${m.bn}-${m.be} contre ${m.adv}.`);
+    e.vivant = false;
+    m.suite = finE ? `Battus en finale${dep}. L'Europe vous échappe.`
+      : `Éliminés ${r.en}${dep}${cumul}. L'Europe s'arrête là.`;
+    jrn('euro', `Europe : éliminés ${r.en}, ${sc}.`);
   }
 }
 /* ================== LA SÉLECTION ==================
@@ -2889,12 +2890,13 @@ function direMercredi(){
   if (!info) return null;
   const a = advMer(info), coupe = info.c === 'coupe';
   const place = classementTrie().findIndex(e => e.nom === a.nom) + 1;
-  const vaut = a.petit ? (a.div === 2 ? 'un club de D2' : "un petit club")
+  const al = matchAller(info);
+  const vaut = al ? `aller ${al.bn}–${al.be}` : a.petit ? (a.div === 2 ? 'un club de D2' : "un petit club")
     : place ? `${rangOrd(place)} de votre championnat`
     : a.euro ? vautEuro(a) : a.div === 1 ? "un club de l'élite" : '';
   return { ico: coupe ? '🏅' : '⭐',
     titre: info.finale ? `Finale contre ${a.nom}` : info.dom ? `${a.nom} vient chez vous` : `Vous allez chez ${a.nom}`,
-    sous: `${coupe ? `Coupe, ${TOURS_COUPE[info.t]}` : `Europe, ${TOURS_EURO[info.t]}`}${vaut ? ` · ${vaut}` : ''}` };
+    sous: `${coupe ? `Coupe, ${TOURS_COUPE[info.t]}` : `Europe, ${tourEuro(info.t)}`}${vaut ? ` · ${vaut}` : ''}` };
 }
 
 /* ===================== LE PLAN DU COACH, ET CE QUE TU EN FAIS =====================
@@ -3115,7 +3117,7 @@ function choisirMiTemps(id){
         if (c.length){ m.evs.splice(m.evs.indexOf(pick(c)), 1); m.be = Math.max(0, m.be - 1);
           txt = "Le plan tient : ils n'ont plus trouvé la faille de la première période."; }
       } else {
-        const min = ri(Math.max(50, e0 + 1), Math.max(51, Math.min(88, fin)));
+        const min = minuteBut(m, Math.max(49, e0), Math.max(51, Math.min(88, fin)));
         m.bn++; m.evs.push({ type:'but', nous:true, min, qui: surLeBanc(m, min, 'but') });
         m.evs.sort((a, b) => a.min - b.min);
         txt = "Le plan paie : la deuxième période se joue exactement comme il l'avait dit.";
@@ -3134,7 +3136,7 @@ function choisirMiTemps(id){
       txt = "Ils te l'ont donné, et tu l'as mis au fond.";
     }
     if (Math.random() < .12){
-      const min = ri(Math.max(50, e0 + 1), Math.max(51, Math.min(88, fin)));
+      const min = minuteBut(m, Math.max(49, e0), Math.max(51, Math.min(88, fin)));
       m.be++; m.evs.push({ type:'but', nous:false, min, qui: buteurAdverse(m.adv) || m.adv.nom });
       m.evs.sort((a, b) => a.min - b.min);
       txt += (txt ? ' ' : '') + "Mais derrière toi, ça a laissé un trou.";
@@ -3349,7 +3351,7 @@ function lancerMatch(info){
        bout et ce sont les tirs au but, sinon la prolongation. Décidé dès le coup
        d'envoi pour que le fait des tirs au but puisse se tirer ; réglé dans
        `finirMatch()`, parce qu'un fait de match peut encore changer le score. */
-    if (!(info.c === 'euro' && info.t <= 5) && m.bn === m.be && Math.random() < .5) m.tab = true;
+    if (!nulPermis(info) && !ecartTour(info, m.bn, m.be) && Math.random() < .5) m.tab = true;
   }
   m.plan = info ? null : planDuCoach();
   // faits de match : zéro à deux, seulement si je suis sur le terrain
@@ -3760,7 +3762,7 @@ function suiteMatch(){
   const e0 = m.entree || 0, fin = e0 + (m.minutes || 0);
   while (S.momentIdx < m.moments.length){
     const f = m.moments[S.momentIdx];
-    const tabHors = f.tab && m.mer && (!m.tab || m.bn !== m.be);
+    const tabHors = f.tab && m.mer && (!m.tab || ecartTour(m.mer, m.bn, m.be) !== 0);
     if (!tabHors && f.min >= e0 && f.min <= fin) break;
     m.moments.splice(S.momentIdx, 1);
   }
@@ -3786,6 +3788,14 @@ function ecrireFait(m, f, quoi){
   const avant = new Set(m.evs);
   try { ecrireFaitQuoi(m, f, quoi, min, tri); }
   finally { m.evs.forEach(e => { if (!avant.has(e) && e.fait == null) e.fait = f.id; }); }
+  /* Ton action a sa minute : un autre but qui tombait au même moment attend un peu, si ceux
+     qui l'ont fait sont encore là. */
+  if (!m.evs.some(e => e.type === 'but' && !avant.has(e))) return;
+  m.evs.filter(e => e.type === 'but' && avant.has(e) && e.min >= min && e.min < min + 3).forEach(e => {
+    const x = Math.min(90, min + ri(4, 8)), la = n => !n || surLeTerrainA(m, x).some(y => (y.moi ? S.moi.nom : y.nom) === n);
+    if (x >= min + 3 && (!e.nous || la(e.qui) && la(e.passe) && !e.moi && !e.passeMoi)) e.min = x;
+  });
+  tri();
 }
 function ecrireFaitQuoi(m, f, quoi, min, tri){
   quoi.forEach(k => {
@@ -4147,7 +4157,7 @@ function photoAvantMatch(){
    sur une élimination : quand le fait a été joué, c'est lui qui tranche. La
    prolongation écrit son but dans le film, pour que le score ne le contredise pas. */
 function trancherMer(m){
-  if ((m.mer.c === 'euro' && m.mer.t <= 5) || m.bn !== m.be){ m.tab = false; return; }
+  if (nulPermis(m.mer) || ecartTour(m.mer, m.bn, m.be)){ m.tab = false; return; }
   if (m.tab){
     const f = (m.moments || []).find(x => (x.id === 'tab' || x.id === 'tabG') && x.choix);
     m.tabNous = f ? !!f.reussi : Math.random() < .5 + (m.ecartForce || 0) * .006;
@@ -6478,7 +6488,7 @@ function jugerAmbition(){
      continue. */
   let note = 0, mot = '';
   if (a === 'gagner'){
-    const pres = b.pos <= 3 || (S.coupe && S.coupe.hist.length >= 4) || (S.euro && S.euro.hist.length > 6);
+    const pres = b.pos <= 3 || (S.coupe && S.coupe.hist.length >= 4) || clubsRestants() <= 8;
     note = trophee ? 1 : pres ? 0 : -1;
     mot = trophee ? "Tu es venu pour ça, et cette année tu l'as eu."
       : pres ? "Vous y étiez presque. C'est ce qui fait qu'on recommence."
@@ -6566,7 +6576,7 @@ function demarrerSaison(club, reste){
   const podium = S.bilan && S.bilan.pos <= 3 && S.bilan.division === 1;
   const coupeGagnee = S.coupe && S.coupe.gagnee;
   const enElite = (S.division || 1) === 1;
-  S.euro = { engage: !!(enElite && (podium || coupeGagnee)), vivant: true, tour: 0, pts: 0, hist: [], gagnee: false };
+  S.euro = { fmt: anneeFmt(S.annee), engage: !!(enElite && (podium || coupeGagnee)), vivant: true, tour: 0, pts: 0, hist: [], gagnee: false };
   S.coupe = { vivant: true, tour: 0, hist: [], gagnee: false };
   if (S.euro.engage) jrn('euro', `L'Europe cette saison : ${podium ? `${S.bilan.pos}ᵉ la saison passée` : 'vainqueurs de la Coupe'}.`);
   S.moi.an0 = { tech:S.moi.base.tech, phys:S.moi.base.phys, ment:S.moi.pic.ment, spec:S.moi.base.spec };
@@ -7044,6 +7054,8 @@ function charger(){
     /* Une saison commencée avant le 29/12/2026 traîne la forme de référence de l'été
        d'avant, et la forme que ces mauvaises notes ont usée : les deux repartent. */
     delete d.formeRef;
+    /* Une campagne d'Europe commencée avant les formats d'époque finit comme elle a commencé. */
+    if (d.euro && !d.euro.fmt) d.euro.fmt = (d.euro.hist || []).length || d.euro.groupe ? 'poule' : anneeFmt(d.annee);
     /* Une partie où l'on avait changé de poste avant le 28/12/2026 peut porter des
        coéquipiers sans poste : on leur donne celui où il manque le plus de monde. */
     if (d.mode !== 'coach') (d.equipe || []).filter(j => !j.poste).forEach(j => {

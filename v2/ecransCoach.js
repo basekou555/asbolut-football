@@ -392,7 +392,6 @@ function cMotMercredi(fr){
 }
 function cAnnexeHTML(a){
   if (!a) return '';
-  const tours = a.comp === 'coupe' ? TOURS_COUPE : TOURS_EURO;
   const ton = a.res === 'V' ? 'gagne' : a.res === 'D' ? 'perdu' : '';
   const ico = a.comp === 'coupe' ? '🏅' : '⭐';
   /* Une sauvegarde d'avant ce lot n'a ni `fr` ni `cadres` : on retombe sur les jambes
@@ -408,14 +407,14 @@ function cAnnexeHTML(a){
   if (a.joue) return `${suiteAnnexeHTML(a)}${esc(rot)}${esc(cMotMercredi(fr))}`;
   return `<h3>Mercredi — ${COMP_NOM[a.comp]}</h3>
     <div class="bloc ${ton}"><span class="i">${ico}</span><div>
-      <h4>${enTeteAnnexe(a, tours)}</h4>
+      <h4>${enTeteAnnexe(a)}</h4>
       <p class="narr" style="margin:0">${suiteAnnexeHTML(a)}${esc(rot)}${esc(cMotMercredi(fr))}</p></div></div>`;
 }
 function ecranCResultat(){
   const m = S.dernier, fin = S.journee + 1 >= JOURNEES, mer = !!m.mer;
-  const tours = mer ? (m.mer.c === 'coupe' ? TOURS_COUPE : TOURS_EURO) : null, f = !mer && feuResultat(m);
+  const f = !mer && feuResultat(m);
   const mot = `${motScore(m)}${m.tab ? ', tirs au but' : m.prolong ? ', prolongation' : ''}`;
-  return `${scoreHTML(m, { feu:!!f, quand: mer ? `${COMP_NOM[m.mer.c]}, ${esc(tours[m.mer.t])}` : f ? esc(f) : '', droite: mot,
+  return `${scoreHTML(m, { feu:!!f, quand: mer ? `${COMP_NOM[m.mer.c]}, ${esc(nomTour(m.mer.c, m.mer.t))}` : f ? esc(f) : '', droite: mot,
       pied: mer ? cAnnexeHTML(m.slim ? { ...m.slim, joue: true } : null) : '' })}
     ${mer ? tableauSoirHTML(m) : cAnnexeHTML(m.annexe)}
     ${cTravailSoirHTML(m)}
@@ -434,7 +433,7 @@ function ecranCResultat(){
 function ecranCBilan(){
   const b = S.bilan, v = b.vestiaire, f = b.fin, partent = (S.equipe || []).filter(j => j.partJuin);
   const cp = S.coupe.gagnee ? '🏆 gagnée' : (S.coupe.hist || []).length ? TOURS_COUPE[S.coupe.hist[S.coupe.hist.length - 1].t] : '—';
-  const eu = S.euro.gagnee ? '🏆 gagnée' : S.euro.engage ? (S.euro.hist.length > 6 ? TOURS_EURO[S.euro.hist[S.euro.hist.length - 1].t] : 'poules') : '';
+  const eu = finEuro();
   const joueur = x => `${x.nom}, ${x.age ? `${x.age} ans, ` : ''}${x.nb} match${x.nb > 1 ? 's' : ''}${x.moy == null ? '' : `, ${virg(x.moy)} de moyenne`}.`;
   const cas = (k, x) => `<div><span class="k">${k}</span><b>${esc(maj1(x))}</b></div>`;
   return `<div class="aff${b.pos === 1 ? ' feu' : ''}"><div class="l" style="align-items:center"><span class="gr" style="color:var(--cream)">${cOrd(b.pos)} de ${esc(nomDivision(b.division))}</span>
@@ -574,7 +573,7 @@ const cOrd = n => n === 1 ? '1er' : n + 'ᵉ';
 function cObjectifsOffreTexte(o){
   const p = [`${cOrd(o.objectif)} en championnat`];
   if (o.objCoupe != null) p.push(`au moins ${C_MOT_COUPE[o.objCoupe]} de la coupe`);
-  if (o.objEuro != null) p.push(`${o.objEuro === 1 ? 'sortir des poules' : 'au moins ' + C_MOT_EURO[o.objEuro]} en Europe`);
+  if (o.objEuro != null) p.push(`${motObjEuro(o.objEuro, true)} en Europe`);
   else if (o.objCoupe != null) p.push(`pas d'Europe cette saison`);
   return p.join(', ') + '.';
 }
@@ -609,7 +608,7 @@ function ecranCAppel(){
 function cOffreQuat(o, actuel, prec){
   const m = cFinancesOffre(o), env = m && m.estime ? 'environ ' : '', marge = m ? m.plafond - m.masse : 0, d = o.force - S.club.force;
   const r = S.salaire ? o.salaire / S.salaire : 1, fl = r >= 1.06 ? ' <i class="up" style="font-style:normal">▲</i>' : r <= .94 ? ' <i class="dn" style="font-style:normal">▼</i>' : '';
-  const autres = [o.objCoupe != null ? `coupe : ${C_MOT_COUPE[o.objCoupe]}` : '', o.objEuro != null ? `Europe : ${o.objEuro === 1 ? 'sortir des poules' : C_MOT_EURO[o.objEuro]}` : ''].filter(Boolean).join(', ');
+  const autres = [o.objCoupe != null ? `coupe : ${C_MOT_COUPE[o.objCoupe]}` : '', o.objEuro != null ? `Europe : ${motObjEuro(o.objEuro, true, true)}` : ''].filter(Boolean).join(', ');
   return quatHTML([{ k:'Salaire', v:`${esc(sous(o.salaire))}/an${fl}`, s:`${o.ans} an${o.ans > 1 ? 's' : ''}${fl ? `, tu touches ${esc(sous(S.salaire || 0))}` : ''}` },
     { k: o.actuel ? "L'an dernier" : 'On te demande', v: o.actuel && prec && prec.club === o.nom ? `${cOrd(prec.pos)}` : `${cOrd(o.actuel ? S.objectif : o.objectif)} en championnat`, s: o.actuel ? (prec && prec.club === o.nom ? `on te demandait ${cOrd(prec.objectif || S.objectif)}` : '') : esc(autres) },
     { k:'Le groupe', v: o.actuel ? 'Le tien' : d > 6 ? 'Bien plus fort' : d > 2 ? 'Un peu plus fort' : d > -3 ? 'Comme le tien' : 'Moins fort', s: o.actuel ? '' : esc(cMotEffectif(o)) },

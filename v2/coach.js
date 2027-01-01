@@ -742,28 +742,18 @@ function cPoserObjectif(){
      passer le premier tour de la Coupe d'Europe »). Ils suivent ce que vaut ton groupe
      dans le championnat, comme l'objectif de place, et ce sont eux qui disent en juin ce
      que la saison a rapporté au club. La coupe se compte en tours franchis
-     (`S.coupe.tour`), l'Europe en paliers (`cNiveauEuro()`). */
+     (`S.coupe.tour`), l'Europe en paliers (`niveauEuro()`, europe.js). */
   // un club de deuxième division croise ceux de l'élite : on lui en demande un tour de moins
   S.objCoupe = Math.max(1, (r <= 2 ? 3 : r <= 5 ? 2 : 1) - ((S.division || 1) > 1 ? 1 : 0));
   S.objEuro = (S.euro && S.euro.engage) ? (r <= 2 ? 2 : 1) : null;
 }
 const C_MOT_COUPE = ["les seizièmes", "les huitièmes", "les quarts", "les demi-finales", "la finale", "le trophée"];
-const C_MOT_EURO = ["la phase de groupes", "sortir des poules", "les demi-finales", "la finale", "le trophée"];
-/* Où l'Europe s'est arrêtée : 0 sortis en poules, 1 en quarts, 2 en demie, 3 en finale,
-   4 gagnée. Lu dans l'historique, la seule trace qui distingue « sortis en quarts » de
-   « pas encore joué ». */
-function cNiveauEuro(){
-  const e = S.euro || {};
-  if (e.gagnee) return 4;
-  const t = Math.max(-1, ...(e.hist || []).map(h => h.t));
-  return t >= 8 ? 3 : t >= 7 ? 2 : (t >= 6 || (t === 5 && e.vivant)) ? 1 : 0;
-}
 function cNiveauCoupe(){ const c = S.coupe || {}; return c.gagnee ? 5 : (c.tour || 0); }
 /* Les objectifs de la saison, en une phrase (la fiche, le journal, le bilan). */
 function cObjectifsTexte(){
   const p = [`${S.objectif}ᵉ`];
   if (S.objCoupe != null) p.push(`au moins ${C_MOT_COUPE[S.objCoupe]} de la coupe`);
-  if (S.objEuro != null) p.push(`${S.objEuro === 1 ? 'sortir des poules' : 'au moins ' + C_MOT_EURO[S.objEuro]} en Europe`);
+  if (S.objEuro != null) p.push(`${motObjEuro(S.objEuro)} en Europe`);
   return p.length > 1 ? p.slice(0, -1).join(', ') + ' et ' + p[p.length - 1] : p[0];
 }
 /* `pays` est facultatif : sans lui on lit celui où tu entraînes. */
@@ -1225,8 +1215,7 @@ function cJouerAnnexe(info){
   let bn = poisson(tameXG(1.35 * Math.exp(diff / 19)) + chEff(cCh().arretes) * C_CPA_BUTS);
   let be = poisson(tameXG(1.35 * Math.exp(-diff / 19)));
   const m = { comp: info.c, tour: info.t, adv: adv.nom, bn, be, prolong:false, tab:false };
-  const groupePhase = info.c === 'euro' && info.t <= 5;
-  if (!groupePhase && bn === be){
+  if (!nulPermis(info) && !ecartTour(info, bn, be)){
     if (Math.random() < .5){ m.tab = true; m.tabNous = Math.random() < .5 + diff * .006; }
     else { m.prolong = true;
       if (Math.random() < .5 + diff * .01) m.bn = ++bn; else m.be = ++be; }
@@ -2225,11 +2214,11 @@ function cEcrireMoment(m, min, o){
      deux, il a pu sortir — mesuré, un but sur deux cents d'un joueur déjà remplacé. */
   if (o.but){
     // un penalty ou un coup franc est marqué par celui qui le tire, tout de suite
-    const mb = o.par ? Math.min(90, min + 1) : Math.min(90, min + ri(1, 8));
+    const mb = o.par ? Math.min(90, min + 1) : minuteBut(m, Math.min(89, min), Math.min(90, min + 9));
     const tireur = o.par && o.nom && cSurTerrain(m, mb).some(x => x.nom === o.nom) ? o.nom : null;
     m.evs.push({ min: mb, type:'but', nous:true, qui: tireur || surLeBanc(m, mb, 'but'), moment:true,
       ...(tireur ? { fixe:true } : {}), ...(o.cpa ? { cpa:o.cpa, trav:!!o.trav, note:`sur ${o.cpa}${o.trav ? ", travaillé à l'entraînement" : ''}` } : {}) }); }
-  if (o.butEux){ m.evs.push({ min: Math.min(90, min + ri(1, 8)), type:'but', nous:false,
+  if (o.butEux){ m.evs.push({ min: minuteBut(m, Math.min(89, min), Math.min(90, min + 9)), type:'but', nous:false,
     qui: o.parEux || buteurAdverse(m.adv) || m.adv.nom, moment:true }); }
   m.evs.sort((a, b) => a.min - b.min);
   m.bn = m.evs.filter(e => e.type === 'but' && e.nous).length;
@@ -2461,7 +2450,7 @@ function cFinirMatch(){
 function cFinMercredi(m){
   /* Un nul se décide aux tirs au but une fois sur deux, en prolongation sinon. Tiré
      sur le score final : tiré au coup d'envoi, il ne tombait que 3 fois sur 37 nuls. */
-  m.tab = m.bn === m.be && Math.random() < .5;
+  m.tab = !nulPermis(m.mer) && !ecartTour(m.mer, m.bn, m.be) && Math.random() < .5;
   trancherMer(m); cReglerPenalty(m);
   finirOccasions(m); cNoterTravail(m);
   const res = m.tab ? (m.tabNous ? 'V' : 'D') : m.bn > m.be ? 'V' : m.bn < m.be ? 'D' : 'N';
@@ -4472,7 +4461,7 @@ function cDemarrerSaison(){
      dernier), pas celle qu'on vient de quitter : `S.europeOffre`, posé à la signature. */
   const europe = S.europeOffre != null ? S.europeOffre : (podium || coupe);
   S.europeOffre = null; S.appelsRefus = []; S.appel = null;
-  S.euro = { engage: !!((S.division || 1) === 1 && europe), vivant:true, tour:0, pts:0, hist:[], gagnee:false };
+  S.euro = { fmt: anneeFmt(S.annee), engage: !!((S.division || 1) === 1 && europe), vivant:true, tour:0, pts:0, hist:[], gagnee:false };
   S.coupe = { vivant:true, tour:0, hist:[], gagnee:false };
   S.bilan = null;
   cPoserObjectif();
@@ -4659,7 +4648,7 @@ const C_CAPR_MIN = .85, C_CAPR_MAX = 1.7;
 function cResultatsSaison(pos){
   const lig = S.objectif - pos;
   const cD = S.objCoupe == null ? null : cNiveauCoupe() - S.objCoupe;
-  const eD = S.objEuro == null ? null : cNiveauEuro() - S.objEuro;
+  const eD = S.objEuro == null ? null : niveauEuro() - S.objEuro;
   const fin = S.finances && S.finances.club === S.club.nom ? S.finances : null;
   const capR0 = fin ? fin.capR : 1, masseR = cMasse() / cPlafondBase();
   const capR = clamp(lig >= 0 ? Math.max(capR0, masseR) * (1 + Math.min(lig, 6) * .03)
@@ -4686,8 +4675,8 @@ function cResultatsSaison(pos){
   const l = [{ quoi:'championnat', obj:`${S.objectif}ᵉ`, fait:`${pos}ᵉ`, d:lig }];
   if (cD != null) l.push({ quoi:'coupe', obj:`au moins ${C_MOT_COUPE[S.objCoupe]}`,
     fait: S.coupe.gagnee ? 'gagnée' : cNiveauCoupe() >= 4 ? 'battus en finale' : `sortis ${TOURS_COUPE[cNiveauCoupe()]}`, d:cD });
-  if (eD != null) l.push({ quoi:'Europe', obj:S.objEuro === 1 ? 'sortir des poules' : `au moins ${C_MOT_EURO[S.objEuro]}`,
-    fait: S.euro.gagnee ? 'gagnée' : ['sortis en poules', 'sortis en quarts', 'sortis en demie', 'battus en finale'][cNiveauEuro()], d:eD });
+  if (eD != null) l.push({ quoi:'Europe', obj:motObjEuro(S.objEuro),
+    fait: S.euro.gagnee ? 'gagnée' : `${clubsRestants() === 2 ? 'battus' : 'sortis'} ${finEuro()}`, d:eD });
   return { lignes:l, capR, capAvant:capR0, budF, masseR, staffF, staffAvant:staffF0 };
 }
 function cPoserPlafond(){
@@ -5643,7 +5632,7 @@ function cDireObjectif(){
      doivent se lire pendant la saison, pas seulement au bilan. */
   const autres = [];
   if (S.objCoupe != null) autres.push(`au moins ${C_MOT_COUPE[S.objCoupe]} de la coupe`);
-  if (S.objEuro != null) autres.push(`${S.objEuro === 1 ? 'sortir des poules' : 'au moins ' + C_MOT_EURO[S.objEuro]} en Europe`);
+  if (S.objEuro != null) autres.push(`${motObjEuro(S.objEuro)} en Europe`);
   return base + (autres.length ? ` La direction attend aussi ${autres.join(' et ')}.` : '')
     + (S.objectifPlus === 'coupe' ? ` Et il veut la coupe.`
     : S.objectifPlus === 'europe' ? ` Et il veut l'Europe.` : '');

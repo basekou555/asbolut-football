@@ -1217,7 +1217,7 @@ function duelHTML(adv, mer){
 /* `info` : le match de mercredi. Un club d'Europe n'est pas au classement : on montre d'où il
    vient, ce qu'il vaut, et le groupe (le propriétaire, 01/01/2027). */
 function ficheAdvHTML(adv, extra, info){
-  const poule = info && info.c === 'euro' && info.t < J_GROUPE && euroGroupe();
+  const euro = info && info.c === 'euro', poule = euro && info.t < euroFmt().phase && !!advPhase(info.t);
   const t = classementTrie(), i = t.findIndex(e => e.nom === adv.nom);
   const moi = t.findIndex(e => e.nom === S.club.nom);
   const e = equipeAdv(adv.nom);
@@ -1234,10 +1234,10 @@ function ficheAdvHTML(adv, extra, info){
   const ent = t[i] || {}, elan = direElanAdv(adv.nom);
   return `<div class="fiche"><p style="margin:0 0 8px"><b>${esc(adv.nom)}</b> <span class="sub">${i >= 0 && ent.j ? `${ordinal(i + 1)} · ${ent.pts} pts` : adv.petit ? (adv.div === 2 ? 'un club de D2' : 'un petit club') : adv.div === 1 ? "un club de l'élite" : adv.euro ? `${esc(NOM_PAYS_EU[adv.pays] || '')}${adv.pays ? ', ' : ''}${esc(vautEuro(adv))}` : ''}</span>${formeHTML(ent.f)}</p>
     ${elan && i >= 0 ? `<p class="narr" style="margin:0 0 8px">${esc(elan)}</p>` : ''}
-    ${poule && dejaJoue(adv.nom) ? `<p class="narr" style="margin:0 0 8px">${esc(dejaJoue(adv.nom))}</p>` : ''}
+    ${euro && dejaJoue(adv.nom) ? `<p class="narr" style="margin:0 0 8px">${esc(dejaJoue(adv.nom))}</p>` : ''}
     ${duelHTML(adv, !!info)}${extra || ''}
     ${forts.length ? `<h3>Leurs hommes forts</h3><p class="sub" style="margin:-2px 0 10px">${forts.map(j => `<b>${esc(j.n)}</b>, ${POSTE_MOT[j.p] || ''}`).join(' · ')}</p>` : ''}
-    ${poule ? `<h3>Le groupe</h3>${groupeHTML(adv.nom)}` : info ? `<h3>${info.c === 'euro' ? "L'Europe" : 'La coupe'}</h3>${tableauHTML(info.c)}` : i >= 0 ? `<div class="rank mini">${bout}</div>` : ''}
+    ${poule ? `<h3>${euroFmt().id === 'poule' ? 'Le groupe' : 'Le classement'}</h3>${groupeHTML(adv.nom)}` : info ? `<h3>${info.c === 'euro' ? "L'Europe" : 'La coupe'}</h3>${tableauHTML(info.c)}` : i >= 0 ? `<div class="rank mini">${bout}</div>` : ''}
     ${info ? '' : classementHTML()}
   </div>`;
 }
@@ -1353,8 +1353,8 @@ const COMP_NOM = { coupe:"Coupe", euro:"Europe" };
 function motScore(a){
   return a.bn > a.be ? 'Victoire' : a.bn < a.be ? 'Défaite' : 'Match nul';
 }
-function enTeteAnnexe(a, tours){
-  return `${esc(tours[a.tour])} · ${motScore(a)} ${a.bn}–${a.be} contre ${esc(a.adv)}`;
+function enTeteAnnexe(a){
+  return `${esc(nomTour(a.comp, a.tour))} · ${motScore(a)} ${a.bn}–${a.be} contre ${esc(a.adv)}`;
 }
 /* `a.suite` manque aux sauvegardes prises avant ce lot : on se taise plutôt que
    d'inventer une qualification depuis un état qui a déjà bougé. */
@@ -1363,12 +1363,11 @@ function suiteAnnexeHTML(a){
 }
 function annexeHTML(a){
   if (!a) return '';
-  const tours = a.comp === 'coupe' ? TOURS_COUPE : TOURS_EURO;
   const ton = a.res === 'V' ? 'gagne' : a.res === 'D' ? 'perdu' : '';
   const ico = a.comp === 'coupe' ? '🏅' : '⭐';
   return `<h3>Mercredi — ${COMP_NOM[a.comp]}</h3>
     <div class="bloc ${ton}"><span class="i">${ico}</span><div>
-      <h4>${enTeteAnnexe(a, tours)}</h4>
+      <h4>${enTeteAnnexe(a)}</h4>
       <p class="narr" style="margin:0">${suiteAnnexeHTML(a)}${a.minutes
         ? `Tu as joué ${a.minutes} min, note ${virg(a.note)}${a.buts ? `, ${a.buts} but${a.buts > 1 ? 's' : ''}` : ''}${a.passes ? `, ${a.passes} passe${a.passes > 1 ? 's' : ''} décisive${a.passes > 1 ? 's' : ''}` : ''}. Samedi partira de plus loin.`
         : a.statut === 'banc' ? `Tu étais sur le banc et tu n'es pas entré.`
@@ -1399,11 +1398,10 @@ function selecHTML(s){
 
 function ecranResultat(){
   const m = S.dernier, fin = S.journee + 1 >= JOURNEES, mer = !!m.mer, f = !mer && feuResultat(m);
-  const tours = mer ? (m.mer.c === 'coupe' ? TOURS_COUPE : TOURS_EURO) : null;
   const ou = m.minutes ? (m.entree ? `Entré à la ${m.entree}ᵉ` : '')
     : m.statut === 'banc' ? "Resté sur le banc" : m.statut === 'blesse' ? "À l'infirmerie" : m.statut === 'suspendu' ? "Suspendu"
     : m.noteReserve != null ? `Hors du groupe. Avec la réserve, note ${virg(m.noteReserve)}.` : "Hors du groupe";
-  return `${scoreHTML(m, { feu:!!f, quand: mer ? `${COMP_NOM[m.mer.c]}, ${esc(tours[m.mer.t])}` : f ? esc(f) : '', droite:motScore(m), pied: [mer ? merBlocHTML(m) : '', ou].filter(Boolean).join('<br>') })}
+  return `${scoreHTML(m, { feu:!!f, quand: mer ? `${COMP_NOM[m.mer.c]}, ${esc(nomTour(m.mer.c, m.mer.t))}` : f ? esc(f) : '', droite:motScore(m), pied: [mer ? merBlocHTML(m) : '', ou].filter(Boolean).join('<br>') })}
     ${mer ? '' : annexeHTML(m.annexe) + selecHTML(m.selec)}
     ${mer ? tableauSoirHTML(m) : ''}
     ${axeHTML(m)}
@@ -1514,7 +1512,7 @@ function filmHTML(m){
 function ecranBilan(){
   const b = S.bilan, st = S.stats, act = saisonActHTML(), L = l => l.map(t => `<div>${esc(t)}</div>`).join('');
   const cp = S.coupe && S.coupe.gagnee ? '🏆 gagnée' : S.coupe && S.coupe.hist.length ? TOURS_COUPE[S.coupe.hist[S.coupe.hist.length - 1].t] : '—';
-  const eu = S.euro && S.euro.gagnee ? '🏆 gagnée' : S.euro && S.euro.engage ? (S.euro.hist.length > 6 ? TOURS_EURO[S.euro.hist[S.euro.hist.length - 1].t] : 'poules') : '';
+  const eu = finEuro();
   const cas = (k, x) => `<div><span class="k">${k}</span><b>${esc(maj1(String(x)))}</b></div>`, s = S.selec;
   return `<div class="aff"><div class="l" style="align-items:center"><span class="gr" style="color:var(--cream)">${st.notes.length ? virg(b.note) : '—'} de moyenne</span><span class="d">${rangOrd(b.pos)} ${esc(abrDivision())}</span></div>
       <div class="cases">${cas('Matchs', `${st.matchs}, dont ${st.titus} titulaire`)}${S.moi.poste === 'G' ? cas('Faits de match', `${b.faitsOk || 0} sur ${b.faits || 0}`) : cas('Buts, passes', `${st.buts} ⚽ ${st.passes} 👟`)}${cas(eu ? 'Coupe · Europe' : 'Coupe', eu ? `${cp} · ${eu}` : cp)}</div></div>

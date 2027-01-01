@@ -5851,6 +5851,21 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   - **Tourner fait jouer et progresser**, mesuré sur 60 saisons par ligne : un remplaçant d'août commence 14,5 matchs contre 12,6 avec « Plus fort », et un jeune de 24 ans ou moins gagne
     4,5 de niveau dans l'année contre 3,5. Le nombre de matchs était le même avant (14,3) : ce qui a changé, c'est qui joue.
   - Vérifié : 0 club joué deux fois, 35 000 sauvegardes relues, 56 parties de la version en ligne arrêtées en semaine de coupe reprises (l'adversaire annoncé est gardé). Aucune migration.
+- **L'EUROPE AU FORMAT DE SON ÉPOQUE, ET PLUS DE RAFALES DE BUTS** (le propriétaire, 01/01/2027 : « on est passé des poules… à une poule
+  unique. Ce serait bien qu'on garde les différentes versions en fonction des époques » ; « 4 buts en 2 minutes, c'est un peu bizarre »). Les deux modes.
+  - **Trois formats** (`EURO_FMT`, europe.js ; `S.euro.fmt` retient celui de la saison) : jusqu'en 1993, trente-deux clubs et **aller-retour** à chaque tour (à
+    partir de 1967 le but à l'extérieur départage) ; 1994 à 2023, les **poules** ; depuis 2024, le **classement de trente-six clubs** : huit adversaires
+    différents, les huit premiers en huitièmes (et ils reçoivent), un barrage du 9ᵉ au 24ᵉ. Simplifié : les formules mixtes de 1991 à 1993, et un seul match par tour depuis 1994.
+  - **Une seule porte par question** : `nulPermis()` (un nul y est un résultat), `ecartTour()` et `passeTour()` (qui passe, sur un ou deux matchs),
+    `rondeDe(t)`, `tourEuro(t)`, `clubsRestants()`, `niveauEuro()`. Ne jamais relire un numéro de match en dur (`t <= 5`, `hist.length > 6`).
+  - **À l'écran** : « aller 1–2 » à côté du match retour, ce qu'il faut défendre ou remonter après l'aller, le classement réduit à tes voisins et aux deux places qui
+    comptent (8ᵉ, 24ᵉ). Sous le score, seulement ton prochain match ; le tableau entier est dans la puce ⭐. L'aide change avec l'époque.
+  - Il faut des petits clubs pour remplir (`PETITS_EURO` : Jeunesse Esch, Linfield, Bodø/Glimt…). Objectif du président : les quarts avant 1994, sortir des poules, les huitièmes depuis 2024.
+  - **Mesuré** : premier objectif tenu par un bon club (68 de force) 47 à 56 % avant 1994, 67 à 70 % en poules, 66 % depuis 2024 ; gagner l'Europe 4 / 6 / 2 %, et
+    16 / 16 / 9 % pour un des plus forts. Depuis 2024 une campagne fait dix matchs au lieu de sept : plus de mercredis, donc plus de jambes.
+  - **Les buts** (`minuteBut()`, jeu.js) : cinq minutes d'écart au moins, sauf une fois sur douze. Deux buts en deux minutes ou moins : **20 % des matchs → 2 à 3 %** ; trois
+    en quatre minutes 2 à 4 % → 0,1 % ; même nombre de buts, et 0 but d'un joueur sorti.
+  - **Aucune migration** : une campagne commencée avant finit en poules, quelle que soit l'année (vérifié en 1985, 2018 et 2026).
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
