@@ -572,7 +572,7 @@ function vieillirEffectif(e, pris){
 }
 /* Qui marque chez eux : quelqu'un de leur onze, et plutôt un attaquant. */
 function buteurAdverse(adv){
-  const e = (S.ligue.equipes || []).find(x => x.nom === adv.nom);
+  const e = equipeAdv(adv.nom);
   if (!e || !e.sq || !e.sq.length) return null;
   const onze = [];
   Object.entries(FORMATION).forEach(([po, k]) => {
@@ -2538,7 +2538,8 @@ function matchAnnexe(j){
     return { c:'coupe', t:i, dom: j % 2 === 0, finale: i === TOURS_COUPE.length - 1 };
   i = J_EURO.indexOf(j);
   if (i >= 0 && S.euro && S.euro.engage && S.euro.vivant)
-    return { c:'euro', t:i, dom: j % 2 === 1, finale: i === J_EURO.length - 1 };
+    // en poules, chaque club est joué une fois chez toi, une fois chez lui (europe.js)
+    return { c:'euro', t:i, dom: i < J_GROUPE ? i % 2 === 0 : j % 2 === 1, finale: i === J_EURO.length - 1 };
   return null;
 }
 /* Qui on affronte. En coupe, les premiers tours sont contre un petit club de
@@ -2559,25 +2560,24 @@ function advAnnexe(info){
     const e = pick(autres.slice(0, Math.max(4, Math.round(autres.length * (info.t >= 3 ? .35 : .6)))));
     return { nom:e.nom, force:e.force };
   }
-  const dk = typeof decadeKey === 'function' ? decadeKey(S.annee) : '10';
   /* On ne tire pas un club de son propre championnat en Europe : il est déjà au
      classement, et on le joue deux fois en championnat. */
-  const moiNat = monPays().nat;
-  const eu = (typeof EU_CLUBS !== 'undefined' ? EU_CLUBS : [])
-    .filter(c => (c.s[dk] || 0) >= 2 && c.nat !== moiNat);
+  const g = info.t < J_GROUPE ? euroGroupe() : null;
+  if (g){ const c = g.adv[info.t % 3]; return { nom:c.nom, force:c.force, pays:c.pays, euro:true }; }
+  const eu = clubsEuro();
   if (!eu.length) return { nom:"un club européen", force: S.club.force };
-  // plus on avance, plus on tombe sur du lourd
-  const tri = eu.slice().sort((a, b) => (b.s[dk] || 0) - (a.s[dk] || 0));
-  const c = pick(info.t >= 6 ? tri.slice(0, 10) : tri);
-  return { nom:c.n, force: Math.round(clamp(52 + (c.s[dk] || 2) * PENTE_EURO, 46, 80)), euro:true };
+  // plus on avance, plus on tombe sur du lourd, et jamais en quarts sur un club de ton groupe
+  const deja = info.t === J_GROUPE && S.euro.groupe ? S.euro.groupe.adv.map(x => x.nom) : [];
+  return pick(info.t >= J_GROUPE ? eu.slice(0, 10).filter(c => !deja.includes(c.nom)) : eu);
 }
 /* L'ADVERSAIRE DU MERCREDI EST CONNU DÈS LE LUNDI (le propriétaire, 28/12/2026 : « je
    sais jamais qui je vais affronter parce que c'est le nom du match du samedi qui est
    affiché »). Il était tiré au coup d'envoi, donc aucun écran ne pouvait le nommer. Tiré
    une fois pour la semaine, puis relu partout : l'écran et le match parlent du même club. */
 function advMer(info){
-  const cle = `${S.annee}/${S.journee}/${S.club.nom}`;
-  if (!S.advMer || S.advMer.cle !== cle){ S.advMer = { cle, a: advAnnexe(info) }; sauver(); }
+  const cle = `${S.annee}/${S.journee}/${S.club.nom}`, poule = info.c === 'euro' && info.t < J_GROUPE && euroGroupe();
+  if (!S.advMer || S.advMer.cle !== cle || poule && S.advMer.a.nom !== poule.adv[info.t % 3].nom){ S.advMer = { cle, a: advAnnexe(info) }; sauver(); }
+  if (!toutesLesEquipes().some(x => x.nom === S.advMer.a.nom)) effectifHors(S.advMer.a.nom, S.advMer.a.force);
   return { ...S.advMer.a };
 }
 /* Le match de mercredi : on le joue, on ne l'opère pas. Même moteur de score,
@@ -2695,27 +2695,25 @@ function suiteAnnexe(info, m){
   }
   S.euro.hist.push({ t:info.t, adv:m.adv, bn:m.bn, be:m.be, prolong:!!m.prolong, tab:!!m.tab, tabNous:!!m.tabNous });
   if (info.t <= 5){
-    S.euro.pts += m.res === 'V' ? 3 : m.res === 'N' ? 1 : 0;
+    /* Le tableau du groupe (europe.js) : ton match, puis celui des deux autres. `euroGroupe()`
+       relit `hist`, où ce match vient d'être écrit : on ne le compte qu'une fois. */
+    const avant = !!S.euro.groupe, g = euroGroupe();
+    if (g && avant) jouerJourneeGroupe(info.t, m.bn, m.be);
+    if (!g) S.euro.pts += m.res === 'V' ? 3 : m.res === 'N' ? 1 : 0;
+    const rg = g ? rangGroupe() : 0, place = rg ? `${rangOrd(rg)} du groupe, ` : '';
     if (info.t === 5){
-      // deux qualifiés sur quatre : huit points suffisent presque toujours
-      S.euro.vivant = S.euro.pts >= 8;
-      const pt = `${S.euro.pts} point${S.euro.pts === 1 ? '' : 's'}`;
+      S.euro.vivant = rg ? rg <= 2 : S.euro.pts >= 8;
+      const pt = `${S.euro.pts} point${S.euro.pts > 1 ? 's' : ''}`;
       m.suite = S.euro.vivant
-        ? `Qualifiés pour les quarts avec ${pt}.`
-        : `Éliminés en phase de groupes avec ${pt}.`;
+        ? `Qualifiés pour les quarts : ${place}${pt}.`
+        : `Éliminés en phase de groupes : ${place}${pt}.`;
       jrn('euro', S.euro.vivant
         ? `Europe : qualifiés pour les quarts avec ${S.euro.pts} points.`
         : `Europe : éliminés en phase de groupes avec ${S.euro.pts} points.`);
     } else {
-      /* En phase de groupes rien n'est encore joué : ce qu'on veut savoir, c'est où
-         on en est du compte. Huit points qualifient — autant le dire chaque fois.
-         Sauf quand ils sont déjà là : les points ne redescendent pas, donc à huit
-         avant la dernière journée c'est fait, et promettre un seuil déjà franchi
-         serait faux. */
-      const pts = `${S.euro.pts} point${S.euro.pts === 1 ? '' : 's'} en ${info.t + 1} journée${info.t ? 's' : ''}`;
-      m.suite = S.euro.pts >= 8 ? `${pts} — les huit sont là, les quarts sont joués.`
-        : `${pts} — il en faut huit pour passer.`;
-      jrn('euro', `Europe, ${TOURS_EURO[info.t]} : ${m.bn}-${m.be} contre ${m.adv}.`);
+      const pts = `${S.euro.pts} point${S.euro.pts > 1 ? 's' : ''} en ${info.t + 1} journée${info.t ? 's' : ''}`;
+      m.suite = place ? `${maj1(place)}${pts}.` : `${pts}.`;
+      jrn('euro', `Europe, ${TOURS_EURO[info.t]} : ${m.bn}-${m.be} contre ${m.adv}.${rg ? ` ${rangOrd(rg)} du groupe.` : ''}`);
     }
     return;
   }
@@ -2891,7 +2889,7 @@ function direMercredi(){
   const place = classementTrie().findIndex(e => e.nom === a.nom) + 1;
   const vaut = a.petit ? "un club de l'échelon inférieur"
     : place ? `${rangOrd(place)} de votre championnat`
-    : a.euro ? (a.force >= 72 ? "un géant d'Europe" : a.force >= 68 ? "un grand d'Europe" : "un habitué de l'Europe") : '';
+    : a.euro ? vautEuro(a) : '';
   return { ico: coupe ? '🏅' : '⭐',
     titre: info.finale ? `Finale contre ${a.nom}` : info.dom ? `${a.nom} vient chez vous` : `Vous allez chez ${a.nom}`,
     sous: `${coupe ? `Coupe, ${TOURS_COUPE[info.t]}` : `Europe, ${TOURS_EURO[info.t]}`}${vaut ? ` · ${vaut}` : ''}` };

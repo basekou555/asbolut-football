@@ -117,7 +117,7 @@ const EN_FACE = { pen:'A', sortie:'A', relance:'A', mur:'M', tacle:'A', horsjeu:
 const ROLE_FACE = { G:"dans le but", D:"derrière", M:"au milieu", A:"devant" };
 const onzeAdv = (sq, po) => (sq || []).filter(j => j.p === po).sort((a, b) => b.v - a.v).slice(0, FORMATION[po]);
 function poserFace(m){
-  const e = toutesLesEquipes().find(x => x.nom === m.adv.nom); if (!e || !e.sq || !e.sq.length) return;
+  const e = equipeAdv(m.adv.nom); if (!e || !e.sq || !e.sq.length) return;
   const moy = {};
   m.moments.forEach(f => {
     const po = EN_FACE[f.id]; if (!po) return;

@@ -248,6 +248,11 @@ const C_PREP_EX = .55;   // ce que vaut une préparation contre ton ancien adjoi
    suivre. Une semaine sur trois environ, il a vu les deux et ne tranche pas (`C_ANA_MUET`) ;
    quand il tranche, il a raison entre une fois sur deux et sept fois sur dix. */
 const C_ANA_MUET = [.4, .35, .3, .25, .2];
+/* IL DIT TOUJOURS LAQUELLE IL FERAIT (le propriétaire, 01/01/2027 : « mon analyste, il me propose
+   pas la meilleure option entre les deux préparations… j'ai pas sa préparation à lui du match de
+   l'Europe »). Les semaines où il ne tranchait pas, rien ne s'affichait : on croyait à un oubli.
+   Il donne maintenant un choix à chaque match ; quand il doute, c'est à pile ou face, et il le
+   dit (🎥 avec un ?). Ses chances de voir juste n'ont pas changé. */
 function cJusteStaff(){
   return clamp(cStaffVal('analyste', [.53, .57, .61, .65, .69], .5) + (cAxe('jeu') - 50) * .001, .5, .72);
 }
@@ -269,10 +274,14 @@ function cPrepSem(mer){
     const bonne = Math.random() < C_TENDANCE ? t : 1 - t;
     /* Ton ancien adjoint : il connaît tes plans, et ton staff connaît les siens. */
     S[cle] = { j: S.journee, adv: adv.nom, style, bonne, coach: r.coach, ex: !!r.ex,
-      hint: !r.ex && Math.random() < cStaffVal('analyste', C_ANA_MUET, .4) ? null
-        : Math.random() < (r.ex ? .8 : cJusteStaff()) ? bonne : 1 - bonne };
+      doute: !r.ex && Math.random() < cStaffVal('analyste', C_ANA_MUET, .4) };
   }
-  return S[cle];
+  const p = S[cle];
+  if (p.hint == null){
+    if (p.doute == null) p.doute = true;         // une semaine commencée avant : il hésitait
+    p.hint = Math.random() < (p.doute ? .5 : p.ex ? .8 : cJusteStaff()) ? p.bonne : 1 - p.bonne;
+  }
+  return p;
 }
 /* LES CHANTIERS : ce qui se construit pour tous les samedis d'après. Un chantier
    monte vite au début et presque plus une fois installé (`C_CH_GAIN × (1 − niveau)`),
@@ -863,7 +872,7 @@ function cChoisirSemaine(id){
     S.grp.fr = clamp(S.grp.fr - C_PREP_FR * (mercredi ? C_PREP_COUPE : 1), 0, 100);
     const v = C_PREP[r.pari ? 'pari' : 'sur'];
     S.grp[vise ? 'planMer' : 'plan'] = (k === p.bonne ? v.bon : v.faux) * (p.ex ? C_PREP_EX : 1);
-    S.prep = { style: p.style, k, bon: k === p.bonne, suivi: k === p.hint, muet: p.hint == null, mer: vise, pari: !!r.pari, adv: p.adv, coach: p.coach };
+    S.prep = { style: p.style, k, bon: k === p.bonne, suivi: k === p.hint, muet: !!p.doute, mer: vise, pari: !!r.pari, adv: p.adv, coach: p.coach };
     nom = `Préparer ${vise ? 'mercredi' : 'samedi'} : ${r.l.toLowerCase()}`;
     txt = `Trois séances sur une seule idée contre ${st.nom} : ${r.l.toLowerCase()}. Ils l'ont dans la tête — et dans les jambes.`
       + (vise ? ` Samedi, lui, n'a pas été préparé.` : mercredi ? ` Avec mercredi par-dessus, la semaine a été lourde.` : '');
@@ -914,28 +923,27 @@ function cApresSemaine(){ cPoserEquipeDuJour(); cOuvrirArrets(); }
    jamais perd sa forme. Le meilleur onze est donc le meilleur samedi, et l'est de moins
    en moins si on ne touche à rien. */
 const CCOMPOS = [
-  /* TROIS IDÉES, PLUS SIX (le propriétaire, 29/12/2026 : « j'ai peur que ça crée la
-     catégorie de ceux qui rentrent ni dans l'un ni dans l'autre, et que eux se retrouvent à
-     ne jamais jouer »). Mesuré : avec les options d'avant, trois joueurs sur dix-neuf ne
-     commençaient presque jamais. « Le plus fort » tient compte du style, « Le plus en forme »
-     de la fatigue, et la troisième est la porte de ceux qui restent derrière. */
+  /* TROIS IDÉES, ET CHACUNE LIT UNE SEULE CHOSE (le propriétaire, 01/01/2027 : « les plus forts,
+     c'est ceux qui ont le plus haut niveau. L'équipe la plus en forme, c'est celle qui a la
+     meilleure forme… les personnes qui n'ont pas de jambes, ils devraient pas jouer, vu que la
+     stratégie, c'est de prioriser ceux qui ont des jambes »). « Faire tourner » ne lisait pas les
+     jambes : il faisait entrer ceux qui attendaient depuis trois matchs, et quand personne
+     n'attendait, les mêmes rejouaient. La forme et les jambes sont les jauges de l'effectif :
+     ce que l'écran montre est ce qui décide. À jauge égale, le meilleur joue. */
   { id:'mieux', ico:'⭐', nom:"Le plus fort" },
   { id:'forme', ico:'🔥', nom:"Le plus en forme" },
   { id:'attente', ico:'🔄', nom:"Faire tourner" },
-  // le samedi d'une semaine à deux matchs, et lui seul
-  { id:'mercredi', ico:'🛌', nom:"Reposer ceux de mercredi", mer:true },
 ];
-const COMPO_AVANT = { style:'mieux', tourner:'forme', jeunes:'attente' };   // une sauvegarde d'avant
+const COMPO_AVANT = { style:'mieux', tourner:'forme', jeunes:'attente', mercredi:'attente' };   // une sauvegarde d'avant
 /* DEUX MATCHS, DEUX ONZE (le propriétaire, 28/12/2026 : « les matchs s'enchaînent entre la
    journée de coupe ou d'Europe, et du coup je peux pas changer de onze entre le premier et
    le deuxième »). Un seul choix, fait le lundi, décidait des deux. Celui de mercredi
    (`S.compoMer`) se prend sur l'écran de la semaine, celui de samedi (`S.compo`) après le
    match, quand on sait qui est fatigué et qui s'est blessé (écran `csamedi`). */
 function cCompoDe(mer){
-  let id = mer ? S.compoMer || (S.compo === 'mercredi' ? 'mieux' : S.compo) : S.compo;
+  let id = mer ? S.compoMer || S.compo : S.compo;
   id = COMPO_AVANT[id] || id;
-  const c = CCOMPOS.find(x => x.id === id) || CCOMPOS[0];
-  return c.mer && (mer || !matchAnnexe(S.journee)) ? CCOMPOS[0] : c;
+  return CCOMPOS.find(x => x.id === id) || CCOMPOS[0];
 }
 function cChoisirCompo(id, mer){ if (mer) S.compoMer = id; else S.compo = id; sauver(); rendreSurPlace(); }
 /* La fatigue d'un joueur : un match entier en ajoute 1, une semaine en retire C_CHARGE_REPOS.
@@ -944,29 +952,19 @@ const C_CHARGE_REPOS = .5, C_CHARGE_PAUSE = 1, C_CHARGE_MAX = 9, C_CHARGE_SEUIL 
 function cUsure(j){ return Math.max(0, ((j && j.charge) || 0) - C_CHARGE_SEUIL) * C_CHARGE_POIDS; }
 /* Ceux d'en face enchaînent aussi : on compare ta fatigue à celle d'une équipe normale
    (`C_USURE_REF`), sinon la fatigue coûtait 0,1 point par match à tout le monde (mesuré). */
-const C_TOURNER_MER = 7, C_ATT_N = 4, C_ATT_MIN = 3, C_JEUNE_AGE = 22, C_JEUNE_MATCH = .3;
+/* Les deux jauges de l'effectif, et leur cran de un à cinq : le même calcul que le dessin. */
+const cJambesDe = j => clamp(100 - ((j && j.charge) || 0) * 18), cFormeDe = j => clamp(50 + ((j && j.forme) || 0) * 10);
+const cCran = v => v <= 0 ? 0 : clamp(Math.ceil(v / 20), 1, 5);
+const C_ATT_N = 4, C_ATT_MIN = 3, C_JEUNE_AGE = 22, C_JEUNE_MATCH = .3;
 // depuis combien de matchs il n'a pas commencé (`attente` vaut un juste après un match commencé)
 function cAttend(j){ return Math.max(0, ((j && j.attente) || 0) - 1); }
-/* Le meilleur onze disponible, sans tirage : ce que l'écran montre est ce qui joue. Un joueur
-   fait pour le style compte pour ce qu'il apporte vraiment samedi (`C_AFFIN`, étalé sur onze).
-   Sans style (`null`), c'est le niveau seul : l'étalon de la force du club. */
-const C_COMPO_STYLE = C_AFFIN * 11;
-function cBase(st = cStrat().s){
-  const g = groupe().filter(x => x.dispo), v = x => x.niv - (x.ref.rancune || 0) + (st && x.poste !== 'G' && vaDansStyle(x.nom, st) ? C_COMPO_STYLE : 0);
+/* Le meilleur onze disponible, sans tirage : ce que l'écran montre est ce qui joue. Le niveau,
+   et rien d'autre. Avec `jour`, la forme du moment compte aussi : c'est l'étalon de la force. */
+function cBase(jour){
+  const g = groupe().filter(x => x.dispo), v = x => jour ? x.niv : x.ref.niv;
   const par = {};
   Object.keys(FORMATION).forEach(po => par[po] = g.filter(x => x.poste === po).sort((a, b) => v(b) - v(a)));
   return { par, onze: Object.entries(FORMATION).flatMap(([po, n]) => par[po].slice(0, n)) };
-}
-// `n` titulaires laissent leur place à quelqu'un de leur poste
-function cEchanger(b, n, sortants, entrants){
-  const onze = b.onze.slice(), out = [], inn = [];
-  for (const s of sortants){
-    if (out.length >= n) break;
-    const e = entrants(b.par[s.poste].filter(x => !onze.includes(x) && !out.includes(x)), s)[0];
-    if (!e) continue;
-    onze[onze.indexOf(s)] = e; out.push(s); inn.push(e);
-  }
-  return { onze, out, inn };
 }
 /* ================== TA PAROLE ==================
    (le propriétaire, 28/12/2026 : « il y a des joueurs qui me demandent de leur promettre
@@ -1101,44 +1099,31 @@ function cOnzeCompo(id, mer){
   return mer ? r : cTenirParoles(r);
 }
 function cOnzeIdee(id, mer){
-  const b = cBase(), rien = { onze: b.onze, out: [], inn: [] };
-  const charge = x => x.ref.charge || 0;
-  const champ = b.onze.filter(x => x.poste !== 'G');
-  /* Qui souffle : le plus fatigué, tant que celui qui le remplace tient à peu près son
-     niveau. Sortir le meilleur du groupe pour le quinzième n'est pas tourner. */
-  const trou = s => { const r = b.par[s.poste].find(x => !b.onze.includes(x)); return r ? s.niv - r.niv : 99; };
-  /* CEUX QUI ATTENDENT : les plus anciens sur le banc d'abord. Celui qui sort est le plus
-     fatigué de son poste, jamais quelqu'un qui attendait lui-même. Un nouveau passe un peu
-     devant : c'est en jouant qu'il s'installe. */
+  const b = cBase(), onze = b.onze.slice();
+  // un onze qui lit une jauge : le cran d'abord, le niveau ensuite. Un gardien ne se fatigue pas.
+  const selon = v => Object.entries(FORMATION).forEach(([po, n]) => { if (po === 'G') return;
+    const l = b.par[po].slice().sort((x, y) => cCran(v(y.ref)) - cCran(v(x.ref)) || y.ref.niv - x.ref.niv).slice(0, n);
+    b.onze.filter(x => x.poste === po).forEach((x, k) => onze[onze.indexOf(x)] = null);
+    l.forEach(x => { const k = onze.indexOf(null); onze[k] = x; }); });
+  if (id === 'forme') selon(cFormeDe);
   if (id === 'attente'){
-    const att = x => cAttend(x.ref) + (cEstNouveau(x.ref) ? 1 : 0), min = mer ? 1 : C_ATT_MIN;
-    const l = Object.values(b.par).flat().filter(x => x.poste !== 'G' && !b.onze.includes(x) && att(x) >= min)
-      .sort((x, y) => att(y) - att(x) || y.niv - x.niv);
-    const onze = b.onze.slice(), out = [], inn = [];
-    for (const e of l){
-      if (inn.length >= (mer ? C_TOURNER_MER : C_ATT_N)) break;
-      const s = onze.filter(x => x.poste === e.poste && !inn.includes(x) && att(x) < att(e)).sort((x, y) => charge(y) - charge(x) || x.niv - y.niv)[0];
-      if (!s) continue;
-      onze[onze.indexOf(s)] = e; out.push(s); inn.push(e);
-    }
-    return { onze, out, inn };
+    selon(cJambesDe);
+    /* À jambes égales, ceux qui attendent depuis trois matchs passent devant, quatre au plus :
+       c'est la porte de ceux qui ne jouent jamais. Jamais aux dépens des jambes. */
+    const cr = x => cCran(cJambesDe(x.ref)), entres = [];
+    Object.values(b.par).flat().filter(x => x.poste !== 'G' && !onze.includes(x) && cAttend(x.ref) >= C_ATT_MIN)
+      .sort((x, y) => cAttend(y.ref) - cAttend(x.ref) || y.ref.niv - x.ref.niv).forEach(e => {
+        if (entres.length >= C_ATT_N) return;
+        const s = onze.filter(x => x.poste === e.poste && !entres.includes(x) && cAttend(x.ref) < cAttend(e.ref) && cr(x) <= cr(e))
+          .sort((x, y) => cr(x) - cr(y) || x.ref.niv - y.ref.niv)[0];
+        if (s){ onze[onze.indexOf(s)] = e; entres.push(e); }
+      });
   }
-  if (id === 'mercredi' && !mer){
-    const hier = (S.compoSem || {}).mer || [], joue = x => hier.includes(x.nom);
-    return cEchanger(b, C_TOURNER_MER, champ.filter(joue).sort((x, y) => (charge(y) - trou(y) * .35) - (charge(x) - trou(x) * .35)),
-      l => l.filter(x => !joue(x)));
-  }
-  if (id === 'forme'){
-    const v = x => x.niv - (x.ref.rancune || 0) + (x.ref.forme || 0) * C_COMPO_FORME - Math.max(0, charge(x) - 1.5) * C_COMPO_FRAIS, onze = [];
-    Object.entries(FORMATION).forEach(([po, n]) => onze.push(...(po === 'G' ? b.par.G.slice(0, n) : b.par[po].slice().sort((x, y) => v(y) - v(x)).slice(0, n))));
-    return { onze, out: b.onze.filter(x => !onze.includes(x)), inn: onze.filter(x => !b.onze.includes(x)) };
-  }
-  return rien;
+  return { onze, out: b.onze.filter(x => !onze.includes(x)), inn: onze.filter(x => !b.onze.includes(x)) };
 }
-const C_COMPO_FORME = 1.6, C_COMPO_FRAIS = 1.6;
 /* Ce que ta composition retire au match, face au meilleur onze reposé. */
 function cEcartCompo(mer, id){
-  const o = cOnzeCompo(id || cCompoDe(mer).id, !!mer).onze, b = pourEurope(mer, () => cBase(null)).onze;
+  const o = cOnzeCompo(id || cCompoDe(mer).id, !!mer).onze, b = pourEurope(mer, () => cBase(true)).onze;
   const t = l => l.reduce((a, x) => a + x.niv, 0);
   return (t(o) - t(b) - o.reduce((a, x) => a + cUsure(x.ref) + (x.ref.adapt || 0), 0)) / 11 + C_USURE_REF;
 }

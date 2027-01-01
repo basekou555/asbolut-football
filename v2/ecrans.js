@@ -432,7 +432,7 @@ function aideEcran(){
     { t:"Ta situation", l:["« Ta place » ouvre toute la hiérarchie de ton poste, et ce qui te ferait monter.",
       "Le mental est une réserve : les coups durs la vident, surtout la séance mentale la remplit. Le physique ne rend pas de la fraîcheur, il la fait revenir plus vite.",
       "« Ta ligne » : ceux avec qui tu joues. Plus l'entente est bonne, plus elle sert ton poste."] },
-    aideStyles(), aideEffectif()];
+    aideEurope(), aideStyles(), aideEffectif()];
   if (e === 'cstrat') return [aideStyles(), { t:"Les qualités des joueurs", l:[...QUALITES_JEU.map(q => `${q.ico} ${maj1(q.nom)} : fait pour ${q.styles.map(x => STYLES_ADV[x].nom).join(' et ')}.`), "Un joueur garde sa qualité toute sa carrière. Plus ton onze en compte qui vont à ton style, plus l'équipe est forte."] },
     { t:"Choisir", l:["🎥 : ton analyste compte, parmi les prochains adversaires, ceux que ce style de jeu gêne et ceux qu'il arrange. Le vrai chiffre est toujours dans sa fourchette ; meilleur il est, plus elle est serrée.", "✅ 🔧 : où vous en êtes dans ce style. 🧩 : combien de tes titulaires sont faits pour lui. Ça, tu le sais tout seul.", "Tu y reviens quatre fois par saison. Un style se maîtrise en le jouant : en changer, c'est repartir de plus bas."] }];
   if (e === 'csemaine' || e === 'csamedi') return [
@@ -440,22 +440,24 @@ function aideEcran(){
       "Les points rouges : ce que la séance coûte en jambes, de un à trois. Une semaine à deux matchs, préparer coûte encore plus.",
       "🔥 Une grande rivalité compte double pour le stade et le président. ⚔️ L'homme d'en face a pris ta place, ou il a été ton adjoint. ↩️ Ton ancien club."]),
     { t:"Ton onze", l:["Ton choix reste jusqu'à ce que tu le changes. 🔄 : qui entre et qui sort. Les noms affichés sont ceux qui joueront, sauf blessure.",
-      "Le plus fort tient compte de ton style de jeu : un joueur fait pour lui passe devant à niveau proche. Le plus en forme regarde aussi la fatigue. Faire tourner fait commencer ceux qui attendent depuis trois matchs ou plus.",
+      "Le plus fort : le plus haut niveau, et rien d'autre. Le plus en forme : la jauge Forme. Tourner : la jauge Jambes, puis ceux qui attendent depuis trois matchs. À jauge égale, le meilleur joue.",
+      "Les deux jauges sont dans l'effectif : trie par forme ou par jambes pour les comparer.",
       "⏳ : ceux qui attendent, et depuis combien de matchs. Un bon joueur qui ne commence jamais perd sa forme.",
       "🪫 : un joueur qui enchaîne les matchs. Il perd un peu de son niveau et se blesse plus. Un match sans jouer, une semaine de récupération ou la trêve le reposent.",
       "Une semaine à deux matchs, tu composes deux fois : mercredi d'abord, puis samedi une fois ce match joué."] },
     // le samedi d'une semaine à deux matchs, la séance est déjà choisie : on ne compose que le onze
-    ...(e === 'csamedi' ? [] : [{ t:"Préparer un match", l:["Ça ne sert que pour ce match-là : la semaine d'après, il n'en reste rien.", "Contre leur manière de jouer, une seule des deux préparations est la bonne cette semaine. Personne ne te le dira à coup sûr : ton analyste 🎥 se trompe, et parfois il hésite.", "L'une est plus risquée que l'autre : elle peut rapporter plus, ou se retourner contre vous. L'écran ne dit pas laquelle, à toi de le sentir.", "Bien préparer aide, sans jamais garantir le résultat. Le soir du match, l'écran dit ce que ça a donné.", "Une semaine à deux matchs, tu n'en prépares qu'un : mercredi ou samedi. L'autre se joue sans rien."] },
+    ...(e === 'csamedi' ? [] : [{ t:"Préparer un match", l:["Ça ne sert que pour ce match-là : la semaine d'après, il n'en reste rien.", "Contre leur manière de jouer, une seule des deux préparations est la bonne cette semaine. Personne ne te le dira à coup sûr : ton analyste 🎥 se trompe, et parfois il hésite (🎥?).", "L'une est plus risquée que l'autre : elle peut rapporter plus, ou se retourner contre vous. L'écran ne dit pas laquelle, à toi de le sentir.", "Bien préparer aide, sans jamais garantir le résultat. Le soir du match, l'écran dit ce que ça a donné.", "Une semaine à deux matchs, tu n'en prépares qu'un : mercredi ou samedi. L'autre se joue sans rien."] },
     { t:"Les chantiers", l:["Rien pour samedi, mais ils servent ensuite à tous les matchs. La barre se remplit à chaque séance ; pleine, le chantier est en place. 🔧 : les séances à faire d'affilée avant qu'il serve. Une fois en place (✅), un chantier paie à chaque match.",
       "Sans séance, il s'oublie : le nombre de semaines baisse d'une par semaine, celle-ci comprise. 🔁 : il va retomber, une séance le garde. Votre style tient un peu plus longtemps que le reste, parce que vous le jouez tous les samedis ; mais les adversaires finissent par le lire et les erreurs s'installent, donc il faut y revenir.",
       "Ce que chacun a donné, en place et sans lui, est compté dans Situation.",
       "Ton staff ne conseille plus un chantier en place, sauf la semaine où il va retomber.",
       ...CTRAVAUX.map(c => `${c.ico} ${c.nom} : ${c.quoi}.`),
       "Un nouveau, c'est une recrue de la saison, ou un joueur de vingt-deux ans ou moins hors de ton meilleur onze, tant qu'il n'a pas commencé dix matchs pour toi."] }]),
+    aideEurope(),
     { t:"Le vestiaire", l:["🔥 Il peut prendre feu : deux joueurs pour une place, ceux qui ne jouent plus, un salaire qui sort, une série sans victoire, deux vedettes. Ça commence petit ; ce que tu fais au début décide si ça se propage.",
       "Tant que ça dure, les trois lignes s'éloignent chaque semaine. La cohésion en place le rend deux fois plus rare. 🧯 : c'est fini."] },
     { t:"Ton staff", l:["Chacun conseille d'après ce qu'il regarde. Son icône est sur le choix qu'il ferait, sa raison dans la puce 🗣️.",
-      "🎥 L'analyste : la préparation qui gênera le plus l'adversaire. Il ne conseille jamais de chantier, et il hésite une semaine sur trois environ.",
+      "🎥 L'analyste : la préparation qui gênera le plus l'adversaire. Il ne conseille jamais de chantier. Une semaine à deux matchs, il a un avis pour chacun : passe de Mercredi à Samedi pour le voir. 🎥? : il hésite, c'est à pile ou face.",
       "🧢 L'adjoint : ton onze, et le chantier qui fera le plus progresser l'équipe. Pendant le match, il te souffle un avis, et tes choix passent mieux.",
       "💪 Le préparateur : ce qui fatigue le moins, ou quand souffler. Il fait récupérer tout le monde plus vite.",
       "🩹 Le kiné : qui risque de casser. Avec lui, moins de blessés, et de retour plus tôt.",
@@ -1020,6 +1022,8 @@ const TRIS_EFF = [
   { cle:'buts',   nom:"buts",    v: x => sansSaison(x) ? (x.prev.b || 0) * 100 + (x.prev.p || 0) : (x.b || 0) * 100 + (x.p || 0) },
   { cle:'min',    nom:"minutes", v: x => sansSaison(x) ? (x.prev.min || 0) : (x.min || 0) },
   { cle:'age',    nom:"âge",     v: x => -x.age },
+  { cle:'forme',  nom:"forme",   v: x => cFormeDe(jeuNom(x.nom)), coach:true },
+  { cle:'jambes', nom:"jambes",  v: x => cJambesDe(jeuNom(x.nom)), coach:true },
   { cle:'valeur', nom:"valeur",  v: x => x.val || 0, coach:true },
 ];
 function trisEffHTML(){
@@ -1068,15 +1072,15 @@ function teteLigne(nom, ico, k){
    comparer : la note, ou les buts, les minutes, l'âge, la valeur. */
 function ligneEffHTML(x, tri){
   const ex = sansSaison(x), s = ex ? x.prev : x, note = ex ? x.prev.moy : x.moy;
-  const val = tri === 'buts' ? `${s.b ? `⚽ ${s.b}` : ''}${s.p ? ` 👟 ${s.p}` : ''}` || '0' : tri === 'min' ? `${Math.round(s.min || 0)}′` : tri === 'age' ? `${x.age} ans`
+  const jg = (nom, v) => `<span>${nom}${jaugeHTML(v, v >= 55 ? 'ok' : v >= 35 ? 'moy' : 'mal')}</span>`;
+  const val = tri === 'forme' ? `<u class="jt">${jg('', cFormeDe(jeuNom(x.nom)))}</u>` : tri === 'jambes' ? `<u class="jt">${jg('', cJambesDe(jeuNom(x.nom)))}</u>` : tri === 'buts' ? `${s.b ? `⚽ ${s.b}` : ''}${s.p ? ` 👟 ${s.p}` : ''}` || '0' : tri === 'min' ? `${Math.round(s.min || 0)}′` : tri === 'age' ? `${x.age} ans`
     : tri === 'valeur' ? esc(sous(x.val || 0)) : note == null ? '—' : virg(note);
   const j = x.moi ? null : jeuNom(x.nom), f = x.moi ? (S.etats.forme - 72) / 5.6 : j ? j.forme || 0 : 0;
   const fin = S.mode === 'coach' && j && !j.pret && (j.retraite || cReste(j) <= 1);
-  const jg = (nom, v) => `<span>${nom}${jaugeHTML(v, v >= 55 ? 'ok' : v >= 35 ? 'moy' : 'mal')}</span>`;
   return `<details class="ef${x.moi ? ' me' : ''}${x.blesse || x.susp ? ' out' : ''}" name="effectif" data-n="${esc(x.nom)}"><summary><span><b>${esc(x.moi ? 'Toi' : x.nom)}</b>${
       j && j.conge ? ' 🏡' : x.blesse ? ' 🩼' : x.susp ? ' 🟥' : ''}${x.boude ? ' 😤' : ''}${x.cuit ? ' 🪫' : ''}${j && estHorsEurope(j) ? ' 📝' : ''}${fin ? (j.retraite ? ' 🏁' : ' 📄') : ''}${tri === 'ligne' ? '' : ` <i>${x.poste}</i>`}</span><strong class="${
       ex ? 'ex' : note != null && note < 5 && (tri === 'ligne' || tri === 'note') ? 'bas' : ''}">${val}</strong></summary>
-    <div class="fj">${jg('Forme', 50 + f * 10)}${S.mode === 'coach' && j ? jg('Jambes', 100 - (j.charge || 0) * 18) : ''}</div>
+    <div class="fj">${jg('Forme', 50 + f * 10)}${S.mode === 'coach' && j ? jg('Jambes', cJambesDe(j)) : ''}</div>
     <div class="lineup rangs">${tuileEffHTML(x, { ouvert:true, poste:true })}</div></details>`;
 }
 /* UNE TUILE EN TROIS LIGNES (le propriétaire, 21/12/2026 : « sur la même ligne, le nom
@@ -1195,10 +1199,13 @@ function duelHTML(adv, mer){
 }
 /* Ce que le match a donné comme occasions, sous le score. */
 
-function ficheAdvHTML(adv, extra){
+/* `info` : le match de mercredi. Un club d'Europe n'est pas au classement : on montre d'où il
+   vient, ce qu'il vaut, et le groupe (le propriétaire, 01/01/2027). */
+function ficheAdvHTML(adv, extra, info){
+  const poule = info && info.c === 'euro' && info.t < J_GROUPE && euroGroupe();
   const t = classementTrie(), i = t.findIndex(e => e.nom === adv.nom);
   const moi = t.findIndex(e => e.nom === S.club.nom);
-  const e = (S.ligue.equipes || []).find(x => x.nom === adv.nom);
+  const e = equipeAdv(adv.nom);
   const onze = [];
   if (e && e.sq) Object.entries(FORMATION).forEach(([po, k]) =>
     onze.push(...e.sq.filter(j => j.p === po).sort((a, b) => b.v - a.v).slice(0, k)));
@@ -1210,12 +1217,13 @@ function ficheAdvHTML(adv, extra){
   let bout = '', prec = -1;
   idx.forEach(k => { if (prec >= 0 && k > prec + 1) bout += `<div class="saut">…</div>`; bout += ligne(t[k], k); prec = k; });
   const ent = t[i] || {}, elan = direElanAdv(adv.nom);
-  return `<div class="fiche"><p style="margin:0 0 8px"><b>${esc(adv.nom)}</b> <span class="sub">${i >= 0 && ent.j ? `${ordinal(i + 1)} · ${ent.pts} pts` : ''}</span>${formeHTML(ent.f)}</p>
-    ${elan ? `<p class="narr" style="margin:0 0 8px">${esc(elan)}</p>` : ''}
-    ${duelHTML(adv, false)}${extra || ''}
+  return `<div class="fiche"><p style="margin:0 0 8px"><b>${esc(adv.nom)}</b> <span class="sub">${i >= 0 && ent.j ? `${ordinal(i + 1)} · ${ent.pts} pts` : adv.petit ? "un club de l'échelon inférieur" : adv.euro ? `${esc(NOM_PAYS_EU[adv.pays] || '')}${adv.pays ? ', ' : ''}${esc(vautEuro(adv))}` : ''}</span>${formeHTML(ent.f)}</p>
+    ${elan && i >= 0 ? `<p class="narr" style="margin:0 0 8px">${esc(elan)}</p>` : ''}
+    ${poule && dejaJoue(adv.nom) ? `<p class="narr" style="margin:0 0 8px">${esc(dejaJoue(adv.nom))}</p>` : ''}
+    ${duelHTML(adv, !!info)}${extra || ''}
     ${forts.length ? `<h3>Leurs hommes forts</h3><p class="sub" style="margin:-2px 0 10px">${forts.map(j => `<b>${esc(j.n)}</b>, ${POSTE_MOT[j.p] || ''}`).join(' · ')}</p>` : ''}
-    <div class="rank mini">${bout}</div>
-    ${classementHTML()}
+    ${poule ? `<h3>Le groupe</h3>${groupeHTML(adv.nom)}` : i >= 0 ? `<div class="rank mini">${bout}</div>` : ''}
+    ${info && i < 0 ? '' : classementHTML()}
   </div>`;
 }
 function liensJournal(){ return barreHTML([voletEff(), voletClas()]); }
@@ -1233,7 +1241,7 @@ function rdvs(adv){
   if (m.ico === '🇫🇷') return [{ quand:'Avant samedi', droite:'loin de chez toi', titre:'🌍 Deux matchs en sélection' }, rdvSamedi(adv)];
   const info = matchAnnexe(S.journee), a = advMer(info), s = m.sous.split(' · ');
   const vaut = a.petit ? 'un petit club' : esc(String(s[1] || '').replace('de votre championnat', `de ${abrDivision()}`));
-  return [{ quand:`Mercredi, ${info.finale ? 'la finale' : esc(minuscule(s[0]).replace(',', ''))} ${m.ico}`, droite:vaut, titre:titreMatch(info.dom, a.nom) }, rdvSamedi(adv)];
+  return [{ quand:`Mercredi, ${info.finale ? 'la finale' : esc(info.c === 'euro' ? s[0] : minuscule(s[0]).replace(',', ''))} ${m.ico}`, droite:vaut, titre:titreMatch(info.dom, a.nom) }, rdvSamedi(adv)];
 }
 /* ---------------- la semaine ---------------- */
 function ecranSemaine(){
@@ -1243,11 +1251,11 @@ function ecranSemaine(){
   return `${afficheHTML({ feu:!!f, rdv:rdvs(adv), cases:casesJoueur(), pied: f ? esc(f.pied) : '' })}
     ${abs ? `<div class="lack">${abs}</div>` : ''}
     ${gensMotHTML()}
-    ${pucesHTML([...sit.puces.slice(0, 3), pl && direPlan(pl) && { ico:'📋', et:'plan', nom:'Le plan du coach', t:direPlan(pl) },
+    ${pucesHTML([groupePuce(), ...sit.puces.slice(0, 3), pl && direPlan(pl) && { ico:'📋', et:'plan', nom:'Le plan du coach', t:direPlan(pl) },
       av.length && { ico:'🗣️', et:'avis', nom:'Les avis', html:avisHTML(av) }])}
     <div class="tuiles">${SEMAINES.map(s => tuileHTML({ ico:s.ico, nom:s.court, bas:s.bas, pips:s.pips, ton:s.axe ? '' : 'neutre',
       coin: av.filter(x => x.id === s.id).map(x => x.ico).join(''), onclick:`choisirSemaine('${s.id}')` })).join('')}</div>
-    ${barreHTML([voletAdv(adv), voletEff(), voletSit(sit.complet)])}`;
+    ${barreHTML([voletMer(), voletAdv(adv), voletEff(), voletSit(sit.complet)])}`;
 }
 
 /* Qui se bat avec toi pour la place — **tout le poste**, pas deux noms. Le
@@ -1382,6 +1390,7 @@ function ecranResultat(){
     : m.noteReserve != null ? `Hors du groupe. Avec la réserve, note ${virg(m.noteReserve)}.` : "Hors du groupe";
   return `${scoreHTML(m, { feu:!!f, quand: mer ? `${COMP_NOM[m.mer.c]}, ${esc(tours[m.mer.t])}` : f ? esc(f) : '', droite:motScore(m), pied: [mer ? merBlocHTML(m) : '', ou].filter(Boolean).join('<br>') })}
     ${mer ? '' : annexeHTML(m.annexe) + selecHTML(m.selec)}
+    ${mer ? groupeSoirHTML(m) : ''}
     ${axeHTML(m)}
     ${notesCourtesHTML(m)}
     ${filmEtNotesHTML(m)}

@@ -32,14 +32,10 @@ function cJugerOnze(id, mer){
 function cRaisonOnze(j, l){
   const fort = l.find(x => x.id === 'mieux') || j;
   if (j.id === 'attente'){
-    const a = j.att.slice().sort((x, y) => cAttend(y.ref) - cAttend(x.ref))[0];
-    return a ? `${a.nom} attend depuis ${cAttend(a.ref)} matchs.` : "Ça pousse derrière.";
+    const las = j.out.slice().sort((x, y) => (y.ref.charge || 0) - (x.ref.charge || 0))[0], a = j.att.slice().sort((x, y) => cAttend(y.ref) - cAttend(x.ref))[0];
+    return las && cCran(cJambesDe(las.ref)) < 5 ? `${las.nom} n'a plus les jambes.` : a ? `${a.nom} attend depuis ${cAttend(a.ref)} matchs.` : "Tout le monde a encore des jambes.";
   }
-  if (j.id === 'forme'){
-    const las = j.out.filter(x => (x.ref.charge || 0) >= C_CUIT - .5)[0];
-    return las ? `${las.nom} enchaîne trop.` : j.inn.length ? `${j.inn[0].nom} est en jambes.` : "Les mêmes, et ils sont en forme.";
-  }
-  if (j.id === 'mercredi') return "Il faut des jambes neuves.";
+  if (j.id === 'forme') return j.inn.length ? `${j.inn[0].nom} est dans un bon moment.` : "Les mêmes, et ils sont en forme.";
   return Math.abs(fort.ecart) <= 5 ? "Ça se jouera à rien." : fort.ecart < 0 ? "On n'a pas le choix." : "On y va.";
 }
 /* ---------------- ce que vaut un chantier ---------------- */
@@ -96,8 +92,7 @@ function cRaisonChantier(id){
    pour le préparateur »). Il dit laquelle des deux préparations les gênera le plus. */
 function cConseilAnalyste(mer){
   const p = cPrepSem(mer);
-  if (p.hint == null) return { id:null, mot:"Les deux se tiennent, je ne tranche pas." };
-  return { id:'prep' + p.hint, mot: STYLES_ADV[p.style].rep[p.hint].staff.split('.')[0].trim() + '.' };
+  return { id:'prep' + p.hint, doute: !!p.doute, mot: p.doute ? "J'hésite, les deux se tiennent." : STYLES_ADV[p.style].rep[p.hint].staff.split('.')[0].trim() + '.' };
 }
 /* LE STYLE DE JEU, QUATRE FOIS PAR SAISON : UNE FOURCHETTE (le propriétaire, 30/12/2026 : « plutôt
    que d'être aussi exact… une fourchette des adversaires… plus l'analyste il est bon, plus le
@@ -151,11 +146,11 @@ function cAvisMatch(m, co){
 /* ---------------- la semaine, une fois pour toutes ---------------- */
 function cConseil(){
   const apres = S.ecran === 'csamedi', info = matchAnnexe(S.journee), mer = !!info && !apres;
-  const cle = `${S.annee}/${S.journee}/${S.club.nom}/${apres ? 'sam' : 'sem'}/7`;
+  const cle = `${S.annee}/${S.journee}/${S.club.nom}/${apres ? 'sam' : 'sem'}/8`;
   if (S.conseil && S.conseil.cle === cle) return S.conseil;
   const c = { cle }, n = nivActif('adjoint');
   if (n){
-    const l = ['mieux', 'forme', 'attente'].concat(apres && info ? ['mercredi'] : []).map(id => cJugerOnze(id, mer)).sort((a, b) => b.v - a.v);
+    const l = ['mieux', 'forme', 'attente'].map(id => cJugerOnze(id, mer)).sort((a, b) => b.v - a.v);
     const o = l[cTireRang(n, l.length)];
     c.onze = o.id; c.onzeBon = o === l[0]; c.motOnze = n >= 3 ? cRaisonOnze(o, l) : '';
     if (!apres){
@@ -167,7 +162,7 @@ function cConseil(){
   if (!apres){
     if (nivActif('analyste')){
       c.ana = cConseilAnalyste(false); if (mer) c.anaMer = cConseilAnalyste(true);
-      if (nivActif('analyste') < 2) [c.ana, c.anaMer].forEach(x => { if (x) x.mot = ''; });
+      if (nivActif('analyste') < 2) [c.ana, c.anaMer].forEach(x => { if (x && !x.doute) x.mot = ''; });
     }
     if (nivActif('prepaPhys')){ c.pre = cConseilPrepa(nivActif('prepaPhys'), mer); if (c.pre && nivActif('prepaPhys') < 2) c.pre.mot = ''; }
   }
@@ -178,7 +173,8 @@ const cAnaVu = c => cViseMer() ? c.anaMer : c.ana;
 /* Les icônes de ceux qui conseillent ce choix, à côté de son nom. */
 function cQuiConseille(id){
   const c = cConseil() || {};
-  return [(cAnaVu(c) || {}).id === id ? '🎥' : '', c.ch && 'ch:' + c.ch === id ? '🧢' : '', (c.pre || {}).id === id ? '💪' : ''].join('');
+  const a = cAnaVu(c) || {};
+  return [a.id === id ? (a.doute ? '🎥?' : '🎥') : '', c.ch && 'ch:' + c.ch === id ? '🧢' : '', (c.pre || {}).id === id ? '💪' : ''].join('');
 }
 function cNomChoix(id){
   if (id === 'repos') return "Récupérer";
@@ -192,7 +188,7 @@ function cStaffMotsHTML(onze){
   const c = cConseil(), l = [], ana = cAnaVu(c);
   const mot = (id, ico, fait, dit) => l.push({ ico, t: fait.replace(/\.$/, ''), s: `${pers(id).prenom}${dit ? ` : ${minuscule(dit)}` : ''}`, d:'★'.repeat(cNivStaff(id)) });
   const nomOnze = (CCOMPOS.find(x => x.id === c.onze) || {}).nom;
-  if (ana) mot('analyste', '🎥', (ana.id ? cNomChoix(ana.id) : "Il hésite") + '.', ana.mot);
+  if (ana) mot('analyste', '🎥', cNomChoix(ana.id) + (ana.doute ? ' ?' : '.'), ana.mot);
   if (c.ch) mot('adjoint', '🧢', cNomChoix('ch:' + c.ch) + '.', c.motCh);
   else if (nomOnze) mot('adjoint', '🧢', nomOnze + '.', c.motOnze);
   if (c.pre) mot('prepaPhys', '💪', cNomChoix(c.pre.id) + '.', c.pre.mot);

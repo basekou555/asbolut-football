@@ -5814,6 +5814,26 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     qu'on te propose, le président et ton staff, l'agent, la liste pour l'Europe.
   - **Aucun autre effet du jeu ne change.** Exception voulue : au mercato, les prix restent tous affichés.
 
+- **UN VRAI GROUPE EN EUROPE, L'ADVERSAIRE DE MERCREDI, ET « FAIRE TOURNER » QUI LIT LES JAMBES** (le propriétaire,
+  01/01/2027 : « quand c'est l'Europe, j'ai pas les infos de l'équipe d'en face… le classement, quand c'est les poules » ; « mon
+  analyste, il me propose pas la meilleure option » ; « faire tourner, ça fait pas jouer ceux qui ont le plus de jambes »).
+  - **Les poules n'existaient pas** : un adversaire au hasard à chaque journée, huit points pour passer. Tout est dans **`v2/europe.js`**, commun aux
+    deux modes : quatre clubs (`S.euro.groupe`), aller et retour, l'autre match du groupe joué le même soir, les deux premiers en quarts.
+    Le tableau est dans la puce ⭐, dans la fiche de l'adversaire et sous le score les soirs d'Europe. Calculé : un club de haut de tableau
+    passe un peu moins souvent qu'avant (52 à 54 % contre 57 à 60).
+  - **L'adversaire de mercredi a son onglet** (`voletMer()`) à côté de celui de samedi : pays, niveau, style, entraîneur, hommes forts,
+    résultat de l'aller. Un club hors du championnat a maintenant des joueurs (`effectifHors()`, `equipeAdv()`), donc ses buteurs ont un nom.
+  - **L'analyste donne un choix à chaque match, mercredi et samedi.** Les semaines où il ne tranchait pas, rien ne s'affichait et on croyait à un
+    oubli. Quand il doute, c'est à pile ou face et il le dit (🎥?). Ses chances de voir juste n'ont pas changé.
+  - **Le samedi d'une semaine à deux matchs** est la page de la semaine sans les chantiers ni les préparations : puces, onze, adversaire, effectif, situation.
+  - **Chaque idée de onze lit une seule chose, sa définition** : le plus fort, le niveau (ni la forme ni le style de jeu) ; le plus en forme, la
+    jauge Forme ; tourner, la jauge Jambes, puis ceux qui attendent depuis trois matchs. À jauge égale, le meilleur joue. L'effectif se
+    trie par forme et par jambes, donc ça se vérifie. « Reposer ceux de mercredi » disparaît : c'est ce que fait Tourner.
+  - **Mesuré** : avec l'ancien « Faire tourner », un joueur plus frais restait sur le banc dans 246 compositions sur 311 ; maintenant **0 sur 337**. Un
+    joueur vidé ne commence plus que si personne n'est plus frais à son poste, et l'écran le dit. Points par match, 60 saisons par ligne
+    (± 0,05) : plus fort 0,91, en forme 0,97, tourner 0,96, suivre l'adjoint 1,04 ; avant, 0,97 / 0,99 / 0,94 / 1,03 : dans le hasard.
+  - **Aucune migration** : une partie prise pendant les poules garde les adversaires déjà joués et ses points.
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.

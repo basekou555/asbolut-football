@@ -41,7 +41,7 @@ function userFuite(m){ if (S.fuite && !m.mer && --S.fuite.n <= 0) S.fuite = null
 /* ---------- qui se fait déborder, qui est leur homme fort ---------- */
 const occasEux = (m, min) => (m.occ || []).filter(o => !o.nous && o.min < min && o.s !== 'loin').length
   + (m.evs || []).filter(e => e.type === 'but' && !e.nous && e.min < min).length;
-function advSq(nom){ const e = toutesLesEquipes().find(x => x.nom === nom); return (e && e.sq) || []; }
+function advSq(nom){ const e = equipeAdv(nom); return (e && e.sq) || []; }
 function cxTerrain(m, min, sur){
   const niv = x => x.niv + ((x.ref || {}).forme || 0) - cUsure(x.ref || {});
   const def = sur.filter(x => x.poste === 'D').sort((a, b) => niv(a) - niv(b));

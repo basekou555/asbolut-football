@@ -112,6 +112,7 @@
 <script src="vecu.js"></script>
 <script src="gendarme.js"></script>
 <script src="manager.js"></script>
+<script src="europe.js"></script>
 <script src="vestiaire.js"></script>
 <script>
 /* Le moteur appelle rendre() quand il change d'écran. Ici il n'y a pas d'écran
@@ -330,7 +331,7 @@ const CPOLITIQUES = [
   { nom:"Chantier, chantier, préparer, repos", cyc:['ch','ch','prep','repos'] },
 ];
 function cIdPolitique(x){
-  if (x === 'prep') { const q = cPrepSem(); return 'prep' + (q.hint == null ? STYLES_ADV[q.style].rep.findIndex(r => !r.pari) : q.hint); }   // quand l'analyste hésite, la prudente
+  if (x === 'prep') { const q = cPrepSem(); return 'prep' + (q.doute ? STYLES_ADV[q.style].rep.findIndex(r => !r.pari) : q.hint); }   // quand l'analyste hésite, la prudente
   if (x === 'ch'){
     const ch = cCh(), jeunes = cNouveauxChantier().length;
     const ok = CTRAVAUX.filter(c => c.id !== 'jeune' || jeunes);
