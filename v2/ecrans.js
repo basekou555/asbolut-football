@@ -439,7 +439,7 @@ function aideEcran(){
   if (e === 'csemaine' || e === 'csamedi') return [
     aideLire(["Sur le papier : le curseur est du côté du plus fort, nous à gauche, eux à droite. 👍 ou 👎 : votre style de jeu contre le leur.",
       "Les points rouges : ce que la séance coûte en jambes, de un à trois. Une semaine à deux matchs, préparer coûte encore plus.",
-      "🔥 Une grande rivalité compte double pour le stade et le président. ⚔️ L'homme d'en face a pris ta place, ou il a été ton adjoint. ↩️ Ton ancien club."]),
+      "🔥 Une grande rivalité compte double pour le stade et le président. ⚔️ L'homme d'en face a pris ta place, ou il a été ton adjoint. ↩️ Ton ancien club. 💢 Un club que tu as laissé sans argent : il t'en veut dix ans, et son stade aussi."]),
     { t:"Ton onze", l:["Ton choix reste jusqu'à ce que tu le changes. 🔄 : qui entre et qui sort. Les noms affichés sont ceux qui joueront, sauf blessure.",
       "Le plus fort : le plus haut niveau, et rien d'autre. Le plus en forme : la jauge Forme. Tourner : la jauge Jambes, puis ceux qui attendent depuis trois matchs. À jauge égale, le meilleur joue.",
       "Les deux jauges sont dans l'effectif : trie par forme ou par jambes pour les comparer.",
@@ -514,7 +514,8 @@ function aideEcran(){
     { t:"Les offres", l:["Sous contrat, tu passes d'un club à l'autre par les onglets ; ✍️ est le tien. Libre, elles arrivent une à la fois : refuser la fait disparaître.",
       "Négocier : une seule tentative par offre.",
       "Un contrat dure un à trois ans. Partir avant la fin, c'est être racheté ; être viré avant la fin, c'est toucher une indemnité.",
-      "🤝 ou ❤️ : l'offre que ton agent est allé chercher, là où tu lui as dit de chercher pendant la saison."] },
+      "🤝 ou ❤️ : l'offre que ton agent est allé chercher, là où tu lui as dit de chercher pendant la saison.",
+      "⚖️ Le président a lu ton dossier : tu as quitté un club en lui laissant trop de salaires ou une sanction. 💢 Un club qui t'en veut n'appelle plus."] },
     { t:"Les moyens d'un club", l:[
     "Pour recruter : l'argent qu'il te donnerait cet été, avec le président et la direction que tu trouverais en arrivant.",
     "Salaires libres : ce qui reste sous le plafond qu'on te fixerait. En arrivant dans un club, il n'y a souvent rien : pour recruter, il faudra vendre.",
@@ -774,6 +775,7 @@ function rapportDetail(){
       if (x) l.push(`  cible : ${x.nom} (${x.cle}) ${x.poste} ${x.age} ans · niv ${Math.round(x.niv)}`
         + ` · prix ${x.prix} · salaire ${x.sal}${x.faisable ? '' : ' · PAS FAISABLE'}`);
       const mq = x ? cManque(x) : null;
+      if (arListe().length) l.push(`  ardoises : ${JSON.stringify(S.ardoises)}`);
       l.push(`  comptes : en trop ${rgExces()} · hérité ${rgEtat().herit} · aide ${rgEtat().aide} · passé ${JSON.stringify(rgEtat().hist)} · ${rgBan() || 'pas d\'interdiction'}`);
       if (mq) l.push(`  ce qui bloque : argent ${mq.argent} · masse ${mq.sal} · place ${mq.place ? 'oui' : 'non'}`);
       l.push(`  fenêtre : ${(m.in || []).length} arrivée(s), ${(m.out || []).length} départ(s)`);
@@ -1541,7 +1543,7 @@ function ligneSaison(a){
   const coach = S.mode === 'coach';
   const place = a.pos ? rangOrd(a.pos) + (a.div === 2 ? ' D2' : '') : '';
   const dit = coach
-    ? [`${a.v}V ${a.n}N ${a.d}D`, `objectif ${rangOrd(a.objectif)}`, a.vire ? 'remercié en route' : a.parti ? `parti à la ${a.journee}ᵉ journée` : '']
+    ? [`${a.v}V ${a.n}N ${a.d}D`, `objectif ${rangOrd(a.objectif)}`, a.vire ? `remercié en route${arListe().some(x => x.club === a.club && x.an === a.annee) ? ' 💢' : ''}` : a.parti ? `parti à la ${a.journee}ᵉ journée` : '']
     : [place, `${a.matchs} match${a.matchs > 1 ? 's' : ''}`, a.buts ? `${a.buts} but${a.buts > 1 ? 's' : ''}` : ''];
   return `<div><span class="p">${saisonCourte(a.annee)}</span>
     <span>${drapeauDe(a)}${esc(a.club)}${trophees(a)} <i>${dit.filter(Boolean).join(' · ')}</i></span>

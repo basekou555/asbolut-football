@@ -2663,9 +2663,11 @@ function cFinirTreve(){
   cVersSemaine();
 }
 function cPlace(){ return classementTrie().findIndex(x => x.nom === S.club.nom) + 1; }
-const C_SEUIL_PORTE = 28;
+const C_SEUIL_PORTE = 28, C_ROUGE_PATIENCE = 10;
 function cDoitPartir(){
-  if (S.liens.president >= C_SEUIL_PORTE) return false;
+  /* Des salaires en trop, et le président attend des résultats tout de suite : c'est ce qui
+     relie le mercato, le renvoi et l'ardoise (ardoise.js). Écrit avant de fermer le marché. */
+  if (S.liens.president >= C_SEUIL_PORTE + (rgExces() > 0 ? C_ROUGE_PATIENCE : 0)) return false;
   // la direction peut te protéger une fois : c'est ce que vaut le réseau
   return !(S.liens.direction > 62 && Math.random() < .45);
 }
@@ -2675,6 +2677,7 @@ function cVirer(){
   const restait = Math.max(0, cContratReste() - 1);
   const indemnite = Math.round((S.salaire || 0) * restait * C_INDEMNITE * 1000) / 1000;
   S.argent = Math.round(((S.argent || 0) + indemnite) * 1000) / 1000;
+  arNoter(true, indemnite);   // ce qu'on laisse dans les comptes (ardoise.js)
   S.vire = { annee: S.annee, journee: S.journee, club: S.club.nom, place: cPlace(), restait, indemnite };
   S.ccontrat = 1; poserRival();
   jrn('fin', `Tu es démis de tes fonctions à ${S.club.nom}, ${cPlace()}ᵉ après ${S.journee} journées.`
@@ -2721,7 +2724,7 @@ function cTirerAppel(libre){
   const cl = classementTrie(), parForce = eq.slice().sort((a, b) => b.force - a.force);
   const refus = S.appelsRefus || [];
   const crise = eq.filter(e => {
-    if (e.nom === S.club.nom || (S.vire && e.nom === S.vire.club) || refus.includes(e.nom)) return false;
+    if (e.nom === S.club.nom || (S.vire && e.nom === S.vire.club) || refus.includes(e.nom) || arEnnemi(e.nom)) return false;
     if (!libre && e.force < S.club.force - 4) return false;
     const pl = cl.findIndex(x => x.nom === e.nom) + 1, rg = parForce.findIndex(x => x.nom === e.nom) + 1;
     return pl > N / 2 && pl - rg >= (libre ? 3 : 4) && Math.random() < .3 + (pl - rg) * .03;
@@ -2778,6 +2781,7 @@ function cAccepterAppel(){
   if (a.libre) cNoterSaison(S.vire ? S.vire.place : cPlace(), div, true, true);
   else cNoterSaison(cPlace(), div, false, true);
   const clubQuitte = a.libre && S.vire ? S.vire.club : S.club.nom;
+  if (!a.libre) arNoter(false);
   const passe = monPasse(club.nom);
   const quittes = (S.equipe || []).filter(j => j.age <= 32).sort((x, y) => y.niv - x.niv).slice(0, 8)
     .map(j => ({ nom: j.nom, club: clubQuitte, an: S.annee }));
@@ -3209,6 +3213,7 @@ function cAppliquer(o, sujet, cible, cle){
   if (o.vecu) suite = vecuAppliquer(o.vecu, sujet, cible) || suite;
   if (o.mgr) suite = mgrAppliquer(o.mgr, sujet, cible) || suite;
   if (o.riv) suite = rivAppliquer(o.riv, sujet, cible) || suite;
+  if (o.ard) suite = ardAppliquer(o.ard, sujet, cible) || suite;
   if (o.br) suite = fyAppliquer(o.br, sujet, cible) || suite;
   if (o.envelopper && cible){
     const k = cHorsCible(cible), n = cNivStaff(k.id);
@@ -4060,7 +4065,7 @@ function cGenererOffres(){
   const rare = S.annee >= 1996 ? ETRANGER_APRES : ETRANGER_AVANT;
   const tous = toutesLesEquipes().filter(e => e.nom !== S.club.nom)
     .map(e => ({ nom:e.nom, force:e.force }))
-    .concat(candidatsEtrangers(dkO).map(e => ({ ...e, rare })));
+    .concat(candidatsEtrangers(dkO).map(e => ({ ...e, rare }))).filter(e => !arEnnemi(e.nom));
   /* Un gros club n'appelle pas tous les étés : le tirage est pondéré, un club à ta
      portée appelle volontiers, un club au-dessus de toi rarement. C'est la
      correction mesurée le 27/09 côté joueur·euse, et elle vaut ici. */
@@ -4105,7 +4110,7 @@ function cGenererOffres(){
      en tête et s'ajoute aux autres, qui sont tirées comme avant. */
   const voulu = S.cibleAgent;
   let cib = voulu && voulu !== 'rester' ? clubCible(voulu, tous.filter(e => !e.pays), tous.filter(e => e.pays), ref) : null;
-  if (cib && S.vire && cib.nom === S.vire.club) cib = null;
+  if (cib && (S.vire && cib.nom === S.vire.club || arEnnemi(cib.nom))) cib = null;
   if (cib && voulu === 'haut' && !grandVeut(cib.force, ref)){
     noterEchecAgent(`${cib.nom} a écouté ton agent, et n'a pas donné suite.`); cib = null; }
   else if (!cib && voulu && voulu !== 'rester') noterEchecAgent(motRienTrouve(voulu));
@@ -4349,6 +4354,7 @@ function cSignerOffre(){
   const o = cOffreCourante(); if (!o) return;
   if (o.actuel) return cResterAuClub();
   S.negoDit = null;
+  arNoter(false);
   const clubQuitte = S.club.nom;   // lu avant la signature : c'est là qu'ils ont joué pour toi
   const passe = monPasse(o.nom);
   /* Le club étranger n'existe pas encore : on fabrique son championnat d'abord (ou on
@@ -4504,6 +4510,7 @@ function cDemarrerSaison(){
   S.bilan = null;
   cPoserObjectif();
   cPoserPlafond();
+  arJuger();
   rgAppliquer();
   jrn('saison', `${S.annee}-${S.annee + 1} à ${S.club.nom} : ${cObjectifsTexte()}, en ${nomDivision()}.`);
   /* Et c'est ici que tu prends la main : le marché a tourné sans recruter pour toi,
@@ -4743,7 +4750,7 @@ function cPlafond(){
    bloquée. Entre les deux, c'est permis, et ça se paie à la fermeture de la fenêtre
    (la direction, −7), puis en juin devant le gendarme. Une seule définition, lue par le blocage, la table et le bandeau. */
 const C_TOLERANCE_MASSE = 1.14;
-function cPlafondDur(){ return cPlafond() * C_TOLERANCE_MASSE; }
+function cPlafondDur(){ return cPlafond() * (arDossier() ? 1 : C_TOLERANCE_MASSE); }   // surveillé, rien au-dessus (ardoise.js)
 /* Ce que vaut un joueur sur le marché. Adossé au salaire pour hériter de l'échelle
    d'époque sans la recalculer, avec la courbe des valeurs : un jeune se paie cher
    parce qu'on achète ce qu'il sera, un trentenaire ne se paie presque plus. */
@@ -5064,6 +5071,9 @@ function cCibles(budget, hiver){
       const e = toutesLesEquipes().find(x => x.sq.some(j => j.n === d.nom)), j = e && e.sq.find(x => x.n === d.nom);
       d.de = e && e !== mien ? e.nom : null;
       if (j){ d.niv = Math.round(j.v); d.pot = j.t; d.age = j.a; }
+      /* Il a quitté tes rivaux entre-temps : ce n'est plus un dossier « chez eux », seulement
+         quelqu'un qui y a joué (detour.js). */
+      if (d.rival && !(d.de && estDerby(S.club.nom, d.de))){ d.rival = false; d.via = ((S.exiles || []).find(x => x.nom === d.nom) || {}).club || null; }
       for (let i = l.length - 1; i >= 0; i--) if (l[i].nom === d.nom) l.splice(i, 1);
       if (e !== mien) l.push(d);
     } else {

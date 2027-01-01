@@ -4,7 +4,7 @@
    cas… ou que ça crée des arrêts un peu spéciaux ». Les deux à la fois : le marché ordinaire ne
    traverse plus une grande rivalité (`sansRival()`), dans aucun sens et pour personne ; et de
    temps en temps, ça arrive, et c'est un événement. Leur porte dans une option est `riv`. */
-const sansRival = l => l.filter(e => !estDerby(S.club.nom, e.nom));
+const sansRival = l => l.filter(e => !estDerby(S.club.nom, e.nom) && !arEnnemi(e.nom));   // ni un club à qui on a laissé une ardoise
 /* Le grand rival qui joue dans ton pays cette année : le plus fort s'il y en a deux. */
 const leRival = () => toutesLesEquipes().filter(e => estDerby(S.club.nom, e.nom)).sort((a, b) => b.force - a.force)[0] || null;
 const rivQuand = () => S.journee >= 9 && S.journee <= 15 && eraHasWinterMercato(S.annee) || S.journee >= 24 && S.journee <= 32;

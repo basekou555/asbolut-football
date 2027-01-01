@@ -5917,6 +5917,23 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   - `cDe()` met l'article d'un nom de club (« du Paris Saint-Germain », « de l'Olympique Lyonnais »).
   - **Mesuré**, 108 saisons de coach dans des clubs à rival : un dossier à détour dans 36 mercatos sur 250 ; 0 transfert direct entre rivaux sur 2 850, 11 détours chez les autres clubs en 252 saisons. Points par match 1,57 contre 1,42
     avant, petits échantillons : rien à en conclure. 0 doublon de nom, 7 Ko de plus dans une longue sauvegarde, 0 texte cassé. Aucune migration.
+- **L'ARDOISE TE SUIT** (le propriétaire, 01/01/2027 : « si je me fais virer du club et que j'ai mis le club dans le rouge avec les
+  achats, que je suis puni par la DNCG, que ça me suive dans ma carrière… que le club il m'en veuille, que je sois un ennemi du club à
+  présent »). Mode entraîneur·euse, dans **`v2/ardoise.js`** (`S.ardoises`, une par club). Avant, tout s'effaçait en rendant les clés.
+  - **Elle naît** (`arLaisse()`, `arNoter()`) quand on est viré ou qu'on part en cours de saison avec des salaires en trop, ou en laissant une sanction
+    de juin. L'écran du renvoi, l'offre et l'appel le disent avant le clic.
+  - **Le club est jugé sans toi** (`arJuger()`, avant `rgAppliquer()`) : des points, et son meilleur joueur, un vrai, bradé à l'étranger.
+  - **Il t'en veut dix ans** (`arEnnemi()`) : ni ventes, ni achats, ni appels (`sansRival()` le filtre aussi), 💢 sur l'affiche, et son stade pèse un
+    tiers de plus (`AR_STADE`).
+  - **Trois ans, les présidents ont lu ton dossier** (`arDossier()`) : plus de tolérance de 14 % sur les salaires, et la DNCG te juge comme un récidiviste.
+  - **Deux arrêts** : « Un numéro de là-bas » (rendre ton indemnité, dire que c'est ta faute, ou accuser le président : l'argent, ta réputation, ou ce
+    club pour toujours) et « Des billets avec ta tête dessus » (le premier retour chez eux).
+  - **Dans le rouge, le président perd patience plus tôt** (`C_ROUGE_PATIENCE`) : sans ce lien la scène était presque invisible. Écrit au-dessus de
+    « Fermer le mercato ».
+  - **Mesuré** : un coach qui recrute jusqu'à la limite y a droit dans une carrière de dix ans sur quatre (une sur seize avant), 89 renvois contre 82
+    sur 480 saisons. Un coach qui ne dépasse jamais ne voit rien changer. 0 offre, appel ou dossier d'un club ennemi, 0 dépassement sous surveillance.
+  - **Trouvé au passage** : un joueur des rivaux promis par son agent, parti ailleurs entre-temps, s'affichait « 🔥 null, vos rivaux ».
+  - Aucune migration.
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).

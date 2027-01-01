@@ -72,6 +72,7 @@ function comptes(nom){
 function feuAffiche(adv){
   if (!adv || !adv.nom || adv.nom === S.club.nom) return null;
   if (estDerby(S.club.nom, adv.nom)) return { type:'derby', t:'🔥 Rivalité', pied:`Pour le stade, celui-là compte double.${comptes(adv.nom)}` };
+  if (arEnnemi(adv.nom)) return { type:'ennemi', t:'💢 Ils t\'en veulent', pied: adv.dom ? "Tu as laissé leur club sans argent. Leurs supporters feront le voyage pour toi." : "Tu as laissé leur club sans argent. Samedi, tout le stade sera contre toi." };
   if (S.mode === 'coach' && S.rival && S.rival.club === adv.nom && cStyleClub(adv.nom).coach === S.rival.nom)
     return { type:'homme', t:`⚔️ ${S.rival.nom}`, pied:`Il a pris ta place à ${S.rival.club}. La presse attend.` };
   if (S.mode === 'coach' && cStyleClub(adv.nom).ex) return { type:'homme', t:`⚔️ ${cStyleClub(adv.nom).coach}`, pied:"Ton ancien adjoint. Il connaît tes plans." };
@@ -112,6 +113,11 @@ function reglerFeu(m, res, mot){
     if (coach) rivSoir(m, res, mot);
     if (!coach && m.buts && S.celebre) feterAncien();
     else if (!coach && m.buts){ L('supporters', 4); mot('supporters', true, "Tu as marqué contre les rivaux. Ton nom restera sur un mur."); }
+  } else if (f.type === 'ennemi'){
+    m.feu = V ? '💢 Gagné chez ceux qui t\'en veulent' : D ? '💢 Ils tiennent leur revanche' : '💢 Ils t\'en veulent toujours';
+    if (m.adv.dom && V) m.feu = '💢 Ceux qui t\'en veulent sont battus';
+    if (V || D){ L('presse', V ? 4 : -4); L('supporters', V ? 2 : -2); if (D) cCoutPresident(1, null);
+      mot('presse', V, V ? "Ils étaient venus pour te voir perdre. Le stade s'est vidé avant la fin." : "Leur journal a ressorti tous tes contrats en première page, et le tien l'a repris."); }
   } else if (f.type === 'homme'){
     m.feu = f.t;
     if (V || D){ L('presse', V ? 4 : -4); if (V) L('president', cGainPresident(1));

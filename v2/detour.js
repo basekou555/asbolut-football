@@ -65,7 +65,7 @@ function cDossierExil(){
 /* Chaque dossier sait s'il a un passé en face ; un seul est sûr d'être sur la table. */
 function cMarquerPasse(l){
   l.forEach(x => { if (x.rival || x.cle === 'centre' || x.cle === 'libre') return;
-    const p = passeRival(x.nom, null, x.de); if (p) x.passe = { club:p, via:x.de || x.via }; });
+    const p = passeRival(x.nom, null, x.de); if (p && (x.de || x.via)) x.passe = { club:p, via:x.de || x.via }; });
   const c = detourFrais() ? l.filter(x => x.passe && x.cle !== 'pret' && x.niv >= cMonOnze(x.poste) - 3).sort((a, b) => b.niv - a.niv)[0] : null;
   if (c){ c.detour = true; vecuNoter('detour'); }
 }

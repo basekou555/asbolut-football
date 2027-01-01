@@ -40,7 +40,7 @@ function rgExces(){
 }
 function rgNiveau(e){
   const k = e / cPlafond(), r = rgEtat();
-  return Math.min(4, (k <= RG_SEUILS[0] ? 1 : k <= RG_SEUILS[1] ? 2 : 3) + (r.hist.some(h => h.an >= S.annee - 3) ? 1 : 0));
+  return Math.min(4, (k <= RG_SEUILS[0] ? 1 : k <= RG_SEUILS[1] ? 2 : 3) + (r.hist.some(h => h.an >= S.annee - 3) || arDossier() ? 1 : 0));
 }
 /* Qui vendre pour que les comptes tombent juste : le moins fort dont le salaire suffit, ou deux
    joueurs si un seul ne suffit pas. Jamais sous le onze à son poste. */
@@ -92,7 +92,7 @@ function rgChoisir(k){
     d.fait = { ok:true, t:`Deux heures dans une salle sans fenêtre. Tu as parlé du projet, des jeunes, du stade plein. « Pour cette fois. » ${m1} vous laisse repartir sans rien, mais la prochaine sanction sera plus lourde.` };
   } else {
     const x = rgSanction(d.niv);
-    r.hist.push({ an:S.annee, k:'sanction' });
+    r.hist.push({ an:S.annee, k:'sanction', pts:x.pts });
     r.ban = { an:S.annee + 1, k:x.ban };
     if (x.pts){ S.malus = (S.malus || []).concat({ nom:S.club.nom, an:S.annee + 1, v:x.pts, par:N }); S.liens.supporters = clamp(S.liens.supporters - 7); }
     cCoutPresident(4, `ce que ${N} a décidé`);
@@ -173,7 +173,7 @@ function rgAlerteHTML(){
   const m = S.marche, k = rgBan(), e = rgExces(), p = S.regul && S.regul.payee && S.regul.payee.an === S.annee && !m.hiver ? S.regul.payee : null;
   return [p && noteHTML(`⚖️ L'amende est payée : ${sous(p.v)} de moins dans ton budget.`),
     k && `<div class="lack" style="margin-top:12px"><b>⚖️ ${k === 'interdit' ? 'Interdit de recruter cet été' : 'Un départ pour chaque recrue'}</b><span class="sub">Décision ${esc(cDeLa(rgNom()))}. Les gamins du centre peuvent monter.</span></div>`,
-    e && `<div class="lack" style="margin-top:12px"><b>⚖️ ${esc(sous(e))} de salaires en trop</b><span class="sub">Jugé en juin par ${esc(rgNom())}. ${esc(rgRisque(e))}</span></div>`].filter(Boolean).join('');
+    e && `<div class="lack" style="margin-top:12px"><b>⚖️ ${esc(sous(e))} de salaires en trop</b><span class="sub">Jugé en juin par ${esc(rgNom())}. ${esc(rgRisque(e))} D'ici là, le président te pardonnera moins les défaites.</span></div>`].filter(Boolean).join('');
 }
 function rgRisque(e){
   const n = rgNiveau(e), x = rgSanction(n);
@@ -221,4 +221,6 @@ const aideGendarme = () => ({ t:`Les salaires et ${rgNom()}`, l:[
   "Ne comptent pas : ceux qui partent en juin, ceux qu'on te prête, et ce que tu as trouvé en arrivant dans le club.",
   "En juin, trois issues : vendre quelqu'un sous son prix, payer une amende sur ton mercato, ou te défendre. Si ça rate, tu peux être privé de recrues, et perdre 3 ou 6 points si c'est grave ou si tu recommences.",
   "Après une sanction, il faut vraiment redescendre : la moitié de ce qui dépassait encore doit partir dans l'année.",
-  "Les points retirés restent au club : ⚖️ dans le classement. Ça peut arriver aux autres aussi."] });
+  "Les points retirés restent au club : ⚖️ dans le classement. Ça peut arriver aux autres aussi.",
+  "Tant que les salaires dépassent, le président perd patience plus vite.",
+  "💢 Partir ou être viré en laissant des salaires en trop, ou une sanction : le club paie sans toi et t'en veut dix ans. Pendant trois ans, les clubs où tu signes ne te laissent plus dépasser le plafond."] });

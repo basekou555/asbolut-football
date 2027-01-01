@@ -54,7 +54,7 @@ function cSituation(){
     celSit('🫁', "Les jambes", cDireJambes(), 'fit',
       "C'est ce que l'équipe produira samedi — et ce qu'une semaine chargée coûte.", { v:S.grp.fr, ton: S.grp.fr >= 60 ? 'ok' : S.grp.fr >= 38 ? 'moy' : 'mal' }),
     celSit('🏥', "Le groupe", cDireInfirmerie(), 'grp', null, avecAbsents(null, S.equipe.filter(j => j.blesse > 0 || j.susp > 0).length)),
-    rgCase(), mgrCases(),
+    rgCase(), arCases(), mgrCases(),
     fyLa() ? celSit('🔥', "Le vestiaire", fyPuce().t, 'feu', fyPuce().pq, { mot:fyPuce().mot, ton:'mal' }) : '',
     celSit('📈', "La dynamique", direDynamique(S.club.nom), 'dyn', POURQUOI_DYN, vDyn(S.club.nom)),
     celSit('📋', "L'objectif", cDireObjectif(), 'obj', cPourquoi('president'), { mot:`${rangOrd(cPlace())} pour ${rangOrd(S.objectif)}`, ton: cPlace() <= S.objectif ? '' : cPlace() <= S.objectif + 2 ? 'moy' : 'mal' }),
@@ -483,6 +483,7 @@ function ecranCVire(){
       un mardi matin, et personne ne descend du bureau.</p>
     <div class="bloc perdu"><span class="i">🏛️</span><div><h4>Le président</h4>
       <p class="narr" style="margin:0">« On a fait ce qu'il fallait faire. Je ne dirai rien de plus. »</p></div></div>
+    ${arVireHTML()}
     <p class="narr">${S.liens.presse > 56
       ? `La presse n'a pas chargé. C'est ce qui fera qu'un téléphone sonnera — peut-être avant l'été : d'autres clubs vont craquer en route.`
       : `Personne n'a pris ta défense. D'autres présidents vont virer leur entraîneur d'ici mai ; il faudra qu'on pense à toi.`}</p>
@@ -553,7 +554,7 @@ function ecranCOffres(){
     <div class="big-ico">📞</div>
     <h2>${o.pays ? (PAYS[o.pays] || {}).dr + ' ' : ''}${esc(o.nom)}</h2>
     ${negoDitHTML()}${agentEchecHTML()}
-    ${cibleHTML(o)}${passeHTML(o)}
+    ${cibleHTML(o)}${passeHTML(o)}${arOffreHTML(o)}
     ${o.promesse || o.pays ? `<div class="dit">${o.promesse ? `<div>${esc(cPromesse(o.promesse).ico)} <b>${esc(cPromesse(o.promesse).t)}.</b> ${esc(maj1(cPromesse(o.promesse).sub))}.</div>` : ''}
       ${o.pays ? `<div>🧳 <b>Un autre pays.</b> Tout est à refaire, et les tiens restent ici.</div>` : ''}</div>` : ''}
     ${cOffreQuat(o, actuel)}
@@ -594,6 +595,7 @@ function ecranCAppel(){
       : `Le président a appelé ton agent, pas ton club. Partir maintenant, c'est laisser ${esc(S.club.nom)} en pleine saison.`}</p>
     ${quatHTML([{ k:'Où ils en sont', v:`${cOrd(a.place)}`, s: a.rang ? `${cOrd(a.rang)} effectif du championnat` : 'ils valent bien mieux' }, { k:'Salaire', v:`${esc(sous(a.salaire))}/an`, s:`cette fin de saison, et ${a.ans} an${a.ans > 1 ? 's' : ''} de plus` },
       { k:'On te demande', v:`Finir ${cOrd(a.objectif)}` }, { k:'La coupe', v: a.coupe ? maj1(esc(C_MOT_COUPE[a.coupe.obj])) : 'Déjà sortis', s: a.coupe ? 'au moins' : '' }])}
+    ${arOffreHTML(a)}
     <p class="sub">${a.libre ? `Si tu dis non, tu attends l'été — ou un autre appel.`
       : `Lâcher un club en pleine saison se paie dans la presse. Si tu restes, rien ne change.`}</p>
     <div class="btn-row"><button class="btn ghost" onclick="cRefuserAppel()">Refuser</button>
@@ -1132,6 +1134,7 @@ function ecranCCarriere(){
     </div>
     ${debutFinalHTML()}
     ${filFinalHTML()}
+    ${arFinalHTML()}
     ${cVieFinaleHTML()}
     ${gensFinalHTML()}
     <h3>Saison par saison</h3>

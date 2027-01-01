@@ -5871,7 +5871,7 @@ function ciblesPossibles(extras){
   if (clubsAmbitieux(tous, etr).length) l.push('ambitieux');
   if (tous.some(e => e.force > S.club.force + 1)) l.push('haut');
   l.push('ailleurs');
-  if (clubCoeur()) l.push('coeur');
+  if (clubCoeur() && !arEnnemi(clubCoeur().nom)) l.push('coeur');
   l.push('rester');
   /* Quatre pistes sur toutes celles qui existent (le propriétaire, 26/12/2026 : « six
      propositions, c'est beaucoup… mais que les six existent », puis : « pas forcément au

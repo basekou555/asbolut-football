@@ -9,7 +9,7 @@ const RONDES_COUPE = [[32, "en seizièmes", "les seizièmes", "16ᵉˢ"], [16, "
   [4, "en demi-finale", "les demi-finales", "demies"], [2, "en finale", "la finale", "finale"]].map(([n, ...x], t) => ronde(t, 1, n, ...x));
 const rondesDe = c => c === 'coupe' ? RONDES_COUPE : euroFmt().rondes, joursDe = c => c === 'coupe' ? J_COUPE : euroFmt().j;
 const rondeTab = tab => c => rondesDe(c).find(r => r.t === tab.t);
-const avantageTerrain = adv => adv.neutre ? 0 : adv.dom ? 2.4 : -2.4;   // une finale se joue sur terrain neutre
+const avantageTerrain = adv => adv.neutre ? 0 : adv.dom ? 2.4 : arEnnemi(adv.nom) ? -2.4 - AR_STADE : -2.4;   // une finale se joue sur terrain neutre
 /* Le tour qu'on a devant soi, ou null si on n'y est plus. */
 function tourTab(c){
   const e = S[c]; if (!e || !e.vivant) return null;
