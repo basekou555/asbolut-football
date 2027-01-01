@@ -149,7 +149,7 @@ function cTirerPrecontrats(){
       const l = eqs.filter(e => j.niv > (e.sq.filter(y => y.p === j.poste).sort((a, b) => b.v - a.v)[FORMATION[j.poste] - 1] || { v:99 }).v);
       const e = l.length && Math.random() < .65 ? tirerPoids(l, y => Math.max(1, y.force - 35)) : null;
       return { nom:j.nom, poste:j.poste, age:j.age, niv:j.niv, tit: cMonOnze(j.poste) <= j.niv, vers: e ? e.nom : null,
-        veut:true, pre:true, prix: ct3(cPrixVente(j) * rnd(.85, 1.1)) };
+        veut:true, pre:true, prix: ct3(cPrixVente(j) * rnd(1.08, 1.3)) };
     });
 }
 function cLaisserPre(d){

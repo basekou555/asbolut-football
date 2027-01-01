@@ -5884,6 +5884,12 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     **70 · 69 · 91** ; un feu qui se voit dehors 96 → 69, un feu qui brûle 96 → 52. Recruter reste payant, dans des clubs de toutes tailles (24
     parcours de quatre ans par ligne) : 1,42 point par match à trois ou quatre recrues contre 1,21 sans (± 0,07) ; avant, 1,36 et 1,18. 0 erreur, 0 texte cassé. Aucune migration : une
     recrue d'avant est déjà installée.
+- **UNE OFFRE NE PASSE PLUS SOUS LE PRIX D'UNE VENTE** (le propriétaire, 01/01/2027 : « j'ai encore des offres, des clubs pour mes
+  joueurs qui sont en dessous du prix quand je le vends de mon côté »). Mode entraîneur·euse. La règle du 21/12 ne tenait pas pour les contrats qui finissent.
+  - **Deux causes** : l'été, les demandes étaient tirées alors que la journée était encore à 34, donc un contrat en dernière année était estimé au tarif de
+    janvier (55 % de sa valeur au lieu de 75) ; `S.journee` repasse à zéro avant. En janvier, un club qui voulait un joueur pour juin offrait 85 à 110 % du prix ; 108 à 130 maintenant.
+  - **`cCalerDemandes()`** est la dernière porte : à l'ouverture du mercato et au chargement, aucune demande ne reste à moins de 5 % au-dessus.
+  - Mesuré : sous le prix 25 fois sur 29 l'été (dernière année) et 105 sur 171 en janvier ; après, **0 sur 471**. Sur sa partie, E. Dabo passe de 0,87 à 1,11 fois le prix. Aucune migration.
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).

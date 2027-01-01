@@ -4447,7 +4447,11 @@ function cDemarrerSaison(){
   const e = monClub();
   S.club = { nom: S.club.nom, force: e ? e.force : S.club.force };
   /* Les demandes se tirent sur l'année qui commence : le prix du marché d'un joueur
-     dépend de l'année, et une demande tirée la veille pouvait tomber sous lui. */
+     dépend de l'année, et une demande tirée la veille pouvait tomber sous lui. Et le mois
+     compte aussi : tant que la journée restait à 34, un contrat qui finit était estimé au
+     tarif de janvier (`cFacteurContrat()`), donc l'offre passait sous ce qu'on obtenait en le
+     vendant soi-même (le propriétaire, 01/01/2027). */
+  S.journee = 0;
   cOuvrirContrats();
   S.demandes = mgrDemandes(debutDemande(cTirerDemandes()));
   S.venduPart = cPartVente();
@@ -5206,7 +5210,7 @@ function cOuvrirMercato(hiver){
      recréditerait l'indemnité de l'été passé. */
   S.venduAuto = 0; S.venduBrut = 0;
   const b = rgBudget(Math.round((cBudget(hiver) + vendu + debutCagnotte(hiver) + vecuCagnotte() + mgrCagnotte()) * 1000) / 1000, hiver);
-  const demandes = hiver ? mgrDemandes(cTirerPrecontrats()) : (S.demandes || []);
+  const demandes = cCalerDemandes(hiver ? mgrDemandes(cTirerPrecontrats()) : (S.demandes || []));
   S.demandes = null;
   S.marche = { hiver: !!hiver, budget: b, budget0: b, idx: 0, vendu, venduBrut, venduPart,
     deck: cCibles(b, hiver), in: [], out: [], fini: false, demandes };
@@ -5466,6 +5470,12 @@ function cTirerDemandes(){
       prix: Math.round(cPrixVente(j) * rnd(C_PRIME_DEMANDE[0], C_PRIME_DEMANDE[1]) * 1000) / 1000 });
   }
   return out;
+}
+/* Une demande ne passe jamais sous ce qu'on toucherait en le vendant soi-même. */
+function cCalerDemandes(l){
+  (l || []).forEach(d => { const j = cJoueur(d.nom), p = j ? cPrixVente(j) * 1.05 : 0;
+    if (d.prix < p) d.prix = Math.round(p * rnd(1.03, 1.2) * 1000) / 1000; });
+  return l;
 }
 function cDemandeVendre(d, t){
   const m = S.marche;

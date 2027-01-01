@@ -804,7 +804,7 @@ function cAideMercato(){
       "Le prix suit ce que tout le monde croit, pas la vérité. Au bout de cinq matchs, tu sauras ce que tu as acheté."] },
     ...cAideContrats(),
     aideGendarme(),
-    { t:"Les demandes des autres clubs", l:["Tu réponds avant de fermer le mercato. Sans réponse, c'est non."] },
+    { t:"Les demandes des autres clubs", l:["Un club qui vient chercher un joueur paie toujours plus que ce que tu toucherais en le vendant toi-même.", "Tu réponds avant de fermer le mercato. Sans réponse, c'est non."] },
     { t:"Ça n'a pas abouti", l:["Dans « Mouvements » : ceux que tu voulais et qui ne viendront pas, avec la raison. Touche un nom pour revoir son dossier. La liste repart à zéro au mercato suivant."] },
     { t:"Ne rien faire", l:["C'est une décision aussi — mais on te la reprochera si le groupe ne tient pas."] },
     aideEffectif()];
