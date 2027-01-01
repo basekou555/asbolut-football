@@ -60,7 +60,7 @@ function jaMouvement(){
       if (q.length > FORMATION[po]) q.forEach(j => { if (j.v >= e.force - 1 && j.v <= e.force + 6 && !j.pr) c.push({ x, j }); }); });
     const k = c.length && Math.random() < .75 ? pick(c) : null;
     const nv = k ? k.j : recrue(po, e.force + rnd(0, 5), pris);
-    if (k){ k.x.sq.splice(k.x.sq.indexOf(k.j), 1);
+    if (k){ k.x.sq.splice(k.x.sq.indexOf(k.j), 1); quitter(k.j, k.x.nom, e.nom);
       k.x.sq.push({ n:sort.nom, p:po, a:sort.age, v:sort.niv, t:sort.pot == null ? potDe(sort.niv, sort.age) : sort.pot });
       k.x.force = forceEffectif(k.x.sq); }
     jaRanger(l.filter(j => j !== sort).concat(jaJoueur(nv)));
@@ -71,6 +71,7 @@ function jaMouvement(){
     const j = devant.sort((a, b) => b.niv - a.niv)[0];
     const c = autres.filter(x => x.force >= e.force - 1 && x.sq.filter(q => q.p === po && q.v > j.niv).length < FORMATION[po]);
     const x = c.length && Math.random() < .7 ? pick(c) : null;
+    quitter(j, e.nom, x && x.nom);
     if (x){ x.sq.push({ n:j.nom, p:po, a:j.age, v:j.niv, t:j.pot == null ? potDe(j.niv, j.age) : j.pot }); pousserDehors(x, po, []); x.force = forceEffectif(x.sq); }
     const g = jeuneDuCentre(po, e, pris);
     jaRanger(l.filter(q => q !== j).concat(jaJoueur(g)));

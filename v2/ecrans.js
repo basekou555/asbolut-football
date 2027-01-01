@@ -1702,7 +1702,7 @@ function ecranOffres(){
     ${quatHTML([o.salaire && { k:'Salaire', v:`${esc(sous(o.salaire))}/an`, s:`${o.ans} ans, tu touches ${esc(sous(S.salaire || 0))}` },
       { k:'La division', v: o.pays ? `${PAYS[o.pays].dr} ${esc(nomChampionnat(o.pays, S.annee))}` : esc(nomDivision(o.div)) },
       club && { k:'Ton club propose', v:`${esc(sous(club.salaire))}/an`, s:'pour rester' }])}
-    ${cibleHTML(o)}
+    ${cibleHTML(o)}${passeHTML(o)}
     ${o.pays ? `<div class="dit"><div class="dh">🧳 Changer de pays</div>${pills(effetsEtranger(o))}</div>` : ''}
     ${negoDitHTML()}${agentEchecHTML()}
     <div class="dit">${lisHTML([{ ico:'🏟️', s:motClub(o) }, { ico:'🎯', s:motPlace(o.force) }, o.salaire && { ico:'💰', s:motSalaire(o.salaire) }])}</div>
@@ -1726,7 +1726,7 @@ function mvtHTML(l, sens){
     <span class="i">${sens === 'in' ? '⬅' : '➡'}</span>
     <span><b>${esc(m.nom)}</b> <i>${esc(POSTES.find(p => p.id === (m.poste || m.p)) ? POSTES.find(p => p.id === (m.poste || m.p)).nom.toLowerCase() : '')}${m.age ? `, ${m.age} ans` : ''} — ${sens === 'in'
       ? (m.retour ? `rentre de son prêt à ${esc(m.de)} : ${esc(m.bilan)}` : m.cle === 'pret' ? `arrive en prêt ${esc(cDe(m.de))}` : m.de ? `arrive de ${esc(m.de)}${m.div && m.div !== (S.division || 1) ? ` (${esc(abrDivision(m.div))})` : ''}`
-        : m.etranger ? "arrive de l'étranger" : 'sort du centre de formation')
+        : m.via ? `arrive de ${esc(m.via)}` : m.etranger ? "arrive de l'étranger" : 'sort du centre de formation')
       : (m.vers ? `part à ${esc(m.vers)}${m.div && m.div !== (S.division || 1) ? ` (${esc(abrDivision(m.div))})` : ''}`
         : m.age >= 33 && !m.libre ? 'raccroche' : "part à l'étranger")}${m.somme ? ` · <b>${esc(m.somme)}</b>` : ''}</i></span>
   </div>`).join('')}</div>`;
@@ -1759,7 +1759,7 @@ function ecranMercato(){
         ${(M.descendent || []).length ? ` Descendent : ${esc((M.descendent || []).join(', '))}.` : ''}</p>` : ''}
     ${(M.ailleurs || []).length ? `<details class="fold"><summary>Le mercato des autres</summary>
       <div class="mvts">${M.ailleurs.map(m => `<div>
-        <span class="i">🔁</span><span><b>${esc(m.nom)}</b> <i>${m.age} ans — ${esc(m.de || "l'étranger")} → ${esc(m.vers || "l'étranger")}</i></span></div>`).join('')}</div>
+        <span class="i">🔁</span><span><b>${esc(m.nom)}</b> <i>${m.age} ans — ${esc(m.de || m.via || "l'étranger")} → ${esc(m.vers || "l'étranger")}</i></span></div>`).join('')}</div>
       </details>` : ''}
     ${fait ? `<div class="btn-row"><button class="btn" onclick="finirMercato()">La saison qui vient →</button></div>`
       : `<h3>Ce que tu fais de juillet</h3>

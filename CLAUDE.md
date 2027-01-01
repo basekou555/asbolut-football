@@ -5901,6 +5901,23 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   - **Mesuré** : 0 transfert entre rivaux sur 3 429, 0 dossier du PSG en 70 mercatos de l'OL ; 108 saisons de coach : `transfuge` et `trahison` 10 à 16 fois chacun ; 144 de joueur·euse : 23 appels, 8 passages.
     0 texte cassé, 0 erreur. Aucune migration : un mercato déjà ouvert perd ses dossiers de rivaux au chargement (`rivNettoyer()`).
 
+- **D'UN RIVAL À L'AUTRE, PAR UN DÉTOUR** (le propriétaire, 01/01/2027 : « un cas qui est cool, c'est les cas où le joueur il a joué dans un
+  premier club rival, après il a fait un club intermédiaire et après il va dans l'autre club rival… un joueur du PSG qui va à la Juve et puis après qui se
+  retrouve à Marseille »). Tout est dans **`v2/detour.js`**, commun aux deux modes.
+  - **Le jeu se souvient d'où vient quelqu'un**, par le nom : `S.chemins` (les clubs à grand rival qu'il a quittés) et `S.exiles` (ceux qui sont partis à l'étranger :
+    ils ont un club là-bas, ils vieillissent, ils peuvent rentrer un à cinq ans après). **`quitter(j, de, vers)` est la seule porte**, à appeler à chaque départ. Le mercato des autres va
+    chercher un exilé avant d'inventer quelqu'un, donc les autres clubs font des détours aussi.
+  - **Au mercato du coach** : 🔥 sur le dossier et une case « Le stade ». Signer coûte 6 au stade (14 en direct). Un tel dossier est sûr d'être sur la table au plus tous les trois ans.
+  - **L'arrêt `photo`** (📸, une photo de lui avec l'autre écusson) : l'envoyer parler aux supporters (six chances sur dix qu'ils l'adoptent), ou « il répondra sur le terrain » (sifflé à domicile
+    jusqu'à un but ou une note de 7, `j.siffle`, `detourMatch()`). Puis `retourRival` quand il les recroise.
+  - **Toi aussi** (`monPasse()`, `arriverChez()`) : l'offre dit que tu as été chez le rival, le stade part de 37 (30 si tu traverses directement, entraîneur·euse compris). Joueur·euse : `autreMaillot` (👕, un gamin
+    te tend ton ancien maillot), et « Tu fêteras, si tu marques ? » arrive aussi quand ton ancien club est le rival.
+  - **Les rivalités passent de 63 à 131** (même jour : « tu peux te faire une petite recherche… j'ai pas vu les rivalités allemandes, espagnoles »), vérifiées sur les pages Wikipédia des cinq pays ;
+    Fribourg-Stuttgart et Kaiserslautern-Mayence ou Francfort n'y étaient pas lisibles et viennent de ce qu'on sait. Quatre au plus par club. Écartées : celles où l'on passe couramment de l'un à l'autre (Arsenal-Chelsea, Milan-Juventus), parce qu'ici une rivalité ferme le marché.
+  - `cDe()` met l'article d'un nom de club (« du Paris Saint-Germain », « de l'Olympique Lyonnais »).
+  - **Mesuré**, 108 saisons de coach dans des clubs à rival : un dossier à détour dans 36 mercatos sur 250 ; 0 transfert direct entre rivaux sur 2 850, 11 détours chez les autres clubs en 252 saisons. Points par match 1,57 contre 1,42
+    avant, petits échantillons : rien à en conclure. 0 doublon de nom, 7 Ko de plus dans une longue sauvegarde, 0 texte cassé. Aucune migration.
+
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
 - Tout l'état d'une carrière est dans l'objet global `state` (sérialisé dans localStorage). `state.pendingChoice` désigne l'écran courant ; `render()` dans `ui.js` dispatche.

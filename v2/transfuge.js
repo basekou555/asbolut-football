@@ -105,6 +105,8 @@ function rivOffre(tires, tous){
 
 function rivAppliquer(v, sujet, c){
   c = c || {};
+  if (v.k === 'parler' || v.k === 'terrain') return detourAppliquer(v, sujet, c);   // detour.js
+  if (v.k === 'maillot') return maillotRepondre(v);
   const j = S.mode === 'coach' ? cJoueur(sujet) : null;
   if (v.k === 'oui'){
     S.dossierDS = { nom:c.nom, poste:c.poste, age:c.age, niv:c.niv, pot:c.pot, de:c.de, cle:'ds', profil:'retour', rival:true, salMult:1.1,

@@ -599,6 +599,7 @@ function nomsPris(){
   toutesLesEquipes().forEach(e => (e.sq || []).forEach(j => s.add(j.n)));
   (S.equipe || []).forEach(j => s.add(j.nom));
   (S.concurrents || []).forEach(j => s.add(j.nom));
+  nomsChemins().forEach(n => s.add(n));   // partis à l'étranger, ou passés par un rival (detour.js)
   return s;
 }
 
@@ -945,6 +946,7 @@ function pousserDehors(e, po, mouv){
   if (!sorti) return;
   e.sq.splice(e.sq.indexOf(sorti), 1);
   e.nOut = (e.nOut || 0) + 1;
+  quitter(sorti, e.nom, null);
   mouv.push({ nom:sorti.n, poste:po, age:sorti.a, niv: Math.round(sorti.v), de:e.nom, vers:null });
 }
 /* EN MODE ENTRAÎNEUR·EUSE, LE MARCHÉ NE RECRUTE PAS À TA PLACE — MAIS IL TE PREND
@@ -959,6 +961,7 @@ function achetePasSeul(e){ return S.mode === 'coach' && e.nom === S.club.nom; }
 function mercato(){
   const eqs = toutesLesEquipes();
   if (eqs.length < 4) return [];
+  oublierChemins();
   const pris = nomsPris();
   eqs.forEach(e => { e.force = forceEffectif(e.sq); if (e.vise == null) e.vise = e.force; });
   const mouv = [];
@@ -1004,6 +1007,7 @@ function mercato(){
     let ach = preneurs.length ? tirerPoids(preneurs, e => Math.pow(e.vise - e.force, 1.3)) : null;
     if (titulaire && Math.random() < .68) ach = null;
     vend.sq.splice(vend.sq.indexOf(j), 1);
+    quitter(j, vend.nom, ach && ach.nom);
     if (ach){
       ach.sq.push(j);
       pousserDehors(ach, po, mouv);
@@ -1069,13 +1073,13 @@ function mercato(){
        baisse. Un club qui a besoin et qui ne trouve pas ici va chercher dehors. */
     if (!cand.length){
       const niv = Math.round(clamp(seuil + rnd(0, 5), 38, 86));
-      const venu = recrue(po, niv, pris);
+      const venu = exilPour(po, niv) || recrue(po, niv, pris), via = venu.via; delete venu.via;
       ach.sq.push(venu);
       pousserDehors(ach, po, mouv);
       ach.force = forceEffectif(ach.sq);
       ach.nIn++;
       mouv.push({ nom:venu.n, poste:po, age:venu.a, niv: Math.round(venu.v),
-        de:null, vers:ach.nom, etranger:true });
+        de:null, vers:ach.nom, etranger:true, via });
       continue;
     }
     /* On veut le meilleur possible, mais un club plus fort que l'acheteur ne lâche
@@ -1083,6 +1087,7 @@ function mercato(){
     const c = tirerPoids(cand, x => Math.pow(Math.max(.5, x.j.v - seuil + 2), 1.4)
       / (1 + Math.max(0, x.vend.force - ach.force) * (x.rab ? .25 : .7)));
     c.vend.sq.splice(c.vend.sq.indexOf(c.j), 1);
+    quitter(c.j, c.vend.nom, ach.nom);
     if (!c.rab) c.vend.nOutTit = (c.vend.nOutTit || 0) + 1;
     ach.sq.push(c.j);
     // le vendeur comble son trou s'il n'a plus assez de monde
@@ -6211,6 +6216,7 @@ function passerOffre(){
 }
 /* Poser ses valises : commun à l'été et à janvier. */
 function installer(o){
+  const passe = monPasse(o.nom);   // lu avant la signature (detour.js)
   /* CE QUE PARTIR COÛTE, et c'est ce qui en fait une décision plutôt qu'une promotion :
      changer de club éloigne les tiens, changer de **pays** les laisse derrière. Le public
      est à refaire entièrement, la première saison se joue dans une langue qu'on ne parle
@@ -6240,6 +6246,7 @@ function installer(o){
       jrn('selection', `Partir à l'étranger, en ${S.annee} : le sélectionneur te verra moins.`);
     }
   }
+  arriverChez(passe, o);
 }
 function signerOffre(){
   const o = offreCourante(); if (!o) return;
@@ -6247,6 +6254,7 @@ function signerOffre(){
   S.offreClub = null; S.voirClub = false; S.negoDit = null;
   jrn('offre', `Tu signes à ${o.nom} : ${sous(o.salaire)} par an, ${o.ans} ans.`);
   poserSalaire(o.salaire); S.contrat = o.ans;
+  const quitte = S.club.nom;
   installer(o);
   /* La clause négociée : le coach sait qu'on t'a fait venir pour jouer. */
   if (o.clause === 'place') S.liens.coach = clamp(S.liens.coach + 10);
@@ -6262,8 +6270,8 @@ function signerOffre(){
     jrn('offre', `Tu rentres à ${o.nom}. Tu y gagneras moins, et tu le savais.`);
   }
   if (o.cible === 'rival'){
-    S.liens.supporters = 38; bougerProches(-4);
-    jrn('offre', `🔥 Tu passes chez les rivaux : ${o.nom}. On a brûlé ton maillot devant le stade.`);
+    bougerProches(-4);
+    jrn('offre', `🔥 On a brûlé ton maillot devant le stade ${cDe(quitte)}.`);
   }
   ouvrirMercato(false);
 }

@@ -26,6 +26,26 @@ const DERBYS = [
   ['Inter Milan', 'Milan AC'], ['Juventus', 'Torino'], ['AS Roma', 'Lazio'], ['Genoa', 'Sampdoria'], ['Pise', 'Fiorentina'], ['Hellas Vérone', 'Vicenza'], ['Juventus', 'Inter Milan'], ['Juventus', 'Napoli'],
   ['Borussia Dortmund', 'Schalke 04'], ['Bayern Munich', 'Borussia Dortmund'], ['Bayern Munich', 'Nuremberg'], ['Hambourg SV', 'Werder Brême'], ['FC Cologne', 'Borussia Mönchengladbach'],
   ['VfB Stuttgart', 'Karlsruhe'], ['Nuremberg', 'SpVgg Fürth'], ['Eintracht Francfort', 'Mayence'], ['FC Cologne', 'Bayer Leverkusen'],
+  /* Complétées le 01/01/2027 (« tu peux te faire une petite recherche sur les rivalités, même pour
+     les autres championnats »). On a laissé celles où l'on passe couramment d'un club à l'autre
+     (Arsenal-Chelsea, Milan-Juventus, Barcelone-Atlético, Bayern-Brême) : ici, une rivalité ferme
+     aussi le marché. Un club sans rivalité en trouve une tout seul (`clubRival()`). */
+  ['Olympique de Marseille', 'Girondins de Bordeaux'], ['Olympique de Marseille', 'SC Toulon'], ['OGC Nice', 'AS Cannes'], ['OGC Nice', 'SC Bastia'],
+  ['Paris Saint-Germain', 'Racing Club de Paris'], ['Paris Saint-Germain', 'Paris FC'], ['Red Star', 'Racing Club de Paris'], ['Red Star', 'Paris FC'],
+  ['AJ Auxerre', 'Dijon FCO'], ['AJ Auxerre', 'ES Troyes AC'], ['CS Sedan', 'Stade de Reims'], ['FC Rouen', 'Le Havre AC'], ['FC Rouen', 'US Quevilly-Rouen'],
+  ['Stade Lavallois', 'Angers SCO'], ['Stade Lavallois', 'Le Mans FC'], ['EA Guingamp', 'Stade Brestois'], ['EA Guingamp', 'Stade Rennais'], ['FC Lorient', 'Vannes OC'],
+  ['RC Strasbourg', 'FC Mulhouse'], ['FC Mulhouse', 'SR Colmar'], ['Dijon FCO', 'FC Gueugnon'], ['SC Bastia', 'Gazélec Ajaccio'], ['FC Istres', 'FC Martigues'],
+  ['Tours FC', 'LB Châteauroux'], ['Tours FC', 'US Orléans'], ['Tours FC', 'Le Mans FC'],
+  ['West Ham', 'Tottenham'], ['Crystal Palace', 'Charlton'], ['Queens Park Rangers', 'Chelsea'], ['Queens Park Rangers', 'Fulham'], ['Chelsea', 'Leeds United'],
+  ['Middlesbrough', 'Sunderland'], ['Middlesbrough', 'Newcastle United'], ['Leicester City', 'Nottingham Forest'], ['Leicester City', 'Derby County'],
+  ['Aston Villa', 'West Bromwich'], ['Birmingham City', 'Wolverhampton'], ['Stoke City', 'West Bromwich'], ['Stoke City', 'Wolverhampton'],
+  ['Osasuna', 'Real Saragosse'], ['Osasuna', 'Athletic Bilbao'], ['Deportivo Alavés', 'Athletic Bilbao'], ['Deportivo Alavés', 'Real Sociedad'],
+  ['Racing Santander', 'Athletic Bilbao'], ['Valence CF', 'Villarreal'], ['Elche CF', 'Hércules'],
+  ['AS Roma', 'Napoli'], ['Juventus', 'Fiorentina'], ['Bologna', 'Fiorentina'], ['Bologna', 'Parme'], ['Bologna', 'Cesena'], ['Parme', 'Reggiana'],
+  ['Atalanta', 'Brescia'], ['Hellas Vérone', 'Brescia'], ['Bari', 'Lecce'], ['Bari', 'Foggia'], ['Napoli', 'Avellino'],
+  ['Hanovre', 'Eintracht Brunswick'], ['Fortuna Düsseldorf', 'MSV Duisbourg'], ['Fortuna Düsseldorf', 'FC Cologne'], ['Bochum', 'Schalke 04'], ['Bochum', 'Wattenscheid'],
+  ['Rot-Weiss Essen', 'Schalke 04'], ['Rot-Weiss Essen', 'MSV Duisbourg'], ['SC Fribourg', 'Karlsruhe'], ['SC Fribourg', 'VfB Stuttgart'],
+  ['Kaiserslautern', 'Mayence'], ['Kaiserslautern', 'Eintracht Francfort'],
 ];
 const estDerby = (a, b) => DERBYS.some(d => d.includes(a) && d.includes(b) && a !== b);
 /* Les saisons passées dans un club, hors celui d'aujourd'hui. */
@@ -90,7 +110,8 @@ function reglerFeu(m, res, mot){
       jrn('trophee', V ? `🔥 Victoire contre les rivaux : ${m.adv.nom}.` : `🔥 Défaite contre les rivaux : ${m.adv.nom}.`);
     }
     if (coach) rivSoir(m, res, mot);
-    if (!coach && m.buts){ L('supporters', 4); mot('supporters', true, "Tu as marqué contre les rivaux. Ton nom restera sur un mur."); }
+    if (!coach && m.buts && S.celebre) feterAncien();
+    else if (!coach && m.buts){ L('supporters', 4); mot('supporters', true, "Tu as marqué contre les rivaux. Ton nom restera sur un mur."); }
   } else if (f.type === 'homme'){
     m.feu = f.t;
     if (V || D){ L('presse', V ? 4 : -4); if (V) L('president', cGainPresident(1));
@@ -98,10 +119,11 @@ function reglerFeu(m, res, mot){
   } else {
     m.feu = '↩️ Ton ancien club';
     if (coach && (V || D)){ L('presse', V ? 2 : -2); mot('presse', V, V ? "Battre son ancien club, ça se raconte." : "Ils ont chanté ton nom, pour rire."); }
-    if (!coach && m.buts && S.celebre){
+    if (!coach && m.buts && S.celebre) feterAncien();
+  }
+  function feterAncien(){
       if (S.celebre === 'oui'){ L('supporters', 6); bougerProches(-3); mot('supporters', true, "Tu as fêté ton but devant eux. Ici on adore ; là-bas, ils ont sifflé jusqu'au bout."); }
       else { L('supporters', -4); bougerProches(3); mot('supporters', false, "Tu as levé les mains, sans fêter. Ton public d'aujourd'hui n'a pas aimé."); }
-    }
   }
   S.celebre = null;
 }
@@ -109,6 +131,8 @@ const feuResultat = m => m.feu || '';
 
 /* ---------------- les deux semaines où ça se décide avant ---------------- */
 const feuSamedi = () => feuAffiche(adversaire(S.journee));
+/* Ton ancien club en face, même quand c'est aussi le grand rival d'aujourd'hui. */
+const feuAncien = () => { const f = feuSamedi() || {}; return f.type === 'ancien' || f.type === 'derby' && saisonsA(adversaire(S.journee).nom) > 0; };
 const vuFeu = id => (S.vuArrets || {})[id] || 0;
 CARRETS.push({ id:'derby', quand: () => (feuSamedi() || {}).type === 'derby' && vuFeu('derby') < 1, prio: () => Math.random() < .7,
   /* Celui qui n'a jamais joué ce match : le plus jeune du onze. */
@@ -128,7 +152,7 @@ ARRETS.push({ id:'derbyJ', quand: () => (feuSamedi() || {}).type === 'derby' && 
       dit:[{ c:'foot', t:"📣 la ville le répète déjà" }, { c:'risk', t:"🤞 si vous perdez, c'est ta phrase qu'on ressortira" }] },
     { l:"« On va jouer notre match. »", liens:{ supporters:-4, coach:4 },
       dit:[{ c:'foot', t:"🎽 le coach souffle" }, { c:'risk', t:"📣 personne ne rêve avec ça" }] } ] });
-ARRETS.push({ id:'ancienClub', quand: () => (feuSamedi() || {}).type === 'ancien' && S.moi.poste !== 'G' && !S.celebre && vuFeu('ancienClub') < 1 && S.sansJouer < 2, prio: () => Math.random() < .6,
+ARRETS.push({ id:'ancienClub', quand: () => feuAncien() && S.moi.poste !== 'G' && !S.celebre && vuFeu('ancienClub') < 1 && S.sansJouer < 2, prio: () => Math.random() < .6,
   titre:"Si tu marques, samedi ?",
   texte: () => { const a = adversaire(S.journee).nom, n = saisonsA(a); return `${n > 1 ? `${n} saisons` : 'Une saison'} à ${a}. Un ancien coéquipier t'a écrit : « Tu fêteras, si tu marques ? »`; },
   options:[

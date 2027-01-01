@@ -1000,7 +1000,10 @@ function cPayeur(nom, onze){
   return (onze || cBase().onze).filter(x => x.poste === j.poste && x.nom !== nom)
     .sort((a, b) => (promis.has(a.nom) ? 1 : 0) - (promis.has(b.nom) ? 1 : 0) || a.niv - b.niv)[0] || null;
 }
-function cDe(nom){ return /^[AEIOUYÀÉÈÊÎÔ]/i.test(nom) ? `d'${nom}` : `de ${nom}`; }
+/* « du Paris Saint-Germain », « de l'Olympique de Marseille » : un nom de club a son article. */
+function cDe(nom){ return /^(Olympique|AS|AJ|EA|ES|US|Étoile|Inter) /.test(nom) ? `de l'${nom}`
+  : /^(Paris Saint|Stade|FC|RC|SC|SM|AC|HSC|Racing|Red Star|Real|Milan AC|Bayern|Torino|Borussia|VfB|Werder|Celta|Deportivo|Havre|Gazélec)/.test(nom) ? `du ${nom}`
+  : /^[AEIOUYÀÉÈÊÎÔ]/i.test(nom) ? `d'${nom}` : `de ${nom}`; }
 function cMotEcart(d){
   return d >= 6 ? "nettement meilleur que lui" : d >= 2.5 ? "meilleur que lui" : d > -1 ? "à peu près de son niveau" : "un peu moins bon que lui";
 }
@@ -1102,6 +1105,7 @@ function cPartirLibres(){
     const e = j.versJuin !== undefined ? toutesLesEquipes().find(x => x.nom === j.versJuin) || null
       : l.length && Math.random() < .7 ? pick(l) : null;
     if (e){ e.sq.push({ n:j.nom, p:j.poste, a:j.age, v:j.niv, t:j.pot || potDe(j.niv, j.age) }); e.force = forceEffectif(e.sq); }
+    quitter(j, S.club.nom, e && e.nom);
     vers[j.nom] = { vers: e ? e.nom : null, brut: cEncaisserJuin(j), mot: cMotJuin(j) };
   });
   if (Object.keys(vers).length){ S.equipe = S.equipe.filter(j => !j.partJuin); cSyncEffectif(); }
@@ -2458,7 +2462,7 @@ function cFinirMatch(){
   LIGNES.forEach(k => { if (Math.abs(S.lignes[k] - l0[k]) >= 1.4)
     mot('vestiaire', S.lignes[k] > l0[k], `${LIGNE_NOM[k]} : ${minuscule(direLigne(k))}`); });
   noterTranches(m); userFuite(m); vecuMatch(m, mot); mgrMatch(m, res, mot);
-  reglerFeu(m, res, mot);
+  reglerFeu(m, res, mot); detourMatch(m, mot);
   gensMatch(m, (up, t) => mot('gens', up, t));
   cVerdictRecrues(mot);
   if (S.tribune) mot('presse', false, "Tu regarderas le prochain match depuis la tribune.");
@@ -2774,6 +2778,7 @@ function cAccepterAppel(){
   if (a.libre) cNoterSaison(S.vire ? S.vire.place : cPlace(), div, true, true);
   else cNoterSaison(cPlace(), div, false, true);
   const clubQuitte = a.libre && S.vire ? S.vire.club : S.club.nom;
+  const passe = monPasse(club.nom);
   const quittes = (S.equipe || []).filter(j => j.age <= 32).sort((x, y) => y.niv - x.niv).slice(0, 8)
     .map(j => ({ nom: j.nom, club: clubQuitte, an: S.annee }));
   /* Partir sous contrat en pleine saison a un prix, et l'écran l'annonce avant le clic. */
@@ -2785,6 +2790,7 @@ function cAccepterAppel(){
   S.lignes = { def:50, mil:50, att:50 }; S.ligneRef = { ...S.lignes };
   /* Un président qui vient de virer quelqu'un te donne du temps : un peu plus que l'été. */
   S.liens.president = 62; S.liens.direction = 50; S.liens.supporters = 46;
+  arriverChez(passe, a);
   S.douce = 0; S.envBonus = 0; S.objectifPlus = null; S.dossierDS = null;
   S.saisonsClub = 0; S.vire = null; S.appel = null; S.clubDescendu = false;
   poserSalaire(a.salaire);
@@ -4344,6 +4350,7 @@ function cSignerOffre(){
   if (o.actuel) return cResterAuClub();
   S.negoDit = null;
   const clubQuitte = S.club.nom;   // lu avant la signature : c'est là qu'ils ont joué pour toi
+  const passe = monPasse(o.nom);
   /* Le club étranger n'existe pas encore : on fabrique son championnat d'abord (ou on
      ressort celui qu'on avait quitté), puis on le cherche dedans. */
   if (o.pays && o.pays !== (S.pays || 'FR')){
@@ -4378,6 +4385,7 @@ function cSignerOffre(){
     S.liens.president = Math.max(S.liens.president, 66); S.liens.direction = Math.max(S.liens.direction, 64);
     jrn('offre', `${club.nom} te donne trois ans pour construire.`);
   }
+  arriverChez(passe, o);
   if (o.cible === 'coeur'){
     S.liens.supporters = Math.max(S.liens.supporters, 72); S.liens.president = Math.max(S.liens.president, 66);
     bougerProches(6);
@@ -4944,6 +4952,7 @@ function cComposerDeck(l, n, budget){
   const mieux = arr => arr.length ? arr[0] : null;       // l est déjà trié au mérite
   /* 1. le dossier promis : il passe devant tout, c'est ce qui le rend vrai */
   prendre(mieux(libre().filter(x => x.cle === 'ds')), true);
+  prendre(mieux(libre().filter(x => x.detour)), true);   // celui qui a porté le maillot d'en face
   /* 2. un de chaque poste : c'est la garantie qui compte le plus, donc elle passe
      devant les familles — sinon une pile d'hiver n'a plus de place pour les quatre */
   Object.keys(EFFECTIF).forEach(po =>
@@ -5012,11 +5021,13 @@ function cCibles(budget, hiver){
   /* De l'étranger : on en a besoin, sinon un championnat serré ne laisse rien à
      acheter. Ils coûtent un peu plus cher — on ne les a pas vus jouer. */
   for (let k = 0; k < 3; k++){
-    const niv = Math.round(clamp(S.club.force + rnd(-3, 7), 40, 84));
-    const age = ri(21, 30);
-    const nom = nomAdverse(pris), fin = finDe(nom, S.annee);
-    l.push({ nom, poste: cPosteDemande(), age, niv, fin,
-      pot: potDe(niv, age), de: null, cle:'etranger',
+    /* L'un des trois peut être quelqu'un qu'on a vu partir (detour.js). */
+    const ex = k ? null : cDossierExil();
+    const niv = ex ? ex.niv : Math.round(clamp(S.club.force + rnd(-3, 7), 40, 84));
+    const age = ex ? ex.age : ri(21, 30);
+    const nom = ex ? ex.nom : nomAdverse(pris), fin = finDe(nom, S.annee);
+    l.push({ nom, poste: ex ? ex.poste : cPosteDemande(), age, niv, fin, via: ex ? ex.via : undefined, exDe: ex ? ex.exDe : undefined,
+      pot: ex ? ex.pot : potDe(niv, age), de: null, cle:'etranger',
       prix: Math.round(cValeur(niv, age) * 1.25 * cFacteurContrat(fin - S.annee + 1) * 1000) / 1000 });
   }
   /* LES JOUEURS LIBRES (le propriétaire, 04/10/2026 : « y'a aucun joueur libre sur le
@@ -5063,6 +5074,7 @@ function cCibles(budget, hiver){
   const stRec = cRecettes().st;
   l.forEach(x => { x.sal = Math.round(cSalDe(x, stRec)
     * (x.salMult || 1) * 1000) / 1000; });
+  cMarquerPasse(l);
   l.forEach(cDouter);
   /* Faisable d'abord, hors de portée en dernier — c'est le tri de la 1.0, et c'est
      celui qu'il avait validé : on ne veut pas feuilleter dix dossiers injouables.
@@ -5378,6 +5390,7 @@ function cRecruter(role){
     if (e){
       const i = e.sq.findIndex(j => j.n === x.nom);
       if (i >= 0) e.sq.splice(i, 1);
+      if (x.cle !== 'pret') quitter(x, x.de, S.club.nom);
       while (e.sq.filter(j => j.p === x.poste).length < EFFECTIF[x.poste])
         e.sq.push(jeuneDuCentre(x.poste, e, pris));
       e.force = forceEffectif(e.sq);
@@ -5402,10 +5415,12 @@ function cRecruter(role){
      monnaie, celle qui empêche de recruter cinq fois sans rien payer. */
   const derange = cArrivee(x.poste, prend, x.nom);
   S.liens.presse = clamp(S.liens.presse + 2.5);
-  S.liens.supporters = clamp(S.liens.supporters + (x.rival ? -14 : x.gain >= 4 ? 3 : 1));
+  S.liens.supporters = clamp(S.liens.supporters + (x.rival ? -14 : x.passe ? -6 : x.gain >= 4 ? 3 : 1));
   if (x.rival) j.exRival = x.de;       // le soir où il les retrouve (transfuge.js)
+  if (x.via) rentrerExil(x.nom);
   cSyncEffectif();
-  jrn('mercato', x.cle === 'pret' ? `${x.nom} arrive en prêt ${cDe(x.de)}, jusqu'en juin.` : `${x.nom} signe${x.de ? ` (de ${x.de})` : x.cle === 'centre' ? ' (du centre)' : " (de l'étranger)"}${x.prix ? ` pour ${sous(x.prix)}` : ', libre'}.`);
+  jrn('mercato', x.cle === 'pret' ? `${x.nom} arrive en prêt ${cDe(x.de)}, jusqu'en juin.` : `${x.nom} signe${x.de ? ` (de ${x.de})` : x.cle === 'centre' ? ' (du centre)' : x.via ? ` (de ${x.via})` : " (de l'étranger)"}${x.prix ? ` pour ${sous(x.prix)}` : ', libre'}.`);
+  if (x.passe && x.cle !== 'pret') cSignerDetour(x, j);
   m.dit = place && role === 'titulaire' ? cPromettre(x.nom, contre) + derange : `${x.nom} est à toi.${derange}`;
   m.deck.forEach(y => { y.faisable = y.prix <= m.budget && cMasse() + y.sal <= cPlafondDur(); });
   sauver(); rendreSurPlace('.mdit, .gens');
@@ -5422,6 +5437,7 @@ function cVendre(nom){
     && e.sq.filter(y => y.p === j.poste).length < EFFECTIF[j.poste] + 1
     && j.niv > (e.sq.filter(y => y.p === j.poste).sort((a, b) => b.v - a.v)[FORMATION[j.poste] - 1] || { v:99 }).v);
   const vers = cand.length ? pick(cand) : null;
+  quitter(j, S.club.nom, vers && vers.nom);
   if (vers){
     vers.sq.push({ n:j.nom, p:j.poste, a:j.age, v:j.niv, t:j.pot || potDe(j.niv, j.age) });
     vers.force = forceEffectif(vers.sq);
@@ -5490,6 +5506,7 @@ function cDemandeVendre(d, t){
   let perdu = '';
   if (j){
     const vers = d.vers ? toutesLesEquipes().find(e => e.nom === d.vers) : null;
+    quitter(j, S.club.nom, vers && vers.nom);
     if (vers){ vers.sq.push({ n:j.nom, p:j.poste, a:j.age, v:j.niv, t:j.pot || potDe(j.niv, j.age) });
       vers.force = forceEffectif(vers.sq); }
     S.equipe.splice(S.equipe.indexOf(j), 1);

@@ -553,7 +553,7 @@ function ecranCOffres(){
     <div class="big-ico">📞</div>
     <h2>${o.pays ? (PAYS[o.pays] || {}).dr + ' ' : ''}${esc(o.nom)}</h2>
     ${negoDitHTML()}${agentEchecHTML()}
-    ${cibleHTML(o)}
+    ${cibleHTML(o)}${passeHTML(o)}
     ${o.promesse || o.pays ? `<div class="dit">${o.promesse ? `<div>${esc(cPromesse(o.promesse).ico)} <b>${esc(cPromesse(o.promesse).t)}.</b> ${esc(maj1(cPromesse(o.promesse).sub))}.</div>` : ''}
       ${o.pays ? `<div>🧳 <b>Un autre pays.</b> Tout est à refaire, et les tiens restent ici.</div>` : ''}</div>` : ''}
     ${cOffreQuat(o, actuel)}
@@ -714,7 +714,7 @@ function cDossierHTML(){
      bande en petit : on compare sans rien toucher. */
   const gens = `<div class="gens">${['G', 'D', 'M', 'A'].map(po => [po, m.deck.map((y, i) => ({ y, i })).filter(o => o.y.poste === po)]).filter(([, l]) => l.length).map(([po, l]) =>
     `<div class="gp"><b>${po}</b><div>${l.map(({ y, i }) => { const [a, b] = cBande(y);
-      return `<button class="${i === m.idx ? 'on' : ''}" onclick="cVoirDossier(${i})">${esc(y.nom)}<small>${y.prix ? esc(sous(y.prix)) : y.cle === 'pret' ? 'prêt' : 'libre'}${cBlocages(y).length ? ' ⛔' : ''}</small><span class="md"><s style="left:${a}%;width:${Math.max(6, b - a)}%"></s></span></button>`; }).join('')}</div></div>`).join('')}</div>`;
+      return `<button class="${i === m.idx ? 'on' : ''}" onclick="cVoirDossier(${i})">${esc(y.nom)}<small>${y.prix ? esc(sous(y.prix)) : y.cle === 'pret' ? 'prêt' : 'libre'}${y.passe || y.rival ? ' 🔥' : ''}${cBlocages(y).length ? ' ⛔' : ''}</small><span class="md"><s style="left:${a}%;width:${Math.max(6, b - a)}%"></s></span></button>`; }).join('')}</div></div>`).join('')}</div>`;
   /* LA BANDE DORÉE : où ton recruteur situe le joueur, entre remplaçant et titulaire. Le trait
      blanc est le dernier homme de ton onze à ce poste. Plus il est bon, plus elle est courte. */
   const [a, b] = cBande(x);
@@ -732,7 +732,7 @@ function cDossierHTML(){
     ${bulleHTML(cMotRecruteur(x), `🔎 ${pers('recruteur').absent ? 'Le dossier' : `${pers('recruteur').prenom} ${'★'.repeat(cNivStaff('recruteur'))}`}`)}
     ${quatHTML([{ k:'Prix', v: x.prix ? esc(sous(x.prix)) : x.cle === 'pret' ? 'Un prêt' : 'Libre', s: x.prix ? cEcartPrix(x) : x.cle === 'libre' ? 'mais son salaire est haut' : '' },
       { k:'Salaire', v:`${esc(sous(x.sal))}/an`, s: cTend(x).long }, k,
-      cCaseDerange(x), cCaseAnPasse(x), miens && { k:'À son poste', v:miens }, cCaseQualite(x)])}
+      x.passe && { k:'Le stade', v:'🔥 ▼', s:`il a joué à ${x.passe.club}` }, cCaseDerange(x), cCaseAnPasse(x), miens && { k:'À son poste', v:miens }, cCaseQualite(x)])}
     ${blo.length ? `<div class="lack">⛔ <b style="display:inline">${esc(blo.join(' '))}</b>${ventes.length ? `<span class="mventes">${ventes.map(v => `<button class="mini" onclick="cVendre('${v.j.nom.replace(/'/g, "\\'")}')">Vendre ${esc(v.j.nom)} · + ${esc(sous(v.prix))}</button>`).join('')}</span>`
         : cManque(x) && !rgBloque(x) ? `<span class="sub">Aucune vente ne suffirait.</span>` : ''}<button class="lien" onclick="cAllerVendre('${x.poste}')">Ton effectif à ce poste →</button></div>` : ''}
     ${nego.length ? `<div class="dit">${lisHTML(nego.map(n => ({ ico:'🤝', s:n.t })))}</div>` : ''}
@@ -743,6 +743,7 @@ function cDossierHTML(){
 function cProvenance(x){
   return x.cle === 'pret' ? `en prêt, ${x.de}` : x.cle === 'ancien' ? `${x.de}, il veut te suivre` : x.cle === 'centre' ? 'ton centre de formation'
     : x.cle === 'libre' ? 'sans club' : x.cle === 'ds' ? (x.rival ? `🔥 ${x.de}, vos rivaux. Ton stade t'en voudra` : x.profil === 'retour' ? 'il avait gardé ton numéro' : 'le profil que tu as demandé')
+    : x.via && x.passe ? x.via : x.via ? `${x.via}, après ${x.exDe}`
     : x.de ? `${x.de}${x.div && x.div !== (S.division || 1) ? ` (${abrDivision(x.div)})` : ''}` : "à l'étranger";
 }
 /* L'effectif complet, pour vendre. C'est là qu'il choisit qui part (demande du
@@ -805,7 +806,7 @@ function cAideMercato(){
     ...cAideContrats(),
     aideGendarme(),
     { t:"Les demandes des autres clubs", l:["Un club qui vient chercher un joueur paie toujours plus que ce que tu toucherais en le vendant toi-même.", "Tu réponds avant de fermer le mercato. Sans réponse, c'est non.",
-      "Un grand rival ne vend pas et n'achète pas chez toi. Quand ça arrive, c'est une affaire à part."] },
+      "Un grand rival ne vend pas et n'achète pas chez toi. Quand ça arrive, c'est une affaire à part.", "🔥 sur un dossier : il a joué chez eux, puis ailleurs. Ton stade lui en voudra un peu, et il peut l'oublier."] },
     { t:"Ça n'a pas abouti", l:["Dans « Mouvements » : ceux que tu voulais et qui ne viendront pas, avec la raison. Touche un nom pour revoir son dossier. La liste repart à zéro au mercato suivant."] },
     { t:"Ne rien faire", l:["C'est une décision aussi — mais on te la reprochera si le groupe ne tient pas."] },
     aideEffectif()];
@@ -953,7 +954,7 @@ ${(() => { const f = S.finances; if (!f || f.club !== S.club.nom || !f.vu) retur
     ${autres.length ? (() => {
       /* Six lignes visibles, le reste replié : c'est un décor, pas la décision. */
       const l = x => `<div><span class="i">🔁</span><span><b>${esc(x.nom)}</b>
-        <i>${x.age} ans — ${esc(x.de || "l'étranger")} → ${esc(x.vers || "l'étranger")}</i></span></div>`;
+        <i>${x.age} ans — ${esc(x.de || x.via || "l'étranger")} → ${esc(x.vers || "l'étranger")}</i></span></div>`;
       const vu = autres.slice(0, 6), reste = autres.slice(6, 25);
       return `<h3>Le mercato des autres</h3><div class="mvts">${vu.map(l).join('')}</div>
         ${reste.length ? `<details><summary class="sub">${reste.length} autre${reste.length > 1 ? 's' : ''} mouvement${reste.length > 1 ? 's' : ''}</summary><div class="mvts">${reste.map(l).join('')}</div></details>` : ''}`;
