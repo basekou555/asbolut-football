@@ -5796,6 +5796,18 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   - **Ça se voit** : 📏 sous le score quand ça a compté, case Ton terrain dans « Situation » avec ton bilan à domicile.
   - Mesuré, 130 parcours par ligne, points par match à domicile : bon choix **1,35**, rien **1,26**, mauvais **1,18** (premier réglage, deux fois plus faible : aucun
     écart visible). Le onze contredit le style dans 23 effectifs sur 160. À peu près une saison sur trois. 0 texte cassé, sauvegardes reprises. Aucune migration.
+- **DEUX LIGNES PAR CHOIX, PAS PLUS** (le propriétaire, 01/01/2027, sur le terrain livré une heure plus tôt : « t'as tendance à vouloir
+  mettre trop d'infos… ça fait de l'info pour mettre de l'info… la plus-value, c'est pas dans le fait qu'il y ait beaucoup d'infos au moment de faire
+  le choix »). Mesuré : les arrêts des derniers jours demandaient 80 à 130 mots, les premiers 40 à 60, et dans 68 situations sur 128 un choix portait trois
+  lignes ou plus. La règle du 29/12 (« un choix, ce qu'il rapporte, ce qu'il coûte ») existait déjà : je ne la tenais plus.
+  - **La règle, pour tout arrêt nouveau** : un choix dit **une** chose qu'il rapporte et **une** qu'il coûte, en gardant celle qui fait hésiter (souvent la
+    personne qui paie). Le reste agit quand même et se voit **après**. Le texte pose la scène : pas de décompte, pas de statistique. **Si le choix a besoin
+    de chiffres pour être intéressant, c'est l'idée qui est à revoir.** Et si une crainte d'« évidence » apparaît, on ne la règle pas en ajoutant des données.
+  - 140 options coupées à deux lignes, dans les deux modes (arrêts, situations de match, trêve, été, vie, scènes du début). En match, « ici, un résultat
+    tenu se fête » ne s'affiche plus ; dans un grand club, « reculer se paie » prend la place du coût habituel (`cOptsVues()`).
+  - Le terrain : deux choix, quatre lignes, un texte sans compte (50 mots → 24). Le calcul de `terrainForce()` n'a pas changé. Textes raccourcis : le staff
+    qu'on te propose, le président et ton staff, l'agent, la liste pour l'Europe.
+  - **Aucun effet du jeu ne change.** Exception voulue : au mercato, les prix restent tous affichés.
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).

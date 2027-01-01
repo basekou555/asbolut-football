@@ -55,7 +55,7 @@ const D_SCENES = [
         fait: () => { S.liens.agent = clamp(S.liens.agent + 18); bougerProches(-9);
           return `${c.a.nom} a dit que c'était normal. Il t'a quand même ramené chez toi.`; } },
       { id:'deux', ico:'🤝', l:"Les deux", sub:"L'un connaît le métier, l'autre te connaît.",
-        dit:[{ c:'foot', t:"📞 des portes qui s'ouvrent" }, { c:'vie', t:"🏡 quelqu'un de chez toi" }, { c:'risk', t:"💶 deux parts sur chaque paie" }],
+        dit:[{ c:'foot', t:"📞 des portes qui s'ouvrent" }, { c:'risk', t:"💶 deux parts sur chaque paie" }],
         fait: () => { S.liens.agent = clamp(S.liens.agent + 7); bougerProches(3); dSalaire(.84);
           return `Ils se sont serré la main sans se regarder. Une fois leurs deux parts retirées, il te reste ${sous(S.salaire)} par an.`; } },
       { id:'seul', ico:'✍️', l:"Personne. Tu signeras seul", sub:"Tu as lu le contrat trois fois, avec un dictionnaire.",
@@ -109,7 +109,7 @@ const D_SCENES = [
     texte: c => `${c.a.nom}, le directeur, a posé deux contrats devant toi. Le premier dure trois ans et paie mal. Le second dure un an et paie bien. Tes parents, au bout de la table, regardent le premier.`,
     opts: c => [
       { id:'long', ico:'📘', l:"Les trois ans", sub:`${sous(c.s * .78)} par an, et tu dors tranquille.`,
-        dit:[{ c:'vie', t:"🏡 tes parents respirent" }, { c:'foot', t:"🏟️ le club mise sur toi" }, { c:'risk', t:"💶 mal payé jusqu'au bout, même si tu exploses" }],
+        dit:[{ c:'vie', t:"🏡 tes parents respirent" }, { c:'risk', t:"💶 mal payé jusqu'au bout, même si tu exploses" }],
         fait: () => { dSalaire(.78); S.debut.long = S.annee + 3; S.liens.club = clamp(S.liens.club + 8); S.liens.coach = clamp(S.liens.coach + 5); bougerProches(7);
           return "Ta mère a gardé le stylo. Trois ans, c'est écrit, et personne ne peut te mettre dehors."; } },
       { id:'court', ico:'📕', l:"Un an pour convaincre", sub:`${sous(c.s * 1.35)} par an, et en juin on regarde.`,
@@ -171,7 +171,7 @@ const D_SCENES = [
         fait: () => { const j = cJoueur(c.nom); if (j) bougerForme(j, 1.5); S.debut.depart = { nom:c.nom, an:S.annee + 1, club:S.club.nom };
           return "Il a répété ta phrase mot pour mot, pour être sûr. Tout le vestiaire l'a sue avant midi."; } },
       { id:'augmenter', ico:'📈', l:"Le payer pour qu'il reste", sub:"Moitié plus, et on n'en parle plus.",
-        dit:[{ c:'foot', t:"💪 il reste, et il est content" }, { c:'risk', t:"✊ les autres apprendront le chiffre" }, { c:'risk', t:"🏦 moins de place pour recruter" }],
+        dit:[{ c:'foot', t:"💪 il reste, et il est content" }, { c:'risk', t:"✊ les autres apprendront le chiffre" }],
         fait: () => { const j = cJoueur(c.nom); if (j){ j.salV = ct3(cSalDe(j) * 1.5); j.fidele = S.annee; bougerForme(j, 1); } cBougerVestiaire(-3.5); S.liens.direction = clamp(S.liens.direction - 7);
           return "Il a signé le soir même. Le lendemain, deux joueurs ont demandé à te voir. Pour la même raison."; } },
     ] },
@@ -217,7 +217,7 @@ const D_SCENES = [
         fait: () => { const net = dVendre(c.g.nom, c.g.prix, .5, true); S.liens.presse = clamp(S.liens.presse - 4);
           return `Il a demandé si c'était à cause de lui. ${sous(net)} pour toi. Tu le recroiseras cette saison, de l'autre côté.`; } },
       { id:'non', ico:'🛑', l:"« Aucun. Trouvez ailleurs »", sub:"Il a enfin levé les yeux.",
-        dit:[{ c:'foot', t:"✊ le vestiaire sait que tu as dit non" }, { c:'risk', t:"🏛️ le président commence l'année contre toi" }, { c:'risk', t:"💶 presque plus rien pour recruter" }],
+        dit:[{ c:'foot', t:"✊ le vestiaire sait que tu as dit non" }, { c:'risk', t:"💶 presque plus rien pour recruter" }],
         fait: () => { S.liens.president = clamp(S.liens.president - 9); S.liens.direction = clamp(S.liens.direction - 10); cBougerVestiaire(5);
           if (S.marche){ S.marche.budget = Math.round(S.marche.budget * .3 * 1000) / 1000; S.marche.budget0 = S.marche.budget; }
           return "Il a repris ses trois feuilles, une par une. « Alors ce sera sur votre budget. » Le soir, tout le vestiaire était au courant."; } },
@@ -242,7 +242,7 @@ const D_SCENES = [
         fait: () => { dEngager(c, -3); dForme(c.contre, 2); cBougerVestiaire(1);
           return "« D'accord, coach. » Il n'a plus dit « je viens demain ». Il est arrivé jeudi."; } },
       ...(cNivStaff('adjoint') >= 3 ? [] : [{ id:'adjoint', ico:'🧢', l:"Lui proposer de devenir ton adjoint", sub:"« Arrêter ? Maintenant ? »",
-        dit:[{ c:'foot', t:"🧢 un vrai adjoint, tout de suite" }, { c:'risk', t:"💔 il avait encore deux ans dans les jambes" }, { c:'risk', t:"🏦 un salaire que la direction n'avait pas prévu" }],
+        dit:[{ c:'foot', t:"🧢 un vrai adjoint, tout de suite" }, { c:'risk', t:"💔 il avait encore deux ans dans les jambes" }],
         fait: () => { S.envBonus = Math.round(((S.envBonus || 0) + cSalStaff('adjoint', 3) - cSalStaff('adjoint')) * 100) / 100; cPoserNivStaff('adjoint', 3); S.liens.direction = clamp(S.liens.direction - 9);
           S.gens = S.gens || {}; S.gens.adjoint = { prenom:c.prenom, nom:`${c.prenom} ${c.nom.split(' ').slice(1).join(' ')}`, an:S.annee, lien:66, absent:0 };
           return "Il a rappelé à deux heures du matin. « Je vais le dire à ma femme. Après, je prends la route. »"; } }]),
@@ -258,11 +258,11 @@ const D_SCENES = [
     texte: c => `Tu as regardé dix de leurs matchs. L'an dernier, ils se sont sauvés à onze derrière le ballon, et ils savent faire ça. Mais le président veut du football, et le stade s'endort. ${c.nom}, ${c.age} ans, le plus vieux des défenseurs, est resté après la séance. « On change tout, ou on garde ce qui marche ? »`,
     opts: c => [
       { id:'garder', ico:'🧱', l:"Garder ce qui marche", sub:"On ne touche pas à une équipe qui sait souffrir.",
-        dit:[{ c:'foot', t:"🛡️ une défense solide dès août" }, { c:'risk', t:"📣 le stade s'ennuie" }, { c:'risk', t:"🏛️ ce n'est pas ce qu'on t'a demandé" }],
+        dit:[{ c:'foot', t:"🛡️ une défense solide dès août" }, { c:'risk', t:"📣 le stade s'ennuie" }],
         fait: () => { S.lignes.def = clamp(S.lignes.def + 18); S.lignes.att = clamp(S.lignes.att - 4); S.liens.supporters = clamp(S.liens.supporters - 12); S.liens.president = clamp(S.liens.president - 6);
           return `${c.nom} a souri. Le président, lui, a demandé s'il fallait prévoir des coussins.`; } },
       { id:'tout', ico:'🔥', l:"Tout changer, dès le premier jour", sub:"Tant pis pour août.",
-        dit:[{ c:'foot', t:"🔥 le pressing presque en place" }, { c:'foot', t:"📣 le stade se réveille" }, { c:'risk', t:"🛡️ une défense perdue pendant des semaines" }],
+        dit:[{ c:'foot', t:"🔥 le pressing presque en place" }, { c:'risk', t:"🛡️ une défense perdue pendant des semaines" }],
         fait: () => { cPoserStrat('pressing', 58); S.lignes.def = clamp(S.lignes.def - 22); S.lignes.mil = clamp(S.lignes.mil - 8); S.liens.supporters = clamp(S.liens.supporters + 9); S.liens.president = clamp(S.liens.president + 4);
           return `Premier entraînement, vingt mètres plus haut. ${c.nom} a passé la matinée à courir derrière des gamins.`; } },
       { id:'peu', ico:'🪜', l:"Changer petit à petit", sub:"Un morceau par mois, en gardant le reste.",

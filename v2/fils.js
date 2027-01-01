@@ -102,7 +102,7 @@ const FILS_J = [
       { l:"Lui donner ton canapé", fit:-6, liens:{ vestiaire:1 }, fil:{ a:'canape', ans:[4, 7], d, mot:`Deux semaines sont devenues deux mois. Un matin, son sac n'était plus là, et la vaisselle était faite.`, trace:`Tu as hébergé ${d.x} quand le club ne l'a pas gardé.` },
         dit:[{ c:'vie', t:"🤝 il s'en souviendra" }, { c:'risk', t:"🫁 tes nuits, et tes jambes samedi" }] },
       { l:"Parler de lui au coach", liens:{ coach:-4 }, fil:{ a:'coach', ans:[1, 3], d, fait:'loge', mot:`Le coach l'a pris. Il n'y avait qu'une place : ${d.y} est parti en prêt à l'étranger, sans savoir pourquoi.`, trace:`Tu as fait entrer ${d.x} au club. ${d.y} lui a laissé sa place sans le savoir.` },
-        dit:[{ c:'foot', t:`🎽 ${d.x} rejoint ton vestiaire` }, { c:'risk', t:`💔 il n'y a qu'une place, et c'est ${d.y} qui la perd` }, { c:'risk', t:"🎽 le coach n'aime pas qu'on lui force la main" }] },
+        dit:[{ c:'foot', t:`🎽 ${d.x} rejoint ton vestiaire` }, { c:'risk', t:`💔 il n'y a qu'une place, et c'est ${d.y} qui la perd` }] },
       { l:"« Je ne peux pas »", fit:2, ment:-1.6, coup:"cette porte que tu as refermée", fil:{ a:'non', ans:[3, 6], d, mot:"Il a dit qu'il comprenait. Il a mis longtemps à redescendre l'escalier.", trace:`Tu n'as pas ouvert ta porte à ${d.x}.` },
         dit:[{ c:'foot', t:"🫁 tu restes sur ton match" }, { c:'risk', t:"🧠 tu y repenseras" }] }],
     suite: { ok: () => true,
@@ -238,7 +238,7 @@ const FILS_J = [
       { l:"Lui montrer le minimum", axes:{ spec:1 }, liens:{ coach:-4 }, fil:{ a:'peu', dans:[6, 12], d, forme:[[d.x, -1.5]], mot:`Il a compris au bout de deux séances. Il a continué à dire merci.`, trace:`Tu as gardé tes secrets pour toi.` },
         dit:[{ c:'foot', t:"🎯 tu gardes ton avance" }, { c:'risk', t:"💔 il le sait, et il est trop poli pour le dire" }] },
       { l:"« Qu'il vienne la prendre »", axes:{ ment:2.4 }, fit:-5, ligneMoi:-3, fil:{ a:'duel', dans:[6, 12], d, forme:[[d.x, 2]], mot:`Les séances ont changé. Plus personne ne riait aux petits jeux.`, trace:`${d.x} et toi, vous vous êtes battus pour une place.` },
-        dit:[{ c:'foot', t:"🧠 tu te sens vingt ans" }, { c:'risk', t:"🫁 ton corps, lui, a compté" }, { c:'risk', t:"✊ ta ligne marche sur des œufs" }] }],
+        dit:[{ c:'foot', t:"🧠 tu te sens vingt ans" }, { c:'risk', t:"🫁 ton corps, lui, a compté" }] }],
     suite: { ok: f => filClub(f) && (S.concurrents || []).some(c => c.nom === f.d.x),
       vue: f => { const { x } = f.d;
         return f.a === 'tout' ? { titre:`${x} refuse de commencer`,
@@ -359,7 +359,7 @@ const FILS_C = [
       { l:"Dire qu'il est blessé", liens:{ direction:-6 }, fil:{ a:'cache', dans:[3, 7], d, mot:`Le siège est resté vide. ${d.x} s'est entraîné toute la semaine sans comprendre pourquoi on lui demandait des nouvelles de sa cheville.`, trace:`Tu as inventé une blessure à ${d.x}.` },
         dits:[{ c:'foot', t:"🌱 tu le gardes" }, { c:'risk', t:`💔 et ${d.x} finira par le savoir` }] },
       { l:"Lui dire, et le laisser choisir", ligne:1.4, liens:{ direction:-3 }, fil:{ a:'choix', dans:[3, 6], d, fait:'choisit', forme:[[d.x, 3]], credit:5 }, axes:{ jeu:-.6 },
-        dits:[{ c:'vie', t:"🤝 il n'oubliera pas que tu lui as demandé" }, { c:'risk', t:`🎲 s'il dit oui, ${d.y} sort quand même` }, { c:'risk', t:"🏦 la direction n'aime pas qu'on demande aux joueurs" }] }],
+        dits:[{ c:'vie', t:"🤝 il n'oubliera pas que tu lui as demandé" }, { c:'risk', t:`🎲 s'il dit oui, ${d.y} sort quand même` }] }],
     suite: { ok: f => filClub(f) && cJoueur(f.d.x) && f.a !== 'choix',
       vue: f => { const { x, y } = f.d;
         return f.a === 'joue' ? { titre:"Ils reviennent, avec un chiffre",
@@ -387,7 +387,7 @@ const FILS_C = [
       { l:"Faire comme si tu ne savais pas", liens:{ president:2 }, fil:{ a:'tais', dans:[2, 4], d, fait:'civiere', mot:`Le docteur a refermé la porte doucement.`, trace:`Tu savais, pour ${d.x}.` },
         dits:[{ c:'foot', t:`⚽ ${d.x} joue` }, { c:'risk', t:"🩼 plus d'une chance sur deux qu'il casse, et tu l'auras su" }] },
       { l:"Lui demander comment il va, et attendre", fit:-2, axes:{ groupe:.9, jeu:-.6 }, fil:{ a:'attend', dans:[2, 4], d, fait:'avoue', credit:4 },
-        dits:[{ c:'vie', t:"🤝 il peut te le dire lui-même" }, { c:'risk', t:"🎲 il peut aussi te mentir, et jouer" }, { c:'risk', t:"📋 une soirée de travail en moins" }] }],
+        dits:[{ c:'vie', t:"🤝 il peut te le dire lui-même" }, { c:'risk', t:"🎲 il peut aussi te mentir, et jouer" }] }],
     suite: { ok: f => filClub(f) && cJoueur(f.d.x) && (f.a === 'arrete' || (f.a === 'tais' && f.d.casse)),
       vue: f => { const { x } = f.d;
         return f.a === 'tais' ? { titre:"Le docteur ne t'a pas regardé",

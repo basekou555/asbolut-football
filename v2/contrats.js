@@ -239,9 +239,9 @@ const CARRET_AUGMENT = { id:'augment', quand: () => !!cVeutAugmentation(),
   options:[],
   opts: (s, c) => [
     { l:`L'augmenter : ${sous(c.oui)} par an`, augment:{ sal:c.oui }, ligne:-1.2,
-      dits:[{ c:'foot', t:"💪 il se sent reconnu" }, ctPlus(c, c.oui), { c:'risk', t:"✊ le vestiaire apprendra le chiffre" }] },
+      dits:[{ c:'foot', t:"💪 il se sent reconnu" }, ctPlus(c, c.oui)] },
     { l:`${sous(c.duree)}, s'il signe jusqu'en ${cMotFinContrat(c.fin + 2)}`, augment:{ sal:c.duree, fin:c.fin + 2 }, ligne:-1.6,
-      dits:[{ c:'foot', t:"📄 deux ans de plus avec lui" }, ctPlus(c, c.duree), { c:'risk', t:"✊ le vestiaire apprendra le chiffre" }] },
+      dits:[{ c:'foot', t:"📄 deux ans de plus avec lui" }, ctPlus(c, c.duree)] },
     { l:"« Tu as signé, tu honores »", augment:{ non:true }, ligne:1.4,
       dits:[{ c:'foot', t:"✊ un contrat vaut pour tout le monde" }, { c:'risk', t:"😤 il s'en souviendra au moment de prolonger" }] }] };
 function cAugmenter(j, a){

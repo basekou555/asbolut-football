@@ -1545,7 +1545,7 @@ const ARRETS = [
         dit:[{c:'foot',t:"🎽 il te trouve professionnel"},{c:'risk',t:"🧠 tu ravales"}] },
       { l:"Demander ce qu'il te manque", liens:{ coach:2 }, axes:{ spec:1 }, fit:-4, ment:-.8,
         coup:"sa réponse, qui était franche",
-        dit:[{c:'foot',t:"🎯 il te donne du travail"},{c:'risk',t:"🫁 des séances en plus"},{c:'risk',t:"🧠 sa réponse pique"}] },
+        dit:[{c:'foot',t:"🎯 il te donne du travail"}, {c:'risk',t:"🫁 des séances en plus"}] },
       { l:"Lui dire que tu mérites mieux", liens:{ vestiaire:6, coach:-6 }, axes:{ ment:1 },
         dit:[{c:'foot',t:"✊ tu t'es fait entendre"},{c:'risk',t:"🎽 il ne l'oubliera pas"}] },
     ] },
@@ -1559,13 +1559,13 @@ const ARRETS = [
     texte:"« Entre. Je sais pourquoi tu viens. » Il repousse son ordinateur. Tu as deux minutes et une phrase à trouver.",
     options:[
       { l:"« Dites-moi ce que je dois faire pour jouer »", liens:{ coach:9 }, fit:-5, axes:{ spec:1.2 },
-        dit:[{c:'foot',t:"🎽 il te donne un programme"},{c:'foot',t:"🎯 juste à ton poste"},{c:'risk',t:"🫁 des séances en plus"}] },
+        dit:[{c:'foot',t:"🎽 il te donne un programme"}, {c:'risk',t:"🫁 des séances en plus"}] },
       { l:"« Je veux jouer, sinon je pars en juin »", liens:{ agent:10, coach:-7, club:-8 }, axes:{ ment:1 },
-        dit:[{c:'foot',t:"🤝 il se met au travail"},{c:'risk',t:"🎽 il n'aime pas les ultimatums"},{c:'risk',t:"🏟️ ça remonte au directeur sportif"}] },
+        dit:[{c:'foot',t:"🤝 il se met au travail"}, {c:'risk',t:"🎽 il n'aime pas les ultimatums"}] },
       /* « Attendre mon tour » était gratuit. Son prix est le bon : ton agent
          arrête de travailler pour toi, et ça se paiera en juin. */
       { l:"« Je vais attendre mon tour »", liens:{ coach:3, agent:-5 }, axes:{ ment:1.4 },
-        dit:[{c:'foot',t:"🧠 tu tiens"},{c:'foot',t:"🎽 il apprécie"},{c:'risk',t:"🤝 ton agent comprend que tu ne pousses pas"}] },
+        dit:[{c:'foot',t:"🧠 tu tiens"}, {c:'risk',t:"🤝 ton agent comprend que tu ne pousses pas"}] },
     ] },
   /* OÙ TON AGENT VA CHERCHER (26/12/2026). Une fois par saison, entre la 12ᵉ et la
      28ᵉ journée ; ce qu'on lui demande décide d'une offre de l'été, pas de toutes. */
@@ -1579,17 +1579,17 @@ const ARRETS = [
       return ({
         ambitieux:{ ico:'🏆', l:"Un club plus ambitieux", sub:"Un club qui joue l'Europe tous les ans. Où, il ne le dit pas.",
           liens:{ club:-4, agent:3 }, cibleAgent:'ambitieux',
-          dit:[{c:'foot',t:"🏆 un club du haut, ici ou ailleurs"},{c:'risk',t:"🎲 pays et club inconnus"},{c:'risk',t:"🏟️ ton club apprend que tu regardes ailleurs"}] },
+          dit:[{c:'foot',t:"🏆 un club du haut, ici ou ailleurs"}, {c:'risk',t:"🏟️ ton club apprend que tu regardes ailleurs"}] },
         rester:{ ico:'✍️', l:"Rester, mieux payé", sub:"Il va voir ton club avant l'été.",
           liens:{ club:-3, agent:2 }, cibleAgent:'rester',
-          dit:[{c:'foot',t:"💰 20 à 35 % de plus pour rester"},{c:'vie',t:"🧳 ou ton staff payé par le club, s'il ne peut pas"},{c:'risk',t:"🚪 ils peuvent refuser"}] },
+          dit:[{c:'foot',t:"💰 20 à 35 % de plus pour rester"}, {c:'risk',t:"🚪 ils peuvent refuser"}] },
         haut:{ ico:'🔝', l:"Un club plus grand, ici", liens:{ club:-4, agent:3 }, cibleAgent:'haut',
-          dit:[{c:'foot',t:"🔝 un club plus fort de ton championnat"},{c:'risk',t:"❓ ils ne voudront peut-être pas de toi"},{c:'risk',t:"🏟️ ton club apprend que tu regardes ailleurs"}] },
+          dit:[{c:'foot',t:"🔝 un club plus fort de ton championnat"}, {c:'risk',t:"❓ ils ne voudront peut-être pas de toi"}] },
         ailleurs:{ ico:'✈️', l:"Un autre championnat", liens:{ proches:-3, agent:3 }, cibleAgent:'ailleurs',
           dit:[{c:'foot',t:"✈️ un club de l'étranger, à ton niveau"},{c:'risk',t:"🏡 les tiens l'ont entendu"}] },
         coeur:{ ico:'❤️', l:`Rentrer à ${c ? c.nom : ''}`, liens:{ proches:4, agent:-4 }, cibleAgent:'coeur',
           sub: c && c.choisi ? "Ton club de cœur." : c && c.debut ? "Le club de tes débuts." : "Le club où tu as laissé le plus.",
-          dit:[{c:'vie',t:"❤️ ils t'appelleront"},{c:'risk',t:"💰 ils ne paieront pas ce que tu vaux"},{c:'risk',t:"🤝 ton agent y gagne moins"}] },
+          dit:[{c:'vie',t:"❤️ ils t'appelleront"}, {c:'risk',t:"💰 ils ne paieront pas ce que tu vaux"}] },
         contrat:{ ico:'💰', l:"Le plus gros contrat", liens:{ supporters:-4, agent:5 }, cibleAgent:'contrat',
           dit:[{c:'foot',t:"💰 un club mettra le paquet"},{c:'risk',t:"🏟️ le stade l'apprend, et n'aime pas ça"}] },
       })[id];
@@ -1601,7 +1601,7 @@ const ARRETS = [
       { l:"Qu'il cherche un club où tu joues", liens:{ agent:12, club:-8, coach:-3 },
         dit:[{c:'foot',t:"🤝 il décroche son téléphone"},{c:'risk',t:"🏟️ le club le saura"}] },
       { l:"Rester et se battre", liens:{ coach:6, club:5, agent:-6 }, axes:{ ment:1.2 },
-        dit:[{c:'foot',t:"🎽 le coach le remarque"},{c:'foot',t:"🏟️ le club aussi"},{c:'risk',t:"🤝 ton agent te lâche un peu"}] },
+        dit:[{c:'foot',t:"🎽 le coach le remarque"}, {c:'risk',t:"🤝 ton agent te lâche un peu"}] },
     ] },
   // « Tu n'es même pas dans le groupe » : désormais c'est vrai quand ça s'affiche
   { id:'tempsLibre', quand: () => S.eqJour && S.eqJour.statut === 'hors',
@@ -1609,12 +1609,12 @@ const ARRETS = [
     texte:"Tu n'es même pas dans le groupe. Pour la première fois depuis longtemps, samedi t'appartient.",
     options:[
       { l:"Rentrer chez tes parents", liens:{ proches:8, coach:-4 }, axes:{ ment:1.4 }, corps:3,
-        dit:[{c:'vie',t:"🏡 les tiens comptent les week-ends"},{c:'foot',t:"🧠 tu respires"},{c:'risk',t:"🎽 il t'a cherché samedi"}] },
+        dit:[{c:'vie',t:"🏡 les tiens comptent les week-ends"}, {c:'risk',t:"🎽 il t'a cherché samedi"}] },
       { l:"Aller voir le match depuis la tribune", liens:{ coach:5, vestiaire:3, proches:-4 },
-        dit:[{c:'foot',t:"🎽 il t'a vu dans les tribunes"},{c:'foot',t:"✊ le groupe aussi"},{c:'risk',t:"🏡 encore un week-end sans toi"}] },
+        dit:[{c:'foot',t:"🎽 il t'a vu dans les tribunes"}, {c:'risk',t:"🏡 encore un week-end sans toi"}] },
       { l:"Travailler seul au centre", fit:-6, axes:{ spec:1.4 }, liens:{ proches:-3 }, ment:-.6,
         coup:"ce samedi à t'entraîner seul",
-        dit:[{c:'foot',t:"🎯 personne ne te le demandait"},{c:'risk',t:"🫁 tu y laisses ta semaine"},{c:'risk',t:"🏡 le stade te manque"}] },
+        dit:[{c:'foot',t:"🎯 personne ne te le demandait"}, {c:'risk',t:"🫁 tu y laisses ta semaine"}] },
     ] },
   /* LA VRAIE SITUATION QUAND ON NE JOUE PAS, MESURÉE. Dans la queue des carrières,
      on est **hors du groupe 2,9 % des semaines et sur le banc 79,2 %** : la vie
@@ -1624,9 +1624,9 @@ const ARRETS = [
     texte:"Tu voyages, tu t'échauffes, tu t'assois. Il ne se retourne pas. Dimanche, en revanche, t'appartient.",
     options:[
       { l:"Le passer avec les tiens", liens:{ proches:8, coach:-3 }, axes:{ ment:1.5 },
-        dit:[{c:'vie',t:"🏡 un dimanche entier"},{c:'foot',t:"🧠 tu recharges"},{c:'risk',t:"🎽 la séance du dimanche était ouverte"}] },
+        dit:[{c:'vie',t:"🏡 un dimanche entier"}, {c:'risk',t:"🎽 la séance du dimanche était ouverte"}] },
       { l:"Rester seul sur le terrain après le match", liens:{ coach:3, proches:-3 }, fit:-7, axes:{ spec:1.3 },
-        dit:[{c:'foot',t:"🎯 tu grattes"},{c:'risk',t:"🫁 samedi dans les jambes"},{c:'risk',t:"🏡 encore un dimanche"}] },
+        dit:[{c:'foot',t:"🎯 tu grattes"}, {c:'risk',t:"🫁 samedi dans les jambes"}] },
       /* La franchise de l'adjoint a maintenant son prix, qui est celui qu'elle a
          dans la vraie vie : elle ne fait pas plaisir. */
       { l:"Demander à l'adjoint ce qu'il regarde chez toi", liens:{ coach:6, vestiaire:2 }, ment:-1.2,
@@ -1642,9 +1642,9 @@ const ARRETS = [
     texte:"« Trois bons matchs de suite. On commence à parler de vous ailleurs. Vous vous sentez à l'étroit ici ? »",
     options:[
       { l:"Dire que tu veux jouer plus haut", liens:{ agent:9, club:-7, supporters:-4 },
-        dit:[{c:'foot',t:"🤝 ton agent adore"},{c:'risk',t:"🏟️ le club beaucoup moins"},{c:'risk',t:"📣 la tribune l'a lu"}] },
+        dit:[{c:'foot',t:"🤝 ton agent adore"}, {c:'risk',t:"🏟️ le club beaucoup moins"}] },
       { l:"Parler du groupe, pas de toi", liens:{ vestiaire:7, club:4, agent:-5 },
-        dit:[{c:'foot',t:"✊ le vestiaire lit la presse"},{c:'foot',t:"🏟️ le club apprécie"},{c:'risk',t:"🤝 il voulait du bruit"}] },
+        dit:[{c:'foot',t:"✊ le vestiaire lit la presse"}, {c:'risk',t:"🤝 il voulait du bruit"}] },
       { l:"Promettre un résultat", liens:{ supporters:8, club:3 }, promesse:'resultat',
         dit:[{c:'foot',t:"📣 le stade s'enflamme"},{c:'risk',t:"⏳ si vous perdez samedi, tu le paieras"}] },
     ] },
@@ -1654,11 +1654,11 @@ const ARRETS = [
     texte:"« On mange tous ensemble jeudi. Tu viens, ou tu rentres encore chez toi ? »",
     options:[
       { l:"Venir, et rester tard", liens:{ vestiaire:9, proches:-3 }, fit:-5,
-        dit:[{c:'foot',t:"✊ le groupe t'adopte"},{c:'risk',t:"🫁 la nuit sera courte"},{c:'risk',t:"🏡 encore un jeudi soir dehors"}] },
+        dit:[{c:'foot',t:"✊ le groupe t'adopte"}, {c:'risk',t:"🫁 la nuit sera courte"}] },
       /* Deux options exactement opposées, et « décliner » n'est plus une punition :
          la soirée chez toi compte pour de vrai. */
       { l:"Décliner, tu rentres chez toi", liens:{ proches:6, vestiaire:-5 }, fit:2,
-        dit:[{c:'vie',t:"🏡 une soirée qui compte"},{c:'foot',t:"🫁 tu dors"},{c:'risk',t:"✊ on l'a remarqué"}] },
+        dit:[{c:'vie',t:"🏡 une soirée qui compte"}, {c:'risk',t:"✊ on l'a remarqué"}] },
     ] },
   /* Les gens autour de toi. Chaque famille vise quelqu'un de nommé. */
   { id:'rival', quand: () => S.journee >= 3 && devantToi(),
@@ -1671,7 +1671,7 @@ const ARRETS = [
         dit:[{c:'foot',t:"🎯 ta place : tu grattes"},{c:'risk',t:"🫁 samedi dans les jambes"}] },
       // demander à ton rival lui donne de la confiance : c'est ce qui se passe
       { l:"Aller le voir et lui demander comment il fait", ligne:6, axes:{ spec:.5 }, rivalForme:2,
-        dit:[{c:'foot',t:"✊ ta ligne apprécie"},{c:'foot',t:"🎯 tu apprends un peu"},{c:'risk',t:"🎽 il sait que tu t'inquiètes"}] },
+        dit:[{c:'foot',t:"✊ ta ligne apprécie"}, {c:'risk',t:"🎽 il sait que tu t'inquiètes"}] },
       /* « Tu es frais samedi » était promis **sans ajouter un point de fraîcheur** :
          la pastille mentait par omission. Elle en donne quatre. */
       { l:"Laisser couler, ton tour viendra", fit:4, ment:-1.4, coup:"cette séance où il t'a dépassé",
@@ -1687,7 +1687,7 @@ const ARRETS = [
         dit:[{c:'foot',t:"✊ sa ligne te voit autrement"},{c:'risk',t:"🫁 une heure de plus"}] },
       // « tu rentres à l'heure » était une pastille sans effet : elle en a deux
       { l:"Le laisser se débrouiller", ligne:-5, liens:{ proches:4 }, fit:2,
-        dit:[{c:'vie',t:"🏡 tu rentres à l'heure"},{c:'foot',t:"🫁 tu récupères"},{c:'risk',t:"✊ sa ligne l'a remarqué"}] },
+        dit:[{c:'vie',t:"🏡 tu rentres à l'heure"}, {c:'risk',t:"✊ sa ligne l'a remarqué"}] },
     ] },
   /* C'ÉTAIT LA PERTE SÈCHE LA PLUS LOURDE DU JEU (ligne −11, coach −3, mental −1,2,
      rien à gagner). Elle gagne maintenant ce qu'une engueulade donne vraiment : tu
@@ -1700,9 +1700,9 @@ const ARRETS = [
     options:[
       { l:"Mettre les choses à plat, tout de suite", ligne:13, fit:-3, ment:-1,
         coup:"cette conversation qu'il fallait avoir",
-        dit:[{c:'foot',t:"✊ la ligne respire"},{c:'risk',t:"🫁 une soirée de plus"},{c:'risk',t:"🧠 la conversation coûte"}] },
+        dit:[{c:'foot',t:"✊ la ligne respire"}, {c:'risk',t:"🫁 une soirée de plus"}] },
       { l:"Lui répondre devant tout le monde", ligne:-11, liens:{ coach:-3 }, axes:{ ment:1.5 },
-        dit:[{c:'foot',t:"🧠 tu t'es vidé, tu joues libéré"},{c:'risk',t:"✊ la ligne se fige"},{c:'risk',t:"🎽 le coach a vu"}] },
+        dit:[{c:'foot',t:"🧠 tu t'es vidé, tu joues libéré"}, {c:'risk',t:"✊ la ligne se fige"}] },
     ] },
   /* La famille que la jauge morte abîmait le plus : « je me sens bien ici » ne
      gagnait **que du club, que rien ne lisait** — donc c'était une perte pure.
@@ -1714,7 +1714,7 @@ const ARRETS = [
       { l:"Qu'il bouge dès maintenant", liens:{ agent:10, club:-6 },
         dit:[{c:'foot',t:"🤝 il se met au travail"},{c:'risk',t:"🏟️ le club l'apprendra"}] },
       { l:"Lui dire que tu te sens bien ici", liens:{ club:8, coach:3, agent:-6 },
-        dit:[{c:'foot',t:"🏟️ le club apprécie"},{c:'foot',t:"🎽 le coach aussi"},{c:'risk',t:"🤝 ton agent soupire"}] },
+        dit:[{c:'foot',t:"🏟️ le club apprécie"}, {c:'risk',t:"🤝 ton agent soupire"}] },
     ] },
   /* « Acquiescer et passer à autre chose » était coach −1 et rien : une punition
      pour n'avoir rien choisi. Supprimée. La famille la plus fréquente du jeu
@@ -1725,7 +1725,7 @@ const ARRETS = [
     texte:"« Regarde. Là, tu es en retard d'une demi-seconde. Je ne te demande pas d'être plus fort, je te demande d'être là avant. »",
     options:[
       { l:"Travailler ça toute la semaine", liens:{ coach:5 }, fit:-6, axes:{ spec:1 },
-        dit:[{c:'foot',t:"🎽 il te suit"},{c:'foot',t:"🎯 juste à ton poste"},{c:'risk',t:"🫁 la semaine y passe"}] },
+        dit:[{c:'foot',t:"🎽 il te suit"}, {c:'risk',t:"🫁 la semaine y passe"}] },
       { l:"Dire que tu n'es pas d'accord", liens:{ coach:-5 }, axes:{ ment:1.5 },
         dit:[{c:'foot',t:"🧠 tu tiens ta lecture du jeu"},{c:'risk',t:"🎽 il n'aime pas"}] },
     ] },
@@ -1736,7 +1736,7 @@ const ARRETS = [
     texte: q => `« On perd trop de matchs bêtement. J'organise une réunion entre nous, sans le staff. Tu viens, et tu parles ? »`,
     options:[
       { l:"Venir et prendre la parole", liens:{ vestiaire:9, coach:-5 }, axes:{ ment:1.5 },
-        dit:[{c:'foot',t:"✊ tu comptes ici"},{c:'foot',t:"🧠 tu prends la parole"},{c:'risk',t:"🎽 le staff n'aime pas les réunions sans lui"}] },
+        dit:[{c:'foot',t:"✊ tu comptes ici"}, {c:'risk',t:"🎽 le staff n'aime pas les réunions sans lui"}] },
       { l:"Ne pas y aller", liens:{ coach:4, vestiaire:-6 },
         dit:[{c:'foot',t:"🎽 le coach le saura"},{c:'risk',t:"✊ ils t'ont attendu"}] },
     ] },
@@ -1750,7 +1750,7 @@ const ARRETS = [
     texte:"« Quatre matchs que je ne te reconnais pas. Je te laisse encore un peu, mais tu as compris. »",
     options:[
       { l:"Demander à travailler avec lui", liens:{ coach:6 }, fit:-5, axes:{ spec:.8 },
-        dit:[{c:'foot',t:"🎽 il te donne du temps"},{c:'foot',t:"🎯 à ton poste"},{c:'risk',t:"🫁 des séances en plus"}] },
+        dit:[{c:'foot',t:"🎽 il te donne du temps"}, {c:'risk',t:"🫁 des séances en plus"}] },
       { l:"Dire que tu vas le régler seul", liens:{ coach:-4 }, axes:{ ment:1.2 },
         dit:[{c:'foot',t:"🧠 tu te reprends en main"},{c:'risk',t:"🎽 il n'aime pas qu'on refuse son aide"}] },
     ] },
@@ -1762,10 +1762,10 @@ const ARRETS = [
     texte:"« Ton père a fait un malaise. Rien de grave, il est rentré. Mais il a demandé si tu venais dimanche. »",
     options:[
       { l:"Y aller dimanche, quoi qu'il arrive", liens:{ proches:9 }, axes:{ ment:1 }, fit:-4,
-        dit:[{c:'vie',t:"🏡 tu seras là, et ils s'en souviendront"},{c:'foot',t:"🧠 tu as fait ce qu'il fallait"},{c:'risk',t:"🫁 la route"}] },
+        dit:[{c:'vie',t:"🏡 tu seras là, et ils s'en souviendront"}, {c:'risk',t:"🫁 la route"}] },
       { l:"Attendre la trêve", fit:3, liens:{ proches:-7 }, ment:-2,
         coup:"ce dimanche où tu n'es pas allé",
-        dit:[{c:'foot',t:"🫁 ta semaine est intacte, pour de vrai"},{c:'risk',t:"🏡 il avait demandé si tu venais"},{c:'risk',t:"🧠 ça te restera"}] },
+        dit:[{c:'foot',t:"🫁 ta semaine est intacte, pour de vrai"}, {c:'risk',t:"🏡 il avait demandé si tu venais"}] },
     ] },
   // les deux premières étaient gratuites, la troisième une perte sèche
   { id:'supporters', quand: () => S.journee >= 6 && S.liens.supporters < 45,
@@ -1806,11 +1806,11 @@ const ARRETS = [
     texte:"Le directeur sportif te tend une feuille. Un an de plus, même salaire. « On est content de toi. Signe et on n'en parle plus. »",
     options:[
       { l:"Signer tout de suite", liens:{ club:10, agent:-7 }, prolonge:true,
-        dit:[{c:'foot',t:"🏟️ tu es de la maison"},{c:'foot',t:"💰 un an garanti"},{c:'risk',t:"🤝 il voulait attendre juin"},{c:'risk',t:"⏳ aucune offre cet été"}] },
+        dit:[{c:'foot',t:"💰 un an garanti"}, {c:'risk',t:"⏳ aucune offre cet été"}] },
       { l:"Demander plus", renego:true,
         dit:[{c:'foot',t:"💰 +15 à +30 % s'il cède"},{c:'risk',t:"🏟️ et la proposition disparaît s'il refuse"}] },
       { l:"Attendre juin", liens:{ agent:6, club:-8 }, pasProlonge:true,
-        dit:[{c:'foot',t:"🤝 il a les mains libres"},{c:'foot',t:"⏳ de meilleures offres cet été"},{c:'risk',t:"🏟️ le club peut ne pas prolonger du tout"}] },
+        dit:[{c:'foot',t:"⏳ de meilleures offres cet été"}, {c:'risk',t:"🏟️ le club peut ne pas prolonger du tout"}] },
     ] },
   /* ========== LES PROJETS VIVENT ==========
      « Je pensais qu'il y aurait des arrêts pour les projets, pour l'image »
@@ -1824,9 +1824,9 @@ const ARRETS = [
     texte:"L'éducateur que tu payes a reçu une offre d'un club. Il part en juin, et les gamins l'appellent par son prénom. Il y a quarante inscriptions à traiter et personne pour le remplacer.",
     options:[
       { l:"Y passer tes lundis", frais:.1, liens:{ supporters:7, proches:5 }, axes:{ spec:-.8 }, fit:-5,
-        dit:[{c:'vie',t:"⚽ l'école tient, et grandit"},{c:'foot',t:"📣 le quartier le sait"},{c:'risk',t:"🎯 tes lundis n'y sont plus"},{c:'risk',t:"💰 tu remets de l'argent"}] },
+        dit:[{c:'vie',t:"⚽ l'école tient, et grandit"}, {c:'risk',t:"💰 tu remets de l'argent"}] },
       { l:"Déléguer et payer quelqu'un", frais:.3, liens:{ supporters:2 },
-        dit:[{c:'foot',t:"🫁 ta semaine est à toi"},{c:'risk',t:"💰 trois fois plus cher"},{c:'risk',t:"🏡 ce n'est plus vraiment la tienne"}] },
+        dit:[{c:'foot',t:"🫁 ta semaine est à toi"}, {c:'risk',t:"💰 trois fois plus cher"}] },
     ] },
   /* UNE AFFAIRE NE S'AGRANDIT QU'UNE FOIS. `vuArrets` est remis à zéro chaque saison :
      le choix « remettre de l'argent et agrandir » multipliait donc le rendement par 1,6
@@ -1842,9 +1842,9 @@ const ARRETS = [
     texte:"Ton beau-frère appelle un mardi soir : il y a une ardoise, un fournisseur qui menace, et une occasion de reprendre le local d'à côté. Il te demande de trancher ce week-end.",
     options:[
       { l:"Remettre de l'argent et agrandir", frais:.3, affaire:'grandir', ment:-1.5,
-        dit:[{c:'foot',t:"💰 ça rapportera davantage"},{c:'risk',t:"💰 plus de la moitié de ce qu'elle t'a coûté"},{c:'risk',t:"🧠 tu y penseras samedi"}] },
+        dit:[{c:'foot',t:"💰 ça rapportera davantage"}, {c:'risk',t:"💰 plus de la moitié de ce qu'elle t'a coûté"}] },
       { l:"Lui dire d'arrêter les frais", affaire:'serrer', liens:{ proches:-8 },
-        dit:[{c:'foot',t:"💰 tu ne remets rien"},{c:'foot',t:"🧠 la tête libre"},{c:'risk',t:"🏡 c'est ta famille, et elle l'entend mal"}] },
+        dit:[{c:'foot',t:"💰 tu ne remets rien"}, {c:'risk',t:"🏡 c'est ta famille, et elle l'entend mal"}] },
     ] },
   /* `vuArrets` est remis à zéro chaque saison : sans compteur de carrière, l'examen
      revenait **1,3 fois par saison jusqu'à la retraite** (mesuré). Un diplôme se finit :
@@ -1856,7 +1856,7 @@ const ARRETS = [
     texte:"Le dossier est à rendre jeudi, et il y a un déplacement mercredi. Personne au club ne sait que tu passes un examen cette semaine.",
     options:[
       { l:"Rendre le dossier", axes:{ spec:-1.1 }, fit:-6, liens:{ proches:4 }, diplome:'avance',
-        dit:[{c:'vie',t:"🎓 tu avances, et tu finiras"},{c:'risk',t:"🫁 la semaine y passe"},{c:'risk',t:"🎯 pas pour ton poste"}] },
+        dit:[{c:'vie',t:"🎓 tu avances, et tu finiras"}, {c:'risk',t:"🫁 la semaine y passe"}] },
       { l:"Demander un report", liens:{ coach:3 }, fit:2, ment:-1.2,
         dit:[{c:'foot',t:"🎽 ta semaine est entière"},{c:'risk',t:"🧠 ça traîne, et tu le sais"}] },
     ] },
@@ -1866,9 +1866,9 @@ const ARRETS = [
     texte:"« J'ai une grande marque, sur un an. Beaucoup d'argent. Mais ils veulent un personnage : le gamin du quartier qui a réussi, et ils écriront l'histoire à leur façon. »",
     options:[
       { l:"Signer et jouer le personnage", prime:.2, presse:1.5, liens:{ supporters:12, proches:-9 }, ment:-1.4,
-        dit:[{c:'foot',t:"💰 beaucoup d'argent"},{c:'foot',t:"📣 le stade t'adore"},{c:'risk',t:"🏡 chez toi on ne se reconnaît pas"},{c:'risk',t:"🧠 ce n'est pas toi"}] },
+        dit:[{c:'foot',t:"💰 beaucoup d'argent"}, {c:'risk',t:"🏡 chez toi on ne se reconnaît pas"}] },
       { l:"Refuser cette histoire-là", liens:{ supporters:-4, proches:6 },
-        dit:[{c:'vie',t:"🏡 tu restes celui qu'ils connaissent"},{c:'risk',t:"📣 le stade n'en saura rien"},{c:'risk',t:"💰 l'argent part ailleurs"}] },
+        dit:[{c:'vie',t:"🏡 tu restes celui qu'ils connaissent"}, {c:'risk',t:"💰 l'argent part ailleurs"}] },
     ] },
   /* LA BOUTIQUE VIENT À TOI (19/12/2026) : « faire des propositions au cours de la
      saison, comme améliorer son kiné perso ». Une fois par saison au plus, quand le
@@ -1880,8 +1880,8 @@ const ARRETS = [
     sujet: () => propositionStaff(),
     titre: q => q && q.deja ? `Mieux ${gQue(pers(q.nom).prenom)} ?` : "Quelqu'un pour toi",
     texte: q => q ? (q.deja
-      ? `« J'ai trouvé mieux ${gQue(pers(q.nom).prenom)}. » ${q.x.nom}, pour ${sous(q.x.prix)} par an : ${q.x.quoi}. ${q.x.sub || ''} ${pers(q.nom).nom} travaille avec toi depuis ${gDuree(pers(q.nom))}, ${aGrandi(q.nom) ? `et il a déjà gagné une étoile cette année` : `et il pourrait grandir aussi, d'un cran, si tu lui en donnais les moyens`}.`
-      : `Ton agent t'a fait passer un numéro. ${(BOUTIQUE.find(c => c.id === q.nom) || {}).sub || ''} ${q.x.nom}, pour ${sous(q.x.prix)} par an — ${q.x.quoi}.`) : '',
+      ? `« J'ai trouvé mieux ${gQue(pers(q.nom).prenom)}. » ${q.x.nom} : ${q.x.quoi}. ${pers(q.nom).prenom}, lui, est avec toi depuis ${gDuree(pers(q.nom))}.`
+      : `Ton agent t'a fait passer un numéro. ${q.x.nom}, pour ${sous(q.x.prix)} par an : ${q.x.quoi}.`) : '',
     options:[],
     /* MONTER, C'EST CHOISIR QUELQU'UN (28/12/2026) : l'autre est deux crans au-dessus et prêt
        lundi ; celui que tu as depuis des années peut en gagner un. */
@@ -1893,9 +1893,9 @@ const ARRETS = [
       const p = pers(q.nom), y = q.y || q.x;
       return [
         ...(aGrandi(q.nom) ? [] : [{ l:`Donner ces moyens à ${p.prenom}`, gens:{ montee:{ id:q.nom }, lien:{ [q.nom]:12 } },
-          dit:[gDit(q.nom, 12),{c:'foot',t:"⬆️ un cran de plus"},{c:'risk',t:`💰 ${sous(y.prix)} par an`}] }]),
+          dit:[{c:'foot',t:"⬆️ un cran de plus, et il s'en souviendra"},{c:'risk',t:`💰 ${sous(y.prix)} par an`}] }]),
         { l:"Prendre l'autre dès lundi", gens:{ prendre:q.nom },
-          dit:[{c:'foot',t:"⬆️ deux crans de plus"},{c:'risk',t:`🚪 ${p.prenom} perd sa place`},{c:'risk',t:"👀 les autres ont vu"},{c:'risk',t:`💰 ${sous(q.x.prix)} par an`}] }, non];
+          dit:[{c:'foot',t:`⬆️ deux crans de plus, pour ${sous(q.x.prix)} par an`},{c:'risk',t:`🚪 ${p.prenom} perd sa place`}] }, non];
     } },
   /* 4/5 : avec un attaché de presse, les marques viennent **plus souvent** (trois fois
      par saison au lieu de deux, et sans attendre d'être connu) et elles paient mieux.
@@ -1907,9 +1907,9 @@ const ARRETS = [
     texte:"Une marque veut ton visage sur une affiche. Une journée de tournage. Mercredi. En pleine semaine.",
     options:[
       { l:"Y aller", prime:1/6, presse:1.5, liens:{ supporters:6, coach:-3 }, fit:-7,
-        dit:[{c:'foot',t:"💰 deux mois de salaire"},{c:'foot',t:"📣 ton visage partout"},{c:'risk',t:"🫁 mercredi y passe"},{c:'risk',t:"🎽 il apprendra où tu étais"}] },
+        dit:[{c:'foot',t:"💰 deux mois de salaire"}, {c:'risk',t:"🎽 il apprendra où tu étais"}] },
       { l:"Refuser", liens:{ coach:3, agent:-5 }, fit:2,
-        dit:[{c:'foot',t:"🎽 le coach apprécie"},{c:'foot',t:"🫁 ta semaine est à toi"},{c:'risk',t:"🤝 c'est lui qui avait monté le coup"}] },
+        dit:[{c:'foot',t:"🎽 le coach apprécie"}, {c:'risk',t:"🤝 c'est lui qui avait monté le coup"}] },
     ] },
   /* LE SEUL ÉCRAN DU JEU OÙ L'ARGENT EST UN ARBITRAGE **MORAL** et pas comptable.
      Et il pèse sur la carrière entière, puisque *les tiens* décident de ce que ta
@@ -1923,7 +1923,7 @@ const ARRETS = [
         dit:[{c:'vie',t:"🏡 les tiens, et ça ne redescendra plus vraiment"},{c:'risk',t:"💰 un an de salaire"}] },
       { l:"Tout mettre de côté", liens:{ proches:-7 }, ment:-1.5, grosFait:true,
         coup:"ce que tu aurais pu faire avec cet argent",
-        dit:[{c:'foot',t:"💰 ton compte, et un chantier plus tôt"},{c:'risk',t:"🏡 les tiens l'ont compris"},{c:'risk',t:"🧠 tu sais ce que tu aurais pu faire"}] },
+        dit:[{c:'foot',t:"💰 ton compte, et un chantier plus tôt"}, {c:'risk',t:"🏡 les tiens l'ont compris"}] },
     ] },
   /* ---- le football qui manquait à la semaine ---- */
   /* ELLE REMET LE CLASSEMENT DE TON POSTE À ZÉRO AU MILIEU D'UNE SAISON : la seule
@@ -1950,7 +1950,7 @@ const ARRETS = [
     texte:"« Le capitaine est out trois semaines. Samedi, c'est toi qui sors avec le brassard. Si tu le veux. »",
     options:[
       { l:"Accepter", liens:{ vestiaire:8, coach:5 }, axes:{ ment:1 }, brassard:3,
-        dit:[{c:'foot',t:"✊ le vestiaire te suit"},{c:'foot',t:"🎽 le coach cherchait un patron"},{c:'risk',t:"🧠 chaque mauvais soir pèsera double"}] },
+        dit:[{c:'foot',t:"✊ le vestiaire te suit"}, {c:'risk',t:"🧠 chaque mauvais soir pèsera double"}] },
       { l:"Proposer quelqu'un d'autre", liens:{ vestiaire:4, coach:-5 },
         dit:[{c:'foot',t:"✊ le geste est vu"},{c:'risk',t:"🎽 il cherchait un patron"}] },
     ] },
@@ -1959,9 +1959,9 @@ const ARRETS = [
     texte:"« Le kiné dit deux semaines. Moi, j'ai besoin de toi samedi. Je ne te forcerai pas. »",
     options:[
       { l:"Jouer quand même", liens:{ coach:6 }, corps:-5, promesse:'rechute',
-        dit:[{c:'foot',t:"🎽 tu gardes ta place"},{c:'risk',t:"🩼 quatre fois sur dix, ça relâche"},{c:'risk',t:"🩼 et plus longtemps que la première fois"}] },
+        dit:[{c:'foot',t:"🎽 tu gardes ta place"}, {c:'risk',t:"🩼 quatre fois sur dix, ça relâche"}] },
       { l:"Attendre deux semaines", corps:6, liens:{ coach:-5 }, forfait:2,
-        dit:[{c:'foot',t:"🩼 aucun risque"},{c:'risk',t:"🎽 ton concurrent prend ta place"},{c:'risk',t:"🎽 et il la garde"}] },
+        dit:[{c:'foot',t:"🩼 aucun risque"}, {c:'risk',t:"🎽 ton concurrent prend ta place"}] },
     ] },
   /* ELLE FAIT EXACTEMENT CE QUE LA JAUGE *CORPS* ATTENDAIT : échanger la fin de ta
      carrière contre samedi. */
@@ -1970,9 +1970,9 @@ const ARRETS = [
     texte:"« Une injection et tu ne sens plus rien pendant quatre-vingt-dix minutes. Ce n'est pas interdit. Ce n'est pas rien non plus. »",
     options:[
       { l:"Accepter", fit:8, liens:{ coach:3 }, corps:-6, piqure:true,
-        dit:[{c:'foot',t:"🫁 tu ne sentiras plus rien"},{c:'foot',t:"🎽 le coach est soulagé"},{c:'risk',t:"🩼 ton corps ne remontera plus cette saison"}] },
+        dit:[{c:'foot',t:"🫁 tu ne sentiras plus rien"}, {c:'risk',t:"🩼 ton corps ne remontera plus cette saison"}] },
       { l:"Refuser", corps:2, liens:{ coach:-4 },
-        dit:[{c:'foot',t:"🩼 tu ménages ton corps"},{c:'risk',t:"🎽 il avait besoin de toi"},{c:'risk',t:"🫁 tu joues comme tu es"}] },
+        dit:[{c:'foot',t:"🩼 tu ménages ton corps"}, {c:'risk',t:"🎽 il avait besoin de toi"}] },
     ] },
   /* CHANGER DE POSTE EN COURS DE CARRIÈRE n'existait pas, et ça devrait : c'est une
      vraie histoire de footballeur, et le coût (ton poste −8, socle compris) est
@@ -1984,10 +1984,10 @@ const ARRETS = [
     options:[
       { l:"Demander à changer de poste", poste:true, ment:-1.5,
         coup:"ce poste que tu n'as jamais appris",
-        dit:[{c:'foot',t:"🎽 tu repasses devant, ailleurs"},{c:'risk',t:"🎯 tout ce que tu savais ne sert qu'à moitié"},{c:'risk',t:"🧠 recommencer, à ton âge"}] },
+        dit:[{c:'foot',t:"🎽 tu repasses devant, ailleurs"}, {c:'risk',t:"🎯 tout ce que tu savais ne sert qu'à moitié"}] },
       { l:"Rester et attendre ton heure", axes:{ spec:1 }, liens:{ coach:2 }, ment:-1.5,
         coup:"toutes ces semaines à attendre",
-        dit:[{c:'foot',t:"🎯 tu continues à travailler"},{c:'foot',t:"🎽 il apprécie"},{c:'risk',t:"🧠 et rien ne change samedi"}] },
+        dit:[{c:'foot',t:"🎯 tu continues à travailler"}, {c:'risk',t:"🧠 et rien ne change samedi"}] },
     ] },
 
   /* ---- le hors-football, une fois les portes ouvertes ---- */
@@ -1997,7 +1997,7 @@ const ARRETS = [
     texte:"Il n'est jamais venu. Il a soixante ans. Il a demandé s'il y avait de la place samedi.",
     options:[
       { l:"Le faire venir", liens:{ proches:8 }, axes:{ ment:1 }, promesse:'pere',
-        dit:[{c:'vie',t:"🏡 il sera là"},{c:'foot',t:"🧠 tu joues pour lui"},{c:'risk',t:"⏳ et s'il te voit rater ton match…"}] },
+        dit:[{c:'vie',t:"🏡 il sera là"}, {c:'risk',t:"⏳ et s'il te voit rater ton match…"}] },
       { l:"Une autre fois", liens:{ proches:-4 }, axes:{ ment:.5 },
         dit:[{c:'foot',t:"🧠 tu joues sans ce regard"},{c:'risk',t:"🏡 il a soixante ans"}] },
     ] },
@@ -2008,9 +2008,9 @@ const ARRETS = [
     texte:"Un journal écrit que tu as déjà signé ailleurs. C'est faux. Le vestiaire l'a lu avant toi.",
     options:[
       { l:"Démentir publiquement", liens:{ club:8, vestiaire:5, agent:-7 },
-        dit:[{c:'foot',t:"🏟️ le club respire"},{c:'foot',t:"✊ le vestiaire aussi"},{c:'risk',t:"🤝 le bruit lui servait"}] },
+        dit:[{c:'foot',t:"🏟️ le club respire"}, {c:'risk',t:"🤝 le bruit lui servait"}] },
       { l:"Laisser dire", liens:{ agent:8, club:-6, vestiaire:-4 },
-        dit:[{c:'foot',t:"🤝 les clubs appellent"},{c:'risk',t:"🏟️ le club n'aime pas"},{c:'risk',t:"✊ le vestiaire non plus"}] },
+        dit:[{c:'foot',t:"🤝 les clubs appellent"}, {c:'risk',t:"🏟️ le club n'aime pas"}] },
     ] },
   /* LE TROU QU'IL A NOMMÉ LUI-MÊME, et la seule chose du jeu qui fait de la
      **fatigue une conséquence de la réussite** : plus tu es bon, plus on te prend
@@ -2023,9 +2023,9 @@ const ARRETS = [
     texte:"Une lettre, pas un coup de fil. Deux matchs, en pleine semaine, à trois mille kilomètres.",
     options:[
       { l:"Y aller", liens:{ supporters:8, agent:10 }, fit:-12, corps:-3, selec:true,
-        dit:[{c:'foot',t:"📣 le pays te regarde"},{c:'foot',t:"🤝 ta cote monte pour juin"},{c:'risk',t:"🫁 tu joueras samedi sur les jambes"}] },
+        dit:[{c:'foot',t:"📣 le pays te regarde"}, {c:'risk',t:"🫁 tu joueras samedi sur les jambes"}] },
       { l:"Te faire porter pâle", liens:{ club:6, coach:4, selection:-15, supporters:-5 },
-        dit:[{c:'foot',t:"🏟️ le club approuve"},{c:'foot',t:"🎽 il n'a jamais aimé les trêves"},{c:'risk',t:"🇫🇷 ils ne rappellent pas deux fois"}] },
+        dit:[{c:'foot',t:"🏟️ le club approuve"}, {c:'risk',t:"🇫🇷 ils ne rappellent pas deux fois"}] },
     ] },
 ];
 /* « L'événement du kiné apparaît un peu tout le temps. » Il n'y avait pas de
@@ -4806,16 +4806,16 @@ const J_TREVE = 17;
 const TREVE = [
   { id:'soleil', ico:'🏝️', nom:"Dix jours au soleil",
     sub:"Tu coupes pour de bon. Personne ne t'appelle, et tu ne regardes pas les résultats.",
-    dit:[{c:'foot',t:"🫁 tu repars avec des jambes"},{c:'vie',t:"🧠 la tête se répare"},{c:'risk',t:"🎽 le coach te trouvera en retard"}] },
+    dit:[{c:'foot',t:"🫁 tu repars avec des jambes"}, {c:'risk',t:"🎽 le coach te trouvera en retard"}] },
   { id:'travail', ico:'🎯', nom:"Rester au centre",
     sub:"Les terrains sont vides, les portes sont ouvertes, et tu y es tous les matins.",
-    dit:[{c:'foot',t:"📈 ton axe le plus loin de son plafond monte"},{c:'foot',t:"🎽 il voit qui est là"},{c:'risk',t:"🫁 tu ne te reposes pas"},{c:'risk',t:"🏡 les tiens t'attendaient"}] },
+    dit:[{c:'foot',t:"📈 ton axe le plus loin de son plafond monte"}, {c:'risk',t:"🏡 les tiens t'attendaient"}] },
   { id:'chez', ico:'🏡', nom:"Rentrer chez toi",
     sub:"Quinze jours là où personne ne parle de football, et où on t'appelle par ton prénom.",
-    dit:[{c:'vie',t:"🏡 les tiens, vraiment"},{c:'vie',t:"🧠 tu reviens entier"},{c:'risk',t:"🫁 tu n'as rien travaillé"}] },
+    dit:[{c:'vie',t:"🏡 les tiens, vraiment"}, {c:'risk',t:"🫁 tu n'as rien travaillé"}] },
   { id:'soigner', ico:'🩹', nom:"Te faire soigner",
     sub:"Ce qui traîne depuis septembre, on s'en occupe maintenant et on serre les dents.",
-    dit:[{c:'foot',t:"🩼 le corps se répare"},{c:'foot',t:"🩹 moins de blessures d'ici juin"},{c:'risk',t:"🫁 ce ne sont pas des vacances"}] },
+    dit:[{c:'foot',t:"🩼 le corps se répare"}, {c:'risk',t:"🫁 ce ne sont pas des vacances"}] },
 ];
 function ouvrirTreve(){
   if (!S.vie) S.vie = { proches: 50, chantiers: [], achats: [], petites: [], gagne: 0 };
@@ -5124,7 +5124,7 @@ const CHANTIERS = [
   { id:'ecole', ico:'⚽', nom:"Une école de foot dans ton quartier",
     sub:"Deux terrains, un éducateur payé, et des gamins qui portent ton nom sur le dos.",
     prix:2.5, trace:"Des centaines de gamins ont appris à jouer là où tu as appris.",
-    dit:[{c:'foot',t:"📣 ton nom, partout"},{c:'vie',t:"🏡 les tiens en sont fiers"},{c:'risk',t:"💰 très cher"}] },
+    dit:[{c:'foot',t:"📣 ton nom, partout"}, {c:'risk',t:"💰 très cher"}] },
   /* LE HAUT DE L'ÉCHELLE MANQUAIT AUSSI. Mesuré sans jamais rien dépenser : à partir
      de vingt-six ans **les neuf articles sont tous à portée** (compte médian 14,6 pour
      un plus cher à 10,4), donc la fin de carrière d'un joueur qui thésaurise n'avait
@@ -5132,7 +5132,7 @@ const CHANTIERS = [
   { id:'club', ico:'🏟️', nom:"Racheter le club de tes débuts",
     sub:"Celui qui t'a formé. Il descend tous les trois ans et le président ne répond plus au téléphone.",
     prix:15, trace:"Le club qui t'a appris à jouer existe encore, et c'est grâce à toi.",
-    dit:[{c:'vie',t:"🏡 les tiens y sont tous les dimanches"},{c:'foot',t:"📣 personne n'oubliera ton nom là-bas"},{c:'risk',t:"💰 le plus cher de tous"}] },
+    dit:[{c:'vie',t:"🏡 les tiens y sont tous les dimanches"}, {c:'risk',t:"💰 le plus cher de tous"}] },
   /* DEUX ACHATS DE VIE DE PLUS (19/12/2026), chacun avec une conséquence : la voiture
      te ramène chez toi le dimanche, le club de ton enfant te met au bord d'un terrain
      le samedi matin. Les deux passent par la jauge des tiens, qui décide de ce que ta
@@ -5310,7 +5310,7 @@ const PETITES = [
   { id:'tiensLa', ico:'✈️', nom:"Faire venir les tiens à chaque match",
     sub:"Le train, l'hôtel, les places. Ta mère n'a jamais vu ce stade.",
     prix:0.006, quoi:"les tiens sont là pendant six mois",
-    dit:[{c:'vie',t:"🏡 ils se rapprochent"},{c:'vie',t:"🏡 la saison ne les éloigne pas"},{c:'risk',t:"⏳ six mois"}] },
+    dit:[{c:'vie',t:"🏡 ils se rapprochent"}, {c:'risk',t:"⏳ six mois"}] },
   { id:'logement', ico:'🚗', nom:"Un logement à côté du centre",
     sub:"Dix minutes à pied, au lieu d'une heure de route deux fois par jour.",
     prix:0.008, quoi:"tu récupères mieux entre deux journées",
@@ -5467,10 +5467,10 @@ const VIE_CHOIX = [
     dit:[{c:'foot',t:"💰 tout reste pour plus tard"},{c:'neutre',t:"↔️ rien ne change cette année"}] },
   { id:'tiens', ico:'🏡', nom:"Faire vivre les tiens",
     sub:"Les factures, la voiture du frère, les vacances de tout le monde.",
-    dit:[{c:'vie',t:"🏡 les tiens se rapprochent"},{c:'foot',t:"🧠 tu reviens la tête claire"},{c:'risk',t:"💰 ça part vite"}] },
+    dit:[{c:'vie',t:"🏡 les tiens se rapprochent"}, {c:'risk',t:"💰 ça part vite"}] },
   { id:'profiter', ico:'🕶️', nom:"En profiter",
     sub:"Une voiture, des hôtels, des gens qui te trouvent formidable.",
-    dit:[{c:'foot',t:"📣 on parle de toi"},{c:'foot',t:"🧠 tu décompresses"},{c:'risk',t:"🏡 les tiens te voient moins"}] },
+    dit:[{c:'foot',t:"📣 on parle de toi"}, {c:'risk',t:"🏡 les tiens te voient moins"}] },
 ];
 
 /* ================== LA CARRIÈRE CONTINUE ==================
@@ -5497,16 +5497,16 @@ const MARGE_POT = 6;
 const ETE = [
   { id:'proches', ico:'🏡', nom:"Rentrer chez toi",
     sub:"Six semaines chez les tiens. Personne ne te parle de football.",
-    dit:[{c:'vie',t:"🏡 tu reviens entier"},{c:'foot',t:"🧠 la tête se répare"},{c:'neutre',t:"↔️ rien de gagné sur le terrain"}] },
+    dit:[{c:'vie',t:"🏡 tu reviens entier"}, {c:'neutre',t:"↔️ rien de gagné sur le terrain"}] },
   { id:'travail', ico:'💪', nom:"Passer l'été à travailler",
     sub:"Un préparateur, un plan, et ton point faible comme seul sujet.",
-    dit:[{c:'foot',t:"📈 ton axe le plus faible monte"},{c:'risk',t:"🫁 tu arrives cuit en août"},{c:'risk',t:"🧠 aucune coupure"}] },
+    dit:[{c:'foot',t:"📈 ton axe le plus faible monte"}, {c:'risk',t:"🫁 tu arrives cuit en août"}] },
   { id:'soin', ico:'🩺', nom:"Réparer ton corps",
     sub:"Le kiné, la table, et tout ce que tu traînes depuis l'automne.",
-    dit:[{c:'foot',t:"🩼 tu te blesses moins toute l'année"},{c:'foot',t:"💪 tu tiens les matchs"},{c:'neutre',t:"↔️ tu ne progresses pas"}] },
+    dit:[{c:'foot',t:"🩼 tu te blesses moins toute l'année"}, {c:'neutre',t:"↔️ tu ne progresses pas"}] },
   { id:'montrer', ico:'📸', nom:"Te montrer",
     sub:"Une tournée, des caméras, un agent qui décroche son téléphone.",
-    dit:[{c:'foot',t:"🤝 de meilleures propositions"},{c:'foot',t:"🏟️ on parle de toi"},{c:'risk',t:"🫁 l'été n'a servi qu'à ça"}] },
+    dit:[{c:'foot',t:"🤝 de meilleures propositions"}, {c:'risk',t:"🫁 l'été n'a servi qu'à ça"}] },
 ];
 function ouvrirEte(){ S.ecran = 'ete'; sauver(); rendre(); }
 function choisirEte(id){
@@ -6283,7 +6283,7 @@ function resterAuClub(){
 const MERCATO_CHOIX = [
   { id:'bosser', ico:'🎯', nom:"Rentrer une semaine plus tôt",
     sub:"Le centre est vide. Toi, l'adjoint, et ton poste.",
-    dit:[{c:'foot',t:"🎽 le coach te voit avant les autres"},{c:'foot',t:"🎯 ton poste"},{c:'risk',t:"🫁 tu arrives déjà entamé"}] },
+    dit:[{c:'foot',t:"🎽 le coach te voit avant les autres"}, {c:'risk',t:"🫁 tu arrives déjà entamé"}] },
   { id:'coach', ico:'🎽', nom:"Lui demander où tu en es",
     sub:"Son bureau, dix minutes, et une réponse que tu n'as pas forcément envie d'entendre.",
     dit:[{c:'foot',t:"🎽 il te situe, et tu sais quoi faire"},{c:'risk',t:"🧠 s'il est franc, ça cogne"}] },

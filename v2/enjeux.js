@@ -97,7 +97,7 @@ ARRETS.push({ id:'gesteOubli', quand: () => S.journee >= 2 && !!oublie() && !S.d
         dit:[{ c:'foot', t:"🧠 tu joues sans te retourner" }, { c:'risk', t:`🎯 ${q.nom} ne te cherchera plus, et tu marqueras moins` }] }];
     // la troisième porte s'ouvre toute seule, quand on a de quoi transmettre
     if (mesGestes().length >= 3) l.push({ l:"Lui apprendre ton geste", fit:-6, ligneMoi:7, enjeu:{ eleve:q.nom, mot:`Au bout d'une heure, il le réussissait une fois sur deux. À la fin de la semaine, il ne te demandait plus rien.` },
-      dit:[{ c:'foot', t:`🌱 ${q.nom} devient meilleur, et il te le doit` }, { c:'risk', t:"⚽ des buts qui étaient pour toi seront pour lui" }, { c:'risk', t:"🫁 une semaine de séances en plus" }] });
+      dit:[{ c:'foot', t:`🌱 ${q.nom} devient meilleur, et il te le doit` }, { c:'risk', t:"⚽ des buts qui étaient pour toi seront pour lui" }] });
     return l; } });
 function enjeuAppliquer(o){
   if (o.dette){ S.dette = { nom:o.dette, club:S.club.nom }; (S.oublis || {})[o.dette] = 0; }
@@ -208,7 +208,7 @@ const C_PLUS = {
     ok:{ t:"Trois attaquants devant, et pas un ballon pour eux. Vous avez marqué le suivant.", but:1, ligne:{ mil:1.4 } },
     ko:{ t:"Un seul a été en retard. À trois devant, ça leur a suffi.", butEux:1, ligne:{ def:-1 } } }],
   coup_franc:[{ ch:'arretes', l:"La combinaison travaillée, sans aucun des deux", p:.4, ligneCle:'att', use:16, qui: cx => cx.tireurNom, vexeO:1,
-    dits: cx => [{ c:'foot', t:"🚩 trois hommes autour du ballon, et ils savent quoi faire" }, { c:'risk', t:`😤 ${cx.tireurNom} et ${cx.autreTireur} n'y touchent pas` }, { c:'risk', t:"🔁 elle ne surprendra plus : les coups de pied arrêtés seront à retravailler" }],
+    dits: cx => [{ c:'foot', t:"🚩 trois hommes autour du ballon, et ils savent quoi faire" }, { c:'risk', t:"🔁 elle ne surprendra plus : les coups de pied arrêtés seront à retravailler" }],
     ok:{ t:"Le premier a sauté le ballon, le deuxième aussi. Le mur les a suivis, et la passe est partie à côté.", but:1, ligne:{ att:1.6 } },
     ko:{ t:"Ils se sont gênés à trois. Quelqu'un a ri en face.", ligne:{ att:-1 } } }],
   cuits:[{ ch:'condition', genre:'monter', l:"Accélérer : ils sont plus cuits que vous", p:.52, ligneCle:'mil', fitO:-6,
@@ -216,7 +216,7 @@ const C_PLUS = {
     ok:{ t:"À la quatre-vingtième, il n'y avait plus qu'une équipe qui courait.", but:1, ligne:{ mil:1.4 }, liens:{ supporters:3 } },
     ko:{ t:"Eux aussi avaient travaillé.", butEux:1 } }],
   fin_serree:[{ ch:'condition', genre:'monter', l:"Continuer à courir, et aller tuer le match", p:.5, ligneCle:'att', fitO:-5,
-    dits:[{ c:'foot', t:"💪 vos jambes le permettent" }, { c:'risk', t:"🫁 il ne restera rien pour le match d'après" }, { c:'risk', t:"🚪 et derrière, c'est ouvert" }],
+    dits:[{ c:'foot', t:"💪 vos jambes le permettent" }, { c:'risk', t:"🫁 il ne restera rien pour le match d'après" }],
     ok:{ t:"Ils s'étaient tous rués devant. Quarante mètres de vide, et le but au bout.", but:1, liens:{ supporters:4, president:1 } },
     ko:{ t:"Il fallait tenir quatre minutes. Vous étiez cinq dans leur surface.", butEux:1, liens:{ president:-3 } } }],
   rouge:[{ ch:'cohesion', l:"Ne rien dire : ils se sont déjà replacés", p:.55, duel:true, ligneCle:'mil',

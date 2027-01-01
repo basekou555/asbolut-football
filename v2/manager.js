@@ -35,8 +35,7 @@ function terrainForce(adv, onze, nous, eux){
 function cLignes(){
   const onze = cBase().onze.map(x => x.ref).filter(j => j && j.poste !== 'G').sort((a, b) => b.niv - a.niv), q = j => qualiteDe(j.nom).id;
   const vite = onze.find(j => q(j) === 'rapide') || onze.find(j => q(j) === 'technicien'), lent = onze.find(j => q(j) === 'solide' && j.poste === 'D') || onze.find(j => q(j) === 'solide');
-  const l = S.ligue.equipes.filter(e => e.nom !== S.club.nom).map(e => TER_STYLE[styleDe(cStyleClub(e.nom).adn)]), s = cStrat().s;
-  return { nom:(vite || lent || onze[0]).nom, vite: vite ? vite.nom : null, lent: lent ? lent.nom : null, nv: onze.filter(j => TER_JOUEUR[q(j)] > 0).length, nl: onze.filter(j => q(j) === 'solide').length, l:l.filter(x => x > 0).length, e:l.filter(x => x < 0).length, sur:l.length, s, fit:TER_STYLE[s] };
+  return { nom:(vite || lent || onze[0]).nom, vite: vite ? vite.nom : null, lent: lent ? lent.nom : null };
 }
 
 /* ---------- 23 h, dernier jour ---------- */
@@ -121,22 +120,18 @@ CARRETS.push(
     texte: (s, c) => `${pers('analyste').prenom} a attendu que tout le monde soit sorti. « ${c.v === 4 ? 'Quatre victoires de suite' : 'Trois victoires sur quatre'}, coach. Et sur ces quatre matchs, ${c.e} occasions pour eux, ${c.n} pour nous. Ça ne durera pas. »`,
     opts: (s, c) => [
       { l:"Corriger maintenant", plan:-1.1, formeSujet:-2.5, mgr:{ k:'corriger' },
-        dits:[{ c:'foot', t:"🧱 dans une semaine, on sera plus solides" }, { c:'risk', t:"📉 samedi, tu touches à une équipe qui gagne" }, { c:'risk', t:`😤 ${s}, ${c.b} buts, doit courir en arrière` }] },
+        dits:[{ c:'foot', t:"🧱 dans une semaine, on sera plus solides" }, { c:'risk', t:`😤 ${s}, ${c.b} buts, doit courir en arrière` }] },
       { l:"Ne rien dire à personne", ligne:1.8, mgr:{ k:'taire' },
         dits:[{ c:'foot', t:"✊ ils se croient imbattables, et ça aide" }, { c:'risk', t:"🎲 si ça tourne, on saura que tu savais" }] } ] },
   { id:'terrain', quand: () => S.journee <= 3 && !cTerrain() && vecuFrais('terrain', 2), prio: () => Math.random() < .5,
     cible: () => { vecuNoter('terrain'); return cLignes(); }, sujet: () => cLignes().nom,
     titre: "Le jardinier attend",
-    texte: (s, c) => `Il a sorti la machine à tracer, et il te regarde. « Large ou étroit, coach ? Après, les lignes ne bougent plus jusqu'en mai. » ${pers('analyste').prenom} a fait le compte : sur les ${c.sur} équipes qui viendront ici, ${c.l} aiment l'espace et ${c.e} le détestent.`,
-    opts: (s, c) => {
-      const st = STYLES_ADV[c.s].nom, et = (nom, n, un, des) => n > 1 ? `${nom} et ${n === 2 ? 'un autre' : `${surnbs(n - 1)} autres`} ${des}` : `${nom} ${un}`, d = f => f > 0 ? { c:'foot', t:`🧭 notre style, ${st}, s'y sent bien` } : f < 0 ? { c:'risk', t:`🧭 notre style, ${st}, y perd` } : null;
-      return [
-      { l:"Le plus large possible", mgr:{ k:'terrain', t:1 },
-        dits:[d(c.fit), c.vite && { c:'foot', t:`⚡ ${et(c.vite, c.nv, 'aura des mètres devant lui', 'auront des mètres devant eux')}` }, c.lent && { c:'risk', t:`🧱 ${et(c.lent, c.nl, 'se fera prendre de vitesse', 'se feront prendre de vitesse')}` }, { c:'risk', t:"🫁 plus à courir, à chaque match chez nous" }].filter(Boolean) },
-      { l:"Le plus étroit possible", mgr:{ k:'terrain', t:-1 },
-        dits:[d(-c.fit), c.lent && { c:'foot', t:`🧱 ${et(c.lent, c.nl, 'aura moins à courir en arrière', 'auront moins à courir en arrière')}` }, c.vite && { c:'risk', t:`⚡ ${et(c.vite, c.nv, "n'aura plus d'espace", "n'auront plus d'espace")}` }, { c:'risk', t:"📣 le stade va s'ennuyer" }].filter(Boolean) },
-      { l:"« Comme l'an dernier »", ligne:1.5, mgr:{ k:'terrain', t:0 },
-        dits:[{ c:'foot', t:"✊ personne ne perd ses repères" }, { c:'risk', t:"🏟️ chez nous, rien ne gênera ceux qui viennent" }] } ]; } },
+    texte: () => `Il a sorti la machine à tracer, et il te regarde. « Large ou étroit, coach ? Après, les lignes ne bougent plus jusqu'en mai. »`,
+    opts: (s, c) => [
+      { l:"Large", mgr:{ k:'terrain', t:1 },
+        dits:[{ c:'foot', t: c.vite ? `⚡ de l'espace pour ${c.vite}` : "⚡ de l'espace pour attaquer" }, { c:'risk', t:"🫁 plus à courir, à chaque match ici" }] },
+      { l:"Étroit", mgr:{ k:'terrain', t:-1 },
+        dits:[{ c:'foot', t: c.lent ? `🧱 moins à courir pour ${c.lent}` : "🧱 plus facile à défendre" }, { c:'risk', t:"📣 le stade va s'ennuyer" }] } ] },
   { id:'vingt3', quand: () => false, apres: () => mgrFinDernier(),
     titre: "23 h, dernier jour du mercato",
     texte: (s, c) => `${c.vers || 'Un club étranger'} vient d'appeler. ${sous(c.prix)} pour ${s} : une fois et demie son prix. Il est déjà au courant, il est assis dans le couloir avec son agent. Et toi, tu n'as plus le temps de trouver quelqu'un.`,
@@ -175,7 +170,7 @@ CARRETS.push(
     texte: (s, c) => `Il a ${c.age} ans, et il arrive une seconde après le ballon. ${pers('adjoint').prenom} l'a remarqué aussi : « ${MGR_UN[c.de] === 'un milieu' ? 'Au milieu' : 'Devant'}, c'est fini pour lui. Mais ${MGR_OU[c.a]}, avec le jeu en face… il voit tout avant les autres. »`,
     opts: (s, c) => [
       { l:`Le faire reculer ${MGR_OU[c.a]}`, onze:true, mgr:{ k:'reculer' },
-        dits:[{ c:'foot', t:"⏳ il peut durer plus longtemps à ce poste" }, { c:'risk', t:"🧭 quelques matchs pour apprendre" }, { c:'risk', t:`💔 ${c.contre} perd sa place` }] },
+        dits:[{ c:'foot', t:"⏳ il peut durer plus longtemps à ce poste" }, { c:'risk', t:`💔 ${c.contre} perd sa place` }] },
       { l:"Le laisser à son poste", formeSujet:-1.5, mgr:{ k:'resterPoste' },
         dits:[{ c:'foot', t:`🤝 ${c.contre} garde la sienne` }, { c:'risk', t:"🪑 lui finira sur le banc, et il l'a compris" }] } ] });
 
@@ -247,9 +242,9 @@ ARRETS.push(
     texte: c => `C'est le ${c.n} que tu dessinais sur tes cahiers. ${c.parti} est parti, et son maillot est plié sur le banc du vestiaire. L'intendant te regarde. « Alors, je le mets à qui ? » ${c.nom} s'est arrêté de lacer ses chaussures : ${c.raison}.`,
     opts: c => [
       { l:"Le prendre", liens: c.grand ? { supporters:7, agent:4 } : { supporters:3 }, axes:{ ment:2 }, ligneMoi:-5, mgr:{ k:'numPrendre', d:c },
-        dit:[{ c:'foot', t: c.grand ? "📣 tu deviens le visage de l'équipe" : "🧠 tu as enfin ton numéro dans le dos" }, c.grand && { c:'risk', t:"👀 le stade te pardonnera moins, tant que tu le portes" }, { c:'risk', t:`💔 ${c.nom} le voulait aussi` }].filter(Boolean) },
+        dit:[{ c:'foot', t: c.grand ? "📣 tu deviens le visage de l'équipe" : "🧠 tu as enfin ton numéro dans le dos" }, { c:'risk', t:`💔 ${c.nom} le voulait aussi` }].filter(Boolean) },
       { l:`Le laisser à ${c.nom}`, ligneMoi:6, liens: c.grand ? { agent:-5 } : {}, axes:{ ment:-1.5 }, mgr:{ k:'numLaisser', d:c },
-        dit:[{ c:'foot', t:"✊ ta ligne s'en souviendra" }, { c:'risk', t:`👕 tu ne l'auras pas tant que ${c.nom} est là` }, c.grand && { c:'risk', t:"📞 ton agent avait déjà appelé l'équipementier" }].filter(Boolean) },
+        dit:[{ c:'foot', t:"✊ ta ligne s'en souviendra" }, { c:'risk', t:`👕 tu ne l'auras pas tant que ${c.nom} est là` }].filter(Boolean) },
       c.buteur && { l:"« Au premier qui marque »", mgr:{ k:'numDuel', d:c },
         dit:[{ c:'foot', t:"🤝 personne ne pourra rien dire" }, { c:'risk', t:"🎲 s'il marque avant toi, il est à lui" }] } ].filter(Boolean) },
   { id:'record', quand: () => vuV('record') < 1 && S.journee >= 9 && S.etats.blessure <= 0 && !!jRecord(), prio: () => Math.random() < .7,
@@ -258,16 +253,16 @@ ARRETS.push(
     texte: c => `Ton record est à ${c.best} buts. ${c.k === 1 ? 'Encore un' : `Encore ${surnbs(c.k)}`}, et il tombe. Le coach a ouvert le calendrier : « Samedi, tu souffles. ${maj1(c.comp)}, juste après, j'ai besoin de toi entier. »`,
     opts: c => [
       { l:"Demander à jouer", liens:{ coach:-4 }, mgr:{ k:'recJouer', d:c },
-        dit:[{ c:'foot', t:"🥇 un match de plus pour ton record" }, { c:'risk', t:`🫁 tu arriveras fatigué pour ${c.comp}` }, { c:'risk', t:`💔 ${c.nom} devait commencer` }] },
+        dit:[{ c:'foot', t:"🥇 un match de plus pour ton record" }, { c:'risk', t:`🫁 tu arriveras fatigué pour ${c.comp}` }] },
       { l:"Souffler", forfait:1, fit:12, liens:{ coach:5 }, mgr:{ k:'recSouffler', d:c },
-        dit:[{ c:'foot', t:`🔋 tu seras entier pour ${c.comp}` }, { c:'risk', t:"🥇 un match de moins pour ton record" }, { c:'risk', t:`🎽 ${c.nom} prend ta place samedi` }] } ] },
+        dit:[{ c:'foot', t:`🔋 tu seras entier pour ${c.comp}` }, { c:'risk', t:"🥇 un match de moins pour ton record" }] } ] },
   { id:'accompagner', quand: () => vuV('accompagner') < 1 && S.sansJouer < 2 && vecuFrais('accompagner', 2) && !!jAccompagner(),
     avant: () => { vecuNoter('accompagner'); MGR_J = jAccompagner(); }, sujet: () => MGR_J,
     titre: "« Viens avec moi »",
     texte: c => `${c.nom} n'a joué que ${c.nb} match${c.nb > 1 ? 's' : ''}. Il t'attend devant le bureau du coach. « Si j'y vais seul, il me dira d'être patient. Si tu es là, il écoutera. »`,
     opts: c => [
       { l:"Y aller avec lui", ligneMoi:2, mgr:{ k:'accYaller', d:c },
-        dit:[{ c:'foot', t:"🤝 il peut retrouver sa place" }, { c:'risk', t:"🎽 le coach s'en souviendra" }, { c:'risk', t:`💔 ${c.contre} apprendra que tu y étais` }] },
+        dit:[{ c:'foot', t:"🤝 il peut retrouver sa place" }, { c:'risk', t:"🎽 le coach s'en souviendra" }] },
       { l:"« Vas-y seul »", liens:{ vestiaire:-4, coach:2 },
         dit:[{ c:'foot', t:"🎽 tu ne te mêles pas du onze" }, { c:'risk', t:"✊ il racontera ce que tu as répondu" }] } ] },
   { id:'joueurAdjoint', quand: () => S.moi.age >= 33 && S.journee >= 5 && S.journee <= 26 && S.liens.coach >= 50 && !S.joueurAdjoint && vecuFrais('joueurAdjoint', 9) && !!jAncien(),
@@ -276,7 +271,7 @@ ARRETS.push(
     texte: c => `Le coach a poussé un sifflet sur la table. « Tu as ${c.age} ans, et tu parles déjà comme un entraîneur. Joueur et adjoint, les deux. Tu jouerais moins, mais tu serais là quand on fait l'équipe. »`,
     opts: c => [
       { l:"Prendre le sifflet", liens:{ coach:10, club:8, vestiaire:-6 }, mgr:{ k:'adjOui', d:c },
-        dit:[{ c:'foot', t:"✍️ un an de contrat de plus" }, { c:'risk', t:"🪑 tu commenceras moins de matchs" }, { c:'risk', t:"🤐 les autres ne te diront plus tout" }] },
+        dit:[{ c:'foot', t:"✍️ un an de contrat de plus" }, { c:'risk', t:"🪑 tu commenceras moins de matchs" }] },
       { l:"« Je suis encore un joueur »", axes:{ ment:1.5 }, liens:{ coach:-4 }, mgr:{ k:'adjNon', d:c },
         dit:[{ c:'foot', t:"⚽ ta place ne bouge pas" }, { c:'risk', t:`🎽 ce sera ${c.nom}, et c'est à lui que le coach parlera` }] } ] });
 
@@ -388,6 +383,6 @@ function mgrCases(){
   if (v && v.club === S.club.nom) l.push({ ico:'🚪', t:`Un départ, à ${v.nom}`, s:"Au prochain mercato, un club viendra pour lui." });
   if (k && k.club === S.club.nom) l.push({ ico:'💰', t:`${sous(k.v)} de côté`, s:"La vente de dernière minute. Pour le prochain mercato." });
   const te = cTerrain(), n = te ? te.r[0] + te.r[1] + te.r[2] : 0;
-  const ter = te ? celSit('📏', "Ton terrain", `${te.t > 0 ? "Large : bon pour qui aime l'espace, chez toi comme en face." : "Étroit : bon pour qui défend serré, chez toi comme en face."} ${n ? `Chez toi depuis : ${te.r[0]} victoire${te.r[0] > 1 ? 's' : ''}, ${te.r[1]} nul${te.r[1] > 1 ? 's' : ''}, ${te.r[2]} défaite${te.r[2] > 1 ? 's' : ''}.` : ''}`, 'ter', te.t > 0 ? "Jusqu'en mai. Chaque match à domicile fatigue un peu plus." : "Jusqu'en mai. Le stade s'ennuie un peu à chaque match.", { mot: te.t > 0 ? 'large' : 'étroit' }) : '';
+  const ter = te ? celSit('📏', "Ton terrain", `${n ? `Chez toi : ${te.r[0]} victoire${te.r[0] > 1 ? 's' : ''}, ${te.r[1]} nul${te.r[1] > 1 ? 's' : ''}, ${te.r[2]} défaite${te.r[2] > 1 ? 's' : ''}.` : "Aucun match ici pour l'instant."}`, 'ter', te.t > 0 ? "Jusqu'en mai. Chaque match à domicile fatigue un peu plus." : "Jusqu'en mai. Le stade s'ennuie un peu à chaque match.", { mot: te.t > 0 ? 'large' : 'étroit' }) : '';
   return ter + (l.length ? celSit('✍️', "Ce que tu as promis", l.map(x => x.t).join(' · '), 'mgr', null, { mot:`${l.length} en cours`, lis:l, nu:true }) : '');
 }

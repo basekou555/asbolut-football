@@ -145,7 +145,7 @@ CARRETS.push(
       { l:"Tout lui donner quand même", plan:1.1, terrain:{ k:'use', v:1.6 }, formeSujet:1.5,
         dits:[{ c:'foot', t:"⚽ samedi, on joue sur notre force" }, { c:'risk', t:"🪫 il prendra tous les coups" }] },
       { l:"Leur apprendre à s'en passer", plan:-1, ligne:2.4, formeSujet:-2.5,
-        dits:[{ c:'foot', t:"🧩 dans un mois, on sera deux ou trois" }, { c:'risk', t:"📉 samedi, ça va grincer" }, { c:'risk', t:"💔 lui le prendra mal" }] },
+        dits:[{ c:'foot', t:"🧩 dans un mois, on sera deux ou trois" }, { c:'risk', t:"💔 lui le prendra mal" }] },
       { l:"Le laisser souffler samedi", onze:false, terrain:{ k:'souffle' },
         dits:[{ c:'foot', t:"🔋 il reviendra entier, et ils auront préparé pour rien" }, { c:'risk', t:"🕳️ on verra ce qu'on vaut sans lui" }] } ] },
   { id:'courir', quand: () => S.journee >= 9 && vuT('courir') < 1 && !!cButeurSeul(),
@@ -252,7 +252,7 @@ ARRETS.push({ id:'soiree', quand: () => S.moi.age <= 22 && S.journee >= 4 && S.e
   texte: q => `Il a ${q.age} ans et sa place réservée. « Ce soir on sort, juste quelques-uns. Les petits qui viennent, après, on ne les laisse pas tomber. » Il y a match dans trois jours.`,
   options:[
     { l:"Y aller", liens:{ vestiaire:4.5, coach:-6 }, fit:-12,
-      dit:[{ c:'foot', t:"✊ sur le terrain, les anciens te couvriront" }, { c:'risk', t:"🫁 des jambes en moins samedi" }, { c:'risk', t:"🎽 le coach l'apprendra, il apprend tout" }] },
+      dit:[{ c:'foot', t:"✊ sur le terrain, les anciens te couvriront" }, { c:'risk', t:"🎽 le coach l'apprendra, il apprend tout" }] },
     { l:"« Pas cette semaine »", liens:{ vestiaire:-3, coach:3 },
       dit:[{ c:'foot', t:"🎽 le coach t'a vu partir seul" }, { c:'risk', t:"✊ on ne te le proposera pas deux fois" }] },
     { l:"Y aller, et partir à minuit", terrain:{ k:'soiree' }, fit:-3,

@@ -286,11 +286,9 @@ const G_FAMILLES = [
     opts: c => { const n = gNiv(c.id), M = gMeta(c.id);
       return [
         { l:"Lui dire d'y aller", gens:{ part:{ id:c.id, bien:true, ou: c.club || M.ou, club: c.club || null }, mot:`${c.prenom} t'a pris dans ses bras.` },
-          dit:[{ c:'vie', t:`🤝 ${c.prenom} a la place de sa vie` },
-            { c:'risk', t: M.perd }, { c:'risk', t: n > 1 ? "⬇️ la suite, un cran en dessous" : "🪑 plus personne à ce poste" },
-            ...(c.club ? [{ c:'risk', t:`🆚 il sera sur l'autre banc, et il connaît tes plans` }] : [])] },
+          dit:[{ c:'vie', t:`🤝 ${c.prenom} a la place de sa vie` }, { c:'risk', t: M.perd }] },
         { l:"Lui demander de rester", gens:{ lien:{ [c.id]:-30 }, mot:`${c.prenom} a rappelé pour dire non. Il n'en a plus reparlé.` },
-          dit:[{ c:'foot', t:"✅ rien ne change pour toi" }, { c:'risk', t:`🚪 ${c.prenom} renonce pour toi` }, gDit(c.id, -30)] },
+          dit:[{ c:'foot', t:"✅ rien ne change pour toi" }, { c:'risk', t:`🚪 ${c.prenom} renonce pour toi` }] },
       ]; } },
   { id:'gVie', qui:'tous', ans: () => 3, ctx(){
       const id = gUn(gActifs().filter(x => !(pers(x).vie > S.annee - 4)));
@@ -300,9 +298,9 @@ const G_FAMILLES = [
     texte: c => `${G_VIE[c.k](c)} Il ne demandera rien : c'est ton ${gMeta(c.id).m}, et il sait quelle semaine on est.`,
     opts: c => [
       { l:"Le renvoyer chez lui, le temps qu'il faut", gens:{ absent:{ id:c.id, n:c.n }, lien:{ [c.id]:20 }, mot:`${c.prenom} a pris le train du soir. Il sera absent ${c.n} journées.` },
-        dit:[gDit(c.id, 20), { c:'risk', t:`⏳ ${c.n} journées sans lui` }, { c:'risk', t:gMeta(c.id).perd }] },
+        dit:[gDit(c.id, 20), { c:'risk', t:`⏳ ${c.n} journées sans lui` }] },
       { l:"Lui dire que tu as besoin de lui", gens:{ lien:{ [c.id]:-26 }, mot:`${c.prenom} a dit « bien sûr ». Il a refermé la porte doucement.` },
-        dit:[{ c:'foot', t:"✅ il reste au travail" }, { c:'risk', t:"🏥 il ne sera pas là-bas" }, gDit(c.id, -26)] },
+        dit:[{ c:'foot', t:"✅ il reste au travail" }, { c:'risk', t:"🏥 il ne sera pas là-bas" }] },
     ] },
   { id:'gConflit', qui:'tous', ans: () => gCoach() ? 3 : gActifs().length >= 4 ? 1 : 2, ctx(){
       const l = gIds().filter(id => gMeta(id).veut && gLa(id)); if (l.length < 2) return null;
@@ -316,7 +314,7 @@ const G_FAMILLES = [
       /* Une option qui se gagne : avec des années derrière, on peut les asseoir ensemble. */
       if ([c.a, c.b].every(x => S.annee - pers(x.id).an >= 3 && pers(x.id).lien >= 50))
         l.push({ l:"Les inviter tous les deux à dîner chez toi", liens:{ proches:-3 }, gens:{ lien:{ [c.a.id]:3, [c.b.id]:3 }, mot:"Ils ont fini par rire du même joueur. Aucun des deux n'a eu ce qu'il voulait." },
-          dit:[{ c:'vie', t:"🤝 personne ne perd la face" }, { c:'risk', t:"➖ ni l'un ni l'autre n'est suivi" }, { c:'risk', t:"🏡 un dimanche de moins pour les tiens" }] });
+          dit:[{ c:'vie', t:"🤝 personne ne perd la face" }, { c:'risk', t:"➖ ni l'un ni l'autre n'est suivi" }] });
       return l; } },
   /* CE QUI REVIENT PLUS TARD : celui que tu avais laissé partir, et celui qui a pris sa place. */
   { id:'gRetour', qui:'tous', ctx(){
@@ -326,7 +324,7 @@ const G_FAMILLES = [
     texte: c => `Tu l'avais laissé partir en ${c.vieux.a}. ${c.vieux.nom} a fait son temps là-bas, et il t'a appelé en premier. Mais ${c.neuf.nom} fait son travail ici ${gAns(pers(c.id))}, et il n'a rien fait de mal.`,
     opts: c => [
       { l:`Reprendre ${c.vieux.prenom}`, gens:{ retour:{ id:c.id, nom:c.vieux.nom }, sauf:c.id, autres:-7, mot:`${c.vieux.prenom} est revenu avec tout ce qu'il a appris. ${c.neuf.prenom} a demandé ce qu'il avait raté. Tu n'as pas su répondre.` },
-        dit:[{ c:'foot', t:`✨ il revient plus fort, et il ne partira plus` }, { c:'risk', t:`🚪 ${c.neuf.prenom} perd sa place` }, { c:'risk', t:"👀 les autres ont vu" }] },
+        dit:[{ c:'foot', t:`✨ il revient plus fort, et il ne partira plus` }, { c:'risk', t:`🚪 ${c.neuf.prenom} perd sa place` }] },
       { l:`Garder ${c.neuf.prenom}`, gens:{ garde:c.vieux.nom, lien:{ [c.id]:14 }, mot:`${c.vieux.prenom} a dit qu'il comprenait. Il ne rappellera pas.` },
         dit:[gDit(c.id, 14), { c:'risk', t:`📞 ${c.vieux.prenom} ne rappellera pas` }] },
     ] },
@@ -340,9 +338,9 @@ const G_FAMILLES = [
       return `« Si tu joues samedi contre ${v.nom}, ça casse. Je ne te le dis pas deux fois. » Le coach t'a mis dans son onze. Si tu te retires, c'est ${c.rival} qui prend ta place.`; },
     opts: c => [
       { l:`Écouter ${c.prenom}`, forfait:1, fit:14, corps:2, liens:{ coach:-4 }, gens:{ repos:true, lien:{ [c.id]:7 }, rival:{ nom:c.rival, forme:1.5 }, mot:`Tu as prévenu le coach jeudi soir. ${c.rival} jouera à ta place.` },
-        dit:[{ c:'foot', t:"🫁 de vraies jambes pour la suite" }, { c:'risk', t:`🎽 ${c.rival} prend ta place samedi` }, { c:'risk', t:"👀 le coach comptait sur toi" }] },
+        dit:[{ c:'foot', t:"🫁 de vraies jambes pour la suite" }, { c:'risk', t:`🎽 ${c.rival} prend ta place samedi` }] },
       { l:"Jouer quand même", liens:{ coach:2 }, gens:{ avis:{ id:c.id }, lien:{ [c.id]:-7 } },
-        dit:[{ c:'foot', t:"🎽 tu gardes ta place" }, { c:'risk', t:"🩼 un vrai risque de blessure" }, gDit(c.id, -7)] },
+        dit:[{ c:'foot', t:"🎽 tu gardes ta place" }, { c:'risk', t:"🩼 un vrai risque de blessure" }] },
     ] },
   { id:'gMental', qui:'joueur', ctx(){
       const r = gRemplacant();
@@ -352,9 +350,9 @@ const G_FAMILLES = [
     texte: c => `Il voulait savoir si tu tiens le coup. ${c.nom} n'a rien répondu, il t'attendait. Tu es à plat, il le sait, et il te demande ce qu'il a le droit de dire.`,
     opts: c => [
       { l:"La vérité", forfait:1, axes:{ ment:3 }, liens:{ coach:5 }, gens:{ repos:true, lien:{ mental:4 }, rival:{ nom:c.rival, forme:1.5 }, mot:`Le coach t'a laissé souffler samedi. ${c.rival} jouera à ta place.` },
-        dit:[{ c:'foot', t:"🧠 ta tête respire" }, { c:'foot', t:"🎽 le coach apprécie qu'on lui parle" }, { c:'risk', t:`🎽 ${c.rival} joue à ta place samedi` }] },
+        dit:[{ c:'foot', t:"🧠 ta tête respire" }, { c:'risk', t:`🎽 ${c.rival} joue à ta place samedi` }] },
       { l:"Que tout va bien", gens:{ mensonge:true, lien:{ mental:-15 }, mot:`${c.prenom} a menti pour toi. C'est la première fois qu'il le fait.` },
-        dit:[{ c:'foot', t:"🎽 tu joues samedi" }, { c:'risk', t:"👀 un mauvais match, et le coach comprendra" }, gDit('mental', -15)] },
+        dit:[{ c:'foot', t:"🎽 tu joues samedi" }, { c:'risk', t:"👀 un mauvais match, et le coach comprendra" }] },
     ] },
   { id:'gVideo', qui:'joueur', ans: () => 3, ctx(){
       const r = S.concurrents.find(x => !(x.blesse > 0));
@@ -363,7 +361,7 @@ const G_FAMILLES = [
     texte: c => `${c.nom} t'a monté dix minutes d'images. Ce n'est pas toi, c'est ${c.rival} : la même erreur, six fois, et personne au club ne l'a vue. « J'en fais quoi ? »`,
     opts: c => [
       { l:"Les donner au coach", liens:{ coach:3 }, ligneMoi:-5, gens:{ rival:{ nom:c.rival, forme:-3.5 }, lien:{ video:-9 }, mot:`Le coach a tout regardé. ${c.rival} a compris d'où ça venait.` },
-        dit:[{ c:'foot', t:"🎽 la place est à toi" }, { c:'risk', t:`💔 ${c.rival} paie, et ta ligne le saura` }, gDit('video', -9)] },
+        dit:[{ c:'foot', t:"🎽 la place est à toi" }, { c:'risk', t:`💔 ${c.rival} paie, et ta ligne le saura` }] },
       { l:`Les donner à ${c.rival}`, ligneMoi:6, gens:{ rival:{ nom:c.rival, forme:2.5 }, lien:{ video:6 }, mot:`${c.rival} a regardé les images debout, sans un mot. Le lendemain, il t'a gardé une place à table.` },
         dit:[{ c:'foot', t:"✊ ta ligne se rapproche" }, { c:'risk', t:`🎽 ${c.rival} devient plus fort, à ton poste` }] },
     ] },
@@ -374,7 +372,7 @@ const G_FAMILLES = [
       { l:"Arrêter les dimanches", corps:5, axes:{ phys:.8 }, liens:{ proches:-9 }, gens:{ lien:{ chef:6 }, mot:"Ta mère a dit qu'elle comprenait. Elle a quand même mis ton assiette." },
         dit:[{ c:'foot', t:"🩺 ton corps te remercie" }, { c:'risk', t:"🏡 ta mère a compris, et c'est pire" }] },
       { l:"Garder les dimanches", corps:-3, liens:{ proches:6 }, gens:{ lien:{ chef:-11 }, mot:`${c.prenom} a refait ses calculs, sans lever les yeux.` },
-        dit:[{ c:'vie', t:"🏡 ta place à table" }, { c:'risk', t:"🩺 ton corps le sent" }, gDit('chef', -11)] },
+        dit:[{ c:'vie', t:"🏡 ta place à table" }, { c:'risk', t:"🩺 ton corps le sent" }] },
     ] },
   /* ---------- l'entraîneur·euse ---------- */
   { id:'gLeverC', qui:'coach', ans: () => 2, ctx(){
@@ -387,9 +385,9 @@ const G_FAMILLES = [
     texte: c => `« ${c.sujet} casse samedi. Je mets ma place dessus. » ${c.nom} a posé ses relevés sur ton bureau. ${c.sujet}, lui, a déjà demandé à jouer. Sans lui, ce sera ${c.contre}.`,
     opts: c => [
       { l:`Mettre ${c.sujet} au repos`, onze:false, gens:{ lien:{ [c.id]:7 }, rival:{ nom:c.sujet, forme:-1 }, mot:`${c.contre} jouera à la place de ${c.sujet}.` },
-        dit:[{ c:'foot', t:`🩼 ${c.sujet} reste entier` }, { c:'risk', t:`🎽 ${c.contre} commence samedi` }, gDit(c.id, 7)] },
+        dit:[{ c:'foot', t:`🩼 ${c.sujet} reste entier` }, { c:'risk', t:`🎽 ${c.contre} commence samedi` }] },
       { l:"Le faire jouer", gens:{ avis:{ id:c.id, nom:c.sujet }, lien:{ [c.id]:-7 }, rival:{ nom:c.sujet, forme:1 } },
-        dit:[{ c:'foot', t:"⚽ ton onze ne bouge pas" }, { c:'risk', t:`🩼 plus d'une chance sur trois que ${c.sujet} casse` }, gDit(c.id, -7)] },
+        dit:[{ c:'foot', t:"⚽ ton onze ne bouge pas" }, { c:'risk', t:`🩼 plus d'une chance sur trois que ${c.sujet} casse` }] },
     ] },
   { id:'gTete', qui:'coach', ans: () => 3, ctx(){
       const id = gUn(cStaff().filter(gLa));
@@ -398,7 +396,7 @@ const G_FAMILLES = [
     texte: c => `« Il faut que les gens voient que quelque chose change. Ton ${gMeta(c.id).m}, par exemple. » Il parle ${cDe(c.nom)}, avec toi depuis ${gDuree(pers(c.id))}. ${c.prenom} n'y est pour rien, et vous le savez tous les deux.`,
     opts: c => [
       { l:`Laisser partir ${c.prenom}`, liens:{ president:10 }, gens:{ part:{ id:c.id, bien:false, ou:"renvoyé par le président" }, sauf:c.id, autres:-11, mot:`${c.prenom} a rendu son badge à midi.` },
-        dit:[{ c:'foot', t:"🏛️ le président te laisse du temps" }, { c:'risk', t:`🚪 ${c.prenom} paie pour toi` }, { c:'risk', t:"👀 le reste du staff a compris" }] },
+        dit:[{ c:'foot', t:"🏛️ le président te laisse du temps" }, { c:'risk', t:`🚪 ${c.prenom} paie pour toi` }] },
       { l:"« C'est moi, ou personne »", liens:{ president:-8 }, gens:{ lien:{ [c.id]:16 }, sauf:c.id, autres:7, mot:`Le staff l'a su avant le soir. ${c.prenom} n'a rien dit.` },
         dit:[{ c:'vie', t:"🤝 ton staff te suivra partout" }, { c:'risk', t:"🏛️ c'est ta place que tu mets sur la table" }] },
     ] },

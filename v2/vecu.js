@@ -44,8 +44,7 @@ function cOptListe(nom, i, l){
   const t = { jeune:"🌱 ces matchs-là l'auraient fait grandir", ancien:"✊ les anciens liront la liste avant toi",
     court:`🕳️ il ne restera que ${c.reste} ${mot} le mercredi`, vexe:"😤 il l'apprendra par une feuille au mur" }[c.k];
   return { l:`Rayer ${nom}`, vecu:{ k:'liste', nom, cout:c.k },
-    dits:[{ c:'neutre', t:`🎒 ${maj1(C_POSTE_NOM[j.poste])}, ${j.age} ans, ${cTend(j).mot}` },
-      ...(i === 0 ? [{ c:'foot', t:"🎽 le moins fort des quatre" }] : i === l.length - 1 ? [{ c:'risk', t:"⭐ le plus fort des quatre" }] : []),
+    dits:[{ c:'neutre', t:`🎒 ${maj1(C_POSTE_NOM[j.poste])}, ${j.age} ans${i === 0 ? ', le moins fort des quatre' : i === l.length - 1 ? ', le plus fort des quatre' : ''}` },
       { c:'risk', t }] };
 }
 
@@ -123,7 +122,7 @@ CARRETS.push(
     texte:s => `Il a loué un appartement vide. Sa femme et ses enfants ne sont pas venus. Hier il t'a demandé, sans te regarder, combien de temps durait un contrat.`,
     options:[
       { l:"Le laisser rentrer deux semaines", vecu:{ k:'depayse', t:'conge' }, ligne:-1.2,
-        dits:[{ c:'foot', t:"🏡 il reviendra pour de bon" }, { c:'risk', t:"🕳️ deux matchs sans lui" }, { c:'risk', t:"✊ les autres demanderont pourquoi lui" }] },
+        dits:[{ c:'foot', t:"🏡 il reviendra pour de bon" }, { c:'risk', t:"🕳️ deux matchs sans lui" }] },
       { l:"« Ici, tout le monde est passé par là »", vecu:{ k:'depayse', t:'rester' },
         dits:[{ c:'foot', t:"⚽ il est là samedi" }, { c:'risk', t:"🚪 il peut vouloir partir en juin" }] },
       { l:"Demander au club de faire venir les siens", vecu:{ k:'depayse', t:'famille' }, liens:{ direction:-7, president:-2 },
@@ -336,7 +335,7 @@ ARRETS.push(
       { l:"Défendre le coach", vecu:{ k:'avisPres', t:'defendre' }, liens:{ vestiaire:2 },
         dit:[{ c:'foot', t:"🎽 s'il reste, il saura à qui il le doit" }, { c:'risk', t:"🚪 s'il part quand même, le suivant le saura aussi" }] },
       { l:"Dire ce que tu penses vraiment", vecu:{ k:'avisPres', t:'dire' },
-        dit:[{ c:'foot', t:"🔄 l'équipe repartira peut-être" }, { c:'risk', t:"💔 un homme perd son travail, et le vestiaire l'apprendra" }, { c:'risk', t:"🎽 avec le nouveau, ta place est à refaire" }] },
+        dit:[{ c:'foot', t:"🔄 l'équipe repartira peut-être" }, { c:'risk', t:"💔 un homme perd son travail, et le vestiaire l'apprendra" }] },
       { l:"« Ce n'est pas à moi de le dire »", vecu:{ k:'avisPres', t:'rien' },
         dit:[{ c:'foot', t:"🤐 tu n'as trahi personne" }, { c:'risk', t:"🎽 tu ne l'as pas défendu non plus" }] } ] },
   { id:'arreteCa', avant: () => vecuNoter('arreteCa'), quand: () => S.journee >= 4 && S.journee <= 26 && S.sansJouer < 2 && !S.defi && gesteVisible().length > 0 && vecuFrais('arreteCa', 3),

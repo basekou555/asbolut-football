@@ -225,7 +225,7 @@ CARRETS.push(
       { l:`${s} s'en va`, br:{ finit:'eteint', ecarte:s, sem:5, part:s, liens:{ supporters:-5 }, ok:`Il a rendu son badge à l'accueil. Le bruit s'est arrêté avec lui.` },
         dits:[{ c:'foot', t:"🧯 c'est fini lundi" }, { c:'risk', t:`🚪 tu perds ${s}, et il partira pour moitié prix` }] },
       { l:"« C'est moi, le responsable »", br:{ finit:'baisse', liens:{ president:-12 }, ok:`Tu l'as dit devant eux, le président à côté de toi. Quelques-uns ont relevé la tête.` },
-        dits:[{ c:'foot', t:"🛡️ personne d'autre ne tombe" }, { c:'risk', t:"🏛️ le président cherchera un nom, et il en a un" }, { c:'risk', t:"🔥 ça couve encore" }] },
+        dits:[{ c:'foot', t:"🛡️ personne d'autre ne tombe" }, { c:'risk', t:"🏛️ le président cherchera un nom, et il en a un" }] },
       { l:"On finit la saison comme ça", br:{ finit:'fige', ok:`Tu as fermé la porte de ton bureau. Dehors, ça continue.` },
         dits:[{ c:'foot', t:"⚽ tu gardes tout le monde" }, { c:'risk', t:"💔 ils s'éloigneront chaque semaine, jusqu'en juin" }] } ] });
 
