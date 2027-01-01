@@ -152,6 +152,7 @@ function cTravailSoirHTML(m){
   const f = m.mer ? null : (m.arret || {}).feu;
   const l = [f && { ico: f === 'dure' ? '🔥' : '🧯', t: f === 'dure' ? "Le vestiaire brûle toujours" : "Le vestiaire s'est calmé", s:m.arret.suite, ton: f === 'dure' ? 'rate' : 'bon' },
     p && { ico:'🎯', t: p.et === '✅' ? "Ta préparation a payé" : p.et === '🤷' ? "Bien préparé, mal joué" : "Ta préparation est tombée à côté", s:p.t, ton: p.et === '✅' ? 'bon' : p.et === '❌' ? 'rate' : '' },
+    Math.abs(m.ter || 0) >= .6 && { ico:'📏', t: m.ter > 0 ? "Ton terrain vous a aidés" : "Ton terrain les a aidés", s: m.ter > 0 ? "Ils n'aiment pas ces lignes-là, vous si." : "Ces lignes-là leur allaient mieux qu'à vous.", ton: m.ter > 0 ? 'bon' : 'rate' },
     ...m.evs.filter(e => e.type === 'but' && e.nous && !e.pen).map(e => e.trav ? but(e, '🚩', `${e.cpa === 'corner' ? 'Le corner' : 'Le coup franc'} travaillé à l'entraînement`)
       : e.tard ? but(e, '🏃', "Vous aviez encore des jambes") : null)].filter(Boolean);
   return l.length ? `<div class="soir">${lisHTML(l)}</div>` : '';

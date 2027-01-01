@@ -835,7 +835,7 @@ function cForce(ecart, fo, af){
    niveau de fatigue ; la pente sous 60 fait que ce niveau compte samedi. */
 const C_JAMBES_RAPPEL = .2, C_JAMBES_PENTE = .055;
 function cJambes(){ return (S.grp.fr - 80) * .022 - Math.max(0, 60 - S.grp.fr) * C_JAMBES_PENTE; }
-function cDetailForce(ecart, fo, af, duel){
+function cDetailForce(ecart, fo, af, duel, ter){
   return [
     { k:'effectif', t:"L'effectif", v: S.club.force },
     { k:'groupe', t:"Le vestiaire", v: (vestiaire() - 50) * .04 },
@@ -847,6 +847,7 @@ function cDetailForce(ecart, fo, af, duel){
     { k:'forme', t:"La forme du onze", v: fo || 0 },
     { k:'profils', t:"Des joueurs faits pour ton style de jeu", v: af || 0 },
     { k:'duel', t:"Ton style de jeu contre le leur", v: duel || 0 },
+    { k:'terrain', t:"La taille de ton terrain", v: ter || 0 },
   ];
 }
 
@@ -1637,14 +1638,14 @@ function cLancerMatch(info){
   const nous = cForce(eq.ecart, fo, af) + (info ? (S.grp.planMer || 0) - (S.grp.plan || 0) : 0);
   const porte = adv.dom && !info ? clamp((S.liens.supporters - 50) * .034, -1.2, 1.2) : 0;
   const dyn = info ? 0 : dynMatch(S.club.nom, adv.nom);
-  const jeuN = notreJeu(), jeuE = jeuAdverse(adv, !!info), duel = effetStyles(jeuN, jeuE);
-  const diff = nous - adv.force + (adv.dom ? 2.4 : -2.4) + porte + dyn + (info ? 1.2 : 0) + duel;
+  const jeuN = notreJeu(), jeuE = jeuAdverse(adv, !!info), duel = effetStyles(jeuN, jeuE), ter = terrainForce(adv, eq.onze, jeuN.s, jeuE.s);
+  const diff = nous - adv.force + (adv.dom ? 2.4 : -2.4) + porte + dyn + (info ? 1.2 : 0) + duel + ter;
   const vol = volStyles(jeuN.s, jeuE.s);
   const lamN = tameXG(1.35 * Math.exp(diff / 19)) * vol;
   /* « Les laisser venir et frapper dans le dos » ouvre vraiment des espaces : sans
      cette ligne, l'option annonçait un risque qui n'existait pas. */
   const lamE = tameXG(1.35 * Math.exp(-diff / 19)) * (1 + (S.grp.ouvert || 0)) * vol;
-  const m = { adv, statut:'coach', bn:0, be:0, evs:[], jeuN, jeuE, duel, minutes:0, note:null, buts:0, passes:0,
+  const m = { adv, statut:'coach', bn:0, be:0, evs:[], jeuN, jeuE, duel, ter, minutes:0, note:null, buts:0, passes:0,
     faits:[], moments:[], jaune:0, blessure:0,
     onze: eq.onze, banc: eq.banc, reserve: eq.reserve,
     absents: eq.absents.map(x => ({ nom:x.nom, poste:x.poste, raison: x.ref.susp > 0 ? 'susp' : 'blesse' })),
@@ -1652,7 +1653,7 @@ function cLancerMatch(info){
     ecartOnze: eq.ecart, porte, force: nous, dyn, esp: espResultat(diff - dyn),
     lam: { n: lamN, e: lamE }, fac: { n:1, e:1 },
     consignes: [{ k:'mt', min:45 }, { k:'chg', min:65 }],
-    detail: cDetailForce(eq.ecart, fo, af, duel), formeOnze: fo, affin: af,
+    detail: cDetailForce(eq.ecart, fo, af, duel, ter), formeOnze: fo, affin: af,
     ecartForce: (S.club.force + eq.ecart) - adv.force };
   if (info){
     m.mer = { c: info.c, t: info.t, dom: !!info.dom, finale: !!info.finale };
@@ -2226,9 +2227,9 @@ function cChoisirConsigne(id){
 
 // sur le papier, sans un chiffre : qui vaut plus, samedi (ou mercredi : les mêmes termes que `cLancerMatch`)
 function cEcartFavori(adv, mer){
-  const onze = cOnzeCompo(cCompoDe(mer).id, !!mer).onze;
+  const onze = cOnzeCompo(cCompoDe(mer).id, !!mer).onze, n = notreJeu(), eux = jeuAdverse(adv, !!mer);
   return cForce(cEcartCompo(mer), cFormeOnze(onze), affinite(onze, cStrat().s)) - adv.force + (adv.dom ? 2.4 : -2.4)
-    + (mer ? 1.2 : dynMatch(S.club.nom, adv.nom)) + effetStyles(notreJeu(), jeuAdverse(adv, !!mer));
+    + (mer ? 1.2 : dynMatch(S.club.nom, adv.nom)) + effetStyles(n, eux) + terrainForce(adv, onze, n.s, eux.s);
 }
 /* L'ISSUE N'ÉCRIT JAMAIS LE SCORE : elle crée un événement, et le score se recompte
    depuis les événements. C'est la seule façon d'avoir un film qui ne mente pas, et
@@ -2462,7 +2463,7 @@ function cFinirMatch(){
   gensMatch(m, (up, t) => mot('gens', up, t));
   cVerdictRecrues(mot);
   if (S.tribune) mot('presse', false, "Tu regarderas le prochain match depuis la tribune.");
-  m.detailFin = cDetailForce(m.ecartOnze, m.formeOnze, m.affin, m.duel);
+  m.detailFin = cDetailForce(m.ecartOnze, m.formeOnze, m.affin, m.duel, m.ter);
   S.dernier = m; S.ecran = 'cresultat';
   jrn('match', `${m.adv.dom ? '' : '(ext.) '}${S.club.nom} ${m.bn}-${m.be} ${m.adv.nom}.`);
   sauver(); rendre();

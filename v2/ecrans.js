@@ -488,7 +488,7 @@ function aideEcran(){
   if (e === 'cconsigne') return [{ t:"Changer le match", l:["Le score ne bouge pas. Ce que tu choisis change la suite : plus de buts des deux côtés si tu ouvres, moins si tu fermes.",
     "🧢 Ce que ferait ton adjoint. Il ne regarde que le résultat, pas ceux qui attendent leur tour.",
     "Un changement est un vrai changement : l'écran nomme qui entre, qui sort, et pourquoi."] }];
-  if (e === 'resultat' || e === 'cresultat') return [...(e === 'cresultat' ? [{ t:"Sous le score", l:["Ce que ton travail a donné ce soir : ta préparation (🎯), un but sur un corner ou un coup franc que vous avez travaillé (🚩), un but de fin de match dû à la condition (🏃), et le vestiaire si tu as dû t'en occuper (🔥 ou 🧯)."] }] : []), { t:"La ligne du match", l:["Vos moments au-dessus, les leurs en dessous. Touche-en un pour le lire.",
+  if (e === 'resultat' || e === 'cresultat') return [...(e === 'cresultat' ? [{ t:"Sous le score", l:["Ce que ton travail a donné ce soir : ta préparation (🎯), un but sur un corner ou un coup franc que vous avez travaillé (🚩), ton terrain quand ses lignes ont compté (📏), un but de fin de match dû à la condition (🏃), et le vestiaire si tu as dû t'en occuper (🔥 ou 🧯)."] }] : []), { t:"La ligne du match", l:["Vos moments au-dessus, les leurs en dessous. Touche-en un pour le lire.",
     "Un point doré plein : un choix qui a marché. Un point vide : un choix raté."] }, aideNotes(), aidePastilles()];
   if (e === 'offres') return [{ t:"Les offres", l:[
     "Elles arrivent une à la fois. Refuser la fait disparaître : la suivante peut être pire, ou ne pas venir. L'onglet ✍️ est ce que ton club propose pour que tu restes.",

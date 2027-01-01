@@ -5764,7 +5764,7 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   - **Mesuré** : un coach qui recrute jusqu'à la limite est averti dans 13 % des saisons et jugé dans 3 à 7 % ; un coach qui ne
     recrute pas, presque jamais (1 fois sur 260).
 - **NEUF SITUATIONS DE PLUS, VENUES DE FOOTBALL MANAGER** (même jour : « code les deux avec tous les arrêts sauf… » celui que j'aimais
-  le moins, compris comme **la taille du terrain** : non codé). Dans **`v2/manager.js`**, commun aux deux modes ; leur porte est `mgr`.
+  le moins, compris comme la taille du terrain ; ajoutée le 01/01/2027, voir plus bas). Dans **`v2/manager.js`**, commun aux deux modes ; leur porte est `mgr`.
   - **Coach** : `chance` (tu gagnes en ayant moins d'occasions qu'eux, comptées sur quatre matchs), `vingt3` (à la fermeture du mercato, une
     fois et demie le prix d'un titulaire ; l'argent attend le mercato suivant et le marché est fermé derrière, `S.marche.clos`),
     `europePart` (« sans l'Europe, je m'en vais » : jugé fin mai), `greve` (celui dont tu as refusé le départ), `reculer` (un milieu ou un
@@ -5786,6 +5786,16 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     laisser, c'est ne pas l'avoir tant qu'il est au club ; « au premier qui marque » devant.
   - Mesuré, 333 saisons d'un joueur qui reste trois ou quatre ans par club : 0,13 par saison, soit deux fois par carrière (un joueur
     qui change de club chaque été : 0,07, et 0,01 avant que le porteur soit un ancien). 0 texte cassé, sauvegardes reprises. Aucune migration.
+- **LA TAILLE DU TERRAIN** (le propriétaire, 01/01/2027 : « j'ai rien contre la taille des terrains, tu peux le mettre aussi »). Mode
+  entraîneur·euse, arrêt `terrain` dans `manager.js`, en août (journées 0 à 3), pas deux années de suite. Large, étroit, ou comme l'an dernier,
+  jusqu'en mai (`S.terrain`).
+  - **La crainte était une réponse évidente dès qu'on connaît son style.** `terrainForce()` lit donc trois choses vraies, à domicile seulement : ton style
+    (`TER_STYLE`), celui du visiteur (le terrain l'aide aussi), et ton onze (`TER_JOUEUR` : rapides et techniciens veulent de l'espace, les solides non).
+    L'arrêt les dit : combien de visiteurs aiment l'espace, et qui chez toi y gagne ou y perd, nommé et compté.
+  - **Ce que ça coûte** : large, 3 de jambes à chaque match chez toi ; étroit, le stade (−0,6). Et si tu changes de style en cours d'année, les lignes restent.
+  - **Ça se voit** : 📏 sous le score quand ça a compté, case Ton terrain dans « Situation » avec ton bilan à domicile.
+  - Mesuré, 130 parcours par ligne, points par match à domicile : bon choix **1,35**, rien **1,26**, mauvais **1,18** (premier réglage, deux fois plus faible : aucun
+    écart visible). Le onze contredit le style dans 23 effectifs sur 160. À peu près une saison sur trois. 0 texte cassé, sauvegardes reprises. Aucune migration.
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).
