@@ -5775,6 +5775,17 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
   - **Mesuré**, par saison : `vingt3` et `greve` 0,3 · `europePart` et `reculer` 0,2 · `chance` 0,15 ; joueur·euse `accompagner` 0,1 · `record` 0,07 ·
     `numero` 0,04 · `joueurAdjoint` une fois par carrière. Points par match du coach 1,00 contre 1,00 avant (± 0,02, 520 parcours de chaque côté),
     renvois 220 contre 201 : dans le hasard. 0 texte cassé, 0 page qui saute, sauvegardes de la version en ligne reprises. Aucune migration.
+- **TON NUMÉRO PRÉFÉRÉ SE LIBÈRE** (le propriétaire, 01/01/2027 : « c'est pas forcément le numéro 10… ton numéro préféré se
+  libère. Et il y a un autre joueur qui le veut »). Remplace la première version de l'arrêt `numero`, qui imposait le 1, le 5, le 9 ou le 10
+  selon le poste. Mode joueur·euse, dans `manager.js`.
+  - On choisit son numéro à la création, sous le poste (`S.numPref`) ; une partie d'avant le choisit dans « Situation », case Ton numéro. Avant 1995
+    on jouait de 1 à 11 : ni question ni case (`NUM_FIXES`).
+  - **Quelqu'un le porte déjà dans chaque club** (`S.numTenu`, un ancien de préférence, à un poste qui a du sens : `numPostes()`), et la case dit qui.
+    Au-dessus de 11, il est libre 4 fois sur 10 en arrivant. `numSaison()` regarde chaque été et à chaque signature : le porteur est parti, l'arrêt arrive.
+  - **Un autre le veut, nommé, avec sa raison.** Le 7, le 9 et le 10 gardent leur poids (le stade, l'agent) ; les autres touchent le moral. Le lui
+    laisser, c'est ne pas l'avoir tant qu'il est au club ; « au premier qui marque » devant.
+  - Mesuré, 333 saisons d'un joueur qui reste trois ou quatre ans par club : 0,13 par saison, soit deux fois par carrière (un joueur
+    qui change de club chaque été : 0,07, et 0,01 avant que le porteur soit un ancien). 0 texte cassé, sauvegardes reprises. Aucune migration.
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).

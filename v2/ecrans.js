@@ -17,7 +17,7 @@ const ANNEES = [
 ];
 
 let ETAPE = -1;
-const NEW = { nom:"", poste:'M', annee:2018, origine:null, ambition:null, mode:null };
+const NEW = { nom:"", poste:'M', annee:2018, num:10, origine:null, ambition:null, mode:null };
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
 const app = () => document.getElementById('app');
@@ -176,6 +176,7 @@ function creationHTML(){
     <h3>Ton poste</h3>
     <div class="row">${POSTES.map(p => `<button class="chip${NEW.poste === p.id ? ' on' : ''}" onclick="setPoste('${p.id}')">${esc(p.nom)}</button>`).join('')}</div>
     <p class="sub" style="margin-top:6px">À ce poste, le quatrième axe s'appelle <b>${esc(POSTES.find(p => p.id === NEW.poste).spec)}</b>.</p>
+    ${NEW.annee + 20 >= NUM_FIXES ? `<h3>Ton numéro préféré <span class="sub">fais glisser →</span></h3>${numChipsHTML(NEW.poste, NEW.num, 'setNum')}` : ''}
     <h3>Ton époque</h3>
     ${ANNEES.map(e => `<button class="opt${NEW.annee === e.a ? ' on' : ''}" onclick="setAnnee(${e.a})"><span class="ico">${e.ico}</span><span><b>${e.nom}</b><span class="sub">${esc(e.sub)}</span></span></button>`).join('')}
     <div class="btn-row"><button class="btn" onclick="etape(1)">Continuer</button></div>
@@ -209,7 +210,8 @@ function origineDit(o){
   return d;
 }
 function setMode(m){ NEW.mode = m; ETAPE = 0; rendre(); }
-function setPoste(id){ NEW.poste = id; rendreSurPlace(); }
+function setPoste(id){ if (NEW.num === MGR_NUM[NEW.poste] || !numChoix(id).includes(NEW.num)) NEW.num = MGR_NUM[id]; NEW.poste = id; rendreSurPlace(); }
+function setNum(n){ NEW.num = n; rendreSurPlace(); }
 function setAnnee(a){ NEW.annee = a; rendreSurPlace(); }
 function etape(n){
   if (ETAPE === 0){ const i = document.getElementById('nom'); if (i) NEW.nom = i.value.trim(); }
@@ -220,6 +222,7 @@ function setAmbition(i){
   NEW.ambition = AMBITIONS[i];
   if (!NEW.nom) NEW.nom = "Le joueur";
   nouvellePartie({ nom:NEW.nom, poste:NEW.poste, annee:NEW.annee, origine:NEW.origine, ambition:NEW.ambition });
+  S.numPref = NEW.annee + 20 >= NUM_FIXES ? NEW.num : null; numSaison();
   S.apresCoeur = 'tirage'; S.ecran = 'coeur'; sauver(); rendre();
 }
 
@@ -934,7 +937,7 @@ function situation(){
      court : \u00ab je sais pas trop quoi faire pour entrer dedans \u00bb. */
   const fr = S.etats.fraicheur, tete = S.moi.base.ment + S.moi.boost.ment - S.moi.pic.ment, cp = S.etats.corps, ax = k => S.moi.base[k] + S.moi.boost[k];
   const rg = monPoste().length >= 2 ? monRang() : null;
-  const toi = (mgrNumero() ? celSit('\u{1F455}', "Ton numéro", `Le ${mgrNumero()} de ${S.club.nom}. Le stade te pardonne moins les mauvais soirs.`, false, null, { mot:`le ${mgrNumero()}` }) : '')
+  const toi = numCase()
     + (rg ? celSit('\u{1F3AF}', "Ta place", direRang(), false, null, { mot:`${rangOrd(rg.rang)} sur ${rg.sur}`, ton: rg.rang <= rg.places ? '' : rg.rang === rg.places + 1 ? 'moy' : 'mal', html:concurrenceHTML() }) : '')
     + celSit('\u{1FAC1}', "Fra\u00eecheur", direFraicheur() + " avant le match.", false, null, { v:fr, ton: fr > 72 ? 'ok' : fr > 58 ? 'moy' : 'mal' })
     + celSit('\u{1F9E0}', "Mental", direEncaisse(), false, null, { v:clamp(100 + tete * 5, 3, 100), ton: tete >= -7 ? 'ok' : tete >= -14 ? 'moy' : 'mal' })

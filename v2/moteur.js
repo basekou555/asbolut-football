@@ -6199,7 +6199,7 @@ function installer(o){
   const loin = !!(o.pays && o.pays !== (S.pays || 'FR'));
   const rentre = loin && o.pays === (S.natal || 'FR');
   bougerProches(rentre ? 10 : loin ? -12 : -4);
-  rejoindre(o);
+  rejoindre(o); numSaison();
   if (loin){
     S.liens.supporters = 46;
     if (!rentre) coutMental(2.2, "une ville que tu ne connais pas, une langue que tu ne parles pas");
@@ -6573,7 +6573,7 @@ function demarrerSaison(club, reste){
   S.journee = 0; S.arrets = 0; S.sansJouer = 0; S.cartons = 0;
   S.semaine = null; S.seance = null; S.match = null; S.dernier = null; S.arret = null;
   S.eqJour = null; S.bilan = null; S.offres = null; S.vuArrets = {}; S.vuFaits = {}; S.recentArrets = [];
-  S.partisEte = { club:S.club.nom, an:S.annee, l: S.mercato && S.mercato.reste ? S.mercato.partis || [] : [] };   // un numéro libre (manager.js)
+  numSaison();   // qui porte ton numéro préféré (manager.js)
   S.mercato = null; S.mouvDiv = null;
   debutEte();
   jrn('debut', `${S.annee}-${S.annee + 1}, ${S.moi.age} ans, ${S.club.nom}, ${nomDivision()}.`);

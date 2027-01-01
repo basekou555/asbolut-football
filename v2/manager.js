@@ -149,15 +149,48 @@ CARRETS.push(
         dits:[{ c:'foot', t:`🤝 ${c.contre} garde la sienne` }, { c:'risk', t:"🪑 lui finira sur le banc, et il l'a compris" }] } ] });
 
 /* ---------- le joueur·euse ---------- */
-const MGR_NUM = { G:1, D:5, M:10, A:9 };
+/* TON NUMÉRO PRÉFÉRÉ (le propriétaire, 01/01/2027 : « c'est pas forcément le numéro 10…
+   ton numéro préféré se libère, et il y a un autre joueur qui le veut »). Tu le choisis à la
+   création, ou dans « Situation » pour une partie d'avant. Dans chaque club, quelqu'un le porte
+   déjà (`S.numTenu`) ; l'été où il s'en va, le maillot est libre (`S.numLibre`).
+   Avant 1995 on jouait de 1 à 11 selon sa place du jour : personne n'avait de numéro à soi. */
+const MGR_NUM = { G:1, D:5, M:10, A:9 }, NUM_FIXES = 1995, NUM_GRANDS = [7, 9, 10];
+const numGrand = n => NUM_GRANDS.includes(n);
+const numChoix = poste => (poste === 'G' ? [1] : []).concat(Array.from({ length:39 }, (_, i) => i + 2), poste === 'G' ? [99] : [77, 99]);
 const mgrNumero = () => S.numero && S.numero.club === S.club.nom ? S.numero.n : null;
-/* Quelqu'un de ta partie du terrain est parti cet été, et un autre attendait son numéro. */
+/* Qui peut porter ce numéro : un défenseur n'a pas le 9. */
+const numPostes = n => n === 1 ? ['G'] : n <= 5 ? ['D'] : n === 6 || n === 8 ? ['M'] : n === 9 ? ['A'] : n <= 11 ? ['M', 'A'] : ['D', 'M', 'A'];
+/* En arrivant dans un club, puis chaque été : qui le porte, et est-il toujours là ? */
+function numSaison(){
+  if (S.mode !== 'joueur' || !S.numPref || S.annee < NUM_FIXES || mgrNumero()) return;
+  const n = S.numPref, tous = S.equipe.concat(S.concurrents || []), t = S.numTenu, ici = t && t.club === S.club.nom;
+  S.numLibre = null; S.numDuel = null;
+  if (ici && tous.some(x => x.nom === t.nom)) return;
+  if (ici){ S.numLibre = { club:S.club.nom, an:S.annee, parti:t.nom }; S.numTenu = null; return; }
+  const l = tous.filter(x => numPostes(n).includes(x.poste)).sort((a, b) => b.niv - a.niv);
+  if (!l.length || (n > 11 && Math.random() < .4)){ S.numTenu = null; S.numero = { club:S.club.nom, n, an:S.annee }; jrn('vestiaire', `Personne ne portait le ${n} à ${S.club.nom} : ton numéro est à toi.`); return; }
+  // un ancien, le plus souvent : c'est lui qui a eu le temps de l'obtenir, et il partira avant toi
+  const vieux = l.filter(x => x.age >= 29);
+  S.numTenu = { club:S.club.nom, nom: (vieux.length ? pick(vieux) : n > 11 ? pick(l) : l[0]).nom };
+}
+function numChoisir(n){ if (S.numPref) return; S.numPref = n; numSaison(); sauver(); rendreSurPlace(); }
+const numChipsHTML = (poste, on, f) => `<div class="tris defile">${numChoix(poste).map(n => `<button class="tri${n === on ? ' on' : ''}" onclick="${f}(${n})">${n}</button>`).join('')}</div>`;
+function numCase(){
+  if (S.annee < NUM_FIXES) return '';
+  const n = S.numPref, t = S.numTenu, c = (txt, mot, o) => celSit('\u{1F455}', "Ton numéro", txt, false, null, { mot, ...o });
+  if (!n) return c("Chacun a un numéro qui compte plus que les autres. Lequel est le tien ?", 'à choisir', { ton:'moy', html:numChipsHTML(S.moi.poste, null, 'numChoisir') });
+  if (mgrNumero()) return c(`Le ${n}, ton préféré, est à toi.${numGrand(n) ? " Le stade te pardonne moins les mauvais soirs." : ''}`, `le ${n}`);
+  if (S.numDuel && S.numDuel.club === S.club.nom) return c(`Ton préféré est le ${n}. ${S.numDuel.nom} le veut aussi : il sera au premier qui marque.`, `le ${n} ?`);
+  if (S.numLibre && S.numLibre.club === S.club.nom) return c(`Ton préféré est le ${n}. ${S.numLibre.parti} le portait, et il est parti.`, `le ${n}, libre`);
+  return c(`Ton préféré est le ${n}. ${t && t.club === S.club.nom ? `Ici, c'est ${t.nom} qui le porte.` : "Ici, il n'est pas à toi."}`, 'pas le tien');
+}
+/* Celui qui le portait est parti, et un autre le veut aussi. */
 function jNumero(){
-  if (S.journee > 5 || S.moi.age < 20 || mgrNumero() || niveau() < S.club.force - 2) return null;
+  const l = S.numLibre, n = S.numPref; if (!l || !n || l.club !== S.club.nom || l.an !== S.annee || S.journee > 8 || mgrNumero()) return null;
   const z = S.moi.poste === 'M' || S.moi.poste === 'A' ? ['M', 'A'] : [S.moi.poste];
-  const e = S.partisEte, p = (e && e.club === S.club.nom && e.an === S.annee ? e.l : []).filter(x => z.includes(x.poste)).sort((a, b) => (b.niv || 0) - (a.niv || 0))[0]; if (!p) return null;
-  const a = S.equipe.filter(x => z.includes(x.poste) && x.age >= 23 && x.nom !== p.nom).sort((x, y) => y.niv - x.niv)[0];
-  return a ? { nom:a.nom, parti:p.nom, n:MGR_NUM[S.moi.poste], buteur: z.length > 1 } : null;
+  const a = S.equipe.filter(x => z.includes(x.poste)).sort((x, y) => y.niv - x.niv)[0];
+  const r = numGrand(n) ? "il l'attend depuis des années" : ["il le portait dans son ancien club", "c'était celui de son frère", n <= 31 ? `sa fille est née un ${n}` : "c'était le numéro de sa maison, enfant"][[...(a ? a.nom : '')].reduce((t, c) => t + c.charCodeAt(0), 0) % 3];
+  return a ? { nom:a.nom, parti:l.parti, n, grand:numGrand(n), raison:r, buteur: z.length > 1 } : null;
 }
 /* Ton record de buts, et ce qu'il manque pour le battre. */
 function jRecord(){
@@ -177,15 +210,15 @@ function jAccompagner(){
 const jAncien = () => S.equipe.filter(x => x.age >= 28 && dispoDe(x)).sort((a, b) => b.age - a.age)[0];
 let MGR_J = null;     // ce que la situation en cours a trouvé : lu par ses textes, juste après
 ARRETS.push(
-  { id:'numero', quand: () => vuV('numero') < 1 && vecuFrais('numero', 4) && !!jNumero(), prio: () => true,
-    avant: () => { vecuNoter('numero'); MGR_J = jNumero(); }, sujet: () => MGR_J,
-    titre: c => `Le ${c.n} est libre`,
-    texte: c => `${c.parti} est parti, et son maillot est plié sur le banc du vestiaire. L'intendant te regarde. « Alors, je le mets à qui ? » ${c.nom} s'est arrêté de lacer ses chaussures : il attend ce numéro depuis des années.`,
+  { id:'numero', quand: () => vuV('numero') < 1 && !!jNumero(), prio: () => true,
+    avant: () => { MGR_J = jNumero(); }, sujet: () => MGR_J,
+    titre: c => `Ton numéro est libre : le ${c.n}`,
+    texte: c => `C'est le ${c.n} que tu dessinais sur tes cahiers. ${c.parti} est parti, et son maillot est plié sur le banc du vestiaire. L'intendant te regarde. « Alors, je le mets à qui ? » ${c.nom} s'est arrêté de lacer ses chaussures : ${c.raison}.`,
     opts: c => [
-      { l:"Le prendre", liens:{ supporters:7, agent:4 }, ligneMoi:-5, mgr:{ k:'numPrendre', d:c },
-        dit:[{ c:'foot', t:"📣 tu deviens le visage de l'équipe" }, { c:'risk', t:"👀 le stade te pardonnera moins, toute la saison" }, { c:'risk', t:`💔 ${c.nom} n'a rien dit` }] },
-      { l:`Le laisser à ${c.nom}`, ligneMoi:6, liens:{ agent:-5 }, mgr:{ k:'numLaisser', d:c },
-        dit:[{ c:'foot', t:"✊ ta ligne s'en souviendra" }, { c:'risk', t:"📞 ton agent avait déjà appelé l'équipementier" }] },
+      { l:"Le prendre", liens: c.grand ? { supporters:7, agent:4 } : { supporters:3 }, axes:{ ment:2 }, ligneMoi:-5, mgr:{ k:'numPrendre', d:c },
+        dit:[{ c:'foot', t: c.grand ? "📣 tu deviens le visage de l'équipe" : "🧠 tu as enfin ton numéro dans le dos" }, c.grand && { c:'risk', t:"👀 le stade te pardonnera moins, tant que tu le portes" }, { c:'risk', t:`💔 ${c.nom} le voulait aussi` }].filter(Boolean) },
+      { l:`Le laisser à ${c.nom}`, ligneMoi:6, liens: c.grand ? { agent:-5 } : {}, axes:{ ment:-1.5 }, mgr:{ k:'numLaisser', d:c },
+        dit:[{ c:'foot', t:"✊ ta ligne s'en souviendra" }, { c:'risk', t:`👕 tu ne l'auras pas tant que ${c.nom} est là` }, c.grand && { c:'risk', t:"📞 ton agent avait déjà appelé l'équipementier" }].filter(Boolean) },
       c.buteur && { l:"« Au premier qui marque »", mgr:{ k:'numDuel', d:c },
         dit:[{ c:'foot', t:"🤝 personne ne pourra rien dire" }, { c:'risk', t:"🎲 s'il marque avant toi, il est à lui" }] } ].filter(Boolean) },
   { id:'record', quand: () => vuV('record') < 1 && S.journee >= 9 && S.etats.blessure <= 0 && !!jRecord(), prio: () => Math.random() < .7,
@@ -253,9 +286,9 @@ function mgrAppliquer(v, sujet, c){
   }
   if (v.k === 'resterPoste') return `${sujet} t'a remercié, sans avoir l'air content. ${c.contre}, lui, n'a jamais su qu'on en avait parlé.`;
   /* le joueur·euse */
-  if (v.k === 'numPrendre'){ S.numero = { club:S.club.nom, n:c.n, an:S.annee }; f(c.nom, -3); jrn('vestiaire', `Tu prends le ${c.n} de ${S.club.nom}.`); return `Tu l'as enfilé devant tout le monde. ${c.nom} a repris ses lacets.`; }
-  if (v.k === 'numLaisser'){ f(c.nom, 4); (S.filTrace = S.filTrace || []).push({ an:S.annee, t:`Tu as laissé le ${c.n} à ${c.nom}, qui l'attendait depuis des années.` }); return `${c.nom} l'a tenu un moment sans le mettre. « Tu sais que je n'aurais jamais demandé. »`; }
-  if (v.k === 'numDuel'){ S.numDuel = { club:S.club.nom, n:c.n, nom:c.nom, an:S.annee }; return `L'intendant a reposé le maillot sur l'étagère. « Bon. J'attends, alors. »`; }
+  if (v.k === 'numPrendre'){ S.numLibre = null; S.numero = { club:S.club.nom, n:c.n, an:S.annee }; f(c.nom, -3); jrn('vestiaire', `Tu prends le ${c.n} de ${S.club.nom}.`); return `Tu l'as enfilé devant tout le monde. ${c.nom} a repris ses lacets.`; }
+  if (v.k === 'numLaisser'){ S.numLibre = null; S.numTenu = { club:S.club.nom, nom:c.nom }; f(c.nom, 4); (S.filTrace = S.filTrace || []).push({ an:S.annee, t:`Tu as laissé le ${c.n} à ${c.nom}. C'était ton numéro depuis toujours.` }); return `${c.nom} l'a tenu un moment sans le mettre. « Tu sais que je n'aurais jamais demandé. »`; }
+  if (v.k === 'numDuel'){ S.numLibre = null; S.numTenu = { club:S.club.nom, nom:c.nom }; S.numDuel = { club:S.club.nom, n:c.n, nom:c.nom, an:S.annee }; return `L'intendant a reposé le maillot sur l'étagère. « Bon. J'attends, alors. »`; }
   if (v.k === 'recJouer'){ S.apresSam = { an:S.annee, j:S.journee, fit:-12 }; f(c.nom, -2); return `« D'accord, mais ${c.comp}, tu la joueras quand même. » ${c.nom} avait déjà mis son maillot de titulaire.`; }
   if (v.k === 'recSouffler'){ S.repos = true; f(c.nom, 2.5); return `Tu regarderas samedi depuis la tribune. ${c.nom} joue à ta place, et le record attendra.`; }
   if (v.k === 'accYaller'){
@@ -292,11 +325,11 @@ function mgrMatchJ(m){
     const lui = (m.evs || []).filter(e => e.type === 'but' && e.nous && e.qui === d.nom).map(e => e.min)[0];
     const toi = m.buts > 0 ? Math.min(...(m.evs || []).filter(e => e.type === 'but' && e.moi).map(e => e.min), 90) : null;
     if (d.club !== S.club.nom || d.an !== S.annee) S.numDuel = null;
-    else if (toi != null && (lui == null || toi <= lui)){ S.numDuel = null; S.numero = { club:S.club.nom, n:d.n, an:S.annee }; vu('supporters', true, `Tu as marqué le premier : le ${d.n} est à toi. ${d.nom} t'a tendu le maillot lui-même.`); jrn('vestiaire', `Le ${d.n} de ${S.club.nom} est à toi.`); }
+    else if (toi != null && (lui == null || toi <= lui)){ S.numDuel = null; S.numTenu = null; S.numero = { club:S.club.nom, n:d.n, an:S.annee }; vu('supporters', true, `Tu as marqué le premier : le ${d.n} est à toi. ${d.nom} t'a tendu le maillot lui-même.`); jrn('vestiaire', `Le ${d.n} de ${S.club.nom} est à toi.`); }
     else if (lui != null){ S.numDuel = null; const j = S.equipe.find(x => x.nom === d.nom); if (j) bougerForme(j, 2); vu('vestiaire', false, `${d.nom} a marqué avant toi. Le ${d.n} est à lui.`); }
   }
-  /* Un grand numéro : on t'aime plus, et on te pardonne moins. */
-  if (mgrNumero() && m.minutes >= 45 && !m.mer){ if (m.note < 5) { S.liens.supporters = clamp(S.liens.supporters - 2.5); vu('supporters', false, `Avec le ${mgrNumero()} dans le dos, un soir comme ça ne passe pas.`); } else if (m.note >= 7.5) S.liens.supporters = clamp(S.liens.supporters + 1.5); }
+  /* Le 7, le 9 ou le 10 : on t'aime plus, et on te pardonne moins. */
+  if (numGrand(mgrNumero()) && m.minutes >= 45 && !m.mer){ if (m.note < 5) { S.liens.supporters = clamp(S.liens.supporters - 2.5); vu('supporters', false, `Avec le ${mgrNumero()} dans le dos, un soir comme ça ne passe pas.`); } else if (m.note >= 7.5) S.liens.supporters = clamp(S.liens.supporters + 1.5); }
   const best = Math.max(0, ...((S.carriere || {}).annees || []).map(a => a.buts || 0));
   if (m.buts && best >= 6 && S.stats.buts > best && S.stats.buts - m.buts <= best){ S.liens.supporters = clamp(S.liens.supporters + 3); vu('supporters', true, `${S.stats.buts} buts : ton record est battu.`); jrn('match', `Record battu : ${S.stats.buts} buts dans la saison, l'ancien était à ${best}.`); }
 }
