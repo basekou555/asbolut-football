@@ -194,7 +194,7 @@ function noterJoueur(j, c){
   if (note > SEUIL_HAUT) note += ligneNote(l, "près du 10, tout compte moins", -(note - SEUIL_HAUT) * (1 - PENTE_HAUT));
   if (note > 10) note += ligneNote(l, "10 est le maximum", 10 - note);
   if (note < 3) note += ligneNote(l, "3 est le minimum", 3 - note);
-  return { note: Math.round(note * 10) / 10, d:l, act };
+  return { note: Math.round(note * 10) / 10, d:l, act, pris: c.beTerrain == null ? c.be : c.beTerrain };
 }
 const NOTE_RES = { V:.3, VV:.5, D:-.35, DD:-.6 };
 const SEUIL_HAUT = 8.5, PENTE_HAUT = .5;
@@ -210,7 +210,8 @@ function moiPartition(min, de){
   return { poste:S.moi.poste, min, de: de || 0, axe: a => S.moi.base[a] + S.moi.boost[a],
     forme: clamp((S.etats.forme - 72) / 28, -1, 1), fr: S.etats.fraicheur, sang: encaisse() };
 }
-const encaissesEntre = (evs, de, a) => (evs || []).filter(e => e.type === 'but' && !e.nous && e.min >= de && e.min <= a).length;
+// un but à la minute du changement est pour celui qui sort, jamais pour les deux
+const encaissesEntre = (evs, de, a) => (evs || []).filter(e => e.type === 'but' && !e.nous && (!de || e.min > de) && e.min <= a).length;
 /* Deux équipes qui attaquent, c'est plus d'actions pour tout le monde, donc des notes plus
    écartées ; deux blocs bas, moins. */
 const volMatch = m => m.jeuN ? Math.pow(volStyles(m.jeuN.s, m.jeuE.s), .6) : 1;
@@ -254,6 +255,23 @@ function ajouterNote(r, note, min){
   const nb = r.nb || 0, w = r.sW != null ? r.sW : nb * 75, moy = nb ? r.sum / nb : 0;
   r.sW = w + min; r.nb = nb + 1;
   r.sum = (moy * w + note * min) / Math.max(1, r.sW) * r.nb;
+}
+/* LES STATS D'UN GARDIEN (le propriétaire, 01/01/2027 : « pour les gardiens on peut leur
+   mettre des stats, buts encaissés et arrêts »). Les arrêts sont ceux de sa note et les buts
+   ceux du film pendant qu'il était là : rien ne peut se contredire. Une partie commencée avant
+   n'a pas le début de la saison : `sGj` retient depuis quelle journée on compte, et l'écran
+   le dit. `plus` : ce que tes choix en match ont arrêté, qui n'est pas dans les occasions. */
+function compterGardien(x, r, min, deja, plus){
+  if (x.sBE == null){ x.sBE = 0; x.sAr = 0; x.sCS = 0; if (deja) x.sGj = S.journee + 1; }
+  x.sBE += r.pris; x.sAr += ((r.act.arret || [0])[0]) + (plus || 0);
+  if (!r.pris && min >= 60) x.sCS++;
+}
+function zeroGardien(x){ delete x.sBE; delete x.sAr; delete x.sCS; delete x.sGj; }
+const vuGardien = x => x && x.sBE != null ? { ar:x.sAr, be:x.sBE, cs:x.sCS, gj:x.sGj } : {};
+/* En mots : ce sont des chiffres qu'on ne devine pas derrière une icône. */
+function motGardien(s){
+  return s.be == null ? [] : [`${s.ar} arrêt${pl(s.ar)}`, `${s.be} but${pl(s.be)} encaissé${pl(s.be)}`,
+    s.cs ? `${s.cs} match${pl(s.cs)} sans encaisser` : '', s.gj ? `depuis la ${s.gj}ᵉ journée` : ''].filter(Boolean);
 }
 /* ---------- un coéquipier ---------- */
 function noterCoequipier(x, min, de, m, f){
@@ -303,8 +321,11 @@ function saisonActHTML(){
   const DIT = { occas: o => `${o} occasion${pl(o)} créée${pl(o)}`, tir: (o, n) => `${o} tirs cadrés sur ${n}`,
     arret: o => `${o} arrêt${pl(o)}`, empeche: o => `${o} occasion${pl(o)} empêchée${pl(o)}` };
   const poids = k => a[k][0] * (ACT[k] ? ACT[k].ok : .3);
-  const l = Object.keys(a).filter(k => (ACT[k] || DIT[k]) && a[k][1] >= 5)
+  // les arrêts d'un gardien ont déjà leur case au bilan
+  const l = Object.keys(a).filter(k => (ACT[k] || DIT[k]) && a[k][1] >= 5 && !(k === 'arret' && (S.stats.gar || {}).sBE != null))
     .sort((x, y) => poids(y) - poids(x)).slice(0, 5)
     .map(k => (DIT[k] || ACT[k].t)(a[k][0], a[k][1]));
+  const cs = (S.stats.gar || {}).sCS;
+  if (cs) l.unshift(`${cs} match${pl(cs)} sans encaisser`);
   return l.length ? `<b>Ta saison sur le terrain.</b> ${l.map(esc).join(', ')}.` : '';
 }

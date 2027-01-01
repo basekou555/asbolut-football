@@ -644,7 +644,7 @@ function cLireEffectif(neuf){
      (04/10/2026) : sans cette ligne, « 23 buts » ne voulait rien dire. */
   if (neuf) S.equipe.forEach(j => { garderSaisonPassee(j); j.forme = 0; j.blesse = 0; j.susp = 0; j.rancune = 0;
     j.charge = 0; j.attente = 0; j.sec = 0; delete j.casse; j.note = null; j.noteR = null; j.sum = 0; j.nb = 0; j.sW = 0; j.sumR = 0; j.nbR = 0;
-    j.sB = 0; j.sP = 0; j.sJ = 0; j.sRC = 0; j.sMin = 0; j.sOc = 0; delete j.conge; });
+    j.sB = 0; j.sP = 0; j.sJ = 0; j.sRC = 0; j.sMin = 0; j.sOc = 0; zeroGardien(j); delete j.conge; });
   delete S.equipe.monte;
   /* Le gamin qui monte : le plus prometteur de ceux qui ne sont pas encore du onze. Il reste
      le même toute la saison ; recharger la page ne le change plus. */

@@ -377,7 +377,7 @@ function aideEffectif(){
   return { t:"L'effectif", l:[
     "Une case par joueur. À droite, ce que tu as choisi de trier : sa moyenne au départ, ou ses buts, ses minutes, son âge" + (c ? ", sa valeur." : "."),
     ...(c ? ["Entouré en vert : le onze prévu pour le prochain match. Change l'idée (Plus fort, En forme, Tourner) et le vert se déplace."] : []),
-    `Touche un joueur pour voir le reste : sa forme${c ? ', ses jambes, sa qualité, où il va (📈 ➡️ 📉), son contrat, sa valeur et son salaire' : ''}, et sa saison (⚽ buts · 👟 passes décisives · 🟨 🟥 cartons · minutes).`,
+    `Touche un joueur pour voir le reste : sa forme${c ? ', ses jambes, sa qualité, où il va (📈 ➡️ 📉), son contrat, sa valeur et son salaire' : ''}, et sa saison (⚽ buts · 👟 passes décisives · 🟨 🟥 cartons · minutes ; pour un gardien, ses arrêts et ses buts encaissés, 🥅 quand tu tries par buts).`,
     "La jauge à côté d'une ligne, c'est son entente. Touche le nom de la ligne pour la lire.",
     `À côté d'un nom : 🩼 blessé · 🟥 suspendu${c ? ' · 🪫 il enchaîne les matchs · 😤 il t\'en veut · 📄 son contrat finit en juin · 🏁 il arrête en juin · 📝 pas inscrit pour l\'Europe · 🏡 rentré chez lui quelques jours' : ' · 😤 il en veut au coach'}.`,
     "En gris clair : la saison passée, tant qu'il n'a pas rejoué. Une deuxième pression sur un tri renverse le sens."] };
@@ -1090,7 +1090,7 @@ function teteLigne(nom, ico, k){
 function ligneEffHTML(x, tri, onze){
   const ex = sansSaison(x), s = ex ? x.prev : x, note = ex ? x.prev.moy : x.moy;
   const jg = (nom, v) => `<span>${nom}${jaugeHTML(v, v >= 55 ? 'ok' : v >= 35 ? 'moy' : 'mal')}</span>`;
-  const val = tri === 'forme' ? `<u class="jt">${jg('', cFormeDe(jeuNom(x.nom)))}</u>` : tri === 'jambes' ? `<u class="jt">${jg('', cJambesDe(jeuNom(x.nom)))}</u>` : tri === 'buts' ? `${s.b ? `⚽ ${s.b}` : ''}${s.p ? ` 👟 ${s.p}` : ''}` || '0' : tri === 'min' ? `${Math.round(s.min || 0)}′` : tri === 'age' ? `${x.age} ans`
+  const val = tri === 'forme' ? `<u class="jt">${jg('', cFormeDe(jeuNom(x.nom)))}</u>` : tri === 'jambes' ? `<u class="jt">${jg('', cJambesDe(jeuNom(x.nom)))}</u>` : tri === 'buts' ? x.poste === 'G' && s.be != null ? `🥅 ${s.be}` : `${s.b ? `⚽ ${s.b}` : ''}${s.p ? ` 👟 ${s.p}` : ''}` || '0' : tri === 'min' ? `${Math.round(s.min || 0)}′` : tri === 'age' ? `${x.age} ans`
     : tri === 'valeur' ? esc(sous(x.val || 0)) : note == null ? '—' : virg(note);
   const j = x.moi ? null : jeuNom(x.nom), f = x.moi ? (S.etats.forme - 72) / 5.6 : j ? j.forme || 0 : 0;
   const fin = S.mode === 'coach' && j && !j.pret && (j.retraite || cReste(j) <= 1);
@@ -1140,6 +1140,7 @@ function statsJoueurHTML(x, qui){
      « remettre toutes les infos ») : les mêmes faits, lus sur la photo de l'été. Une
      photo d'avant ce lot n'a que buts et passes, le reste vaut alors zéro et se tait. */
   const s = sansSaison(x) ? x.prev : x;
+  p.push(...motGardien(s));
   if (s.b) p.push(`\u26bd ${s.b}`);
   if (s.p) p.push(`\u{1F45F} ${s.p}`);
   if (s.ja) p.push(`\u{1F7E8} ${s.ja}`);
@@ -1517,7 +1518,7 @@ function ecranBilan(){
   const eu = finEuro();
   const cas = (k, x) => `<div><span class="k">${k}</span><b>${esc(maj1(String(x)))}</b></div>`, s = S.selec;
   return `<div class="aff"><div class="l" style="align-items:center"><span class="gr" style="color:var(--cream)">${st.notes.length ? virg(b.note) : '—'} de moyenne</span><span class="d">${rangOrd(b.pos)} ${esc(abrDivision())}</span></div>
-      <div class="cases">${cas('Matchs', `${st.matchs}, dont ${st.titus} titulaire`)}${S.moi.poste === 'G' ? cas('Faits de match', `${b.faitsOk || 0} sur ${b.faits || 0}`) : cas('Buts, passes', `${st.buts} ⚽ ${st.passes} 👟`)}${cas(eu ? 'Coupe · Europe' : 'Coupe', eu ? `${cp} · ${eu}` : cp)}</div></div>
+      <div class="cases">${cas('Matchs', `${st.matchs}, dont ${st.titus} titulaire`)}${S.moi.poste === 'G' ? st.gar && !st.gar.sGj ? cas('Arrêts, encaissés', `${st.gar.sAr} 🧤 ${st.gar.sBE} 🥅`) : cas('Faits de match', `${b.faitsOk || 0} sur ${b.faits || 0}`) : cas('Buts, passes', `${st.buts} ⚽ ${st.passes} 👟`)}${cas(eu ? 'Coupe · Europe' : 'Coupe', eu ? `${cp} · ${eu}` : cp)}</div></div>
     ${recordsBilanHTML()}
     ${pucesHTML([{ ico:'✅', et:b.gagne.length, nom:'Ce que tu as gagné', html:`<b>Ce que tu as gagné.</b>${L(b.gagne)}` }, { ico:'⚠️', et:b.perdu.length, nom:"Ce que ça t'a coûté", html:`<b>Ce que ça t'a coûté.</b>${L(b.perdu)}` },
       b.ambition && { ico:'🎯', et: b.ambition.note > 0 ? '✅' : b.ambition.note < 0 ? '❌' : '➖', nom:b.ambition.nom || "Ce que tu étais venu chercher", t:b.ambition.mot },
@@ -1544,7 +1545,7 @@ function ligneSaison(a){
   const place = a.pos ? rangOrd(a.pos) + (a.div === 2 ? ' D2' : '') : '';
   const dit = coach
     ? [`${a.v}V ${a.n}N ${a.d}D`, `objectif ${rangOrd(a.objectif)}`, a.vire ? `remercié en route${arListe().some(x => x.club === a.club && x.an === a.annee) ? ' 💢' : ''}` : a.parti ? `parti à la ${a.journee}ᵉ journée` : '']
-    : [place, `${a.matchs} match${a.matchs > 1 ? 's' : ''}`, a.buts ? `${a.buts} but${a.buts > 1 ? 's' : ''}` : ''];
+    : [place, `${a.matchs} match${a.matchs > 1 ? 's' : ''}`, a.be != null ? `${a.be} encaissé${a.be > 1 ? 's' : ''}` : '', a.buts ? `${a.buts} but${a.buts > 1 ? 's' : ''}` : ''];
   return `<div><span class="p">${saisonCourte(a.annee)}</span>
     <span>${drapeauDe(a)}${esc(a.club)}${trophees(a)} <i>${dit.filter(Boolean).join(' · ')}</i></span>
     <span class="n">${coach ? place : a.note == null ? '—' : virg(a.note)}</span></div>`;
@@ -1563,14 +1564,23 @@ function ceQueTuEsHTML(){
 function parcoursLignes(){
   return `${ceQueTuEsHTML()}<div class="notes parcours">${((S.carriere && S.carriere.annees) || []).map(ligneSaison).join('')}</div>`;
 }
+/* Une carrière de gardien se compte en arrêts et en buts encaissés, à condition que toutes ses
+   saisons les portent : un total qui oublie des années serait faux. */
+function garCarriere(){
+  const l = (S.carriere && S.carriere.annees) || [];
+  if (S.mode === 'coach' || !S.moi || S.moi.poste !== 'G' || !l.length || l.some(a => a.matchs && a.be == null)) return null;
+  const t = k => l.reduce((a, y) => a + (y[k] || 0), 0);
+  return { ar:t('ar'), be:t('be'), cs:t('cs') };
+}
 function parcoursHTML(ouvert){
   const c = S.carriere;
   if (!c || !(c.annees || []).length) return '';
   const nb = (n, m) => n ? `${n} ${m}${n > 1 ? 's' : ''}` : '';
   const moy = S.mode === 'coach' ? null : moyCarriere();
+  const gar = garCarriere();
   const bas = S.mode === 'coach'
     ? [c.virages ? `${c.virages} fois remercié` : 'jamais remercié']
-    : [`${c.matchs} matchs`, nb(c.buts, 'but'), nb(c.passes, 'passe') && nb(c.passes, 'passe') + ' déc.',
+    : [`${c.matchs} matchs`, ...(gar ? motGardien(gar) : []), nb(c.buts, 'but'), nb(c.passes, 'passe') && nb(c.passes, 'passe') + ' déc.',
       moy == null ? '' : `${virg(Math.round(moy * 100) / 100)} de moyenne`];
   return `<details class="fold"${ouvert ? ' open' : ''}><summary>Ton parcours <i>${[nb(c.saisons, 'saison'), nb(c.clubs.length, 'club'),
       nb(c.titres, 'titre'), nb(c.coupes, 'coupe'), c.europes ? `${c.europes} Europe${c.europes > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ')}</i></summary>
@@ -1972,7 +1982,7 @@ function vieFinaleHTML(){
 }
 function ecranCarriere(){
   const c = S.carriere || { saisons:0, matchs:0, buts:0, passes:0, titres:0, clubs:[], annees:[] };
-  const moy = moyCarriere();
+  const moy = moyCarriere(), gar = garCarriere();
   const meilleure = (c.annees || []).slice().sort((a, b) => (b.note || 0) - (a.note || 0))[0];
   return `<div class="card no-sticky">
     <div class="step">${S.annee} · ${S.moi.age} ans · c'est fini</div>
@@ -1986,8 +1996,9 @@ function ecranCarriere(){
     <div class="stats">
       <div><div class="v">${c.saisons}</div><div class="k">saisons</div></div>
       <div><div class="v">${c.matchs}</div><div class="k">matchs</div></div>
-      <div><div class="v">${c.buts}</div><div class="k">buts</div></div>
-      <div><div class="v">${c.passes}</div><div class="k">passes déc.</div></div>
+      ${gar ? `<div><div class="v">${gar.ar}</div><div class="k">arrêts</div></div>
+      <div><div class="v">${gar.cs}</div><div class="k">sans encaisser</div></div>` : `<div><div class="v">${c.buts}</div><div class="k">buts</div></div>
+      <div><div class="v">${c.passes}</div><div class="k">passes déc.</div></div>`}
       <div><div class="v">${moy == null ? '—' : virg(Math.round(moy * 100) / 100)}</div><div class="k">moyenne</div></div>
       ${c.faits ? `<div><div class="v">${c.faitsOk}<span class="sur">/${c.faits}</span></div>
         <div class="k">faits de match</div></div>` : ''}
@@ -1997,7 +2008,7 @@ function ecranCarriere(){
         <div class="k">sélections${c.butsSelec ? ' · buts' : ''}</div></div>` : ''}
     </div>
     ${meilleure ? `<div class="bloc gagne"><span class="i">⭐</span><div><h4>Ta saison</h4>
-      <p class="narr" style="margin:0">${meilleure.annee}-${meilleure.annee + 1} à ${esc(meilleure.club)} : ${meilleure.matchs} matchs, ${meilleure.buts} but${meilleure.buts > 1 ? 's' : ''}${meilleure.note == null ? '' : `, ${virg(meilleure.note)} de moyenne`}${meilleure.pos ? `, ${rangOrd(meilleure.pos)} du championnat` : ''}.</p></div></div>` : ''}
+      <p class="narr" style="margin:0">${meilleure.annee}-${meilleure.annee + 1} à ${esc(meilleure.club)} : ${meilleure.matchs} matchs, ${gar ? motGardien(meilleure).slice(0, 2).join(', ') : `${meilleure.buts} but${meilleure.buts > 1 ? 's' : ''}`}${meilleure.note == null ? '' : `, ${virg(meilleure.note)} de moyenne`}${meilleure.pos ? `, ${rangOrd(meilleure.pos)} du championnat` : ''}.</p></div></div>` : ''}
     <h3>Saison par saison</h3>
     ${parcoursLignes()}
     <p class="sub">Les clubs : ${esc((c.clubs || []).join(', ')) || '—'}.</p>

@@ -671,7 +671,17 @@ function cSaisonCible(x){
   const min = Math.round(nb * (reserve ? entre(62, 82) : tit ? entre(74, 86) : entre(28, 46)));
   const jaunes = Math.round(nb * ({ A:.1, M:.15, D:.19, G:.04 })[x.poste] * entre(.5, 1.5));
   const rouges = r() < nb * ({ A:.006, M:.008, D:.012, G:.004 })[x.poste] ? 1 : 0;
-  return { nb, moy, buts, passes, reserve, tit, min, jaunes, rouges };
+  /* Un gardien : ce que son club encaisse, et ce qu'il arrête. Il joue ses matchs en entier.
+     Mesuré sur les matchs joués : 1,5 but par match pour un club moyen, 0,075 de moins par point
+     de force au-dessus de son championnat, et un arrêt plus les trois quarts de ce qu'on encaisse. */
+  let g = {};
+  if (x.poste === 'G'){
+    const L = e && [S.ligue.equipes, S.ligue.autre || []].find(l => l.includes(e)), d = L && L.length ? e.force - L.reduce((a, y) => a + y.force, 0) / L.length : 0;
+    const parM = clamp(1.5 - d * .075 - ecart * .012, .75, 2.4) * entre(.85, 1.15), be = Math.round(nb * parM);
+    g = { min: nb * 90, be, ar: Math.round(nb * (1.05 + parM * .75) * (1 + ecart * .01) * entre(.85, 1.15)),
+      cs: Math.round(nb * Math.exp(-parM) * entre(.8, 1.2)) };
+  }
+  return { nb, moy, buts, passes, reserve, tit, min, jaunes, rouges, ...g };
 }
 
 
@@ -683,7 +693,7 @@ function cBande(y){
 }
 function cCaseAnPasse(x){
   const s = cSaisonCible(x);
-  return { k:"L'an passé", v:`${s.nb} matchs, ${virg(s.moy)}`, s:[s.buts && x.poste !== 'G' ? `⚽ ${s.buts}` : '', s.passes && x.poste !== 'G' ? `👟 ${s.passes}` : '', s.reserve ? 'en réserve' : s.tit ? '' : 'souvent remplaçant'].filter(Boolean).join(' · ') };
+  return { k:"L'an passé", v:`${s.nb} matchs, ${virg(s.moy)}`, s:[s.buts && x.poste !== 'G' ? `⚽ ${s.buts}` : '', s.passes && x.poste !== 'G' ? `👟 ${s.passes}` : '', ...(x.poste === 'G' ? motGardien(s).slice(0, 2) : []), s.reserve ? 'en réserve' : s.tit ? '' : 'souvent remplaçant'].filter(Boolean).join(' · ') };
 }
 /* Ce que son arrivée défait, dit avant de le signer. */
 function cCaseDerange(x){

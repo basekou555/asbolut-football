@@ -1160,7 +1160,7 @@ function relireClubSq(){
   });
   joueurs.forEach(j => { garderSaisonPassee(j); j.forme = 0; j.blesse = 0; j.susp = 0; j.rancune = 0;
     j.note = null; j.noteR = null; j.sum = 0; j.nb = 0; j.sW = 0; j.sumR = 0; j.nbR = 0;
-    j.sB = 0; j.sP = 0; j.sJ = 0; j.sRC = 0; j.sMin = 0; j.sOc = 0;
+    j.sB = 0; j.sP = 0; j.sJ = 0; j.sRC = 0; j.sMin = 0; j.sOc = 0; zeroGardien(j);
     delete j.monte; });
   /* Le partage : à ton poste, les meilleurs sont tes rivaux, les autres des
      coéquipiers. Il se refait chaque été — donc une recrue peut passer devant toi,
@@ -4221,7 +4221,13 @@ function finirMatch(){
   const g0 = av.liens, l0 = av.lignes;
   m.semaine = S.semaine; m.seance = S.seance;
   if (m.minutes){
-    noterMoi(m, res);     // l'addition est dans notes.js
+    const rn = noterMoi(m, res);     // l'addition est dans notes.js
+    if (S.moi.poste === 'G'){
+      const plus = (m.arrets || 0) + (m.sauves || 0);
+      compterGardien(S.stats.gar = S.stats.gar || {}, rn, m.minutes, S.stats.matchs > 0, plus);
+      S.stats.ch = S.stats.ch || { b:0, p:0, ja:0, ro:0, min:0 };
+      if (!mer) compterGardien(S.stats.ch, rn, m.minutes, S.stats.ch.min > 0, plus);
+    }
     if (!mer) S.sansJouer = 0;
     S.stats.matchs++; S.stats.minutes += m.minutes; S.stats.buts += m.buts; S.stats.passes += m.passes;
     if (m.statut === 'titulaire') S.stats.titus++;
@@ -4519,6 +4525,8 @@ function notesEquipe(m){
     if (!m.mer){
     x.ref.sB = (x.ref.sB || 0) + f.b; x.ref.sP = (x.ref.sP || 0) + f.p;
     x.ref.sJ = (x.ref.sJ || 0) + f.j; x.ref.sRC = (x.ref.sRC || 0) + f.r;
+    // un rival n'a pas de poste écrit : c'est le tien
+    if ((x.ref.poste || S.moi.poste) === 'G') compterGardien(x.ref, r, minutes, (x.ref.sMin || 0) > 0);
     x.ref.sMin = (x.ref.sMin || 0) + minutes;
     }
     vus.push([x.ref, noteV(r.note, minutes), minutes]);
@@ -4609,7 +4617,7 @@ function moyDe(j){ return j.nb ? j.sum / j.nb : null; }
 function garderSaisonPassee(j){
   /* Une saison à zéro match garde la photo d'avant : c'est la dernière vraie. */
   if (j.nb) j.prev = { nb:j.nb, moy: j.sum / j.nb, b:j.sB || 0, p:j.sP || 0,
-    ja:j.sJ || 0, ro:j.sRC || 0, min:j.sMin || 0 };
+    ja:j.sJ || 0, ro:j.sRC || 0, min:j.sMin || 0, ...vuGardien(j) };
 }
 function moyReserve(j){ return j.nbR ? j.sumR / j.nbR : null; }
 function effectifTrie(){
@@ -4622,20 +4630,20 @@ function effectifTrie(){
   S.equipe.forEach(j => l.push({ nom:j.nom, poste:j.poste, age:j.age, nb:j.nb || 0,
     niv:j.niv, val: vaut(j),
     moy: moyDe(j), res: moyReserve(j), nbR: j.nbR || 0,
-    b:j.sB || 0, p:j.sP || 0, ja:j.sJ || 0, ro:j.sRC || 0, min:j.sMin || 0, prev: j.prev || null,
+    b:j.sB || 0, p:j.sP || 0, ja:j.sJ || 0, ro:j.sRC || 0, min:j.sMin || 0, ...vuGardien(j), prev: j.prev || null,
     cle: LIGNE_DU_POSTE[j.poste], monte: !!j.monte, part: !!j.partJuin, neuf: S.mode === 'coach' && cEstNouveau(j),
     blesse: j.blesse > 0, susp: j.susp > 0, boude: (j.rancune || 0) > 1.5,
     cuit: S.mode === 'coach' && (j.charge || 0) >= C_CUIT }));
   if (S.mode !== 'coach'){
     S.concurrents.forEach(c => l.push({ nom:c.nom, poste:S.moi.poste, age:c.age, nb:c.nb || 0,
       moy: moyDe(c), res: moyReserve(c), nbR: c.nbR || 0,
-      b:c.sB || 0, p:c.sP || 0, ja:c.sJ || 0, ro:c.sRC || 0, min:c.sMin || 0,
+      b:c.sB || 0, p:c.sP || 0, ja:c.sJ || 0, ro:c.sRC || 0, min:c.sMin || 0, ...vuGardien(c),
       cle: LIGNE_DU_POSTE[S.moi.poste], rival:true, blesse: c.blesse > 0 }));
     l.push({ nom:S.moi.nom, poste:S.moi.poste, age:S.moi.age, nb:S.stats.notes.length,
       cle: LIGNE_DU_POSTE[S.moi.poste],
       b:(S.stats.ch || {}).b || 0, p:(S.stats.ch || {}).p || 0,
       ja:(S.stats.ch || {}).ja || 0, ro:(S.stats.ch || {}).ro || 0,
-      min:(S.stats.ch || {}).min || 0,
+      min:(S.stats.ch || {}).min || 0, ...vuGardien(S.stats.ch),
       moy: S.stats.notes.length ? moyenneNotes() : null, moi:true });
   }
   return l.sort((a, b) => (b.moy == null ? -1 : b.moy) - (a.moy == null ? -1 : a.moy));
@@ -5727,6 +5735,7 @@ function vieillir(){
   c.pays = c.pays || [];
   if (!c.pays.includes(S.pays || 'FR')) c.pays.push(S.pays || 'FR');
   c.annees.push({ annee:S.annee, club:S.club.nom, pays:S.pays || 'FR', pos, matchs:S.stats.matchs,
+    ...(S.stats.gar && !S.stats.gar.sGj ? { ar:S.stats.gar.sAr, be:S.stats.gar.sBE, cs:S.stats.gar.sCS } : {}),
     buts:S.stats.buts, passes:S.stats.passes, note: S.bilan ? S.bilan.note : null, niveau: Math.round(niveau()),
     div: S.bilan ? S.bilan.division : 1, montee: !!(S.bilan && S.bilan.montee),
     descente: !!(S.bilan && S.bilan.descente),

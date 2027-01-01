@@ -5934,6 +5934,17 @@ reste intacte à la racine. Les deux sont copiées par `vercel.json` et `.github
     sur 480 saisons. Un coach qui ne dépasse jamais ne voit rien changer. 0 offre, appel ou dossier d'un club ennemi, 0 dépassement sous surveillance.
   - **Trouvé au passage** : un joueur des rivaux promis par son agent, parti ailleurs entre-temps, s'affichait « 🔥 null, vos rivaux ».
   - Aucune migration.
+- **LES STATS D'UN GARDIEN** (le propriétaire, 01/01/2027 : « pour les gardiens on peut leur mettre des stats genre buts encaissés et
+  arrêts »). Un gardien n'avait que ses minutes et ses cartons. Il a ses **arrêts**, ses **buts encaissés** et ses **matchs sans encaisser**
+  (une heure de jeu au moins), dans les deux modes.
+  - Tout est dans `notes.js` (`compterGardien()`, `vuGardien()`, `motGardien()`, `zeroGardien()`) : les arrêts sont ceux de sa note, les buts ceux
+    du film pendant qu'il était là. Un but à la minute du changement est pour celui qui sort, jamais pour les deux. Championnat seulement, comme les buts des autres.
+  - **Où ça se voit** : la case d'un joueur (effectif, onglet Vendre), 🥅 quand on trie par buts, la saison passée, les dossiers du mercato et les prêts
+    (`cSaisonCible()`, calé sur les matchs joués : 1,5 but par match pour un club moyen, 0,075 de moins par point de force). Si tu es gardien : le
+    bilan, le parcours et la fin de carrière, où les arrêts remplacent les buts (`garCarriere()`, seulement si toutes tes saisons les portent).
+  - Une partie en cours n'a pas le début de la saison : on écrit « depuis la 18ᵉ journée » (`sGj`) au lieu d'un faux total.
+  - **Mesuré**, 1 632 matchs joués : buts comptés = buts encaissés partout, sauf 9 matchs où un joueur de champ a fini dans les buts (gardien expulsé ou
+    tous absents). De 0,9 à 2,3 buts et 1,6 à 2,9 arrêts par match selon le club. 0 texte cassé, sauvegardes reprises. Aucune migration.
 
 ## Fichiers
 - `index.html` charge dans l'ordre : `profile.js` (styles de jeu, nationalités), `players.js` (≈400 joueurs réels `[nom, poste, naissance, niveau, nationalité]`), `eras.js` (époques, clubs FR/Europe/monde avec force par décennie, entraîneurs réels), `content.js` (incidents, coups du sort, dilemmes, carrefours, roulettes, arnaques, présidents — vingt événements de vie et vingt dilemmes par mode), `core.js` (moteur partagé : joueurs, effectifs, marché, championnats, coupes, développement, badges, persistance), `match.js` (le match : familles de styles, approche, entraînement, fraîcheur, suspensions, compo automatique, moteur minute par minute avec buts, penaltys, cartons, blessures, remplacements, mi-temps, notes, récit), `coach.js` (carrière entraîneur·euse), `player.js` (carrière joueur·euse), `ui.js` (tous les écrans).

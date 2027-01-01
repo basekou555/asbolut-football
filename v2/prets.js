@@ -49,7 +49,8 @@ function cStatsPret(p, fini){
   const s = cSaisonCible({ nom:p.nom, de:p.vers, cle:'club', poste:p.j.poste, niv:p.j.niv, age:p.j.age });
   const d = p.hiver ? J_HIVER : 0, k = (fini ? 34 - d : clamp(S.journee - d, 0, 34)) / 34 * (p.joue ? 1 : .25);
   const n = v => Math.round(v * k);
-  return { nb:n(s.nb), moy: clamp(s.moy - (p.joue ? 0 : .4), 4.6, 7.6), b:n(s.buts), p:n(s.passes), min:n(s.min), ja:n(s.jaunes), ro: k > .8 ? s.rouges : 0 };
+  return { nb:n(s.nb), moy: clamp(s.moy - (p.joue ? 0 : .4), 4.6, 7.6), b:n(s.buts), p:n(s.passes), min:n(s.min), ja:n(s.jaunes), ro: k > .8 ? s.rouges : 0,
+    ...(s.be == null ? {} : { ar:n(s.ar), be:n(s.be), cs:n(s.cs) }) };
 }
 
 /* ---------------- se faire prêter ---------------- */
@@ -87,6 +88,7 @@ function cRentrerPrets(){
   const retours = miens.map((p, i) => { const s = stats[i], j = p.j;
     j.nb = (j.nb || 0) + s.nb; j.sum = (j.sum || 0) + s.moy * s.nb; j.sB = (j.sB || 0) + s.b; j.sP = (j.sP || 0) + s.p;
     j.sMin = (j.sMin || 0) + s.min; j.sJ = (j.sJ || 0) + s.ja; j.sRC = (j.sRC || 0) + s.ro;
+    if (s.be != null && s.nb){ j.sAr = (j.sAr || 0) + s.ar; j.sBE = (j.sBE || 0) + s.be; j.sCS = (j.sCS || 0) + s.cs; }
     // une année à jouer vaut un cran de plus, jamais au-delà de ce qu'il peut devenir
     if (p.joue) cGrandir(j, C_PRET_GAIN * (p.hiver ? .5 : 1));
     S.equipe.push(j);
@@ -100,7 +102,7 @@ function cRentrerPrets(){
 /* ---------------- à l'écran ---------------- */
 function cMotPret(p, s, fini){
   if (!s.nb) return fini ? "il n'a pas joué" : S.journee > (p.hiver ? J_HIVER : 0) ? "il n'a pas encore joué" : "la saison n'a pas commencé";
-  return `${s.nb} match${s.nb > 1 ? 's' : ''}, ${virg(s.moy)} de moyenne${s.b ? `, ⚽ ${s.b}` : ''}${s.p ? `, 👟 ${s.p}` : ''}${p.joue ? '' : fini ? ", surtout sur le banc" : " — il est surtout sur le banc"}`;
+  return `${s.nb} match${s.nb > 1 ? 's' : ''}, ${virg(s.moy)} de moyenne${s.b ? `, ⚽ ${s.b}` : ''}${s.p ? `, 👟 ${s.p}` : ''}${s.be == null ? '' : `, ${motGardien(s).slice(0, 2).join(', ')}`}${p.joue ? '' : fini ? ", surtout sur le banc" : " — il est surtout sur le banc"}`;
 }
 /* Tes joueurs partis en prêt : sous l'effectif, et dans l'onglet Vendre. */
 function cPretesHTML(){
